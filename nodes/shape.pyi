@@ -1,5 +1,5 @@
 # _tools/generate_mlib_stubs.py が mlib の docstring から生成した型スタブ。直接編集しない。
-"""DAG シェイプの共通操作を提供する。"""
+"""DAGシェイプの共通操作を提供する。"""
 
 import math
 import numbers

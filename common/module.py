@@ -1,4 +1,4 @@
-"""Maya に登録されているモジュール(``.mod`` で定義したもの)を扱う。"""
+"""Mayaに登録されているモジュール(``.mod`` で定義したもの)を扱う。"""
 
 import maya.cmds as cmds
 
@@ -10,9 +10,9 @@ for _name in ("parse_version", "is_at_least", "format_version"):
 
 
 class Module(_VersionedItem):
-    """名前で指す Maya のモジュール。作るときには、存在するかを確かめない。
+    """名前で指すMayaのモジュール。作るときには、存在するかを確かめない。
 
-    Autodesk 製品(Bifrost・MayaUSD・Arnold など)や ``maya/modules/*.mod`` は、
+    Autodesk製品(Bifrost・MayaUSD・Arnoldなど)や ``maya/modules/*.mod`` は、
     プラグインとは別に「モジュール」として登録される。モジュールは版と場所を持つ。
     名前は、``.mod`` の ``+`` 行に書いたモジュール名(``"Bifrost"`` など)で指定する。
     """
@@ -24,7 +24,7 @@ class Module(_VersionedItem):
             other (object): 比べる相手。
 
         Returns:
-            bool | types.NotImplementedType: Module どうしなら、名前が同じときTrue。型が違えば NotImplemented。
+            bool | types.NotImplementedType: Moduleどうしなら、名前が同じときTrue。型が違えばNotImplemented。
         """
         if not isinstance(other, Module):
             return NotImplemented
@@ -47,10 +47,10 @@ class Module(_VersionedItem):
         return f"Module({self._name!r})"
 
     def isRegistered(self):
-        """Maya がこのモジュールを認識しているか判定する。
+        """Mayaがこのモジュールを認識しているか判定する。
 
         Returns:
-            bool: 登録されていれば True。登録されていない名前でも、例外にはならず False を返す。
+            bool: 登録されていればTrue。登録されていない名前でも、例外にはならずFalseを返す。
         """
         return self._name in (cmds.moduleInfo(listModules=True) or [])
 
@@ -58,7 +58,7 @@ class Module(_VersionedItem):
         """モジュールのフォルダーを取得する。
 
         Returns:
-            str | None: モジュールの場所。登録されていない場合は None。
+            str | None: モジュールの場所。登録されていない場合はNone。
         """
         if not self.isRegistered():
             return None

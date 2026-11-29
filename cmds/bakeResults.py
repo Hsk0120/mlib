@@ -37,7 +37,7 @@ def bakeResults(nodes, *, attributes=_UNSET, at=_UNSET, time=_UNSET, t=_UNSET, s
             コンパウンドアトリビュートの ``"translate"`` も指定できる。
             NoneならMayaの既定(キー設定可能なもの)。既定はNone。
         at (str | Sequence[str] | None): attributesの短縮名(Mayaの ``attribute``)。attributesと同時には指定できない。
-        time (tuple[float, float] | None): 焼き込む範囲 (開始, 終了)。現在のUI時間単位のフレームで、両端を含む。
+        time (tuple[float, float] | None): 焼き込む範囲(開始, 終了)。現在のUI時間単位のフレームで、両端を含む。
             Noneなら再生範囲。既定はNone。
         t (tuple[float, float] | None): timeの短縮名。timeと同時には指定できない。
         sampleBy (float): キーを作る間隔(フレーム)。正の数。既定は1。
@@ -64,7 +64,7 @@ def bakeResults(nodes, *, attributes=_UNSET, at=_UNSET, time=_UNSET, t=_UNSET, s
         >>> curves = mlib.bakeResults(["arm_CTRL", "leg_CTRL"], time=(1, 120), simulation=True)
         >>> curves = mlib.bakeResults("arm_CTRL", at=["tx", "ty"], t=(1, 24), sb=2)  # cmds.bakeResults と同じ短縮名
     """
-    # nodes・common はcmdsを参照するため、循環importを避けて関数内で読み込む。
+    # nodes・commonはcmdsを参照するため、循環importを避けて関数内で読み込む。
     from ..common.sceneTime import Time
     from ..nodes.animCurve import AnimCurve
     from ..nodes.node import Node, Nodes
@@ -134,7 +134,7 @@ def _attribute_names(attributes):
 
 
 def _time_range(time):
-    """timeの指定 (開始, 終了) を確かめる。
+    """timeの指定(開始, 終了)を確かめる。
 
     Args:
         time (Sequence[float]): 開始と終了のフレーム。

@@ -1,5 +1,5 @@
 # _tools/generate_mlib_stubs.py が mlib の docstring から生成した型スタブ。直接編集しない。
-"""om2.MMatrix を継承した、Maya の行ベクトル規約の4行4列のマトリクス。"""
+"""om2.MMatrixを継承した、Mayaの行ベクトル規約の4行4列のマトリクス。"""
 
 from operator import index as _as_index
 import maya.api.OpenMaya as om2
@@ -37,36 +37,36 @@ _PARALLEL_TOLERANCE: float
 _EXTRACT_PARTS: tuple
 
 def _reinit_is_safe() -> bool:
-    """om2 の ``MMatrix.__init__`` を確保済みのインスタンスへ再適用してよい版か判定する。
+    """om2の ``MMatrix.__init__`` を確保済みのインスタンスへ再適用してよい版か判定する。
 
-    Maya 2022 の om2 は ``__init__`` を再び呼ぶたびに確保済みの C++ の実体をリークする
-    (計測で約150バイト/回)。Maya 2024〜2027 ではリークせず、受け付けない引数で失敗した
-    場合も値は変わらないことを確認している(2023 は未検証のためリークする版として扱う)。
+    Maya 2022のom2は ``__init__`` を再び呼ぶたびに確保済みのC++ の実体をリークする
+    (計測で約150バイト/回)。Maya 2024〜2027ではリークせず、受け付けない引数で失敗した
+    場合も値は変わらないことを確認している(2023は未検証のためリークする版として扱う)。
 
     Returns:
-        bool: API バージョンが 2024 以降なら True。
+        bool: APIバージョンが2024以降ならTrue。
     """
     ...
 _REINIT: Any
 
 def _set_sequence(target: om2.MMatrix, values: list | tuple) -> bool:
-    """om2 のコンストラクタが受け付ける列を target へ書き込む。
+    """om2のコンストラクタが受け付ける列をtargetへ書き込む。
 
     Args:
         target (om2.MMatrix): 書き込み先。
         values (list | tuple): 16要素、または4要素の行を4つ並べた列。
 
     Returns:
-        bool: 書き込めたら True。om2 が受け付けない形(文字列の要素など)なら False で、
-        target は変わらない。
+        bool: 書き込めたらTrue。om2が受け付けない形(文字列の要素など)ならFalseで、
+        targetは変わらない。
     """
     ...
 
 def _xyz(value: om2.MVector | om2.MPoint | Iterable[float], name: str = ...) -> tuple:
-    """3成分の値を (x, y, z) の tuple として取り出す。
+    """3成分の値を(x, y, z)のtupleとして取り出す。
 
     Args:
-        value (om2.MVector | om2.MPoint | Iterable[float]): 取り出し元。MPoint の w は無視する。
+        value (om2.MVector | om2.MPoint | Iterable[float]): 取り出し元。MPointのwは無視する。
         name (str): 例外メッセージに使う引数名。
 
     Returns:
@@ -79,14 +79,14 @@ def _xyz(value: om2.MVector | om2.MPoint | Iterable[float], name: str = ...) -> 
     ...
 
 def _matrix_operand(value: om2.MMatrix | Iterable[float] | Iterable[Iterable[float]], name: str = ...) -> om2.MMatrix:
-    """相手のマトリクスを om2.MMatrix として扱える形へそろえる。
+    """相手のマトリクスをom2.MMatrixとして扱える形へそろえる。
 
     Args:
         value (om2.MMatrix | Iterable[float] | Iterable[Iterable[float]]): 16要素、または4行4列のマトリクス。
         name (str): 例外メッセージに使う引数名。
 
     Returns:
-        om2.MMatrix: value 自身、または新しい Matrix。
+        om2.MMatrix: value自身、または新しいMatrix。
 
     Raises:
         TypeError: None・文字列・並びでない値の場合。
@@ -95,10 +95,10 @@ def _matrix_operand(value: om2.MMatrix | Iterable[float] | Iterable[Iterable[flo
     ...
 
 def _finite_xyz(value: om2.MVector | om2.MPoint | Iterable[float], name: str) -> tuple[float, float, float]:
-    """3成分の有限な数値を (x, y, z) の float の tuple として取り出す。
+    """3成分の有限な数値を(x, y, z)のfloatのtupleとして取り出す。
 
     Args:
-        value (om2.MVector | om2.MPoint | Iterable[float]): 取り出し元。MPoint の w は無視する。
+        value (om2.MVector | om2.MPoint | Iterable[float]): 取り出し元。MPointのwは無視する。
         name (str): 例外メッセージに使う引数名。
 
     Returns:
@@ -124,25 +124,25 @@ def _lerp3(start: Sequence[float], end: Sequence[float], weight: float) -> tuple
     ...
 
 def _new(cls) -> Matrix:
-    """Python の ``__new__`` / ``__init__`` を通さずに cls の単位マトリクスを作る。
+    """Pythonの ``__new__`` / ``__init__`` を通さずにclsの単位マトリクスを作る。
 
-    om2 の型は C++ の実体を基底の ``__init__`` で確保するため、``__new__`` の直後に
+    om2の型はC++ の実体を基底の ``__init__`` で確保するため、``__new__`` の直後に
     必ず基底の ``__init__`` を呼ぶ。
 
     Args:
-        cls (type): 生成する Matrix 系のクラス。
+        cls (type): 生成するMatrix系のクラス。
 
     Returns:
-        Matrix: cls の単位マトリクス。
+        Matrix: clsの単位マトリクス。
     """
     ...
 
 def _assign(target: om2.MMatrix, source: om2.MMatrix) -> om2.MMatrix:
-    """source の16要素を target へそのまま写す(C++ の実体は確保し直さない)。
+    """sourceの16要素をtargetへそのまま写す(C++ の実体は確保し直さない)。
 
-    単位マトリクスを -0.0 倍した「すべて -0.0」のマトリクスへ source を加算する。-0.0 は加算の
-    単位元なので、符号付きゼロ・inf・NaN を含めて source と同じ値になる(0.0 を
-    使うと -0.0 が 0.0 になる)。
+    単位マトリクスを -0.0倍した「すべて -0.0」のマトリクスへsourceを加算する。-0.0は加算の
+    単位元なので、符号付きゼロ・inf・NaNを含めてsourceと同じ値になる(0.0を
+    使うと -0.0が0.0になる)。
 
     Args:
         target (om2.MMatrix): 書き込み先。
@@ -154,9 +154,9 @@ def _assign(target: om2.MMatrix, source: om2.MMatrix) -> om2.MMatrix:
     ...
 
 def _number(value: object) -> float:
-    """マトリクスの要素を float へ変換する。
+    """マトリクスの要素をfloatへ変換する。
 
-    om2 のコンストラクタと同じく数値だけを受け付け、文字列は拒否する
+    om2のコンストラクタと同じく数値だけを受け付け、文字列は拒否する
     (``float("1")`` のような文字列からの変換はしない)。
 
     Args:
@@ -171,7 +171,7 @@ def _number(value: object) -> float:
     ...
 
 def _flat_values(values: Sequence) -> list[float]:
-    """om2 が直接受け付けない入力を、float の16要素リストへ変換する。
+    """om2が直接受け付けない入力を、floatの16要素リストへ変換する。
 
     Args:
         values (Sequence): 16要素、または4要素の行を4つ並べた列。要素は数値。
@@ -185,11 +185,11 @@ def _flat_values(values: Sequence) -> list[float]:
     ...
 
 def _rotate_matrix(rotate: Iterable[float] | om2.MEulerRotation | om2.MQuaternion) -> om2.MMatrix:
-    """回転の指定を回転だけの om2.MMatrix へ変換する。
+    """回転の指定を回転だけのom2.MMatrixへ変換する。
 
     Args:
-        rotate (Iterable[float] | om2.MEulerRotation | om2.MQuaternion): XYZ 順の
-            ラジアン3成分、回転順序を持つ Euler 回転、またはクォータニオン(正規化して使う)。
+        rotate (Iterable[float] | om2.MEulerRotation | om2.MQuaternion): XYZ順の
+            ラジアン3成分、回転順序を持つEuler回転、またはクォータニオン(正規化して使う)。
 
     Returns:
         om2.MMatrix: 回転マトリクス。
@@ -200,17 +200,17 @@ def _rotate_matrix(rotate: Iterable[float] | om2.MEulerRotation | om2.MQuaternio
     ...
 
 def _compose_into(target: om2.MMatrix, translate: tuple[float, float, float] | None, rotation: om2.MMatrix | None, scale: tuple[float, float, float] | None, shear: tuple[float, float, float] | None) -> om2.MMatrix:
-    """S * Sh * R に平行移動を置いた値を、単位マトリクスの target へ書き込む。
+    """S * Sh * Rに平行移動を置いた値を、単位マトリクスのtargetへ書き込む。
 
-    ``MTransformationMatrix.setScale`` は絶対値が 1e-12 未満のスケールを 1e-12 に
+    ``MTransformationMatrix.setScale`` は絶対値が1e-12未満のスケールを1e-12に
     丸めるため使わず、要素を直接書き込む。
 
     Args:
         target (om2.MMatrix): 単位マトリクスで初期化済みの書き込み先。
-        translate (tuple[float, float, float] | None): 平行移動。None は 0。
-        rotation (om2.MMatrix | None): 回転マトリクス。None は回転なし。
-        scale (tuple[float, float, float] | None): スケール。None は 1。
-        shear (tuple[float, float, float] | None): XY、XZ、YZ のシアー。None は 0。
+        translate (tuple[float, float, float] | None): 平行移動。Noneは0。
+        rotation (om2.MMatrix | None): 回転マトリクス。Noneは回転なし。
+        scale (tuple[float, float, float] | None): スケール。Noneは1。
+        shear (tuple[float, float, float] | None): XY、XZ、YZのシアー。Noneは0。
 
     Returns:
         om2.MMatrix: target。
@@ -218,7 +218,7 @@ def _compose_into(target: om2.MMatrix, translate: tuple[float, float, float] | N
     ...
 
 def _components(translate: Iterable[float] | None, rotate: Iterable[float] | om2.MEulerRotation | om2.MQuaternion | None, scale: Iterable[float] | None, shear: Iterable[float] | None) -> tuple:
-    """合成用の引数を検証し、_compose_into へ渡す形へ変換する。
+    """合成用の引数を検証し、_compose_intoへ渡す形へ変換する。
 
     Args:
         translate (Iterable[float] | None): 平行移動。
@@ -227,10 +227,25 @@ def _components(translate: Iterable[float] | None, rotate: Iterable[float] | om2
         shear (Iterable[float] | None): シアー。
 
     Returns:
-        tuple: (translate, rotation_matrix, scale, shear)。未指定は None のまま。
+        tuple: (translate, rotation_matrix, scale, shear)。未指定はNoneのまま。
 
     Raises:
         ValueError: 3成分として解釈できない値、またはゼロクォータニオンの場合。
+    """
+    ...
+
+def _flat_index(index: tuple[int, int]) -> int:
+    """(行, 列)を平坦な番号へ変換する。
+
+    Args:
+        index (tuple[int, int]): 行と列。それぞれ -4〜3。
+
+    Returns:
+        int: 0〜15の番号。
+
+    Raises:
+        TypeError: 行・列が整数として扱えない場合。
+        IndexError: 範囲外、または2要素でない場合。
     """
     ...
 
@@ -313,13 +328,13 @@ class Matrix(om2.MMatrix):
 
         Args:
             index (int | slice | tuple[int, int]): 平坦な番号(負の番号も可)、スライス、
-                または (行, 列)。行・列はそれぞれ -4〜3。
+                または(行, 列)。行・列はそれぞれ -4〜3。
 
         Returns:
-            float | tuple[float, ...]: 指定要素。スライスでは tuple。
+            float | tuple[float, ...]: 指定要素。スライスではtuple。
 
         Raises:
-            TypeError: 番号が整数・スライス・tuple 以外の場合。
+            TypeError: 番号が整数・スライス・tuple以外の場合。
             IndexError: 番号が範囲外の場合(平坦な番号は -16〜15)。
         """
         ...
@@ -327,40 +342,40 @@ class Matrix(om2.MMatrix):
         """マトリクスの要素を設定する。
 
         Args:
-            index (int | tuple[int, int]): 平坦な番号(-16〜15)、または (行, 列)。
+            index (int | tuple[int, int]): 平坦な番号(-16〜15)、または(行, 列)。
             value (float): 設定する値。
 
         Returns:
             None: 値を返さない。
 
         Raises:
-            TypeError: 番号が整数・tuple 以外の場合。
+            TypeError: 番号が整数・tuple以外の場合。
             IndexError: 番号が範囲外の場合。
         """
         ...
     def __iter__(self) -> Iterator[float]:
         """行優先順の16要素を反復する。
 
-        要素は反復を始めた時点の値(素の om2.MMatrix へ写した値)を返す。
+        要素は反復を始めた時点の値(素のom2.MMatrixへ写した値)を返す。
 
         Returns:
             Iterator[float]: 16要素のイテレータ。
         """
         ...
     def __reduce__(self) -> tuple:
-        """copy / pickle 用に、コンストラクタを通さずに再構築する情報を返す。
+        """copy / pickle用に、コンストラクタを通さずに再構築する情報を返す。
 
         Returns:
-            tuple: ``(_rebuild, (type(self), 16要素の tuple)[, state])``。
+            tuple: ``(_rebuild, (type(self), 16要素のtuple)[, state])``。
             利用者の派生クラスの ``__init__`` は呼ばず、``__dict__`` と ``__slots__`` の
             アトリビュートは再構築時に復元する。
         """
         ...
     def __reduce_ex__(self, protocol: int) -> tuple:
-        """pickle のプロトコルにかかわらず __reduce__ と同じ情報を返す。
+        """pickleのプロトコルにかかわらず__reduce__と同じ情報を返す。
 
         Args:
-            protocol (int): pickle のプロトコル番号。使用しない。
+            protocol (int): pickleのプロトコル番号。使用しない。
 
         Returns:
             tuple: ``__reduce__()`` の結果。
@@ -381,7 +396,7 @@ class Matrix(om2.MMatrix):
         利用者の派生クラスが ``__dict__`` / ``__slots__`` に持つアトリビュートは深く複製する。
 
         Args:
-            memo (dict): copy.deepcopy の memo。
+            memo (dict): copy.deepcopyのmemo。
 
         Returns:
             Matrix: 自身と同じクラスの新しいインスタンス。
@@ -396,15 +411,15 @@ class Matrix(om2.MMatrix):
         ...
     __str__: Any
     def __eq__(self, other: object) -> bool | types.NotImplementedType:
-        """MMatrix 系との全要素の完全一致を判定する。
+        """MMatrix系との全要素の完全一致を判定する。
 
         Args:
             other (object): 比較対象。
 
         Returns:
-            bool | types.NotImplementedType: MMatrix 系なら om2 と同じ比較の結果。
-            その他の om2 の型は False。それ以外の型は NotImplemented(相手の比較に委ね、
-            どちらも判断しなければ False になる)。
+            bool | types.NotImplementedType: MMatrix系ならom2と同じ比較の結果。
+            その他のom2の型はFalse。それ以外の型はNotImplemented(相手の比較に委ね、
+            どちらも判断しなければFalseになる)。
         """
         ...
     def __ne__(self, other: object) -> bool | types.NotImplementedType:
@@ -414,135 +429,135 @@ class Matrix(om2.MMatrix):
             other (object): 比較対象。
 
         Returns:
-            bool | types.NotImplementedType: MMatrix 系なら om2 と同じ比較の結果。
-            その他の om2 の型は True。それ以外の型は NotImplemented。
+            bool | types.NotImplementedType: MMatrix系ならom2と同じ比較の結果。
+            その他のom2の型はTrue。それ以外の型はNotImplemented。
         """
         ...
     def __mul__(self, other: object) -> Matrix | Vector | types.NotImplementedType:
         """マトリクスの積、スカラー倍、またはベクトル・点との列ベクトルとしての積を返す。
 
-        ベクトルと点は om2 と同じ列ベクトルとしての積(``v * mᵀ``)を計算し、
-        om2 の型(``om2.MVector`` / ``om2.MPoint``)が右辺でも mlib の Vector で返す。
+        ベクトルと点はom2と同じ列ベクトルとしての積(``v * mᵀ``)を計算し、
+        om2の型(``om2.MVector`` / ``om2.MPoint``)が右辺でもmlibのVectorで返す。
 
         Args:
-            other (object): 右側の MMatrix 系、数値、MVector 系、または om2.MPoint。
+            other (object): 右側のMMatrix系、数値、MVector系、またはom2.MPoint。
 
         Returns:
             Matrix | Vector | types.NotImplementedType: マトリクス・数値なら ``type(self)`` の
-            新しいマトリクス。MVector 系なら om2 の列ベクトルとしての積の Vector。om2.MPoint なら
-            om2 の列ベクトルとしての積(同次座標の4成分)の x、y、z を持つ Vector(w は捨て、
-            w で割らない)。対応しない型は NotImplemented。
+            新しいマトリクス。MVector系ならom2の列ベクトルとしての積のVector。om2.MPointなら
+            om2の列ベクトルとしての積(同次座標の4成分)のx、y、zを持つVector(wは捨て、
+            wで割らない)。対応しない型はNotImplemented。
         """
         ...
     def __rmul__(self, other: object) -> Matrix | types.NotImplementedType:
-        """左辺の MMatrix 系とのマトリクスの積、またはスカラー倍を返す。
+        """左辺のMMatrix系とのマトリクスの積、またはスカラー倍を返す。
 
         Args:
-            other (object): 左側の MMatrix 系、または数値。
+            other (object): 左側のMMatrix系、または数値。
 
         Returns:
             Matrix | types.NotImplementedType: ``type(self)`` の新しいマトリクス。
-            対応しない型は NotImplemented。
+            対応しない型はNotImplemented。
         """
         ...
     def __imul__(self, other: object) -> Matrix | types.NotImplementedType:
         """自身へ右からマトリクスを掛ける、またはスカラー倍する。
 
         Args:
-            other (object): MMatrix 系または数値。
+            other (object): MMatrix系または数値。
 
         Returns:
-            Matrix | types.NotImplementedType: 自身。対応しない型は NotImplemented。
+            Matrix | types.NotImplementedType: 自身。対応しない型はNotImplemented。
         """
         ...
     def __matmul__(self, other: object) -> Matrix | types.NotImplementedType:
         """``@`` 演算子によるマトリクスの積(``*`` と同じ)。
 
         Args:
-            other (object): 右側の MMatrix 系。
+            other (object): 右側のMMatrix系。
 
         Returns:
-            Matrix | types.NotImplementedType: マトリクスの積。マトリクス以外は NotImplemented(TypeError)。
+            Matrix | types.NotImplementedType: マトリクスの積。マトリクス以外はNotImplemented(TypeError)。
         """
         ...
     def __rmatmul__(self, other: object) -> Matrix | types.NotImplementedType:
-        """左辺の MMatrix 系との ``@`` によるマトリクスの積。
+        """左辺のMMatrix系との ``@`` によるマトリクスの積。
 
         Args:
-            other (object): 左側の MMatrix 系。
+            other (object): 左側のMMatrix系。
 
         Returns:
-            Matrix | types.NotImplementedType: マトリクスの積。マトリクス以外は NotImplemented。
+            Matrix | types.NotImplementedType: マトリクスの積。マトリクス以外はNotImplemented。
         """
         ...
     def __imatmul__(self, other: object) -> Matrix | types.NotImplementedType:
-        """``@=`` で自身へ右からマトリクスを掛ける(``*=`` と同じ in-place のマトリクスの積)。
+        """``@=`` で自身へ右からマトリクスを掛ける(``*=`` と同じin-placeのマトリクスの積)。
 
         Args:
-            other (object): MMatrix 系。
+            other (object): MMatrix系。
 
         Returns:
-            Matrix | types.NotImplementedType: 自身。マトリクス以外は NotImplemented(TypeError)。
+            Matrix | types.NotImplementedType: 自身。マトリクス以外はNotImplemented(TypeError)。
         """
         ...
     def __add__(self, other: object) -> Matrix | types.NotImplementedType:
         """成分ごとの和を返す。
 
         Args:
-            other (object): MMatrix 系。
+            other (object): MMatrix系。
 
         Returns:
             Matrix | types.NotImplementedType: ``type(self)`` の新しいマトリクス。
         """
         ...
     def __radd__(self, other: object) -> Matrix | types.NotImplementedType:
-        """左辺の MMatrix 系との成分ごとの和を返す。
+        """左辺のMMatrix系との成分ごとの和を返す。
 
         Args:
-            other (object): MMatrix 系。
+            other (object): MMatrix系。
 
         Returns:
             Matrix | types.NotImplementedType: ``type(self)`` の新しいマトリクス。
         """
         ...
     def __iadd__(self, other: object) -> Matrix | types.NotImplementedType:
-        """MMatrix 系を成分ごとに自身へ加算する。
+        """MMatrix系を成分ごとに自身へ加算する。
 
         Args:
-            other (object): MMatrix 系。
+            other (object): MMatrix系。
 
         Returns:
-            Matrix | types.NotImplementedType: 自身。対応しない型は NotImplemented。
+            Matrix | types.NotImplementedType: 自身。対応しない型はNotImplemented。
         """
         ...
     def __sub__(self, other: object) -> Matrix | types.NotImplementedType:
         """成分ごとの差を返す。
 
         Args:
-            other (object): MMatrix 系。
+            other (object): MMatrix系。
 
         Returns:
             Matrix | types.NotImplementedType: ``type(self)`` の新しいマトリクス。
         """
         ...
     def __rsub__(self, other: object) -> Matrix | types.NotImplementedType:
-        """左辺の MMatrix 系から自身を引いた成分ごとの差を返す。
+        """左辺のMMatrix系から自身を引いた成分ごとの差を返す。
 
         Args:
-            other (object): MMatrix 系。
+            other (object): MMatrix系。
 
         Returns:
             Matrix | types.NotImplementedType: ``type(self)`` の新しいマトリクス。
         """
         ...
     def __isub__(self, other: object) -> Matrix | types.NotImplementedType:
-        """MMatrix 系を成分ごとに自身から減算する。
+        """MMatrix系を成分ごとに自身から減算する。
 
         Args:
-            other (object): MMatrix 系。
+            other (object): MMatrix系。
 
         Returns:
-            Matrix | types.NotImplementedType: 自身。対応しない型は NotImplemented。
+            Matrix | types.NotImplementedType: 自身。対応しない型はNotImplemented。
         """
         ...
     @classmethod
@@ -572,7 +587,7 @@ class Matrix(om2.MMatrix):
 
         - x・y・zは、番号0〜2・4〜6・8〜10の行へ入れる。
         - positionは、番号12〜14へ入れる。
-        - 4列目は (0, 0, 0, 1) にする。
+        - 4列目は(0, 0, 0, 1)にする。
 
         軸の正規化や直交化、右手系への補正はしない。そのため、渡した軸の長さと傾きが
         そのままスケールとシアーになる。正規直交の向きが必要なときは :meth:`fromAim` を使う。
@@ -713,7 +728,7 @@ class Matrix(om2.MMatrix):
         ...
     @property
     def quaternion(self) -> Quaternion:
-        """回転成分を Quaternion として取得する。
+        """回転成分をQuaternionとして取得する。
 
         Returns:
             Quaternion: 分解した回転値。
@@ -774,7 +789,7 @@ class Matrix(om2.MMatrix):
 
         Args:
             axis (str | int): ``"x"``・``"y"``・``"z"``・``"-x"``・``"-y"``・``"-z"`` (:meth:`Vector.fromAxis
-                <mlib.maths.vector.Vector.fromAxis>` と同じ名前)、または行の番号 0〜2。既定は ``"x"``。
+                <mlib.maths.vector.Vector.fromAxis>` と同じ名前)、または行の番号0〜2。既定は ``"x"``。
 
         Returns:
             Vector: 新しい軸のベクトル。正規化しない(長さはその軸のスケール)。
@@ -824,7 +839,7 @@ class Matrix(om2.MMatrix):
             tolerance (float): 各成分の差の許容誤差。0以上。既定は1e-10。
 
         Returns:
-            bool: 全16成分の差が tolerance 以内なら True。
+            bool: 全16成分の差がtolerance以内ならTrue。
 
         Raises:
             TypeError: otherをマトリクスとして解釈できない(Noneを含む)、またはtoleranceが数値でない場合。
@@ -838,7 +853,7 @@ class Matrix(om2.MMatrix):
             tolerance (float): 各成分の差の許容誤差。0以上。既定は1e-10。
 
         Returns:
-            bool: 全16成分と単位マトリクスの差が tolerance 以下ならTrue。
+            bool: 全16成分と単位マトリクスの差がtolerance以下ならTrue。
 
         Raises:
             TypeError: toleranceが数値でない場合。
@@ -1026,34 +1041,34 @@ class Matrix(om2.MMatrix):
         ...
     @classmethod
     def _wrap(cls, value: om2.MMatrix | om2.MFloatMatrix) -> Matrix:
-        """om2 のマトリクスを複製した cls のインスタンスを返す。
+        """om2のマトリクスを複製したclsのインスタンスを返す。
 
-        Python の ``__new__`` / ``__init__`` を通さない(利用者の派生クラスの
-        ``__init__`` も呼ばない)。:func:`_assign` で写すため、符号付きゼロ・inf・NaN を
-        含めて値は value と一致し、om2 のコピーコンストラクタ(多重定義の解決が遅い)より速い。
+        Pythonの ``__new__`` / ``__init__`` を通さない(利用者の派生クラスの
+        ``__init__`` も呼ばない)。:func:`_assign` で写すため、符号付きゼロ・inf・NaNを
+        含めて値はvalueと一致し、om2のコピーコンストラクタ(多重定義の解決が遅い)より速い。
 
         Args:
             value (om2.MMatrix | om2.MFloatMatrix): 複製元。
 
         Returns:
-            Matrix: cls の新しいインスタンス。
+            Matrix: clsの新しいインスタンス。
         """
         ...
     def _checked_transformation(self) -> om2.MTransformationMatrix:
-        """分解できることを確かめてから MTransformationMatrix を作る。
+        """分解できることを確かめてからMTransformationMatrixを作る。
 
-        om2 はゼロスケールのマトリクスも黙って分解するため、3x3 の行列式が 0 なら
-        ValueError にする。
+        om2はゼロスケールのマトリクスも黙って分解するため、3x3の行列式が0なら
+        ValueErrorにする。
 
         Returns:
             om2.MTransformationMatrix: 自身から作ったマトリクス。
 
         Raises:
-            ValueError: いずれかのスケール軸がゼロなど、3x3 部分が特異な場合。
+            ValueError: いずれかのスケール軸がゼロなど、3x3部分が特異な場合。
         """
         ...
     def _translate(self) -> Translate:
-        """番号12〜14を Translate として返す。
+        """番号12〜14をTranslateとして返す。
 
         Returns:
             Translate: 平行移動成分の新しいインスタンス。
@@ -1065,9 +1080,9 @@ class Matrix(om2.MMatrix):
         入力の形と分解を先に検査する。要素代入で失敗した場合、先行変更は自動では戻さない。
 
         Args:
-            rotate (Iterable[float] | om2.MEulerRotation | om2.MQuaternion | None): 新しい回転。None は現在の値。
-            scale (Iterable[float] | None): 新しいスケール。None は現在の値。
-            shear (Iterable[float] | None): 新しいシアー。None は現在の値。
+            rotate (Iterable[float] | om2.MEulerRotation | om2.MQuaternion | None): 新しい回転。Noneは現在の値。
+            scale (Iterable[float] | None): 新しいスケール。Noneは現在の値。
+            shear (Iterable[float] | None): 新しいシアー。Noneは現在の値。
 
         Returns:
             None: 値を返さない。
@@ -1076,18 +1091,3 @@ class Matrix(om2.MMatrix):
             ValueError: 現在のマトリクスを分解できない場合、または入力が不正な場合。
         """
         ...
-
-def _flat_index(index: tuple[int, int]) -> int:
-    """(行, 列) を平坦な番号へ変換する。
-
-    Args:
-        index (tuple[int, int]): 行と列。それぞれ -4〜3。
-
-    Returns:
-        int: 0〜15 の番号。
-
-    Raises:
-        TypeError: 行・列が整数として扱えない場合。
-        IndexError: 範囲外、または2要素でない場合。
-    """
-    ...

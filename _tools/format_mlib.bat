@@ -16,7 +16,9 @@ setlocal
 ::   ruff check --fix            importの並びと分類、使っていない名前、pathlib、
 ::                               文字コード指定など、ruff.toml で選んだルール
 ::   check_mlib_layout.py        ruffに無い検査。定数・__all__・TYPE_CHECKING の位置、
-::                               クラス内メンバーの順、公開入口の入力assert など
+::                               クラス内メンバーの順、公開入口の入力assert など。
+::                               --check 以外では、docstring・コメントの空白と
+::                               モジュール直下の関数の並びを直す
 ::   check_mlib_arguments.py     引数の表との一致。同じ名前の引数の受け方・既定値・説明。
 ::                               --check 以外では、docstring と並びを表の形へ直す
 ::   check_mlib_exports.py       公開名と、明示した公開(__all__ など)の一致
@@ -53,6 +55,7 @@ SET "MLIB_FORMAT_RESULT=2"
 SET "MLIB_FORMAT_PAUSE=1"
 SET "MLIB_FORMAT_CHECK="
 SET "MLIB_FORMAT_ARGUMENTS_MODE=--fix"
+SET "MLIB_FORMAT_LAYOUT_MODE=--format"
 rem まとめに出す各手順の結果。OK・NG・--(実行していない)のどれか。
 SET "MLIB_FORMAT_STEP_FORMAT=--"
 SET "MLIB_FORMAT_STEP_CHECK=--"
@@ -64,7 +67,7 @@ rem 引数から --no-pause と --check を取り出す。
 :parse_args
 IF "%~1"=="" GOTO :args_done
 IF /I "%~1"=="--no-pause" SET "MLIB_FORMAT_PAUSE=" & GOTO :next_arg
-IF /I "%~1"=="--check" SET "MLIB_FORMAT_CHECK=1" & SET "MLIB_FORMAT_ARGUMENTS_MODE=--check" & GOTO :next_arg
+IF /I "%~1"=="--check" SET "MLIB_FORMAT_CHECK=1" & SET "MLIB_FORMAT_ARGUMENTS_MODE=--check" & SET "MLIB_FORMAT_LAYOUT_MODE=--check" & GOTO :next_arg
 SET "MLIB_MESSAGE_VALUE=%~1"
 %SAY% format.badArgument
 GOTO :summary
@@ -136,8 +139,10 @@ IF NOT DEFINED MLIB_FORMAT_PYTHON IF DEFINED MLIB_FORMAT_PY SET "MLIB_FORMAT_PYT
 IF NOT DEFINED MLIB_FORMAT_PYTHON SET "MLIB_FORMAT_PYTHON=py -3"
 %SAY% format.step3
 SET "MLIB_FORMAT_STEP_LAYOUT=OK"
-%MLIB_FORMAT_PYTHON% "%LAYOUT%" --check
+%MLIB_FORMAT_PYTHON% "%LAYOUT%" %MLIB_FORMAT_LAYOUT_MODE%
 IF ERRORLEVEL 1 SET "MLIB_FORMAT_STEP_LAYOUT=NG"
+rem 関数を移した所の空行を、ruff の形へ戻す(表示は出さない)。
+IF NOT DEFINED MLIB_FORMAT_CHECK %MLIB_FORMAT_RUFF% format --quiet "%PACKAGE%"
 %SAY% format.step4
 SET "MLIB_FORMAT_STEP_ARGUMENTS=OK"
 %MLIB_FORMAT_PYTHON% "%ARGUMENTS%" %MLIB_FORMAT_ARGUMENTS_MODE%

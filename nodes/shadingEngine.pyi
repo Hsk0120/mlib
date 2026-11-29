@@ -34,7 +34,7 @@ class ShadingEngine(ObjectSet):
         shader.getPlug("color").set((1, 0, 0))
         engine = ShadingEngine(cmds.sets(renderable=True, noSurfaceShader=True, empty=True, name="red_SG"))
         engine.setShader(shader)        # shader.outColor -> red_SG.surfaceShader
-        engine.assign(mlib.getNode("pCube1"))  # 形状全体。フェースは Face/Faces や "pCube1.f[0:3]"
+        engine.assign(mlib.getNode("pCube1"))  # 形状全体。フェースはFace/Facesや "pCube1.f[0:3]"
     """
     @overload
     def getShader(self, *, kind: str = ..., asPlug: Literal[True]) -> Plug | None: ...

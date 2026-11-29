@@ -1,5 +1,5 @@
 # _tools/generate_mlib_stubs.py が mlib の docstring から生成した型スタブ。直接編集しない。
-"""om2.MVector を継承した3成分ベクトルと基本演算。"""
+"""om2.MVectorを継承した3成分ベクトルと基本演算。"""
 
 import math
 from typing import Any, Sequence
@@ -24,10 +24,10 @@ _OM2_POINT_TYPES: tuple
 _AXIS_NAMES: dict
 
 def _resolve_mvector(value: om2.MVector | om2.MPoint | Iterable[float], name: str = ...) -> om2.MVector:
-    """値を om2.MVector として扱える形へ変換する。
+    """値をom2.MVectorとして扱える形へ変換する。
 
-    MVector 系(mlib の Vector 派生を含む)はそのまま返す。MPoint などの om2 の
-    3成分型は MVector へ変換し(MPoint の w では割らない)、それ以外は
+    MVector系(mlibのVector派生を含む)はそのまま返す。MPointなどのom2の
+    3成分型はMVectorへ変換し(MPointのwでは割らない)、それ以外は
     3要素の反復可能オブジェクトとして展開する。
 
     Args:
@@ -35,7 +35,7 @@ def _resolve_mvector(value: om2.MVector | om2.MPoint | Iterable[float], name: st
         name (str): 例外メッセージに使う引数名。
 
     Returns:
-        om2.MVector: value 自身、または新しい MVector。
+        om2.MVector: value自身、または新しいMVector。
 
     Raises:
         TypeError: 反復できない値・文字列、または成分が数値でない場合。
@@ -44,69 +44,69 @@ def _resolve_mvector(value: om2.MVector | om2.MPoint | Iterable[float], name: st
     ...
 
 def _vector_operand(value: object) -> om2.MVector | None:
-    """加減算・比較の相手を om2.MVector として扱える形へそろえる。
+    """加減算・比較の相手をom2.MVectorとして扱える形へそろえる。
 
-    MVector 系はそのまま返し、3個の数値(int/float。boolを除く)を持つ tuple/list は新しい
-    MVector へ変換する。MPoint などそれ以外の型は対応しないため None を返す。
+    MVector系はそのまま返し、3個の数値(int/float。boolを除く)を持つtuple/listは新しい
+    MVectorへ変換する。MPointなどそれ以外の型は対応しないためNoneを返す。
 
     Args:
         value (object): 演算・比較の相手。
 
     Returns:
-        om2.MVector | None: 相手の値。対応しない型は None。
+        om2.MVector | None: 相手の値。対応しない型はNone。
     """
     ...
 
 def _zero(cls) -> Vector:
-    """Python の ``__new__`` / ``__init__`` を通さずに cls のゼロベクトルを作る。
+    """Pythonの ``__new__`` / ``__init__`` を通さずにclsのゼロベクトルを作る。
 
-    om2 の型は C++ の実体を基底の ``__init__`` で確保するため、``__new__`` の直後に
+    om2の型はC++ の実体を基底の ``__init__`` で確保するため、``__new__`` の直後に
     必ず基底の ``__init__`` を呼ぶ。演算結果の生成など内部の高速な経路で使う。
 
     Args:
-        cls (type): 生成する Vector 系のクラス。
+        cls (type): 生成するVector系のクラス。
 
     Returns:
-        Vector: cls のゼロベクトル。
+        Vector: clsのゼロベクトル。
     """
     ...
 
 def _vector_of(cls, value: om2.MVector | Sequence[float]) -> Vector:
-    """om2 の MVector または3要素の列から cls のインスタンスを作る。
+    """om2のMVectorまたは3要素の列からclsのインスタンスを作る。
 
-    引数付きコンストラクタは om2 の多重定義の解決が遅いため、引数なしで確保した
+    引数付きコンストラクタはom2の多重定義の解決が遅いため、引数なしで確保した
     インスタンスへ成分を代入する。
 
     Args:
-        cls (type): 生成する Vector 系のクラス。
+        cls (type): 生成するVector系のクラス。
         value (om2.MVector | Sequence[float]): 値の取得元。
 
     Returns:
-        Vector: cls の新しいインスタンス。
+        Vector: clsの新しいインスタンス。
     """
     ...
 
 def _vectors_of_points(points: Iterable[om2.MPoint]) -> list[Vector]:
-    """om2 の MPoint の列から、XYZを写した Vector のリストを作る。
+    """om2のMPointの列から、XYZを写したVectorのリストを作る。
 
-    MPoint の w では割らない。引数付きコンストラクタの多重定義の解決を通さず、
+    MPointのwでは割らない。引数付きコンストラクタの多重定義の解決を通さず、
     引数なしで確保したインスタンスへ成分を代入する(:func:`_vector_of` と同じ理由)。
 
     Args:
-        points (Iterable[om2.MPoint]): 変換元の点列(MPointArray など)。
+        points (Iterable[om2.MPoint]): 変換元の点列(MPointArrayなど)。
 
     Returns:
-        list[Vector]: 入力順の新しい Vector。
+        list[Vector]: 入力順の新しいVector。
     """
     ...
 
 def _vector_keywords(x: float = ..., y: float = ..., z: float = ...) -> tuple:
-    """キーワード引数付きの Vector の生成引数を (x, y, z) へまとめる。
+    """キーワード引数付きのVectorの生成引数を(x, y, z)へまとめる。
 
     Args:
-        x (float): X 成分。
-        y (float): Y 成分。
-        z (float): Z 成分。
+        x (float): X成分。
+        y (float): Y成分。
+        z (float): Z成分。
 
     Returns:
         tuple: (x, y, z)。
@@ -114,46 +114,46 @@ def _vector_keywords(x: float = ..., y: float = ..., z: float = ...) -> tuple:
     ...
 
 def _rebuild(cls, values: tuple) -> Any:
-    """copy / pickle の再構築関数。cls の ``__init__`` を呼ばずに値を復元する。
+    """copy / pickleの再構築関数。clsの ``__init__`` を呼ばずに値を復元する。
 
-    om2 の型は C++ の実体を基底の ``__init__`` で確保するため、基底の ``__new__`` と
+    om2の型はC++ の実体を基底の ``__init__`` で確保するため、基底の ``__new__`` と
     ``__init__`` で確保してから成分を設定する。利用者の派生クラスが独自の引数の
     ``__init__`` を持っていても呼ばない。追加のアトリビュート(``__dict__`` / ``__slots__``)は
-    pickle の標準の手順(``__reduce__`` の3番目の要素)で後から復元される。
+    pickleの標準の手順(``__reduce__`` の3番目の要素)で後から復元される。
 
     Args:
         cls (type): 復元するクラス。om2.MVector / MQuaternion / MEulerRotation /
-            MMatrix のいずれかの派生。
-        values (tuple): 成分。MVector 系は (x, y, z)、MQuaternion 系は (x, y, z, w)、
-            MEulerRotation 系は (x, y, z, order)、MMatrix 系は行優先の16要素。
+            MMatrixのいずれかの派生。
+        values (tuple): 成分。MVector系は(x, y, z)、MQuaternion系は(x, y, z, w)、
+            MEulerRotation系は(x, y, z, order)、MMatrix系は行優先の16要素。
 
     Returns:
-        object: 復元した cls のインスタンス。
+        object: 復元したclsのインスタンス。
 
     Raises:
-        TypeError: cls が対応する om2 の型の派生でない場合。
-        ValueError: values の要素数が型と合わない場合。
+        TypeError: clsが対応するom2の型の派生でない場合。
+        ValueError: valuesの要素数が型と合わない場合。
     """
     ...
 
 def _reduce_value(value: object, values: tuple) -> tuple:
-    """copy / pickle 用に、:func:`_rebuild` で再構築する情報を返す。
+    """copy / pickle用に、:func:`_rebuild` で再構築する情報を返す。
 
-    利用者の派生クラスが持つ追加のアトリビュートは、pickle の標準形式の state(``__dict__`` の
-    辞書、``__slots__`` もあれば ``(辞書, slots の辞書)``)として3番目の要素に置く。
+    利用者の派生クラスが持つ追加のアトリビュートは、pickleの標準形式のstate(``__dict__`` の
+    辞書、``__slots__`` もあれば ``(辞書, slotsの辞書)``)として3番目の要素に置く。
     インスタンスの生成後に設定されるため、自身を参照するアトリビュートも復元できる。
 
     Args:
-        value (object): 複製・保存する mlib の値。
+        value (object): 複製・保存するmlibの値。
         values (tuple): :func:`_rebuild` へ渡す成分。
 
     Returns:
-        tuple: ``(_rebuild, (type(value), values))``、または state を加えた3要素の tuple。
+        tuple: ``(_rebuild, (type(value), values))``、またはstateを加えた3要素のtuple。
     """
     ...
 
 def _iterable(value: Iterable, name: str) -> list:
-    """点列の引数を list へ変換する。
+    """点列の引数をlistへ変換する。
 
     Args:
         value (Iterable): 点列。文字列・単独のベクトルは点列として受け付けない。
@@ -168,14 +168,14 @@ def _iterable(value: Iterable, name: str) -> list:
     ...
 
 def _axis_name(axis: str, name: str) -> tuple[int, float]:
-    """軸の名前を (成分の番号, 向き) へ変換する。
+    """軸の名前を(成分の番号, 向き)へ変換する。
 
     Args:
         axis (str): ``"x"``・``"-y"``・``"+Z"`` などの軸の名前。大文字小文字は問わない。
         name (str): 例外メッセージに使う引数名。
 
     Returns:
-        tuple[int, float]: 成分の番号(0〜2)と向き(1.0 または -1.0)。
+        tuple[int, float]: 成分の番号(0〜2)と向き(1.0または -1.0)。
 
     Raises:
         TypeError: axisが文字列でない場合。
@@ -235,26 +235,26 @@ class Vector(om2.MVector):
 
         Args:
             *args: ``()``、``(x, y, z)``、``(x, y)``、``(values)``、または
-                ``(MVector | MPoint | MFloatVector | MFloatPoint)`` など om2 の
-                MVector のコンストラクタが受け付ける引数。
-            **kwargs: ``x``、``y``、``z``。位置引数と合わせて使える。省略した成分は 0。
+                ``(MVector | MPoint | MFloatVector | MFloatPoint)`` などom2の
+                MVectorのコンストラクタが受け付ける引数。
+            **kwargs: ``x``、``y``、``z``。位置引数と合わせて使える。省略した成分は0。
 
         Returns:
             None: 値を返さない。
 
         Raises:
             TypeError: 未知のキーワード引数、または同じ成分を二重に指定した場合。
-            ValueError: om2 のコンストラクタが受け付けない引数(文字列の成分など)の場合。
+            ValueError: om2のコンストラクタが受け付けない引数(文字列の成分など)の場合。
         """
         ...
     def __getitem__(self, index: int | slice) -> float | tuple[float, ...]:
         """成分を取得する。
 
         Args:
-            index (int | slice): -3〜2 の番号、またはスライス。
+            index (int | slice): -3〜2の番号、またはスライス。
 
         Returns:
-            float | tuple[float, ...]: 指定成分。スライスでは成分の tuple。
+            float | tuple[float, ...]: 指定成分。スライスでは成分のtuple。
 
         Raises:
             TypeError: 番号が整数・スライス以外の場合。
@@ -265,7 +265,7 @@ class Vector(om2.MVector):
         """成分を設定する。
 
         Args:
-            index (int): -3〜2 の番号。
+            index (int): -3〜2の番号。
             value (float): 設定する値。
 
         Returns:
@@ -277,16 +277,16 @@ class Vector(om2.MVector):
         """
         ...
     def __iter__(self) -> Iterator[float]:
-        """X、Y、Z の順に成分を反復する。
+        """X、Y、Zの順に成分を反復する。
 
         Returns:
             Iterator[float]: 3成分のイテレータ。
         """
         ...
     def __reduce__(self) -> tuple:
-        """copy / pickle 用に、コンストラクタを通さずに再構築する情報を返す。
+        """copy / pickle用に、コンストラクタを通さずに再構築する情報を返す。
 
-        om2 の型は C++ の実体を基底の ``__init__`` で確保するため、再構築関数で
+        om2の型はC++ の実体を基底の ``__init__`` で確保するため、再構築関数で
         確保してから成分を設定する。利用者の派生クラスの ``__init__`` は呼ばず、
         ``__dict__`` と ``__slots__`` のアトリビュートは再構築時に復元する。
 
@@ -295,10 +295,10 @@ class Vector(om2.MVector):
         """
         ...
     def __reduce_ex__(self, protocol: int) -> tuple:
-        """pickle のプロトコルにかかわらず __reduce__ と同じ情報を返す。
+        """pickleのプロトコルにかかわらず__reduce__と同じ情報を返す。
 
         Args:
-            protocol (int): pickle のプロトコル番号。使用しない。
+            protocol (int): pickleのプロトコル番号。使用しない。
 
         Returns:
             tuple: ``__reduce__()`` の結果。
@@ -319,7 +319,7 @@ class Vector(om2.MVector):
         利用者の派生クラスが ``__dict__`` / ``__slots__`` に持つアトリビュートは深く複製する。
 
         Args:
-            memo (dict): copy.deepcopy の memo。
+            memo (dict): copy.deepcopyのmemo。
 
         Returns:
             Vector: 自身と同じクラスの新しいインスタンス。
@@ -334,15 +334,15 @@ class Vector(om2.MVector):
         ...
     __str__: Any
     def __eq__(self, other: object) -> bool | types.NotImplementedType:
-        """MVector 系との成分の完全一致を判定する。
+        """MVector系との成分の完全一致を判定する。
 
         Args:
             other (object): 比較対象。
 
         Returns:
-            bool | types.NotImplementedType: MVector 系と3個の数値の tuple/list は成分比較の結果。
-            その他の om2 の型は False。それ以外の型は NotImplemented(相手の比較に委ね、
-            どちらも判断しなければ False になる)。
+            bool | types.NotImplementedType: MVector系と3個の数値のtuple/listは成分比較の結果。
+            その他のom2の型はFalse。それ以外の型はNotImplemented(相手の比較に委ね、
+            どちらも判断しなければFalseになる)。
         """
         ...
     def __ne__(self, other: object) -> bool | types.NotImplementedType:
@@ -352,78 +352,78 @@ class Vector(om2.MVector):
             other (object): 比較対象。
 
         Returns:
-            bool | types.NotImplementedType: MVector 系と3個の数値の tuple/list は成分比較の結果。
-            その他の om2 の型は True。それ以外の型は NotImplemented。
+            bool | types.NotImplementedType: MVector系と3個の数値のtuple/listは成分比較の結果。
+            その他のom2の型はTrue。それ以外の型はNotImplemented。
         """
         ...
     def __add__(self, other: object) -> Vector | types.NotImplementedType:
-        """MVector 系との成分ごとの加算を返す。
+        """MVector系との成分ごとの加算を返す。
 
         Args:
-            other (object): 加算する MVector 系、または3個の数値の tuple/list。
+            other (object): 加算するMVector系、または3個の数値のtuple/list。
 
         Returns:
-            Vector | types.NotImplementedType: 新しい Vector。対応しない型は NotImplemented。
+            Vector | types.NotImplementedType: 新しいVector。対応しない型はNotImplemented。
         """
         ...
     def __radd__(self, other: object) -> Vector | types.NotImplementedType:
-        """左辺の MVector 系との成分ごとの加算を返す。
+        """左辺のMVector系との成分ごとの加算を返す。
 
         Args:
-            other (object): 左辺の MVector 系、または3個の数値の tuple/list。
+            other (object): 左辺のMVector系、または3個の数値のtuple/list。
 
         Returns:
-            Vector | types.NotImplementedType: 新しい Vector。対応しない型は NotImplemented。
+            Vector | types.NotImplementedType: 新しいVector。対応しない型はNotImplemented。
         """
         ...
     def __iadd__(self, other: object) -> Vector | types.NotImplementedType:
-        """MVector 系を自身へ加算する。
+        """MVector系を自身へ加算する。
 
-        om2 の MVector を継承した型では、対応しない型との ``+=`` が例外にならず
-        NotImplemented が代入されてしまうため、型を検査してから委譲する。
+        om2のMVectorを継承した型では、対応しない型との ``+=`` が例外にならず
+        NotImplementedが代入されてしまうため、型を検査してから委譲する。
 
         Args:
-            other (object): 加算する MVector 系、または3個の数値の tuple/list。
+            other (object): 加算するMVector系、または3個の数値のtuple/list。
 
         Returns:
-            Vector | types.NotImplementedType: 自身。対応しない型は NotImplemented(TypeError になる)。
+            Vector | types.NotImplementedType: 自身。対応しない型はNotImplemented(TypeErrorになる)。
         """
         ...
     def __sub__(self, other: object) -> Vector | types.NotImplementedType:
-        """MVector 系との成分ごとの減算を返す。
+        """MVector系との成分ごとの減算を返す。
 
         Args:
-            other (object): 減算する MVector 系、または3個の数値の tuple/list。
+            other (object): 減算するMVector系、または3個の数値のtuple/list。
 
         Returns:
-            Vector | types.NotImplementedType: 新しい Vector。対応しない型は NotImplemented。
+            Vector | types.NotImplementedType: 新しいVector。対応しない型はNotImplemented。
         """
         ...
     def __rsub__(self, other: object) -> Vector | types.NotImplementedType:
-        """左辺の MVector 系から自身を引いた値を返す。
+        """左辺のMVector系から自身を引いた値を返す。
 
         Args:
-            other (object): 左辺の MVector 系、または3個の数値の tuple/list。
+            other (object): 左辺のMVector系、または3個の数値のtuple/list。
 
         Returns:
-            Vector | types.NotImplementedType: 新しい Vector。対応しない型は NotImplemented。
+            Vector | types.NotImplementedType: 新しいVector。対応しない型はNotImplemented。
         """
         ...
     def __isub__(self, other: object) -> Vector | types.NotImplementedType:
-        """MVector 系を自身から減算する。
+        """MVector系を自身から減算する。
 
         Args:
-            other (object): 減算する MVector 系、または3個の数値の tuple/list。
+            other (object): 減算するMVector系、または3個の数値のtuple/list。
 
         Returns:
-            Vector | types.NotImplementedType: 自身。対応しない型は NotImplemented。
+            Vector | types.NotImplementedType: 自身。対応しない型はNotImplemented。
         """
         ...
     def __mul__(self, other: object) -> Vector | float | types.NotImplementedType:
         """om2と同じ意味で掛け算をする。
 
         Args:
-            other (object): 数値、MVector 系、または MMatrix 系。
+            other (object): 数値、MVector系、またはMMatrix系。
 
         Returns:
             Vector | float | types.NotImplementedType: 相手によって次のようになる。
@@ -440,17 +440,17 @@ class Vector(om2.MVector):
         方向を変換するときは ``v * m`` を使う。
 
         Args:
-            other (object): 数値または MMatrix 系。
+            other (object): 数値またはMMatrix系。
 
         Returns:
-            Vector | types.NotImplementedType: 新しい Vector。対応しない型は NotImplemented。
+            Vector | types.NotImplementedType: 新しいVector。対応しない型はNotImplemented。
         """
         ...
     def __imul__(self, other: object) -> Vector | types.NotImplementedType:
         """自身を数値倍する。またはMMatrix系で、行ベクトルとして方向を変換する。
 
         Args:
-            other (object): 数値または MMatrix 系。
+            other (object): 数値またはMMatrix系。
 
         Returns:
             Vector | types.NotImplementedType: 自身。対応しない型はNotImplemented。
@@ -461,36 +461,36 @@ class Vector(om2.MVector):
         """数値による成分ごとの除算を返す。
 
         Args:
-            other (object): 除数の int または float。
+            other (object): 除数のintまたはfloat。
 
         Returns:
-            Vector | types.NotImplementedType: 新しい Vector。対応しない型は NotImplemented。
+            Vector | types.NotImplementedType: 新しいVector。対応しない型はNotImplemented。
 
         Raises:
-            ZeroDivisionError: other が 0 の場合(Maya のバージョンにかかわらない)。
+            ZeroDivisionError: otherが0の場合(Mayaのバージョンにかかわらない)。
         """
         ...
     def __itruediv__(self, other: object) -> Vector | types.NotImplementedType:
         """数値で自身を除算する。
 
         Args:
-            other (object): 除数の int または float。
+            other (object): 除数のintまたはfloat。
 
         Returns:
-            Vector | types.NotImplementedType: 自身。対応しない型は NotImplemented。
+            Vector | types.NotImplementedType: 自身。対応しない型はNotImplemented。
 
         Raises:
-            ZeroDivisionError: other が 0 の場合。
+            ZeroDivisionError: otherが0の場合。
         """
         ...
     def __xor__(self, other: object) -> Vector | types.NotImplementedType:
-        """MVector 系との外積を返す(om2 の ``^``)。
+        """MVector系との外積を返す(om2の ``^``)。
 
         Args:
-            other (object): 外積の相手となる MVector 系。
+            other (object): 外積の相手となるMVector系。
 
         Returns:
-            Vector | types.NotImplementedType: 新しい Vector。対応しない型は NotImplemented。
+            Vector | types.NotImplementedType: 新しいVector。対応しない型はNotImplemented。
         """
         ...
     def __rxor__(self, other: object) -> Vector | types.NotImplementedType:
@@ -500,27 +500,27 @@ class Vector(om2.MVector):
         このメソッドが無いと、結果はom2の ``om2.MVector`` になる。
 
         Args:
-            other (object): 左辺の MVector 系。
+            other (object): 左辺のMVector系。
 
         Returns:
-            Vector | types.NotImplementedType: 新しい Vector。対応しない型は NotImplemented。
+            Vector | types.NotImplementedType: 新しいVector。対応しない型はNotImplemented。
         """
         ...
     def __ixor__(self, other: object) -> Vector | types.NotImplementedType:
-        """MVector 系との外積で自身を書き換える(om2 の MVector には無い in-place 版)。
+        """MVector系との外積で自身を書き換える(om2のMVectorには無いin-place版)。
 
         Args:
-            other (object): 外積の相手となる MVector 系。
+            other (object): 外積の相手となるMVector系。
 
         Returns:
-            Vector | types.NotImplementedType: 自身。対応しない型は NotImplemented。
+            Vector | types.NotImplementedType: 自身。対応しない型はNotImplemented。
         """
         ...
     def __neg__(self) -> Vector:
         """各成分の符号を反転した値を返す。
 
         Returns:
-            Vector: 新しい Vector。派生クラスの型は保持しない。
+            Vector: 新しいVector。派生クラスの型は保持しない。
         """
         ...
     def __round__(self, ndigits: int | None = ...) -> Vector:
@@ -651,7 +651,7 @@ class Vector(om2.MVector):
     def lengthSq(self) -> float:
         """長さの2乗(自身との内積)を返す。
 
-        平方根を計算しないため、長さの比較だけが目的なら length() より速い。
+        平方根を計算しないため、長さの比較だけが目的ならlength()より速い。
 
         Returns:
             float: 長さの2乗。
@@ -726,7 +726,7 @@ class Vector(om2.MVector):
 
         Args:
             other (om2.MVector | om2.MPoint | Iterable[float]): 距離を測る相手。
-            squared (bool): True なら距離の2乗を返す。平方根を計算しないため、距離の比較だけが目的なら速い。既定はFalse。
+            squared (bool): Trueなら距離の2乗を返す。平方根を計算しないため、距離の比較だけが目的なら速い。既定はFalse。
 
         Returns:
             float: 距離。``squared=True`` なら距離の2乗。
@@ -763,7 +763,7 @@ class Vector(om2.MVector):
             tolerance (float): 距離の許容誤差。0以上。既定は1e-10。
 
         Returns:
-            bool: ほぼ等しければ True。
+            bool: ほぼ等しければTrue。
 
         Raises:
             TypeError: otherが3個の数値の並びでない、またはtoleranceが数値でない場合。
@@ -816,13 +816,13 @@ class Vector(om2.MVector):
         """
         ...
     def isZero(self, tolerance: float = ...) -> bool:
-        """長さが tolerance 以下(ほぼゼロベクトル)か判定する。
+        """長さがtolerance以下(ほぼゼロベクトル)か判定する。
 
         Args:
             tolerance (float): 長さの許容誤差。0以上。既定は1e-10。
 
         Returns:
-            bool: 長さが tolerance 以下ならTrue。
+            bool: 長さがtolerance以下ならTrue。
 
         Raises:
             TypeError: toleranceが数値でない場合。
@@ -912,16 +912,16 @@ class Vector(om2.MVector):
         ...
     @classmethod
     def _wrap(cls, value: om2.MVector) -> Vector:
-        """3成分の値を複製した cls のインスタンスを返す(追加のアトリビュートは写さない)。
+        """3成分の値を複製したclsのインスタンスを返す(追加のアトリビュートは写さない)。
 
-        Python の ``__new__`` / ``__init__`` を通さない(利用者の派生クラスの
+        Pythonの ``__new__`` / ``__init__`` を通さない(利用者の派生クラスの
         ``__init__`` も呼ばない)。
 
         Args:
             value (om2.MVector): 複製元。x・y・zを持つ値。
 
         Returns:
-            Vector: cls の新しいインスタンス。
+            Vector: clsの新しいインスタンス。
         """
         ...
     x: Any

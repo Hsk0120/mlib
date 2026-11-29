@@ -1,4 +1,4 @@
-"""Maya の blendShape デフォーマを扱う。"""
+"""MayaのblendShapeデフォーマを扱う。"""
 
 import math
 import re
@@ -34,6 +34,350 @@ _TARGETS_VERSION = 1
 _TARGETS_MODES = ("replace", "empty")
 #: ターゲット名(ウェイトのエイリアス)に使える名前。Mayaのアトリビュートの名前と同じく、英数字と ``_`` で、先頭は数字以外。
 _ATTRIBUTE_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+
+
+def _weight_item(weight):
+    """項目のウェイトを ``inputTargetItem`` の論理番号(``5000 + weight * 1000``)にする。
+
+    Args:
+        weight (float): 項目のウェイト。-5以上、0.001刻み。
+
+    Returns:
+        int: 論理番号。
+
+    Raises:
+        TypeError: 数値でない(boolを含む)場合。
+        ValueError: 有限でない、範囲外、または0.001刻みで表せない場合。
+    """
+    if isinstance(weight, bool) or not isinstance(weight, (int, float)):
+        raise TypeError(f"weightは数値で指定してください: {type(weight).__name__}")
+    if not math.isfinite(weight):
+        raise ValueError(f"weightは有限な数値で指定してください: {weight}")
+    scaled = weight * 1000.0 + _ITEM_OFFSET
+    if scaled < 0 or scaled > _MAX_INDEX or abs(scaled - round(scaled)) > 1e-6:
+        raise ValueError(f"weightは-5以上で、0.001の倍数で指定してください: {weight}")
+    return round(scaled)
+
+
+def _data_weight_item(weight):
+    """保存データの項目のウェイトを、:func:`_weight_item` と同じ論理番号にする。
+
+    保存データの形の不正はValueErrorにそろえるため、数値でない場合もValueErrorにする。
+
+    Args:
+        weight (object): 保存データの項目のウェイト。
+
+    Returns:
+        int: 論理番号。
+
+    Raises:
+        ValueError: 数値でない(boolを含む)、有限でない、範囲外、または0.001刻みで表せない場合。
+    """
+    try:
+        return _weight_item(weight)
+    except TypeError as error:
+        raise ValueError(f"データのweightは数値で指定してください: {weight!r}") from error
+
+
+def _mesh_shape(value):
+    """形状またはtransformを、中間オブジェクトでない1つのメッシュにする。
+
+    Args:
+        value (str | Node): メッシュまたはそのtransform。
+
+    Returns:
+        Node: メッシュ。
+
+    Raises:
+        TypeError: メッシュでない場合。
+        ValueError: transformに中間オブジェクトでないメッシュが1つでない場合。
+    """
+    node = Node(Node._input_name(value))
+    path = node.mpath()
+    if node.mnode().hasFn(om2.MFn.kTransform):
+        dag = om2.MFnDagNode(path)
+        shapes = [dag.child(i) for i in range(dag.childCount()) if dag.child(i).hasFn(om2.MFn.kMesh) and not om2.MFnDagNode(dag.child(i)).isIntermediateObject]
+        if len(shapes) != 1:
+            raise ValueError(f"{node.getName()}にはメッシュのシェイプが1つだけ必要です")
+        path.push(shapes[0])
+        node = Node(path)
+    if not node.mnode().hasFn(om2.MFn.kMesh):
+        raise TypeError(f"{node.getName()}はポリゴンメッシュではありません")
+    return node
+
+
+def _target_shape(value):
+    """ターゲットに使う形状(またはそれを持つTransform)を、形状のノードにする。
+
+    Args:
+        value (str | Node): 形状、またはそれを持つTransform。
+
+    Returns:
+        Node: Transformなら直下の中間オブジェクトでない最初の形状、形状ならそのもの。
+
+    Raises:
+        TypeError: 形状でも、形状を持つTransformでもない場合。
+        RuntimeError: 名前のノードが無い場合。
+    """
+    node = Node(Node._input_name(value))
+    if node.mnode().hasFn(om2.MFn.kShape):
+        return node
+    if node.mnode().hasFn(om2.MFn.kTransform):
+        shape = node.getShape()
+        if shape is not None:
+            return shape
+    raise TypeError(f"ターゲットには形状か、形状を持つTransformを指定してください: {node.getName()}")
+
+
+def _runs(indices):
+    """昇順の番号を、1ずつ増える区間の ``(最初, 最後)`` に分ける。
+
+    Args:
+        indices (Sequence[int]): 昇順の番号。
+
+    Returns:
+        list[tuple[int, int]]: 区間。
+    """
+    runs = []
+    for index in indices:
+        if runs and index == runs[-1][1] + 1:
+            runs[-1] = (runs[-1][0], index)
+        else:
+            runs.append((index, index))
+    return runs
+
+
+def _vertex_values(weights, count, *, check=True):
+    """頂点ごとの値の指定を、検証済みの辞書にする。
+
+    Args:
+        weights (Sequence[float] | dict[int, float]): 全頂点の並び、または頂点番号と値。
+        count (int): 頂点数。
+        check (bool): Trueなら値が有限かを確かめる。
+
+    Returns:
+        dict[int, float]: 頂点番号と値。
+
+    Raises:
+        TypeError: 型が不正な場合。
+        ValueError: 並びの長さが違う、または値が有限でない場合。
+        IndexError: 頂点番号が範囲外の場合。
+    """
+    if isinstance(weights, dict):
+        items = list(weights.items())
+    elif isinstance(weights, (str, bytes)):
+        raise TypeError("weightsは数値の並びかdictで指定してください")
+    else:
+        items = list(enumerate(weights))
+        if len(items) != count:
+            raise ValueError(f"ウェイトを{count}個指定してください: {len(items)}個")
+    values = {}
+    for index, value in items:
+        if type(index) is not int:
+            raise TypeError(f"頂点番号はintで指定してください: {type(index).__name__}")
+        if not 0 <= index < count:
+            raise IndexError(f"頂点番号が範囲外です: {index}")
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise TypeError(f"weightは数値で指定してください: {type(value).__name__}")
+        if check and not math.isfinite(value):
+            raise ValueError(f"weightは有限な数値で指定してください: {value}")
+        values[index] = float(value)
+    return values
+
+
+def _delta_values(deltas, count):
+    """デルタの指定を、頂点番号の昇順の ``(番号, (x, y, z))`` にする。
+
+    Args:
+        deltas (dict[int, Sequence[float]]): 頂点番号と変位。
+        count (int): 頂点数。
+
+    Returns:
+        list[tuple[int, tuple[float, float, float]]]: 検証済みの変位。
+
+    Raises:
+        TypeError: 辞書でない、番号がintでない、または変位が数値の並びでない場合。
+        ValueError: 変位が3個の有限な数値でない場合。
+        IndexError: 頂点番号が範囲外の場合。
+    """
+    if not isinstance(deltas, dict):
+        raise TypeError("deltasは頂点番号からオフセットへのdictで指定してください")
+    rows = []
+    for index, delta in sorted(deltas.items()):
+        if type(index) is not int:
+            raise TypeError(f"頂点番号はintで指定してください: {type(index).__name__}")
+        if not 0 <= index < count:
+            raise IndexError(f"頂点番号が範囲外です: {index}")
+        try:
+            offset = tuple(delta)
+        except TypeError:
+            raise TypeError(f"deltaは3つの数値で指定してください: {type(delta).__name__}") from None
+        if len(offset) != 3 or any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in offset):
+            raise ValueError(f"deltaは3つの数値で指定してください: {delta!r}")
+        if not all(math.isfinite(v) for v in offset):
+            raise ValueError(f"deltaは有限な数値で指定してください: {delta!r}")
+        rows.append((index, tuple(float(v) for v in offset)))
+    return rows
+
+
+def _tolerance(value):
+    """しきい値を検証する。
+
+    Args:
+        value (float): 0以上の有限な数値。
+
+    Returns:
+        float: しきい値。
+
+    Raises:
+        TypeError: 数値でない場合。
+        ValueError: 負または有限でない場合。
+    """
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError(f"toleranceは数値で指定してください: {type(value).__name__}")
+    if not math.isfinite(value) or value < 0:
+        raise ValueError(f"toleranceは0以上の有限な数値で指定してください: {value}")
+    return float(value)
+
+
+def _sparse(values):
+    """頂点ごとの値から、既定値1.0でないものだけを取り出す。
+
+    Args:
+        values (list[float]): 頂点番号順の値。
+
+    Returns:
+        dict: ``{"indices": [...], "values": [...]}``。
+    """
+    pairs = [(index, value) for index, value in enumerate(values) if value != 1.0]
+    return {"indices": [pair[0] for pair in pairs], "values": [pair[1] for pair in pairs]}
+
+
+def _dense(sparse, count):
+    """:func:`_sparse` の形を、全頂点の値の並びに戻す。
+
+    Args:
+        sparse (dict): ``{"indices": [...], "values": [...]}``。
+        count (int): 頂点数。
+
+    Returns:
+        list[float]: 頂点番号順の値。
+    """
+    values = [1.0] * count
+    for index, value in zip(sparse["indices"], sparse["values"]):
+        values[index] = float(value)
+    return values
+
+
+def _data_index(value, label):
+    """データの論理番号を検証する。
+
+    Args:
+        value (object): 値。
+        label (str): メッセージに使う名前。
+
+    Returns:
+        int: 論理番号。
+
+    Raises:
+        ValueError: 0以上の論理番号でない場合。
+    """
+    if type(value) is not int or not 0 <= value <= _MAX_INDEX:
+        raise ValueError(f"blendShapeのターゲットのデータの{label}が不正です: {value!r}")
+    return value
+
+
+def _require_sparse(value, count):
+    """:func:`_sparse` の形と頂点番号の範囲を検証する。
+
+    Args:
+        value (object): 検証する値。
+        count (int): 頂点数。
+
+    Raises:
+        ValueError: 形・番号・値が不正な場合。
+    """
+    if (
+        not isinstance(value, dict)
+        or not isinstance(value.get("indices"), list)
+        or not isinstance(value.get("values"), list)
+        or len(value["indices"]) != len(value["values"])
+    ):
+        raise ValueError("blendShapeのターゲットのデータの頂点ウェイトには、'indices'と'values'のリストが必要です")
+    for index, weight in zip(value["indices"], value["values"]):
+        if type(index) is not int or not 0 <= index < count:
+            raise ValueError(f"blendShapeのターゲットのデータの頂点番号が範囲外です: {index!r}")
+        if isinstance(weight, bool) or not isinstance(weight, (int, float)) or not math.isfinite(weight):
+            raise ValueError(f"blendShapeのターゲットのデータの頂点ウェイトが不正です: {weight!r}")
+
+
+def _validated_target(target, counts, report):
+    """1つのターゲットのデータを検証する。
+
+    ベースが見つからない・頂点数が違うものはreportへ記録する(ベースの検査で記録済み)。
+
+    Args:
+        target (object): ターゲットのデータ。
+        counts (dict[int, int]): 検査に通ったベースの論理番号と頂点数。
+        report (ValidationReport): 問題の記録先。
+
+    Returns:
+        dict | None: 検証済みのデータ。ベースの問題で使えなければNone。
+
+    Raises:
+        ValueError: データの形が違う場合。
+    """
+    if not isinstance(target, dict):
+        raise ValueError(f"blendShapeのターゲットのデータのターゲットが不正です: {target!r}")
+    name = target.get("name")
+    if name is not None and (not isinstance(name, str) or not name):
+        raise ValueError(f"blendShapeのターゲットのデータのターゲット名が不正です: {name!r}")
+    _data_index(target.get("index"), "ターゲットの番号")
+    value = target.get("weight")
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        raise ValueError(f"ターゲット{name!r}のウェイトの値が不正です: {value!r}")
+    if target.get("driver") is not None and not isinstance(target["driver"], dict):
+        raise ValueError(f"ターゲット{name!r}のドライバーが不正です")
+    inbetweens = target.get("inBetweens")
+    if not isinstance(inbetweens, list):
+        raise ValueError(f"ターゲット{name!r}のインビトウィーンが不正です")
+    for entry in inbetweens:
+        if (
+            not isinstance(entry, dict)
+            or type(entry.get("relative")) is not bool
+            or not isinstance(entry.get("name"), str)
+            or type(entry.get("interpolation")) is not int
+            or type(entry.get("visibility")) is not bool
+            or not isinstance(entry.get("curve"), list)
+        ):
+            raise ValueError(f"ターゲット{name!r}のインビトウィーンが不正です: {entry!r}")
+        _data_weight_item(entry.get("weight"))
+    bases = target.get("bases")
+    if not isinstance(bases, list) or not bases:
+        raise ValueError(f"ターゲット{name!r}にベースのデータがありません")
+    usable = True
+    for entry in bases:
+        if not isinstance(entry, dict) or not isinstance(entry.get("items"), list) or not entry["items"]:
+            raise ValueError(f"ターゲット{name!r}のベースのデータが不正です")
+        bi = _data_index(entry.get("base"), "ベースの番号")
+        if bi not in counts:
+            usable = False
+            if not report.errors:
+                report._add_error(f"ターゲット{name!r}が使うベース{bi}は復元できません")
+            continue
+        _require_sparse(entry.get("targetWeights"), counts[bi])
+        for item in entry["items"]:
+            if not isinstance(item, dict):
+                raise ValueError(f"ターゲット{name!r}の項目が不正です")
+            _data_weight_item(item.get("weight"))
+            indices, offsets = item.get("indices"), item.get("offsets")
+            if not isinstance(indices, list) or not isinstance(offsets, list) or len(offsets) != 3 * len(indices) or len(set(indices)) != len(indices):
+                raise ValueError(f"ターゲット{name!r}のデルタが不正です")
+            if any(type(i) is not int or not 0 <= i < counts[bi] for i in indices):
+                raise ValueError(f"ターゲット{name!r}のデルタの頂点番号が範囲外です")
+            if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) for v in offsets):
+                raise ValueError(f"ターゲット{name!r}のデルタの値が不正です")
+    return target if usable else None
 
 
 class BlendShape(GeometryFilter):
@@ -639,7 +983,7 @@ class BlendShape(GeometryFilter):
         bi, index = self._resolve_group(target, base)
         name = self._mirror_axis_name(bi, index, axis)
         space, edge = self._symmetry_settings(bi, symmetrySpace, symmetryEdge)
-        # blendShape のミラーは、シーン全体のシンメトリ(symmetricModelling)をオンにしたまま残す。
+        # blendShapeのミラーは、シーン全体のシンメトリ(symmetricModelling)をオンにしたまま残す。
         # 選択やほかのツールの動きが変わるので、呼ぶ前の状態へ戻す。
         symmetry = cmds.symmetricModelling(query=True, symmetry=True)
         try:
@@ -659,7 +1003,7 @@ class BlendShape(GeometryFilter):
                     )
         finally:
             if cmds.symmetricModelling(query=True, symmetry=True) != symmetry:
-                # 設定を戻す操作は、Undo に残さない(ミラーの Undo を1回に保つ。Undo してもシンメトリは呼ぶ前のまま)。
+                # 設定を戻す操作は、Undoに残さない(ミラーのUndoを1回に保つ。Undoしてもシンメトリは呼ぶ前のまま)。
                 state = cmds.undoInfo(query=True, state=True)
                 cmds.undoInfo(stateWithoutFlush=False)
                 try:
@@ -1948,347 +2292,3 @@ class _Directories:
         """最上位のフォルダ(0)が無ければ作る。"""
         if 0 not in self._folders:
             self._folders[0] = {"name": "Group", "parent": 0, "children": [], "weight": 1.0, "visibility": True}
-
-
-def _weight_item(weight):
-    """項目のウェイトを ``inputTargetItem`` の論理番号(``5000 + weight * 1000``)にする。
-
-    Args:
-        weight (float): 項目のウェイト。-5以上、0.001刻み。
-
-    Returns:
-        int: 論理番号。
-
-    Raises:
-        TypeError: 数値でない(boolを含む)場合。
-        ValueError: 有限でない、範囲外、または0.001刻みで表せない場合。
-    """
-    if isinstance(weight, bool) or not isinstance(weight, (int, float)):
-        raise TypeError(f"weightは数値で指定してください: {type(weight).__name__}")
-    if not math.isfinite(weight):
-        raise ValueError(f"weightは有限な数値で指定してください: {weight}")
-    scaled = weight * 1000.0 + _ITEM_OFFSET
-    if scaled < 0 or scaled > _MAX_INDEX or abs(scaled - round(scaled)) > 1e-6:
-        raise ValueError(f"weightは-5以上で、0.001の倍数で指定してください: {weight}")
-    return round(scaled)
-
-
-def _data_weight_item(weight):
-    """保存データの項目のウェイトを、:func:`_weight_item` と同じ論理番号にする。
-
-    保存データの形の不正はValueErrorにそろえるため、数値でない場合もValueErrorにする。
-
-    Args:
-        weight (object): 保存データの項目のウェイト。
-
-    Returns:
-        int: 論理番号。
-
-    Raises:
-        ValueError: 数値でない(boolを含む)、有限でない、範囲外、または0.001刻みで表せない場合。
-    """
-    try:
-        return _weight_item(weight)
-    except TypeError as error:
-        raise ValueError(f"データのweightは数値で指定してください: {weight!r}") from error
-
-
-def _mesh_shape(value):
-    """形状またはtransformを、中間オブジェクトでない1つのメッシュにする。
-
-    Args:
-        value (str | Node): メッシュまたはそのtransform。
-
-    Returns:
-        Node: メッシュ。
-
-    Raises:
-        TypeError: メッシュでない場合。
-        ValueError: transformに中間オブジェクトでないメッシュが1つでない場合。
-    """
-    node = Node(Node._input_name(value))
-    path = node.mpath()
-    if node.mnode().hasFn(om2.MFn.kTransform):
-        dag = om2.MFnDagNode(path)
-        shapes = [dag.child(i) for i in range(dag.childCount()) if dag.child(i).hasFn(om2.MFn.kMesh) and not om2.MFnDagNode(dag.child(i)).isIntermediateObject]
-        if len(shapes) != 1:
-            raise ValueError(f"{node.getName()}にはメッシュのシェイプが1つだけ必要です")
-        path.push(shapes[0])
-        node = Node(path)
-    if not node.mnode().hasFn(om2.MFn.kMesh):
-        raise TypeError(f"{node.getName()}はポリゴンメッシュではありません")
-    return node
-
-
-def _target_shape(value):
-    """ターゲットに使う形状(またはそれを持つTransform)を、形状のノードにする。
-
-    Args:
-        value (str | Node): 形状、またはそれを持つTransform。
-
-    Returns:
-        Node: Transformなら直下の中間オブジェクトでない最初の形状、形状ならそのもの。
-
-    Raises:
-        TypeError: 形状でも、形状を持つTransformでもない場合。
-        RuntimeError: 名前のノードが無い場合。
-    """
-    node = Node(Node._input_name(value))
-    if node.mnode().hasFn(om2.MFn.kShape):
-        return node
-    if node.mnode().hasFn(om2.MFn.kTransform):
-        shape = node.getShape()
-        if shape is not None:
-            return shape
-    raise TypeError(f"ターゲットには形状か、形状を持つTransformを指定してください: {node.getName()}")
-
-
-def _runs(indices):
-    """昇順の番号を、1ずつ増える区間の ``(最初, 最後)`` に分ける。
-
-    Args:
-        indices (Sequence[int]): 昇順の番号。
-
-    Returns:
-        list[tuple[int, int]]: 区間。
-    """
-    runs = []
-    for index in indices:
-        if runs and index == runs[-1][1] + 1:
-            runs[-1] = (runs[-1][0], index)
-        else:
-            runs.append((index, index))
-    return runs
-
-
-def _vertex_values(weights, count, *, check=True):
-    """頂点ごとの値の指定を、検証済みの辞書にする。
-
-    Args:
-        weights (Sequence[float] | dict[int, float]): 全頂点の並び、または頂点番号と値。
-        count (int): 頂点数。
-        check (bool): Trueなら値が有限かを確かめる。
-
-    Returns:
-        dict[int, float]: 頂点番号と値。
-
-    Raises:
-        TypeError: 型が不正な場合。
-        ValueError: 並びの長さが違う、または値が有限でない場合。
-        IndexError: 頂点番号が範囲外の場合。
-    """
-    if isinstance(weights, dict):
-        items = list(weights.items())
-    elif isinstance(weights, (str, bytes)):
-        raise TypeError("weightsは数値の並びかdictで指定してください")
-    else:
-        items = list(enumerate(weights))
-        if len(items) != count:
-            raise ValueError(f"ウェイトを{count}個指定してください: {len(items)}個")
-    values = {}
-    for index, value in items:
-        if type(index) is not int:
-            raise TypeError(f"頂点番号はintで指定してください: {type(index).__name__}")
-        if not 0 <= index < count:
-            raise IndexError(f"頂点番号が範囲外です: {index}")
-        if isinstance(value, bool) or not isinstance(value, (int, float)):
-            raise TypeError(f"weightは数値で指定してください: {type(value).__name__}")
-        if check and not math.isfinite(value):
-            raise ValueError(f"weightは有限な数値で指定してください: {value}")
-        values[index] = float(value)
-    return values
-
-
-def _delta_values(deltas, count):
-    """デルタの指定を、頂点番号の昇順の ``(番号, (x, y, z))`` にする。
-
-    Args:
-        deltas (dict[int, Sequence[float]]): 頂点番号と変位。
-        count (int): 頂点数。
-
-    Returns:
-        list[tuple[int, tuple[float, float, float]]]: 検証済みの変位。
-
-    Raises:
-        TypeError: 辞書でない、番号がintでない、または変位が数値の並びでない場合。
-        ValueError: 変位が3個の有限な数値でない場合。
-        IndexError: 頂点番号が範囲外の場合。
-    """
-    if not isinstance(deltas, dict):
-        raise TypeError("deltasは頂点番号からオフセットへのdictで指定してください")
-    rows = []
-    for index, delta in sorted(deltas.items()):
-        if type(index) is not int:
-            raise TypeError(f"頂点番号はintで指定してください: {type(index).__name__}")
-        if not 0 <= index < count:
-            raise IndexError(f"頂点番号が範囲外です: {index}")
-        try:
-            offset = tuple(delta)
-        except TypeError:
-            raise TypeError(f"deltaは3つの数値で指定してください: {type(delta).__name__}") from None
-        if len(offset) != 3 or any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in offset):
-            raise ValueError(f"deltaは3つの数値で指定してください: {delta!r}")
-        if not all(math.isfinite(v) for v in offset):
-            raise ValueError(f"deltaは有限な数値で指定してください: {delta!r}")
-        rows.append((index, tuple(float(v) for v in offset)))
-    return rows
-
-
-def _tolerance(value):
-    """しきい値を検証する。
-
-    Args:
-        value (float): 0以上の有限な数値。
-
-    Returns:
-        float: しきい値。
-
-    Raises:
-        TypeError: 数値でない場合。
-        ValueError: 負または有限でない場合。
-    """
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise TypeError(f"toleranceは数値で指定してください: {type(value).__name__}")
-    if not math.isfinite(value) or value < 0:
-        raise ValueError(f"toleranceは0以上の有限な数値で指定してください: {value}")
-    return float(value)
-
-
-def _sparse(values):
-    """頂点ごとの値から、既定値1.0でないものだけを取り出す。
-
-    Args:
-        values (list[float]): 頂点番号順の値。
-
-    Returns:
-        dict: ``{"indices": [...], "values": [...]}``。
-    """
-    pairs = [(index, value) for index, value in enumerate(values) if value != 1.0]
-    return {"indices": [pair[0] for pair in pairs], "values": [pair[1] for pair in pairs]}
-
-
-def _dense(sparse, count):
-    """:func:`_sparse` の形を、全頂点の値の並びに戻す。
-
-    Args:
-        sparse (dict): ``{"indices": [...], "values": [...]}``。
-        count (int): 頂点数。
-
-    Returns:
-        list[float]: 頂点番号順の値。
-    """
-    values = [1.0] * count
-    for index, value in zip(sparse["indices"], sparse["values"]):
-        values[index] = float(value)
-    return values
-
-
-def _data_index(value, label):
-    """データの論理番号を検証する。
-
-    Args:
-        value (object): 値。
-        label (str): メッセージに使う名前。
-
-    Returns:
-        int: 論理番号。
-
-    Raises:
-        ValueError: 0以上の論理番号でない場合。
-    """
-    if type(value) is not int or not 0 <= value <= _MAX_INDEX:
-        raise ValueError(f"blendShapeのターゲットのデータの{label}が不正です: {value!r}")
-    return value
-
-
-def _require_sparse(value, count):
-    """:func:`_sparse` の形と頂点番号の範囲を検証する。
-
-    Args:
-        value (object): 検証する値。
-        count (int): 頂点数。
-
-    Raises:
-        ValueError: 形・番号・値が不正な場合。
-    """
-    if (
-        not isinstance(value, dict)
-        or not isinstance(value.get("indices"), list)
-        or not isinstance(value.get("values"), list)
-        or len(value["indices"]) != len(value["values"])
-    ):
-        raise ValueError("blendShapeのターゲットのデータの頂点ウェイトには、'indices'と'values'のリストが必要です")
-    for index, weight in zip(value["indices"], value["values"]):
-        if type(index) is not int or not 0 <= index < count:
-            raise ValueError(f"blendShapeのターゲットのデータの頂点番号が範囲外です: {index!r}")
-        if isinstance(weight, bool) or not isinstance(weight, (int, float)) or not math.isfinite(weight):
-            raise ValueError(f"blendShapeのターゲットのデータの頂点ウェイトが不正です: {weight!r}")
-
-
-def _validated_target(target, counts, report):
-    """1つのターゲットのデータを検証する。
-
-    ベースが見つからない・頂点数が違うものはreportへ記録する(ベースの検査で記録済み)。
-
-    Args:
-        target (object): ターゲットのデータ。
-        counts (dict[int, int]): 検査に通ったベースの論理番号と頂点数。
-        report (ValidationReport): 問題の記録先。
-
-    Returns:
-        dict | None: 検証済みのデータ。ベースの問題で使えなければNone。
-
-    Raises:
-        ValueError: データの形が違う場合。
-    """
-    if not isinstance(target, dict):
-        raise ValueError(f"blendShapeのターゲットのデータのターゲットが不正です: {target!r}")
-    name = target.get("name")
-    if name is not None and (not isinstance(name, str) or not name):
-        raise ValueError(f"blendShapeのターゲットのデータのターゲット名が不正です: {name!r}")
-    _data_index(target.get("index"), "ターゲットの番号")
-    value = target.get("weight")
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
-        raise ValueError(f"ターゲット{name!r}のウェイトの値が不正です: {value!r}")
-    if target.get("driver") is not None and not isinstance(target["driver"], dict):
-        raise ValueError(f"ターゲット{name!r}のドライバーが不正です")
-    inbetweens = target.get("inBetweens")
-    if not isinstance(inbetweens, list):
-        raise ValueError(f"ターゲット{name!r}のインビトウィーンが不正です")
-    for entry in inbetweens:
-        if (
-            not isinstance(entry, dict)
-            or type(entry.get("relative")) is not bool
-            or not isinstance(entry.get("name"), str)
-            or type(entry.get("interpolation")) is not int
-            or type(entry.get("visibility")) is not bool
-            or not isinstance(entry.get("curve"), list)
-        ):
-            raise ValueError(f"ターゲット{name!r}のインビトウィーンが不正です: {entry!r}")
-        _data_weight_item(entry.get("weight"))
-    bases = target.get("bases")
-    if not isinstance(bases, list) or not bases:
-        raise ValueError(f"ターゲット{name!r}にベースのデータがありません")
-    usable = True
-    for entry in bases:
-        if not isinstance(entry, dict) or not isinstance(entry.get("items"), list) or not entry["items"]:
-            raise ValueError(f"ターゲット{name!r}のベースのデータが不正です")
-        bi = _data_index(entry.get("base"), "ベースの番号")
-        if bi not in counts:
-            usable = False
-            if not report.errors:
-                report._add_error(f"ターゲット{name!r}が使うベース{bi}は復元できません")
-            continue
-        _require_sparse(entry.get("targetWeights"), counts[bi])
-        for item in entry["items"]:
-            if not isinstance(item, dict):
-                raise ValueError(f"ターゲット{name!r}の項目が不正です")
-            _data_weight_item(item.get("weight"))
-            indices, offsets = item.get("indices"), item.get("offsets")
-            if not isinstance(indices, list) or not isinstance(offsets, list) or len(offsets) != 3 * len(indices) or len(set(indices)) != len(indices):
-                raise ValueError(f"ターゲット{name!r}のデルタが不正です")
-            if any(type(i) is not int or not 0 <= i < counts[bi] for i in indices):
-                raise ValueError(f"ターゲット{name!r}のデルタの頂点番号が範囲外です")
-            if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) for v in offsets):
-                raise ValueError(f"ターゲット{name!r}のデルタの値が不正です")
-    return target if usable else None

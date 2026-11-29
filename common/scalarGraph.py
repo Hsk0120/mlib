@@ -12,6 +12,46 @@ from ..util import _finite
 _NAME_CHARACTER = re.compile(r"[A-Za-z0-9_]")
 
 
+def _require_role(role):
+    """計算の名前を確かめる。
+
+    Args:
+        role (str): 計算の名前。
+
+    Raises:
+        TypeError: 文字列でない場合。
+        ValueError: 名前に使える文字(英数字と ``_``)が1つも無い場合。
+    """
+    if not isinstance(role, str):
+        raise TypeError(f"roleはstrで指定してください: {type(role).__name__}")
+    if not _NAME_CHARACTER.search(role):
+        raise ValueError(f"roleには名前に使える文字(英数字と ``_``)を含めてください: {role!r}")
+
+
+def _operand(value, name):
+    """計算の入力を、定数のfloatか、有効なPlugにする。
+
+    Args:
+        value (float | str | Plug): 定数、アトリビュート名、またはPlug。
+        name (str): 例外メッセージに使う引数名。
+
+    Returns:
+        float | Plug: 定数か、入力にするPlug。
+
+    Raises:
+        TypeError: 数値・アトリビュート名・Plugのどれでもない場合(boolを含む)。
+        ValueError: 数値が有限でない、またはアトリビュート名が空の場合。
+        MissingAttributeError: アトリビュート(またはノード)が無い場合。
+        RuntimeError: Plugが削除されている、または名前が複数のものに一致する場合。
+    """
+    if isinstance(value, (str, Plug)):
+        plug = Plug._resolve_input(value)
+        if not plug.isValid():
+            raise RuntimeError(f"{name}のPlugは削除されています")
+        return plug
+    return _finite(value, name)
+
+
 class ScalarGraph:
     """定数とPlugを組み合わせて、単位の無い数値の計算ノードを組み立てる。
 
@@ -202,43 +242,3 @@ class ScalarGraph:
             Plug._resolve_input(value).connectTo(destination, fast=fast)
         else:
             destination.set(value, fast=fast)
-
-
-def _require_role(role):
-    """計算の名前を確かめる。
-
-    Args:
-        role (str): 計算の名前。
-
-    Raises:
-        TypeError: 文字列でない場合。
-        ValueError: 名前に使える文字(英数字と ``_``)が1つも無い場合。
-    """
-    if not isinstance(role, str):
-        raise TypeError(f"roleはstrで指定してください: {type(role).__name__}")
-    if not _NAME_CHARACTER.search(role):
-        raise ValueError(f"roleには名前に使える文字(英数字と ``_``)を含めてください: {role!r}")
-
-
-def _operand(value, name):
-    """計算の入力を、定数のfloatか、有効なPlugにする。
-
-    Args:
-        value (float | str | Plug): 定数、アトリビュート名、またはPlug。
-        name (str): 例外メッセージに使う引数名。
-
-    Returns:
-        float | Plug: 定数か、入力にするPlug。
-
-    Raises:
-        TypeError: 数値・アトリビュート名・Plugのどれでもない場合(boolを含む)。
-        ValueError: 数値が有限でない、またはアトリビュート名が空の場合。
-        MissingAttributeError: アトリビュート(またはノード)が無い場合。
-        RuntimeError: Plugが削除されている、または名前が複数のものに一致する場合。
-    """
-    if isinstance(value, (str, Plug)):
-        plug = Plug._resolve_input(value)
-        if not plug.isValid():
-            raise RuntimeError(f"{name}のPlugは削除されています")
-        return plug
-    return _finite(value, name)

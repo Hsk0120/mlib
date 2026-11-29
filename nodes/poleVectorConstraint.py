@@ -1,4 +1,4 @@
-"""Maya の poleVectorConstraint を扱う。"""
+"""MayaのpoleVectorConstraintを扱う。"""
 
 from .pointConstraint import PointConstraint
 

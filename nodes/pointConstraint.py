@@ -1,4 +1,4 @@
-"""Maya の pointConstraint を扱う。"""
+"""MayaのpointConstraintを扱う。"""
 
 from .constraint import Constraint
 

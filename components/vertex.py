@@ -38,7 +38,7 @@ class Vertex(PointComponent):
             IndexError: 番号が今の範囲の外にある場合。
             RuntimeError: Shapeが無効な場合。
         """
-        # edge.py が vertex.py を import するため、循環を避けて呼出し時に読む。
+        # edge.pyがvertex.pyをimportするため、循環を避けて呼出し時に読む。
         from .edge import Edges
 
         iterator = self._iterator()
@@ -74,11 +74,11 @@ class Vertex(PointComponent):
         if type == "vertex":
             return Vertices(self.shape, sorted(set(iterator.getConnectedVertices())))
         if type == "face":
-            # face.py が vertex.py を import するため、循環を避けて呼出し時に読む。
+            # face.pyがvertex.pyをimportするため、循環を避けて呼出し時に読む。
             from .face import Faces
 
             return Faces(self.shape, sorted(set(iterator.getConnectedFaces())))
-        # edge.py が vertex.py を import するため、循環を避けて呼出し時に読む。
+        # edge.pyがvertex.pyをimportするため、循環を避けて呼出し時に読む。
         from .edge import Edges
 
         return Edges(self.shape, sorted(set(iterator.getConnectedEdges())))
@@ -95,7 +95,7 @@ class Vertex(PointComponent):
             IndexError: 番号が今の範囲の外にある場合。
             RuntimeError: Shapeが無効な場合。
         """
-        # vertexFace.py が vertex.py を import するため、循環を避けて呼出し時に読む。
+        # vertexFace.pyがvertex.pyをimportするため、循環を避けて呼出し時に読む。
         from .vertexFace import VertexFaces
 
         faces = sorted(self._iterator().getConnectedFaces())
@@ -163,7 +163,7 @@ class Vertex(PointComponent):
         - ``fast=True`` ならUndoには記録しない。
 
         Args:
-            color (Sequence[float] | om2.MColor): (R, G, B) または (R, G, B, A) の有限な数値。Aを省くと1.0になる。
+            color (Sequence[float] | om2.MColor): (R, G, B)または(R, G, B, A)の有限な数値。Aを省くと1.0になる。
             colorSet (str | None): カラーセットの名前。Noneなら現在のカラーセット(無ければMayaが ``colorSet1`` を作る)。
                 名前を指定する場合は、そのカラーセットがすでにある必要がある。既定はNone。
             fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
@@ -271,7 +271,7 @@ class Vertices(PointComponents):
             IndexError: トポロジーを変えたことで、持っている番号が範囲の外になった場合。
             RuntimeError: シェイプが無効な場合。
         """
-        # face.py が vertex.py を import するため、循環を避けて呼出し時に読む。
+        # face.pyがvertex.pyをimportするため、循環を避けて呼出し時に読む。
         from .face import Faces
 
         self._require_valid()

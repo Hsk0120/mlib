@@ -10,14 +10,14 @@ from ..decorator import _require_bool
 from ..maths import EulerRotate, Scale, Shear, Translate, Vector
 from .compoundPlug import CompoundPlug
 
-#: アトリビュートの名前から、get() が返す値の型を決める対応表。ここに無い名前は Vector。
+#: アトリビュートの名前から、get()が返す値の型を決める対応表。ここに無い名前はVector。
 _VALUE_TYPES = {"translate": Translate, "t": Translate, "rotate": EulerRotate, "r": EulerRotate, "scale": Scale, "s": Scale, "shear": Shear, "sh": Shear}
 
 
 class Double3Plug(CompoundPlug):
     """3成分のアトリビュートを扱うPlug。チャンネルの値を読み書きし、マトリクスでの変換はしない。"""
 
-    _value_type_cache = None  #: _value_type() が初回にアトリビュートの名前から決める、値の型。
+    _value_type_cache = None  #: _value_type()が初回にアトリビュートの名前から決める、値の型。
 
     def get(self, *, unit=None, timeUnit=None, uiUnits=False, time=None):
         """3成分のチャンネルの値を取得する。

@@ -1,4 +1,4 @@
-"""Maya の locator シェイプを扱う。"""
+"""Mayaのlocatorシェイプを扱う。"""
 
 from .shape import Shape
 

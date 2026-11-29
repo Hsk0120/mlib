@@ -97,12 +97,12 @@ class SkinCluster(GeometryFilter):
     _LAYER_TOKENS = ("ngskin", "ngst", "ngskintools", "skinlayer", "skinninglayer", "layerdata")
     _SURFACE_ASSOCIATIONS = ("closestPoint", "rayCast", "closestComponent")
     _INFLUENCE_ASSOCIATIONS = ("closestJoint", "closestBone", "label", "name", "oneToOne")
-    _SKINNING_METHODS = ("classicLinear", "dualQuaternion", "weightBlended")  #: skinningMethod の値の順の名前。
-    _NORMALIZE_MODES = ("none", "interactive", "post")  #: normalizeWeights の値の順の名前。
-    _WEIGHTS_FORMAT = "mlib.skinWeights"  #: exportWeights のファイルの形式名。
-    _WEIGHTS_VERSION = 1  #: exportWeights のファイルの形式の版。
+    _SKINNING_METHODS = ("classicLinear", "dualQuaternion", "weightBlended")  #: skinningMethodの値の順の名前。
+    _NORMALIZE_MODES = ("none", "interactive", "post")  #: normalizeWeightsの値の順の名前。
+    _WEIGHTS_FORMAT = "mlib.skinWeights"  #: exportWeightsのファイルの形式名。
+    _WEIGHTS_VERSION = 1  #: exportWeightsのファイルの形式の版。
     _mesh_name = None  #: 最初に使ったときの先頭geometryの名前。形状を使うまで取得しない。
-    _mesh_dag = None  #: 最初に使ったときの先頭geometryの MDagPath。
+    _mesh_dag = None  #: 最初に使ったときの先頭geometryのMDagPath。
 
     def __init__(self, node):
         """skinClusterの名前、またはMayaのオブジェクトからオブジェクトを作る。
@@ -124,7 +124,7 @@ class SkinCluster(GeometryFilter):
             RuntimeError: ノードを解決できない場合。
         """
         super().__init__(node)
-        # 内部の照会で使い回す。公開の取得口は毎回新しく作る mfn()。
+        # 内部の照会で使い回す。公開の取得口は毎回新しく作るmfn()。
         self._skin_fn = oma2.MFnSkinCluster(self.mnode())
 
     @property
@@ -164,12 +164,12 @@ class SkinCluster(GeometryFilter):
         :meth:`Node.mfn` の決まりどおり、内部で使い回しているfunction setとは別のものを返す。
 
         Returns:
-            oma2.MFnSkinCluster: このskinClusterの function set。
+            oma2.MFnSkinCluster: このskinClusterのfunction set。
 
         Raises:
             RuntimeError: ノードが破棄されている場合(削除した後、Undoの記録からも消えた場合)。
         """
-        # 破棄済みノードへ function set を作るとMayaが異常終了するため、先に確かめる。
+        # 破棄済みノードへfunction setを作るとMayaが異常終了するため、先に確かめる。
         self._alive_fn()
         return oma2.MFnSkinCluster(self.mnode())
 
@@ -812,7 +812,7 @@ class SkinCluster(GeometryFilter):
         Raises:
             RuntimeError: skinClusterが無効な場合、または接続先がdagPoseでない場合。
         """
-        # nodes の初期化順に依存しないよう、使う時点で読み込む。
+        # nodesの初期化順に依存しないよう、使う時点で読み込む。
         from .dagPose import DagPose
 
         return DagPose.fromSkinCluster(self)
@@ -884,12 +884,12 @@ class SkinCluster(GeometryFilter):
     def unbind(self, *, keepHistory=False):
         """形状からスキンを外す。
 
-        ``skinCluster -e -unbind`` (または ``-unbindKeepHistory``)を実行する。Mayaの Unbind Skin と同じく、
+        ``skinCluster -e -unbind`` (または ``-unbindKeepHistory``)を実行する。MayaのUnbind Skinと同じく、
         形状をバインドしたときの形へ戻す。
 
         - ``keepHistory=False``: skinClusterを削除する。このオブジェクトは無効になる。
         - ``keepHistory=True``: skinClusterとウェイト・接続を形状のヒストリに残す。
-          ``nodeState`` を HasNoEffect(1)にして、変形だけを止める。
+          ``nodeState`` をHasNoEffect(1)にして、変形だけを止める。
 
         どちらでも、バインドポーズは削除される。
         OpenMayaに同じ機能が無いため、fast引数は持たない。Undoが有効なら1回で戻せる。
@@ -1263,7 +1263,7 @@ class SkinCluster(GeometryFilter):
                 values, physical_indices = self._normalized_write(values, width, vertex_indices, physical_indices)
                 width = len(physical_indices)
             influences = self._skin_fn.influenceObjects()
-            # 削除済み influence によるマルチアトリビュートの穴を考慮し、物理番号をアトリビュートの論理番号へ変換する。
+            # 削除済みinfluenceによるマルチアトリビュートの穴を考慮し、物理番号をアトリビュートの論理番号へ変換する。
             logical_indices = [self._skin_fn.indexForInfluenceObject(influences[i]) for i in physical_indices]
             if fast:
                 self._set_weight_values_fast(values, width, vertex_indices, logical_indices, check)
@@ -1400,7 +1400,7 @@ class SkinCluster(GeometryFilter):
                 data = skin.getWeightsData()
                 other.setWeightsData(data, namespaceMap={"chrA": "chrB"})
         """
-        # 循環参照の回避: mlib.json はnodesを読み込むため、使う時点で読み込む。
+        # 循環参照の回避: mlib.jsonはnodesを読み込むため、使う時点で読み込む。
         from ..json.nodeRef import NodeRef
 
         self._require_valid("値の取得")
@@ -1487,7 +1487,7 @@ class SkinCluster(GeometryFilter):
             記録しない。ただし、インフルエンスの追加(``cmds.skinCluster``)と、ngSkinTools2のレイヤーの作成は、
             ``fast=True`` でもMayaのコマンドで行う。
         """
-        # 循環参照の回避: mlib.json はnodesを読み込むため、使う時点で読み込む。
+        # 循環参照の回避: mlib.jsonはnodesを読み込むため、使う時点で読み込む。
         from ..json.nameMapping import NameMapping
 
         _require_bool(fast, "fast")
@@ -1526,7 +1526,7 @@ class SkinCluster(GeometryFilter):
                 skin.exportWeights("body_weights.json")
                 skin.importWeights("body_weights.json", method="position")
         """
-        # 循環参照の回避: mlib.json はnodesを読み込むため、使う時点で読み込む。
+        # 循環参照の回避: mlib.jsonはnodesを読み込むため、使う時点で読み込む。
         from ..json import file
 
         file._require_path(path)
@@ -1556,7 +1556,7 @@ class SkinCluster(GeometryFilter):
             OSError: 読み込みに失敗した場合。
             RuntimeError: ウェイトが編集できない場合、またはMayaが設定を拒否した場合。
         """
-        # 循環参照の回避: mlib.json はnodesを読み込むため、使う時点で読み込む。
+        # 循環参照の回避: mlib.jsonはnodesを読み込むため、使う時点で読み込む。
         from ..json import file
         from ..json.nameMapping import _replace_pairs
 
@@ -1606,7 +1606,7 @@ class SkinCluster(GeometryFilter):
             頂点の書き込みには ``Mesh.setPoints()`` を使うので、
             頂点の数に比例して時間がかかる。
         """
-        # nodes の初期化順に依存しないよう、使う時点で読み込む。
+        # nodesの初期化順に依存しないよう、使う時点で読み込む。
         from .mesh import Mesh
 
         self._require_valid("補正形状の作成")
@@ -1678,7 +1678,7 @@ class SkinCluster(GeometryFilter):
             if curve not in easing.CURVES:
                 raise ValueError(f"対応していないイージングの曲線です: {curve}")
             num_vertices = om2.MFnMesh(self._mesh_path).numVertices
-            # 循環参照の回避: components は nodes を参照するため、使う時点で読み込む。
+            # 循環参照の回避: componentsはnodesを参照するため、使う時点で読み込む。
             from ..components.vertex import Vertex, Vertices
 
             if isinstance(vertices, Vertices):
@@ -2076,7 +2076,7 @@ class SkinCluster(GeometryFilter):
             ValueError: データの形が不正、``method="index"`` で頂点数が違う、位置が無い、または
                 保存したinfluenceが1つもシーンに無い場合。
         """
-        # 循環参照の回避: mlib.json はnodesを読み込むため、使う時点で読み込む。
+        # 循環参照の回避: mlib.jsonはnodesを読み込むため、使う時点で読み込む。
         from ..json.validationReport import ValidationReport
 
         saved = self._parse_weights_data(data)
@@ -2335,7 +2335,7 @@ class SkinCluster(GeometryFilter):
         with api.suspend_updates(layers.data_node):
             layers.clear()
             created = {}
-            # 親を先に作る。_parse_weights_data で親の循環は拒否済み。
+            # 親を先に作る。_parse_weights_dataで親の循環は拒否済み。
             while len(created) < len(saved_layers):
                 for position, entry in enumerate(saved_layers):
                     parent = entry["parent"]
@@ -2428,7 +2428,7 @@ class SkinCluster(GeometryFilter):
             TypeError: dataが辞書でない場合。
             ValueError: 形が不正な場合。
         """
-        # 循環参照の回避: mlib.json はnodesを読み込むため、使う時点で読み込む。
+        # 循環参照の回避: mlib.jsonはnodesを読み込むため、使う時点で読み込む。
         from ..json.nodeRef import NodeRef
 
         if not isinstance(data, dict):
@@ -2611,7 +2611,7 @@ class SkinCluster(GeometryFilter):
             for weight, matrix in zip(row, skin_matrices):
                 if weight:
                     total += matrix * weight
-            # skinCluster は geomMatrix の空間で変形し、出力を元の空間へ戻す。
+            # skinClusterはgeomMatrixの空間で変形し、出力を元の空間へ戻す。
             deform = geometry * total * geometry_inverse
             deform = identity * (1.0 - envelope) + deform * envelope
             source = input_points[vertex]
@@ -2623,10 +2623,10 @@ class SkinCluster(GeometryFilter):
 
     @staticmethod
     def _plug_matrix(plug):
-        """matrix 型のアトリビュートの値を読む。値の無い要素は単位マトリクスにする。
+        """matrix型のアトリビュートの値を読む。値の無い要素は単位マトリクスにする。
 
         Args:
-            plug (om2.MPlug): matrix 型のアトリビュートの Plug。
+            plug (om2.MPlug): matrix型のアトリビュートのPlug。
 
         Returns:
             om2.MMatrix: 値。
@@ -3240,7 +3240,7 @@ class SkinCluster(GeometryFilter):
                     raise ValueError("UV転送先は中間でないShapeが1つのTransformで指定してください")
                 path = shapes[0].mpath()
             self._require_copy_uv_set(path, uv_set)
-        # cmds は nodes を参照するため、循環importを避けて関数内で読み込む。
+        # cmdsはnodesを参照するため、循環importを避けて関数内で読み込む。
         from ..cmds.bindSkin import bindSkin
 
         return bindSkin(self.getInfluences(), node, maximumInfluences=self.getMaxInfluences())
@@ -3394,7 +3394,7 @@ class SkinCluster(GeometryFilter):
         """
         weights_plug = self._dependency_fn().findPlug("weightList", False)
         # 全要素が同じweightsアトリビュートなので、書込み可否と範囲の定義を読むfunction setは
-        # 1つを共有する。ロック・入力接続は要素ごと、親側(weightList[v].weights より上)は
+        # 1つを共有する。ロック・入力接続は要素ごと、親側(weightList[v].weightsより上)は
         # 頂点ごとに毎回調べる。拒否する要素ではrequire_writable()を呼び、従来と同じ例外を送出する。
         attribute_fn = range_fn = None
         attribute_writable = has_limits = True
@@ -3499,7 +3499,7 @@ class SkinCluster(GeometryFilter):
         同じ頂点の要素どうしで使い回すために使う。例外は出さず、書き込めないアトリビュートかどうかも判定しない。
 
         Args:
-            plug (om2.MPlug): 調べ始めるPlug。weightList[v].weights のようなマルチアトリビュートのPlug。
+            plug (om2.MPlug): 調べ始めるPlug。weightList[v].weightsのようなマルチアトリビュートのPlug。
 
         Returns:
             bool: どこかがロックされているか、入力の接続を持っていればTrue。
@@ -3620,7 +3620,7 @@ class SkinCluster(GeometryFilter):
         return result
 
     def _rewrite_rows(self, vertices, change, fast, check):
-        """先頭のMeshの頂点の行を change で変え、値が変わった頂点・列だけを書き込む。
+        """先頭のMeshの頂点の行をchangeで変え、値が変わった頂点・列だけを書き込む。
 
         Args:
             vertices: 対象の頂点の指定(:meth:`_vertex_indices` と同じ)。Noneならすべての頂点。
@@ -3647,10 +3647,10 @@ class SkinCluster(GeometryFilter):
         self._write_changed_rows(paths, list(range(len(paths))), edited, fast, check)
 
     def _write_changed_rows(self, paths, physical, edited, fast, check):
-        """(頂点, 元の行, 新しい行) のうち、値が変わった頂点・列だけを書き込む。
+        """(頂点, 元の行, 新しい行)のうち、値が変わった頂点・列だけを書き込む。
 
         Args:
-            paths (om2.MDagPathArray): influenceObjects() のパス。
+            paths (om2.MDagPathArray): influenceObjects()のパス。
             physical (list[int]): 行の列に当たる物理番号。
             edited (list[tuple[int, list[float], list[float]]]): 頂点と、元の行・新しい行。
             fast (bool): TrueはUndoなしのOpenMaya更新。
@@ -3932,7 +3932,7 @@ class SkinCluster(GeometryFilter):
         """頂点と論理番号で指定した要素へ、生のウェイト値を書き込む。
 
         Args:
-            entries (list[tuple[tuple[int, int], float]]): 頂点と論理番号の順に並べた ((頂点, 論理番号), 値) の列。
+            entries (list[tuple[tuple[int, int], float]]): 頂点と論理番号の順に並べた((頂点, 論理番号), 値)の列。
             fast (bool): Trueは全要素を検査してからOpenMayaで書き込み、Undoへ記録しない。
 
         Returns:
@@ -4182,7 +4182,7 @@ class SkinCluster(GeometryFilter):
         """スキニングのレイヤーに関係するノードがつながっているかを判定する。
 
         Returns:
-            bool: つながっているノードの名前か型名に、レイヤーを見分けるための文字列が含まれていれば True。
+            bool: つながっているノードの名前か型名に、レイヤーを見分けるための文字列が含まれていればTrue。
                 実際にレイヤーのデータがあるかは調べない。
         """
         # ノード名・型だけが必要。genericアトリビュートを含む接続のPlug生成は避ける。
@@ -4203,7 +4203,7 @@ class SkinCluster(GeometryFilter):
             None: 値を返さない。
 
         Raises:
-            RuntimeError: _has_layer_plugs() が True の場合。
+            RuntimeError: _has_layer_plugs()がTrueの場合。
         """
         if self._has_layer_plugs():
             raise RuntimeError("スキニングのレイヤーがある間は実行できません")

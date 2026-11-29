@@ -6,21 +6,6 @@ import maya.api.OpenMaya as om2
 from ..util import _angle_unit, _time_unit
 
 
-def _distance_unit(unit: str | None) -> int:
-    """距離単位名をOpenMayaの単位へ解決する。
-
-    Args:
-        unit (str | None): 単位の名前。Mayaの長い名前と短い名前のどちらでもよい。Noneなら現在のUI単位。
-
-    Returns:
-        int: MDistanceの単位定数。
-
-    Raises:
-        TypeError: 文字列またはNoneでない場合。
-        ValueError: 未対応の単位名の場合。
-    """
-    ...
-
 def convertDistance(value: float, *, fromUnit: str | None = ..., toUnit: str | None = ...) -> float:
     """距離の単位を変換する。
 
@@ -39,21 +24,6 @@ def convertDistance(value: float, *, fromUnit: str | None = ..., toUnit: str | N
     Raises:
         TypeError: 単位が文字列でもNoneでもない場合。
         ValueError: 対応していない単位名の場合。
-    """
-    ...
-
-def _angle_constant(unit: str) -> int:
-    """角度の単位名をMAngleの単位定数へ解決する。
-
-    Args:
-        unit (str): ``"deg"`` / ``"rad"`` と ``"degree"`` 等の別名。
-
-    Returns:
-        int: MAngleの単位定数。
-
-    Raises:
-        TypeError: unitが文字列・None以外の場合。
-        ValueError: 未対応の単位名の場合。
     """
     ...
 
@@ -79,28 +49,11 @@ def convertAngle(value: float, *, fromUnit: str | None = ..., toUnit: str | None
     """
     ...
 
-def _time_constant(unit: str | None) -> int:
-    """時間の単位名をMTimeの単位定数へ解決する。
-
-    Args:
-        unit (str | None): ``"frame"`` (現在のUI時間単位)・``"sec"`` とその別名、
-            Mayaの ``currentUnit -time`` の名前(``"film"``・``"ntsc"``・``"24fps"``・``"29.97df"`` 等)。
-            Noneは現在のUI時間単位。
-
-    Returns:
-        int: MTimeの単位定数。
-
-    Raises:
-        TypeError: 文字列またはNoneでない場合。
-        ValueError: 未対応の単位名の場合。
-    """
-    ...
-
 def convertTime(value: float, *, fromUnit: str | None = ..., toUnit: str | None = ...) -> float:
     """時間の単位を変換する。
 
     シーンの単位の設定は変えない。現在の時間単位での1フレームの秒数は ``convertTime(1.0, toUnit="sec")``、
-    fps は ``convertTime(1.0, "sec")``。
+    fpsは ``convertTime(1.0, "sec")``。
 
     Args:
         value (float): 変換する時間。
@@ -115,5 +68,52 @@ def convertTime(value: float, *, fromUnit: str | None = ..., toUnit: str | None 
     Raises:
         TypeError: 単位が文字列でもNoneでもない場合。
         ValueError: 対応していない単位名の場合。
+    """
+    ...
+
+def _distance_unit(unit: str | None) -> int:
+    """距離単位名をOpenMayaの単位へ解決する。
+
+    Args:
+        unit (str | None): 単位の名前。Mayaの長い名前と短い名前のどちらでもよい。Noneなら現在のUI単位。
+
+    Returns:
+        int: MDistanceの単位定数。
+
+    Raises:
+        TypeError: 文字列またはNoneでない場合。
+        ValueError: 未対応の単位名の場合。
+    """
+    ...
+
+def _angle_constant(unit: str) -> int:
+    """角度の単位名をMAngleの単位定数へ解決する。
+
+    Args:
+        unit (str): ``"deg"`` / ``"rad"`` と ``"degree"`` 等の別名。
+
+    Returns:
+        int: MAngleの単位定数。
+
+    Raises:
+        TypeError: unitが文字列・None以外の場合。
+        ValueError: 未対応の単位名の場合。
+    """
+    ...
+
+def _time_constant(unit: str | None) -> int:
+    """時間の単位名をMTimeの単位定数へ解決する。
+
+    Args:
+        unit (str | None): ``"frame"`` (現在のUI時間単位)・``"sec"`` とその別名、
+            Mayaの ``currentUnit -time`` の名前(``"film"``・``"ntsc"``・``"24fps"``・``"29.97df"`` 等)。
+            Noneは現在のUI時間単位。
+
+    Returns:
+        int: MTimeの単位定数。
+
+    Raises:
+        TypeError: 文字列またはNoneでない場合。
+        ValueError: 未対応の単位名の場合。
     """
     ...

@@ -25,7 +25,7 @@ _DISPLAY_TYPES: tuple
 _DRAW_COLOR_MODES: dict
 
 def _type_filter(value: str | Iterable[str] | None) -> tuple[str, ...]:
-    """getChildren(type=) の指定を、型名のtupleにそろえる。
+    """getChildren(type=)の指定を、型名のtupleにそろえる。
 
     Args:
         value (str | Iterable[str] | None): ノード型名、その並び、またはNone。
@@ -50,6 +50,47 @@ def _require_index(index: object) -> None:
 
     Raises:
         TypeError: intでない場合。
+    """
+    ...
+
+def _override_color_writes(color: int | Sequence[float] | None) -> list[tuple[str, object]]:
+    """``DagNode.setColor()`` で書き込むアトリビュートと値を返す。
+
+    Args:
+        color (int | Sequence[float] | None): :meth:`DagNode.setColor` と同じ。
+
+    Returns:
+        list[tuple[str, object]]: アトリビュート名と値の組を、書き込む順に並べたもの。
+
+    Raises:
+        TypeError: colorがint・3個の数値の列・Noneのどれでもない場合。
+        ValueError: 番号やRGBの成分が範囲外の場合。
+    """
+    ...
+
+def _outliner_color_writes(color: int | Sequence[float] | None) -> list[tuple[str, object]]:
+    """``DagNode.setColor(outliner=True)`` で書き込むアトリビュートと値を返す。
+
+    Args:
+        color (int | Sequence[float] | None): :meth:`DagNode.setColor` と同じ。
+
+    Returns:
+        list[tuple[str, object]]: アトリビュート名と値の組を、書き込む順に並べたもの。
+
+    Raises:
+        TypeError: colorがint・3個の数値の列・Noneのどれでもない場合。
+        ValueError: 番号やRGBの成分が範囲外の場合。
+    """
+    ...
+
+def _palette_color(index: int) -> tuple[float, float, float]:
+    """カラー番号のRGBを返す。
+
+    Args:
+        index (int): 0〜31のカラー番号。
+
+    Returns:
+        tuple[float, float, float]: RGB。
     """
     ...
 
@@ -222,7 +263,7 @@ class DagNode(Node):
         ワールド直下のノードは、``cmds.ls(assemblies=True)`` の並び(既定のカメラを含む)の中で数える。
 
         Returns:
-            int: 0 始まりの番号。
+            int: 0始まりの番号。
 
         Raises:
             RuntimeError: ノードが無効な場合、または並びの中にこのオブジェクトのパスが見つからない場合。
@@ -238,12 +279,12 @@ class DagNode(Node):
         ほかの子は、互いの順番を保ったまま詰める。
         並びの数え方は :meth:`getOutlinerOrder` と同じ。変えるのは、このオブジェクトが持つDAGパスの親の下だけで、
         インスタンスのほかの親の下の順番は変えない。
-        ``relative`` は端を越えると反対側へ回る(最後の子に 1 を指定すると先頭になる)。
+        ``relative`` は端を越えると反対側へ回る(最後の子に1を指定すると先頭になる)。
         ``index`` は移動先の番号で、端を越えない(範囲外はIndexError)。
         OpenMayaには子の順番を変える機能が無いため、fast引数は持たない。Undoが有効なら1回で戻せる。
 
         Args:
-            index (int | None): 移動先の番号(0 始まり。:meth:`getOutlinerOrder` と同じ数え方)。負の値は後ろから数える(-1 は最後)。既定はNone。
+            index (int | None): 移動先の番号(0始まり。:meth:`getOutlinerOrder` と同じ数え方)。負の値は後ろから数える(-1は最後)。既定はNone。
             front (bool): Trueなら先頭へ移動する。既定はFalse。
             f (bool): frontの別名。frontと同時には指定できない。
             back (bool): Trueなら最後へ移動する。既定はFalse。
@@ -255,9 +296,9 @@ class DagNode(Node):
             None: 値を返さない。
 
         Raises:
-            TypeError: 長い名前と短い名前を同時に指定した場合、front・back が bool でない場合、index・relative が
-                int でない場合、または index・front・back・relative のちょうど1つを指定していない場合。
-            IndexError: index が範囲外の場合。
+            TypeError: 長い名前と短い名前を同時に指定した場合、front・backがboolでない場合、index・relativeが
+                intでない場合、またはindex・front・back・relativeのちょうど1つを指定していない場合。
+            IndexError: indexが範囲外の場合。
             RuntimeError: ノードが無効な場合、またはMayaが拒否した場合(ロックされたノードなど)。
 
         Examples:
@@ -471,7 +512,7 @@ class DagNode(Node):
 
         - Shapeなら、``index``・``intermediates`` を使わずに自身を返す(型だけは確かめる)。
         - Transformなら、派生クラス(Transform.getShape)が、直下のShapeのうち ``index`` 番目
-          (0 始まり)を返す。範囲外(負の数を含む)ならNone。
+          (0始まり)を返す。範囲外(負の数を含む)ならNone。
         - それ以外のDAGノードならNone。
 
         範囲外のindexでもIndexErrorにはしない。
@@ -570,8 +611,8 @@ class DagNode(Node):
 
         Returns:
             int | tuple[float, float, float] | None: 描画のオーバーライドでは、``overrideEnabled`` が無効ならNone、
-                ``overrideRGBColors`` が有効なら (r, g, b)、それ以外はカラー番号(0は既定色)。
-                アウトライナーでは (r, g, b)、``useOutlinerColor`` が無効ならNone。
+                ``overrideRGBColors`` が有効なら(r, g, b)、それ以外はカラー番号(0は既定色)。
+                アウトライナーでは(r, g, b)、``useOutlinerColor`` が無効ならNone。
 
         Raises:
             TypeError: outliner・toShapeがbool以外の場合。
@@ -602,7 +643,7 @@ class DagNode(Node):
 
         Args:
             color (int | Sequence[float] | None): 表示色。カラー番号(0〜31。0は既定色)、
-                0〜1の有限な数値3個の (r, g, b)、または無効にするNone。RGBは表示色の値で、色空間の変換はしない。
+                0〜1の有限な数値3個の(r, g, b)、または無効にするNone。RGBは表示色の値で、色空間の変換はしない。
             outliner (bool): Trueならアウトライナーの文字色、既定のFalseなら描画のオーバーライドの表示色を設定する。
             toShape (bool): Trueなら直下のShape(中間オブジェクトを除く)へ設定する(Shapeが無ければ自身)。
                 Falseなら自身へ設定する。既定はFalse。
@@ -830,7 +871,7 @@ class DagNode(Node):
         このオブジェクトが持つDAGパスが、親の直接の子の何番目にあるかを調べる。
 
         Returns:
-            tuple[int, int]: (0 始まりの番号, 子の数)。
+            tuple[int, int]: (0始まりの番号, 子の数)。
 
         Raises:
             RuntimeError: 並びの中にこのオブジェクトのパスが見つからない場合(アンダーワールドのノードなど)。
@@ -860,44 +901,3 @@ class DagNode(Node):
             under_world: Trueなら、Shapeの下のアンダーワールドも調べる。
         """
         ...
-
-def _override_color_writes(color: int | Sequence[float] | None) -> list[tuple[str, object]]:
-    """``DagNode.setColor()`` で書き込むアトリビュートと値を返す。
-
-    Args:
-        color (int | Sequence[float] | None): :meth:`DagNode.setColor` と同じ。
-
-    Returns:
-        list[tuple[str, object]]: アトリビュート名と値の組を、書き込む順に並べたもの。
-
-    Raises:
-        TypeError: colorがint・3個の数値の列・Noneのどれでもない場合。
-        ValueError: 番号やRGBの成分が範囲外の場合。
-    """
-    ...
-
-def _outliner_color_writes(color: int | Sequence[float] | None) -> list[tuple[str, object]]:
-    """``DagNode.setColor(outliner=True)`` で書き込むアトリビュートと値を返す。
-
-    Args:
-        color (int | Sequence[float] | None): :meth:`DagNode.setColor` と同じ。
-
-    Returns:
-        list[tuple[str, object]]: アトリビュート名と値の組を、書き込む順に並べたもの。
-
-    Raises:
-        TypeError: colorがint・3個の数値の列・Noneのどれでもない場合。
-        ValueError: 番号やRGBの成分が範囲外の場合。
-    """
-    ...
-
-def _palette_color(index: int) -> tuple[float, float, float]:
-    """カラー番号のRGBを返す。
-
-    Args:
-        index (int): 0〜31のカラー番号。
-
-    Returns:
-        tuple[float, float, float]: RGB。
-    """
-    ...

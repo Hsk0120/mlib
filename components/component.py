@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from ..nodes.shape import Shape
 
 
-#: Components の repr に表示する、範囲へまとめた名前の最大数。
+#: Componentsのreprに表示する、範囲へまとめた名前の最大数。
 _REPR_LIMIT = 4
 
 
@@ -54,6 +54,171 @@ def _indexed_component_fn(component):
     if component.hasFn(om2.MFn.kTripleIndexedComponent):
         return om2.MFnTripleIndexedComponent(component)
     return None
+
+
+def _component_of(single, plural, shape, indices):
+    """番号1つなら要素1つ、番号の並び・Noneならコレクションを作る。
+
+    Shapeの ``getVertices(3)`` のように、同じメソッドで1つとまとまりの両方を返すために使う。
+
+    Args:
+        single (type): 要素1つのクラス。
+        plural (type): コレクションのクラス。
+        shape (Shape): シェイプ。
+        indices (int | Iterable | None): 番号1つ(``__index__`` を持つ値)、番号の並び、またはNone。
+
+    Returns:
+        Component | Components: 番号1つなら要素1つ、ほかはコレクション。
+    """
+    if indices is not None and hasattr(type(indices), "__index__"):
+        return single(shape, indices)
+    return plural(shape, indices)
+
+
+def _flat_input(cls, shape, items):
+    """番号の指定を、通し番号のリストへ変換する。
+
+    番号は、要素を一列に並べたときの通し番号か、複数の番号のtuple(``(u, v)`` など)で指定する。
+    複数の番号は今の形状で通し番号へ変換し、範囲の外ならIndexErrorにする。
+    通し番号の範囲は、呼び出し側が確かめる。
+
+    Args:
+        cls (type): ``index_size`` と ``_flat_indices`` を持つ、番号を複数持つ要素1つのクラス。
+        shape (Shape): 型を確かめてあるシェイプ。
+        items (list[int | Sequence[int]]): 番号の指定。
+
+    Returns:
+        list[int]: 通し番号。指定した順に並ぶ。
+
+    Raises:
+        TypeError: 番号が整数として扱えない場合、またはboolの場合。
+        ValueError: 複数の番号の数が ``index_size`` と違う場合。
+        IndexError: 複数の番号が範囲の外の場合。
+    """
+    result = []
+    positions = []
+    multis = []
+    for item in items:
+        if isinstance(item, (tuple, list)):
+            if len(item) != cls.index_size:
+                raise ValueError(f"{cls.__name__}の番号は{cls.index_size}個の数値で指定してください: {len(item)}個")
+            numbers = []
+            for value in item:
+                if isinstance(value, bool):
+                    raise TypeError("コンポーネントの番号は整数で指定してください(boolは指定できません)")
+                number = operator.index(value)
+                if number < 0:
+                    raise IndexError(f"コンポーネントの番号が範囲外です: {tuple(item)}")
+                numbers.append(number)
+            positions.append(len(result))
+            multis.append(tuple(numbers))
+            result.append(None)
+            continue
+        if isinstance(item, bool):
+            raise TypeError("コンポーネントの番号は整数で指定してください(boolは指定できません)")
+        result.append(operator.index(item))
+    if multis:
+        for position, flat in zip(positions, cls._flat_indices(shape, multis)):
+            result[position] = flat
+    return result
+
+
+def _component_name(prefix, numbers):
+    """``<シェイプ>.<種類>`` と複数の番号から、``cv[1][2]`` のようなコンポーネント名を作る。
+
+    Args:
+        prefix (str): ``<シェイプの名前>.<種類>``。
+        numbers (Sequence[int]): cmds用の番号。
+
+    Returns:
+        str: コンポーネント名。
+    """
+    return prefix + "".join(f"[{number}]" for number in numbers)
+
+
+def _axis_index(axis, names):
+    """1成分だけを書き込むときの成分の名前を、成分の番号にする。
+
+    Args:
+        axis (str): 成分の名前。大文字でもよい。
+        names (str): 使える名前を番号の順に並べた文字列(``"xyz"`` または ``"uv"``)。
+
+    Returns:
+        int: 成分の番号。
+
+    Raises:
+        TypeError: axisが文字列でない場合。
+        ValueError: axisが使える名前でない場合。
+    """
+    if not isinstance(axis, str):
+        raise TypeError(f"axisは文字列かNoneで指定してください: {type(axis).__name__}")
+    name = axis.lower()
+    if len(name) != 1 or name not in names:
+        choices = "・".join(f'"{item}"' for item in names)
+        raise ValueError(f"axisは{choices}のどれかで指定してください: {axis!r}")
+    return names.index(name)
+
+
+def _axis_numbers(value, count, each):
+    """1つの成分の値を確かめて、要素の数だけの値のリストにする。
+
+    Args:
+        value (float | Iterable[float]): 全要素に同じ値、またはeach=Trueならcount個の値の並び。
+        count (int): 持っている要素の数。
+        each (bool): Trueなら、valueを要素ごとの値の並びとして使う。
+
+    Returns:
+        list[float]: count個の有限な値。
+
+    Raises:
+        TypeError: each=Falseで数値でない場合、またはeach=Trueで数値の並びでない場合(文字列も含む)。
+        ValueError: 有限でない場合、または値の並びの数がcountと違う場合。
+    """
+    if not each:
+        return [_finite(value, "value")] * count
+    if isinstance(value, (str, bytes)):
+        raise TypeError("each=Trueのvalueは数値の並びで指定してください")
+    try:
+        items = list(value)
+    except TypeError:
+        raise TypeError("each=Trueのvalueは数値の並びで指定してください") from None
+    if len(items) != count:
+        raise ValueError(f"値を{count}個指定してください: {len(items)}個")
+    return [_finite(item, "value") for item in items]
+
+
+def _edited_row(current, entered, column, relative):
+    """今の座標と入力から、書き込む座標を作る。
+
+    Args:
+        current (Sequence[float]): 今の座標。
+        entered (Sequence[float] | float): 入力。columnがNoneなら全成分、そうでなければ1成分の数値。
+        column (int | None): 書き込む成分の番号。Noneなら全成分。
+        relative (bool): Trueなら、今の値に入力を足す。
+
+    Returns:
+        tuple[float, ...]: 書き込む座標。
+    """
+    if column is None:
+        return tuple(value + step for value, step in zip(current, entered)) if relative else tuple(entered)
+    row = list(current)
+    row[column] = row[column] + entered if relative else entered
+    return tuple(row)
+
+
+def _require_single_row(value):
+    """each=Falseの値が、座標の並び(要素ごとの値)でないことを確かめる。
+
+    点の数が成分の数と同じ並びでも、成分の数の例外(ValueError)にせず、同じTypeErrorにそろえる。
+
+    Args:
+        value (object): 全要素に使う1つの座標として渡された値。
+
+    Raises:
+        TypeError: 座標の並びの場合。
+    """
+    if isinstance(value, (list, tuple)) and any(isinstance(item, (list, tuple, om2.MPoint, om2.MVector)) for item in value):
+        raise TypeError("座標の並びはeach=Trueで指定してください(each=Falseは、全要素に同じ座標を使います)")
 
 
 class Component(Object):
@@ -206,7 +371,7 @@ class Component(Object):
         name = self._full_name()
         if full:
             return name
-        # シェイプの部分の最短の名前の決め方は Components.getNames と同じにする。
+        # シェイプの部分の最短の名前の決め方はComponents.getNamesと同じにする。
         full_prefix = name.rsplit(".", 1)[0]
         short_prefix = cmds.ls(name)[0].rsplit(".", 1)[0]
         short_name = short_prefix + name[len(full_prefix) :]
@@ -1095,7 +1260,7 @@ class Components:
         Returns:
             bool: MeshまたはNurbsCurveそのもので、要素数の取得も差し替えられていなければTrue。
         """
-        # nodes → components の循環importを避けるため、使う時点で読み込む。
+        # nodes → componentsの循環importを避けるため、使う時点で読み込む。
         from ..nodes.mesh import Mesh
         from ..nodes.nurbsCurve import NurbsCurve
 
@@ -1267,168 +1432,3 @@ class Components:
 
 _COMPONENTS_INIT = Components.__init__
 _COMPONENTS_ITER = Components.__iter__
-
-
-def _component_of(single, plural, shape, indices):
-    """番号1つなら要素1つ、番号の並び・Noneならコレクションを作る。
-
-    Shapeの ``getVertices(3)`` のように、同じメソッドで1つとまとまりの両方を返すために使う。
-
-    Args:
-        single (type): 要素1つのクラス。
-        plural (type): コレクションのクラス。
-        shape (Shape): シェイプ。
-        indices (int | Iterable | None): 番号1つ(``__index__`` を持つ値)、番号の並び、またはNone。
-
-    Returns:
-        Component | Components: 番号1つなら要素1つ、ほかはコレクション。
-    """
-    if indices is not None and hasattr(type(indices), "__index__"):
-        return single(shape, indices)
-    return plural(shape, indices)
-
-
-def _flat_input(cls, shape, items):
-    """番号の指定を、通し番号のリストへ変換する。
-
-    番号は、要素を一列に並べたときの通し番号か、複数の番号のtuple(``(u, v)`` など)で指定する。
-    複数の番号は今の形状で通し番号へ変換し、範囲の外ならIndexErrorにする。
-    通し番号の範囲は、呼び出し側が確かめる。
-
-    Args:
-        cls (type): ``index_size`` と ``_flat_indices`` を持つ、番号を複数持つ要素1つのクラス。
-        shape (Shape): 型を確かめてあるシェイプ。
-        items (list[int | Sequence[int]]): 番号の指定。
-
-    Returns:
-        list[int]: 通し番号。指定した順に並ぶ。
-
-    Raises:
-        TypeError: 番号が整数として扱えない場合、またはboolの場合。
-        ValueError: 複数の番号の数が ``index_size`` と違う場合。
-        IndexError: 複数の番号が範囲の外の場合。
-    """
-    result = []
-    positions = []
-    multis = []
-    for item in items:
-        if isinstance(item, (tuple, list)):
-            if len(item) != cls.index_size:
-                raise ValueError(f"{cls.__name__}の番号は{cls.index_size}個の数値で指定してください: {len(item)}個")
-            numbers = []
-            for value in item:
-                if isinstance(value, bool):
-                    raise TypeError("コンポーネントの番号は整数で指定してください(boolは指定できません)")
-                number = operator.index(value)
-                if number < 0:
-                    raise IndexError(f"コンポーネントの番号が範囲外です: {tuple(item)}")
-                numbers.append(number)
-            positions.append(len(result))
-            multis.append(tuple(numbers))
-            result.append(None)
-            continue
-        if isinstance(item, bool):
-            raise TypeError("コンポーネントの番号は整数で指定してください(boolは指定できません)")
-        result.append(operator.index(item))
-    if multis:
-        for position, flat in zip(positions, cls._flat_indices(shape, multis)):
-            result[position] = flat
-    return result
-
-
-def _component_name(prefix, numbers):
-    """``<シェイプ>.<種類>`` と複数の番号から、``cv[1][2]`` のようなコンポーネント名を作る。
-
-    Args:
-        prefix (str): ``<シェイプの名前>.<種類>``。
-        numbers (Sequence[int]): cmds用の番号。
-
-    Returns:
-        str: コンポーネント名。
-    """
-    return prefix + "".join(f"[{number}]" for number in numbers)
-
-
-def _axis_index(axis, names):
-    """1成分だけを書き込むときの成分の名前を、成分の番号にする。
-
-    Args:
-        axis (str): 成分の名前。大文字でもよい。
-        names (str): 使える名前を番号の順に並べた文字列(``"xyz"`` または ``"uv"``)。
-
-    Returns:
-        int: 成分の番号。
-
-    Raises:
-        TypeError: axisが文字列でない場合。
-        ValueError: axisが使える名前でない場合。
-    """
-    if not isinstance(axis, str):
-        raise TypeError(f"axisは文字列かNoneで指定してください: {type(axis).__name__}")
-    name = axis.lower()
-    if len(name) != 1 or name not in names:
-        choices = "・".join(f'"{item}"' for item in names)
-        raise ValueError(f"axisは{choices}のどれかで指定してください: {axis!r}")
-    return names.index(name)
-
-
-def _axis_numbers(value, count, each):
-    """1つの成分の値を確かめて、要素の数だけの値のリストにする。
-
-    Args:
-        value (float | Iterable[float]): 全要素に同じ値、またはeach=Trueならcount個の値の並び。
-        count (int): 持っている要素の数。
-        each (bool): Trueなら、valueを要素ごとの値の並びとして使う。
-
-    Returns:
-        list[float]: count個の有限な値。
-
-    Raises:
-        TypeError: each=Falseで数値でない場合、またはeach=Trueで数値の並びでない場合(文字列も含む)。
-        ValueError: 有限でない場合、または値の並びの数がcountと違う場合。
-    """
-    if not each:
-        return [_finite(value, "value")] * count
-    if isinstance(value, (str, bytes)):
-        raise TypeError("each=Trueのvalueは数値の並びで指定してください")
-    try:
-        items = list(value)
-    except TypeError:
-        raise TypeError("each=Trueのvalueは数値の並びで指定してください") from None
-    if len(items) != count:
-        raise ValueError(f"値を{count}個指定してください: {len(items)}個")
-    return [_finite(item, "value") for item in items]
-
-
-def _edited_row(current, entered, column, relative):
-    """今の座標と入力から、書き込む座標を作る。
-
-    Args:
-        current (Sequence[float]): 今の座標。
-        entered (Sequence[float] | float): 入力。columnがNoneなら全成分、そうでなければ1成分の数値。
-        column (int | None): 書き込む成分の番号。Noneなら全成分。
-        relative (bool): Trueなら、今の値に入力を足す。
-
-    Returns:
-        tuple[float, ...]: 書き込む座標。
-    """
-    if column is None:
-        return tuple(value + step for value, step in zip(current, entered)) if relative else tuple(entered)
-    row = list(current)
-    row[column] = row[column] + entered if relative else entered
-    return tuple(row)
-
-
-def _require_single_row(value):
-    """each=Falseの値が、座標の並び(要素ごとの値)でないことを確かめる。
-
-    点の数が成分の数と同じ並びでも、成分の数の例外(ValueError)にせず、同じTypeErrorにそろえる。
-
-    Args:
-        value (object): 全要素に使う1つの座標として渡された値。
-
-    Raises:
-        TypeError: 座標の並びの場合。
-    """
-    if isinstance(value, (list, tuple)) and any(isinstance(item, (list, tuple, om2.MPoint, om2.MVector)) for item in value):
-        raise TypeError("座標の並びはeach=Trueで指定してください(each=Falseは、全要素に同じ座標を使います)")

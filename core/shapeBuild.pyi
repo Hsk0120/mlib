@@ -16,7 +16,7 @@ def require_name(name: str | None) -> str | None:
     """作るノードの名前を確かめる。
 
     Args:
-        name (str | None): 作るノードの名前。Noneなら Maya の既定の名前。
+        name (str | None): 作るノードの名前。NoneならMayaの既定の名前。
 
     Returns:
         str | None: 確かめた名前。
@@ -93,7 +93,7 @@ def resolve_parent(parent: Node | str | None) -> Node | None:
 def finish_shape(transform: str, kind: str, name: str | None, parent: Node | None) -> Node:
     """作った形状を仕上げて、シェイプのオブジェクトを返す。
 
-    Transform を親の下へ移し、シェイプの名前をTransformに合わせる。
+    Transformを親の下へ移し、シェイプの名前をTransformに合わせる。
 
     Args:
         transform (str): Mayaのコマンドが返したTransformの名前。

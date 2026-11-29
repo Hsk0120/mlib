@@ -29,20 +29,6 @@ def require_supported_type(plug: om2.MPlug) -> None:
     """
     ...
 
-def _ancestor_plugs(mplug: om2.MPlug) -> Iterator[om2.MPlug]:
-    """プラグ自身と、その上にあるプラグを順に列挙する。
-
-    コンパウンドアトリビュートの親や、要素が属するマルチアトリビュートを上へたどる。
-    ロックと入力接続は親やマルチアトリビュートにも付けられるので、書き込めるかどうかの検査で使う。
-
-    Args:
-        mplug (om2.MPlug): たどり始めるプラグ。
-
-    Yields:
-        om2.MPlug: まずmplug自身。次に親またはマルチアトリビュートを、いちばん上に着くまで順に返す。
-    """
-    ...
-
 def require_writable(plug: om2.MPlug, _fn: om2.MFnAttribute | None = ...) -> None:
     """プラグへ書き込めるかを調べる。
 
@@ -114,30 +100,6 @@ def require_range(plug: om2.MPlug, value: float, _fn: om2.MFnNumericAttribute | 
     """
     ...
 
-def _prepared_writes(plug: om2.MPlug, value: object, _writable_checked: bool = ...) -> list[tuple]:
-    """書き込む内容の一覧を作る。
-
-    書き込む前に、すべての成分の型と制限を調べる。そのうえで、OpenMayaで直接書き込む内容を並べる。
-
-    Args:
-        plug (om2.MPlug): 書き込み先。
-        value (object): 内部単位(cm・rad・秒)の値。
-        _writable_checked (bool): Trueなら、書き込めるかどうかを調べ直さない。
-            呼び出し元が同じ更新の直前に、自身とすべての子へ :func:`require_writable` を済ませているときに使う。
-            型・値・範囲の検査は省かない。
-
-    Returns:
-        list[tuple]: 書き込む内容の一覧。各要素は(setter, プラグ, 変換した値, function set)。
-            function setは書き込みが終わるまで持っておく。
-
-    Raises:
-        TypeError: 数値型への数値以外、または文字列型への文字列以外の入力の場合。
-        ValueError: コンパウンドアトリビュートの値の成分の数が、子の数と違う場合。
-        RuntimeError: 書き込めない場合、またはハード範囲の外の場合(enumはフィールドの最小〜最大の外)。
-        NotImplementedError: API 2.0で値を作れない型の場合。
-    """
-    ...
-
 def set_plug(plug: om2.MPlug, value: object, _writable_checked: bool = ...) -> None:
     """MPlugへ値を書き込む。Undoには記録しない。
 
@@ -176,9 +138,9 @@ def set_attr(name: str, *values, fast: bool = ..., **kwargs) -> Any:
 
     Args:
         name (str): アトリビュート名。
-        *values: cmds.setAttr と同じ形で、現在の Maya の単位の値。
+        *values: cmds.setAttrと同じ形で、現在のMayaの単位の値。
         fast (bool): TrueはUndoなしのOpenMaya更新。既定False。呼出元が明示的に指定する。
-        **kwargs: setAttr のフラグ。fast のときに使えるフラグは限られる。
+        **kwargs: setAttrのフラグ。fastのときに使えるフラグは限られる。
 
     Returns:
         object | None: 通常の経路では ``cmds.setAttr`` の戻り値。fastではNone。
@@ -205,5 +167,43 @@ def prepare_data(attribute: om2.MObject, value: object, *, name: str | None = ..
     Raises:
         TypeError: 文字列型へ文字列以外を渡した場合。
         NotImplementedError: fastで構築できない型の場合。
+    """
+    ...
+
+def _ancestor_plugs(mplug: om2.MPlug) -> Iterator[om2.MPlug]:
+    """プラグ自身と、その上にあるプラグを順に列挙する。
+
+    コンパウンドアトリビュートの親や、要素が属するマルチアトリビュートを上へたどる。
+    ロックと入力接続は親やマルチアトリビュートにも付けられるので、書き込めるかどうかの検査で使う。
+
+    Args:
+        mplug (om2.MPlug): たどり始めるプラグ。
+
+    Yields:
+        om2.MPlug: まずmplug自身。次に親またはマルチアトリビュートを、いちばん上に着くまで順に返す。
+    """
+    ...
+
+def _prepared_writes(plug: om2.MPlug, value: object, _writable_checked: bool = ...) -> list[tuple]:
+    """書き込む内容の一覧を作る。
+
+    書き込む前に、すべての成分の型と制限を調べる。そのうえで、OpenMayaで直接書き込む内容を並べる。
+
+    Args:
+        plug (om2.MPlug): 書き込み先。
+        value (object): 内部単位(cm・rad・秒)の値。
+        _writable_checked (bool): Trueなら、書き込めるかどうかを調べ直さない。
+            呼び出し元が同じ更新の直前に、自身とすべての子へ :func:`require_writable` を済ませているときに使う。
+            型・値・範囲の検査は省かない。
+
+    Returns:
+        list[tuple]: 書き込む内容の一覧。各要素は(setter, プラグ, 変換した値, function set)。
+            function setは書き込みが終わるまで持っておく。
+
+    Raises:
+        TypeError: 数値型への数値以外、または文字列型への文字列以外の入力の場合。
+        ValueError: コンパウンドアトリビュートの値の成分の数が、子の数と違う場合。
+        RuntimeError: 書き込めない場合、またはハード範囲の外の場合(enumはフィールドの最小〜最大の外)。
+        NotImplementedError: API 2.0で値を作れない型の場合。
     """
     ...

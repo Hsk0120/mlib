@@ -39,7 +39,7 @@ def createShadingEngine(shader=None, *, name=_UNSET, n=_UNSET):
         >>> engine = mlib.createShadingEngine(shader, name="red_SG")
         >>> engine.assign(mlib.getNode("pCube1"))
     """
-    # nodes・plugs はcmdsを参照するため、循環importを避けて関数内で読み込む。
+    # nodes・plugsはcmdsを参照するため、循環importを避けて関数内で読み込む。
     from ..nodes.node import Node
     from ..plugs.plug import Plug
 

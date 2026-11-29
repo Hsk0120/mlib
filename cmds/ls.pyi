@@ -433,7 +433,7 @@ def ls(*args: object, absoluteName: bool = ..., an: bool = ..., allPaths: bool =
               :class:`~mlib.components.uv.UVs`・:class:`~mlib.components.cv.CVs`
               (typeでコンポーネントの型を指定したときも同じ)。
             * ノードとアトリビュート、複数のシェイプ、複数の種類のコンポーネントなどが混ざる場合:
-              Mayaの結果の順に並べた list。
+              Mayaの結果の順に並べたlist。
             * 上のどれでもなく0件の場合: 空の :class:`~mlib.nodes.node.Nodes`。typeでコンポーネントの型を
               指定して0件の場合も、シェイプが決まらないため空のNodesになる。
 
@@ -448,7 +448,7 @@ def ls(*args: object, absoluteName: bool = ..., an: bool = ..., allPaths: bool =
         結果の名前はまとめてオブジェクトにするが、並び順はMayaが返した順のまま変えない。
         集まりで返す場合は、それぞれの集まりを作るときと同じ規則で、重なり(同じノード・同じDAGパス、
         同じアトリビュート、同じ番号)は先に出てきた方だけを残す。
-        種類が混ざって list で返す場合は、重なりをまとめない。
+        種類が混ざってlistで返す場合は、重なりをまとめない。
 
     Examples:
         >>> import mlib

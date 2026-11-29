@@ -228,7 +228,7 @@ class Face(Component):
             IndexError: 番号が今の範囲の外にある場合。
             RuntimeError: Shapeが無効な場合。
         """
-        # vertexFace.py が face.py を import するため、循環を避けて呼出し時に読む。
+        # vertexFace.pyがface.pyをimportするため、循環を避けて呼出し時に読む。
         from .vertexFace import VertexFaces
 
         self._require_valid()
@@ -465,7 +465,7 @@ class Faces(Components):
     def extrude(self, *, curve=None, divisions=1, keepFacesTogether=True):
         """フェースを押し出す(``cmds.polyExtrudeFacet`` を1回実行する)。
 
-        作成履歴を残し、作った polyExtrudeFace ノードを返す(押し出しの量はそのアトリビュートで変える)。
+        作成履歴を残し、作ったpolyExtrudeFaceノードを返す(押し出しの量はそのアトリビュートで変える)。
         ``curve`` を指定すると、そのカーブに沿って押し出す。Mayaのコマンドと同じく、終わると押し出したフェースが選ばれる。
         Undoが有効なら1回で戻せる。
 
@@ -475,7 +475,7 @@ class Faces(Components):
             keepFacesTogether (bool): Trueなら、隣り合うフェースを1つにつないだまま押し出す。既定はTrue。
 
         Returns:
-            Node: 作った polyExtrudeFace ノード。
+            Node: 作ったpolyExtrudeFaceノード。
 
         Raises:
             TypeError: divisionsがintでない場合、keepFacesTogetherがboolでない場合、
@@ -532,7 +532,7 @@ class Faces(Components):
             IndexError: トポロジーを変えたことで、持っている番号が範囲の外になった場合。
             RuntimeError: シェイプが無効な場合。
         """
-        # edge.py が face.py を import するため、循環を避けて呼出し時に読む。
+        # edge.pyがface.pyをimportするため、循環を避けて呼出し時に読む。
         from .edge import Edges
 
         self._require_valid()

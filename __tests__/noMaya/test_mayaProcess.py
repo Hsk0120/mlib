@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from support.mayaProcess import monitor_process, read_result, stop_owned_process
 
 
-class ProcessMonitorTests(unittest.TestCase):
+class ProcessMonitorTest(unittest.TestCase):
     def run_timeout(self, phase):
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)

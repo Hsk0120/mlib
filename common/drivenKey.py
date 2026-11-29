@@ -23,11 +23,11 @@ _NUMERIC_SCALAR_TYPES = frozenset(("double", "float", "doubleAngle", "doubleLine
 def _plug(value):
     """Plug・MPlug・アトリビュート名が、数値のスカラーのPlugを指すか確かめる。
 
-    文字列は Plug と同じ方法で探すため、``str(plug)`` が返す形
+    文字列はPlugと同じ方法で探すため、``str(plug)`` が返す形
     (``grp1|dup.tx``、``bs.weight[0]``、エイリアス名、``cubeShape.pnts[1].pntx`` など)をそのまま渡せる。
 
-    - アトリビュートが見つからない場合や、名前が1つに決まらない場合は RuntimeError。
-    - アトリビュートを指さない文字列や、対応していない型は TypeError。
+    - アトリビュートが見つからない場合や、名前が1つに決まらない場合はRuntimeError。
+    - アトリビュートを指さない文字列や、対応していない型はTypeError。
 
     アトリビュートの型はアトリビュートの定義から判定する(:func:`mlib.core.attributeType.attributeType`)。
     そのため、確かめるときにシーンは変更しない。
@@ -64,7 +64,7 @@ def _contains_plug(plugs, mplug):
         mplug (om2.MPlug): 探すプラグ。
 
     Returns:
-        bool: 同じプラグが含まれる場合は True。
+        bool: 同じプラグが含まれる場合はTrue。
     """
     return any(candidate == mplug for candidate in plugs)
 
@@ -180,13 +180,13 @@ class DrivenKey:
         Returns:
             list[DrivenKey]: ドライバーごとの関係。対象にならない形は含めない
                 (数値のスカラーでないドライバーや、``choice.output`` のように値によって型が
-                変わる generic アトリビュートなど)。同じドライバー(プラグそのもので比べる)は1件にまとめる。
+                変わるgenericアトリビュートなど)。同じドライバー(プラグそのもので比べる)は1件にまとめる。
 
         Raises:
-            TypeError: driven が Plug・MPlug・アトリビュート名のどれでもない場合。
-            ValueError: driven がスカラーでない場合、または数値でない場合。
-            AttributeError: driven のアトリビュートが存在しない場合(``MissingAttributeError``)。
-            RuntimeError: driven のPlugが削除されている場合。
+            TypeError: drivenがPlug・MPlug・アトリビュート名のどれでもない場合。
+            ValueError: drivenがスカラーでない場合、または数値でない場合。
+            AttributeError: drivenのアトリビュートが存在しない場合(``MissingAttributeError``)。
+            RuntimeError: drivenのPlugが削除されている場合。
         """
         target = _plug(driven)
         items, seen = [], []
@@ -195,7 +195,7 @@ class DrivenKey:
                 try:
                     driver = _plug(source)
                 except ValueError:
-                    continue  # 数値スカラーでないドライバーは DrivenKey の対象外。
+                    continue  # 数値スカラーでないドライバーはDrivenKeyの対象外。
                 if not _contains_plug(seen, driver.mplug()):
                     seen.append(driver.mplug())
                     items.append(cls(driver, target))

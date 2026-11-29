@@ -13,7 +13,7 @@ from support.namespaceCase import NamespaceCase
 import mlib
 
 
-class ConsolidatedSetsLayersTests(unittest.TestCase):
+class ConsolidatedSetsLayersTest(unittest.TestCase):
     """Maya標準の所属表現と通常Undoを確認する。"""
 
     def setUp(self):

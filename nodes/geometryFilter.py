@@ -1,4 +1,4 @@
-"""Maya のデフォーマー(geometryFilter)の共通部分を扱う。"""
+"""Mayaのデフォーマー(geometryFilter)の共通部分を扱う。"""
 
 import json
 import math
@@ -252,7 +252,7 @@ class GeometryFilter(Node):
             IndexError: geometryIndexの番号の形状が無い場合、または形状が1つも無い場合。
             OSError: 書き出しに失敗した場合。
         """
-        # 循環参照の回避: mlib.json はnodesを読み込むため、使う時点で読み込む。
+        # 循環参照の回避: mlib.jsonはnodesを読み込むため、使う時点で読み込む。
         from ..json.file import _require_path
 
         destination = _require_path(path)
@@ -297,7 +297,7 @@ class GeometryFilter(Node):
                 またはMayaが書き込みを拒否した場合。
             OSError: ファイルの読み込みに失敗した場合。
         """
-        # 循環参照の回避: mlib.json はnodesを読み込むため、使う時点で読み込む。
+        # 循環参照の回避: mlib.jsonはnodesを読み込むため、使う時点で読み込む。
         from ..json.file import _require_path
 
         _require_bool(check, "check")
@@ -447,16 +447,16 @@ class GeometryFilter(Node):
         return sorted(fn.indexForOutputShape(shape) for shape in fn.getOutputGeometry())
 
     def _deformer_weight_plug(self, geometry_index):
-        """``weightList[geometry_index].weights`` の Plug と、形状の点の数を返す。
+        """``weightList[geometry_index].weights`` のPlugと、形状の点の数を返す。
 
         Args:
             geometry_index (int): 変形する形状の番号。
 
         Returns:
-            tuple[om2.MPlug, int]: weights のマルチアトリビュートの Plug と点の数。
+            tuple[om2.MPlug, int]: weightsのマルチアトリビュートのPlugと点の数。
 
         Raises:
-            TypeError: geometry_index が int でない、またはデフォーマーのウェイトを持たない型の場合。
+            TypeError: geometry_indexがintでない、またはデフォーマーのウェイトを持たない型の場合。
             IndexError: 形状が無い場合。
         """
         if isinstance(geometry_index, bool) or not isinstance(geometry_index, int):
@@ -473,7 +473,7 @@ class GeometryFilter(Node):
 
     @staticmethod
     def _resolve_point_indices(vertices, count, shape):
-        """頂点の指定を、範囲内で重複の無い番号の list にする。
+        """頂点の指定を、範囲内で重複の無い番号のlistにする。
 
         Args:
             vertices (Component | Components | Iterable[int]): 頂点・点の参照または番号。
@@ -512,7 +512,7 @@ class GeometryFilter(Node):
 
     @staticmethod
     def _resolve_weight_values(weights, count):
-        """書き込む値を、有限な float の list にする。
+        """書き込む値を、有限なfloatのlistにする。
 
         Args:
             weights (Iterable[float]): 値。
@@ -537,10 +537,10 @@ class GeometryFilter(Node):
         return values
 
     def _set_deformer_weights_fast(self, plug, indices, values, check=False):
-        """全要素の範囲(check=Trueなら書込み可否も)を先に調べてから、OpenMaya で書き込む。
+        """全要素の範囲(check=Trueなら書込み可否も)を先に調べてから、OpenMayaで書き込む。
 
         Args:
-            plug (om2.MPlug): ``weightList[g].weights`` の Plug。
+            plug (om2.MPlug): ``weightList[g].weights`` のPlug。
             indices (list[int]): 頂点番号。
             values (list[float]): 値。
             check (bool): Trueなら、書き込む前に、書き込めるかを確かめる。
@@ -559,7 +559,7 @@ class GeometryFilter(Node):
             element.setFloat(value)
 
     def _set_deformer_weights_cmds(self, geometry_index, indices, values):
-        """番号が1ずつ増える頂点を範囲にまとめ、cmds で書き込む。
+        """番号が1ずつ増える頂点を範囲にまとめ、cmdsで書き込む。
 
         Args:
             geometry_index (int): 変形する形状の番号。

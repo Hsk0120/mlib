@@ -10,8 +10,8 @@ from ..util import _UNSET, _finite_vector
 def createLocator(*, name=_UNSET, n=_UNSET, parent=None, localPosition=(0, 0, 0), localScale=(1, 1, 1)):
     """Transformとlocatorのシェイプを作り、シェイプを返す。
 
-    位置はTransformで動かす。localPosition はシェイプの表示だけをずらす(``spaceLocator`` の
-    ``position`` と同じアトリビュート)。localPosition・localScale はシェイプのアトリビュートの値で、
+    位置はTransformで動かす。localPositionはシェイプの表示だけをずらす(``spaceLocator`` の
+    ``position`` と同じアトリビュート)。localPosition・localScaleはシェイプのアトリビュートの値で、
     単位はMaya APIの内部単位(cm)。作成と親子付けは1回のUndoにまとめ、現在の選択は変えない。
     fast引数は無い(OpenMayaで作っても約1.2倍にしかならず、効果がほぼ無いため)。
     nameは ``cmds.spaceLocator`` と同じ短縮名 ``n`` でも指定できる(長い名前と短縮名は同時に指定できない)。
@@ -23,8 +23,8 @@ def createLocator(*, name=_UNSET, n=_UNSET, parent=None, localPosition=(0, 0, 0)
         n (str | None): nameの短縮名。nameと同時には指定できない。
         parent (Node | str | None): Transformの親。Noneならワールド直下。
             親のローカル空間に、単位マトリクスで置く。既定はNone。
-        localPosition (Sequence[float]): シェイプの localPosition(cm)。既定は(0, 0, 0)。
-        localScale (Sequence[float]): シェイプの localScale。既定は(1, 1, 1)。
+        localPosition (Sequence[float]): シェイプのlocalPosition(cm)。既定は(0, 0, 0)。
+        localScale (Sequence[float]): シェイプのlocalScale。既定は(1, 1, 1)。
 
     Returns:
         Locator: 作ったロケーターのシェイプ。Transformは ``getTransform()`` で取得する。

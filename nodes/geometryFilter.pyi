@@ -1,5 +1,5 @@
 # _tools/generate_mlib_stubs.py が mlib の docstring から生成した型スタブ。直接編集しない。
-"""Maya のデフォーマー(geometryFilter)の共通部分を扱う。"""
+"""Mayaのデフォーマー(geometryFilter)の共通部分を扱う。"""
 
 import json
 import math
@@ -302,22 +302,22 @@ class GeometryFilter(Node):
         """
         ...
     def _deformer_weight_plug(self, geometry_index: int) -> tuple[om2.MPlug, int]:
-        """``weightList[geometry_index].weights`` の Plug と、形状の点の数を返す。
+        """``weightList[geometry_index].weights`` のPlugと、形状の点の数を返す。
 
         Args:
             geometry_index (int): 変形する形状の番号。
 
         Returns:
-            tuple[om2.MPlug, int]: weights のマルチアトリビュートの Plug と点の数。
+            tuple[om2.MPlug, int]: weightsのマルチアトリビュートのPlugと点の数。
 
         Raises:
-            TypeError: geometry_index が int でない、またはデフォーマーのウェイトを持たない型の場合。
+            TypeError: geometry_indexがintでない、またはデフォーマーのウェイトを持たない型の場合。
             IndexError: 形状が無い場合。
         """
         ...
     @staticmethod
     def _resolve_point_indices(vertices: Component | Components | Iterable[int], count: int, shape: om2.MObject) -> list[int]:
-        """頂点の指定を、範囲内で重複の無い番号の list にする。
+        """頂点の指定を、範囲内で重複の無い番号のlistにする。
 
         Args:
             vertices (Component | Components | Iterable[int]): 頂点・点の参照または番号。
@@ -335,7 +335,7 @@ class GeometryFilter(Node):
         ...
     @staticmethod
     def _resolve_weight_values(weights: Iterable[float], count: int) -> list[float]:
-        """書き込む値を、有限な float の list にする。
+        """書き込む値を、有限なfloatのlistにする。
 
         Args:
             weights (Iterable[float]): 値。
@@ -350,10 +350,10 @@ class GeometryFilter(Node):
         """
         ...
     def _set_deformer_weights_fast(self, plug: om2.MPlug, indices: list[int], values: list[float], check: bool = ...) -> None:
-        """全要素の範囲(check=Trueなら書込み可否も)を先に調べてから、OpenMaya で書き込む。
+        """全要素の範囲(check=Trueなら書込み可否も)を先に調べてから、OpenMayaで書き込む。
 
         Args:
-            plug (om2.MPlug): ``weightList[g].weights`` の Plug。
+            plug (om2.MPlug): ``weightList[g].weights`` のPlug。
             indices (list[int]): 頂点番号。
             values (list[float]): 値。
             check (bool): Trueなら、書き込む前に、書き込めるかを確かめる。
@@ -363,7 +363,7 @@ class GeometryFilter(Node):
         """
         ...
     def _set_deformer_weights_cmds(self, geometry_index: int, indices: list[int], values: list[float]) -> None:
-        """番号が1ずつ増える頂点を範囲にまとめ、cmds で書き込む。
+        """番号が1ずつ増える頂点を範囲にまとめ、cmdsで書き込む。
 
         Args:
             geometry_index (int): 変形する形状の番号。

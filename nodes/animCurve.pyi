@@ -167,7 +167,7 @@ class AnimCurve(Node):
         キーの削除・移動・接線・ブレイクダウンは、:meth:`getKeyframes` が返すKeyframe・Keyframesで行う。
 
         接線の型を省略したときは、``cmds.setKeyframe`` と同じ扱いになる。すでにあるキーは接線の型を保ち、
-        新しいキーはMayaの設定(Preferences > Animation の Default tangent、``keyTangent -q -g``)に従う。
+        新しいキーはMayaの設定(Preferences > AnimationのDefault tangent、``keyTangent -q -g``)に従う。
 
         通常は、値をUIの単位へ換算してsetKeyframeを呼ぶ。fastの場合は次のように書き込む。
 
@@ -671,7 +671,7 @@ class AnimCurve(Node):
     def _curve_fn(self) -> oma2.MFnAnimCurve:
         """保持ノードのAPI 2.0カーブ関数セットを返す。
 
-        削除済みの MObject へ関数セットを作るとMayaが異常終了するため、先に有効性を検査する。
+        削除済みのMObjectへ関数セットを作るとMayaが異常終了するため、先に有効性を検査する。
 
         Returns:
             oma2.MFnAnimCurve: 有効なカーブの関数セット。

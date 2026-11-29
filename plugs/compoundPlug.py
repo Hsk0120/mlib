@@ -28,7 +28,7 @@ class CompoundPlug(Plug):
 
     _child_readers = None  #: 子の値を直接読む関数の列。初回の内部単位get()で子の定義から選ぶ。
     _bulk_children = None  #: 子を1回のsetAttrでまとめて書けるか。初回のset()で子の定義から判定する。
-    _bulk_writable = True  #: 自身と子の定義が、どれも書き込める定義か。_bulk_children と一緒に判定する。
+    _bulk_writable = True  #: 自身と子の定義が、どれも書き込める定義か。_bulk_childrenと一緒に判定する。
     _ui_converters = None  #: 子の値をUIの単位へ変換する関数の列。初回のまとめた書き込みで子の定義から選ぶ。
 
     def __getattr__(self, name):

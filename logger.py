@@ -1,4 +1,4 @@
-"""標準の logging から、Maya のメッセージ表示へ出力する。"""
+"""標準のloggingから、Mayaのメッセージ表示へ出力する。"""
 
 import builtins
 import contextlib
@@ -30,205 +30,6 @@ def _message_from(record):
         str: getMessage()の結果。詳しいトレースとFormatterは、Script Editorの表示だけに使う。
     """
     return record.getMessage()
-
-
-class MayaHandler(logging.Handler):
-    """詳しいログをScript Editorへ、警告以上の本文をビューポートへ出すハンドラー。"""
-
-    def emit(self, record):
-        """ログを Script Editor へ出す。必要ならビューポートにも出す。
-
-        - Script Editorには、標準のloggingのFormatter・exc_info・stack_infoを使って出す。
-        - WARNING以上では、例外のトレースを含まない本文をビューポートにも表示する。
-        - Formatterが失敗したら標準の書式に戻し、失敗した理由も詳しい表示に加える。
-        - Maya APIをimportできなければ、何も出さない。Mayaへ表示するときのRuntimeErrorは握りつぶす。
-
-        Args:
-            record (logging.LogRecord): 出力するレコード。
-
-        Returns:
-            None: 値を返さない。
-        """
-        message = _message_from(record)
-        try:
-            details = self.format(record)
-        except Exception as exc:  # noqa: BLE001 通知の書式の失敗で、呼び出し元の処理を止めない
-            # 通知の書式で失敗しても、呼び出し元の例外や、finallyの残りの後始末を止めない。
-            details = logging.Formatter().format(record)
-            details += f"\nログ書式の適用に失敗しました: {exc}"
-        try:
-            # Maya非依存を保てるよう、呼ばれたときにだけ読み込む。
-            import maya.cmds as cmds
-
-            # mayapyの初期化が済むまでは、MGlobalの表示APIを呼ばない。
-            if not hasattr(cmds, "about"):
-                return
-            # Maya非依存を保てるよう、呼ばれたときにだけ読み込む。
-            import maya.api.OpenMaya as om2
-        except ImportError:
-            return
-
-        try:
-            if record.levelno >= logging.ERROR:
-                om2.MGlobal.displayError(details)
-            elif record.levelno >= logging.WARNING:
-                om2.MGlobal.displayWarning(details)
-            else:
-                om2.MGlobal.displayInfo(details)
-        except RuntimeError:
-            pass
-
-        if record.levelno < logging.WARNING:
-            return
-
-        try:
-            # この処理でだけ使うため、mlibの読み込み時間に含めない。
-            import html  # 通知時だけ使うため、import mlibの時間に含めない。
-
-            # Maya非依存を保てるよう、呼ばれたときにだけ読み込む。
-            import maya.cmds as cmds
-
-            color = _VIEWPORT_COLORS.get(record.levelno, "#ff4d4d")
-            cmds.inViewMessage(amg=f'<font color="{color}">{html.escape(message)}</font>', pos="midCenter", fade=True)
-        except (ImportError, RuntimeError):
-            pass
-
-
-def getLogger():
-    """Maya 向けのハンドラーを付けた、共通のロガーを取得する。
-
-    Returns:
-        logging.Logger: パッケージ名のロガー。レベルはDEBUGで、親へは伝えない。
-            reloadする前のMayaHandlerは今の型のものへ置き換え、通知が重ならないようにする。
-    """
-    logger = logging.getLogger(LOGGER_NAME)
-    logger.setLevel(logging.DEBUG)
-    logger.propagate = False
-    for handler in tuple(logger.handlers):
-        if (
-            type(handler).__module__ in {__name__, LOGGER_NAME + ".utils.logger"}
-            and type(handler).__name__ == "MayaHandler"
-            and not isinstance(handler, MayaHandler)
-        ):
-            logger.removeHandler(handler)
-            handler.close()
-    if not any(isinstance(handler, MayaHandler) for handler in logger.handlers):
-        logger.addHandler(MayaHandler())
-    return logger
-
-
-def debug(message, *args, **kwargs):
-    """DEBUGレベルのログを出す。
-
-    Maya では Script Editor に出る。
-
-    Args:
-        message (object): ログのメッセージか、書式の文字列。
-        *args (object): logging に渡す書式の引数。
-        **kwargs (object): exc_info、extra、stack_info、stacklevel など、logging に渡すオプション。
-
-    Returns:
-        None: 値を返さない。
-    """
-    getLogger().debug(message, *args, **kwargs)
-
-
-def info(message, *args, **kwargs):
-    """ふつうの情報を、INFOレベルでScript Editorへ出す。
-
-    Args:
-        message (object): ログのメッセージか、書式の文字列。
-        *args (object): loggingに渡す書式の引数。
-        **kwargs (object): exc_info、extraなどのloggingのオプション。
-
-    Returns:
-        None: 値を返さない。
-    """
-    getLogger().info(message, *args, **kwargs)
-
-
-def print(*objects, sep=" ", end="\n", file=None, flush=False):
-    r"""Python標準のprintと同じ決まりで出力する。
-
-    Mayaでは、ふつうはScript Editorに表示される。ログレベルやビューポートへの通知は付けない。
-    fileの指定や、改行しない出力もそのまま使える。INFOのログが要るときはinfoを使う。
-
-    Args:
-        sep (str | None): 値の区切り。Noneなら標準の空白。既定は ``" "``。
-        end (str | None): 最後に付ける文字。Noneなら標準の改行。既定は ``"\n"``。
-        file (TextIO | None): 書き込み先。Noneなら今のsys.stdout。既定はNone。
-        flush (bool): Trueなら出力先をフラッシュする。既定はFalse。
-        *objects (object): 出力する値。
-
-    Returns:
-        None: 値を返さない。
-    """
-    builtins.print(*objects, sep=sep, end=end, file=file, flush=flush)
-
-
-def warning(message, *args, **kwargs):
-    """警告をScript Editorとビューポートへ出す。
-
-    例外は送り出さない。引数と書式は標準のloggingと同じ。
-
-    Args:
-        message (object): メッセージか、書式の文字列。
-        *args (object): loggingへ渡す書式の引数。
-        **kwargs (object): exc_info、extraなどのloggingのオプション。
-
-    Returns:
-        None: 値を返さない。
-    """
-    getLogger().warning(message, *args, **kwargs)
-
-
-def error(message, *args, **kwargs):
-    """エラーをScript Editorとビューポートへ出す。
-
-    例外は送り出さない。引数と書式は標準のloggingと同じ。
-    知らせたうえで処理を止めたいときは、raiseWithNotifyを使う。
-
-    Args:
-        message (object): メッセージか、書式の文字列。
-        *args (object): loggingへ渡す書式の引数。
-        **kwargs (object): exc_info、extraなどのloggingのオプション。
-
-    Returns:
-        None: 値を返さない。
-    """
-    getLogger().error(message, *args, **kwargs)
-
-
-def raiseWithNotify(exceptionType, message, *args, fromException=_NO_CAUSE, **kwargs):
-    """エラーを知らせてから、指定した型の例外を送り出す。
-
-    利用者に知らせて処理を止めるツール(mlibを使う側のツール)の入口で使う。
-    mlib本体の例外は、Script Editorの表示と重ならないよう、知らせずに送り出す。
-
-    Args:
-        exceptionType (type[Exception]): 作る例外のクラス。
-        message (str): 知らせる内容。例外の最初の引数にも使う。
-        fromException (BaseException | None): 指定すると ``raise ... from fromException`` として、
-            例外のつながりをはっきり示す(``None`` を渡すと、つながりを示さないようにする)。
-            省略すると、通常の ``raise`` と同じく、except 節の中なら自動のつながりを保つ。
-        *args (object): 例外のコンストラクタへ渡す、追加の位置引数。ログには渡さない。
-        **kwargs (object): 例外のコンストラクタへ渡すキーワード引数。ログには渡さない。
-
-    Returns:
-        NoReturn: 正常には戻らない。
-
-    Raises:
-        Exception: exceptionType で指定した例外。コンストラクタが失敗した場合は、その例外。
-        TypeError: fromException が例外でも None でもない場合。
-    """
-    error(message)
-    exception = exceptionType(message, *args, **kwargs)
-    if fromException is _NO_CAUSE:
-        raise exception
-    if fromException is not None and not isinstance(fromException, BaseException):
-        # raise ... from が送り出すものと同じ TypeError(型を絞ってつなげる)。
-        raise TypeError("例外の原因はBaseExceptionの派生で指定してください")
-    raise exception from fromException
 
 
 def _internal_file(filename):
@@ -338,6 +139,205 @@ def _install_exception_formatter():
     format_gui_exception._mlib_previous = previous
     maya_utils.formatGuiException = format_gui_exception
     return True
+
+
+class MayaHandler(logging.Handler):
+    """詳しいログをScript Editorへ、警告以上の本文をビューポートへ出すハンドラー。"""
+
+    def emit(self, record):
+        """ログをScript Editorへ出す。必要ならビューポートにも出す。
+
+        - Script Editorには、標準のloggingのFormatter・exc_info・stack_infoを使って出す。
+        - WARNING以上では、例外のトレースを含まない本文をビューポートにも表示する。
+        - Formatterが失敗したら標準の書式に戻し、失敗した理由も詳しい表示に加える。
+        - Maya APIをimportできなければ、何も出さない。Mayaへ表示するときのRuntimeErrorは握りつぶす。
+
+        Args:
+            record (logging.LogRecord): 出力するレコード。
+
+        Returns:
+            None: 値を返さない。
+        """
+        message = _message_from(record)
+        try:
+            details = self.format(record)
+        except Exception as exc:  # noqa: BLE001 通知の書式の失敗で、呼び出し元の処理を止めない
+            # 通知の書式で失敗しても、呼び出し元の例外や、finallyの残りの後始末を止めない。
+            details = logging.Formatter().format(record)
+            details += f"\nログ書式の適用に失敗しました: {exc}"
+        try:
+            # Maya非依存を保てるよう、呼ばれたときにだけ読み込む。
+            import maya.cmds as cmds
+
+            # mayapyの初期化が済むまでは、MGlobalの表示APIを呼ばない。
+            if not hasattr(cmds, "about"):
+                return
+            # Maya非依存を保てるよう、呼ばれたときにだけ読み込む。
+            import maya.api.OpenMaya as om2
+        except ImportError:
+            return
+
+        try:
+            if record.levelno >= logging.ERROR:
+                om2.MGlobal.displayError(details)
+            elif record.levelno >= logging.WARNING:
+                om2.MGlobal.displayWarning(details)
+            else:
+                om2.MGlobal.displayInfo(details)
+        except RuntimeError:
+            pass
+
+        if record.levelno < logging.WARNING:
+            return
+
+        try:
+            # この処理でだけ使うため、mlibの読み込み時間に含めない。
+            import html  # 通知時だけ使うため、import mlibの時間に含めない。
+
+            # Maya非依存を保てるよう、呼ばれたときにだけ読み込む。
+            import maya.cmds as cmds
+
+            color = _VIEWPORT_COLORS.get(record.levelno, "#ff4d4d")
+            cmds.inViewMessage(assistMessage=f'<font color="{color}">{html.escape(message)}</font>', position="midCenter", fade=True)
+        except (ImportError, RuntimeError):
+            pass
+
+
+def getLogger():
+    """Maya向けのハンドラーを付けた、共通のロガーを取得する。
+
+    Returns:
+        logging.Logger: パッケージ名のロガー。レベルはDEBUGで、親へは伝えない。
+            reloadする前のMayaHandlerは今の型のものへ置き換え、通知が重ならないようにする。
+    """
+    logger = logging.getLogger(LOGGER_NAME)
+    logger.setLevel(logging.DEBUG)
+    logger.propagate = False
+    for handler in tuple(logger.handlers):
+        if (
+            type(handler).__module__ in {__name__, LOGGER_NAME + ".utils.logger"}
+            and type(handler).__name__ == "MayaHandler"
+            and not isinstance(handler, MayaHandler)
+        ):
+            logger.removeHandler(handler)
+            handler.close()
+    if not any(isinstance(handler, MayaHandler) for handler in logger.handlers):
+        logger.addHandler(MayaHandler())
+    return logger
+
+
+def debug(message, *args, **kwargs):
+    """DEBUGレベルのログを出す。
+
+    MayaではScript Editorに出る。
+
+    Args:
+        message (object): ログのメッセージか、書式の文字列。
+        *args (object): loggingに渡す書式の引数。
+        **kwargs (object): exc_info、extra、stack_info、stacklevelなど、loggingに渡すオプション。
+
+    Returns:
+        None: 値を返さない。
+    """
+    getLogger().debug(message, *args, **kwargs)
+
+
+def info(message, *args, **kwargs):
+    """ふつうの情報を、INFOレベルでScript Editorへ出す。
+
+    Args:
+        message (object): ログのメッセージか、書式の文字列。
+        *args (object): loggingに渡す書式の引数。
+        **kwargs (object): exc_info、extraなどのloggingのオプション。
+
+    Returns:
+        None: 値を返さない。
+    """
+    getLogger().info(message, *args, **kwargs)
+
+
+def print(*objects, sep=" ", end="\n", file=None, flush=False):
+    r"""Python標準のprintと同じ決まりで出力する。
+
+    Mayaでは、ふつうはScript Editorに表示される。ログレベルやビューポートへの通知は付けない。
+    fileの指定や、改行しない出力もそのまま使える。INFOのログが要るときはinfoを使う。
+
+    Args:
+        sep (str | None): 値の区切り。Noneなら標準の空白。既定は ``" "``。
+        end (str | None): 最後に付ける文字。Noneなら標準の改行。既定は ``"\n"``。
+        file (TextIO | None): 書き込み先。Noneなら今のsys.stdout。既定はNone。
+        flush (bool): Trueなら出力先をフラッシュする。既定はFalse。
+        *objects (object): 出力する値。
+
+    Returns:
+        None: 値を返さない。
+    """
+    builtins.print(*objects, sep=sep, end=end, file=file, flush=flush)
+
+
+def warning(message, *args, **kwargs):
+    """警告をScript Editorとビューポートへ出す。
+
+    例外は送り出さない。引数と書式は標準のloggingと同じ。
+
+    Args:
+        message (object): メッセージか、書式の文字列。
+        *args (object): loggingへ渡す書式の引数。
+        **kwargs (object): exc_info、extraなどのloggingのオプション。
+
+    Returns:
+        None: 値を返さない。
+    """
+    getLogger().warning(message, *args, **kwargs)
+
+
+def error(message, *args, **kwargs):
+    """エラーをScript Editorとビューポートへ出す。
+
+    例外は送り出さない。引数と書式は標準のloggingと同じ。
+    知らせたうえで処理を止めたいときは、raiseWithNotifyを使う。
+
+    Args:
+        message (object): メッセージか、書式の文字列。
+        *args (object): loggingへ渡す書式の引数。
+        **kwargs (object): exc_info、extraなどのloggingのオプション。
+
+    Returns:
+        None: 値を返さない。
+    """
+    getLogger().error(message, *args, **kwargs)
+
+
+def raiseWithNotify(exceptionType, message, *args, fromException=_NO_CAUSE, **kwargs):
+    """エラーを知らせてから、指定した型の例外を送り出す。
+
+    利用者に知らせて処理を止めるツール(mlibを使う側のツール)の入口で使う。
+    mlib本体の例外は、Script Editorの表示と重ならないよう、知らせずに送り出す。
+
+    Args:
+        exceptionType (type[Exception]): 作る例外のクラス。
+        message (str): 知らせる内容。例外の最初の引数にも使う。
+        fromException (BaseException | None): 指定すると ``raise ... from fromException`` として、
+            例外のつながりをはっきり示す(``None`` を渡すと、つながりを示さないようにする)。
+            省略すると、通常の ``raise`` と同じく、except節の中なら自動のつながりを保つ。
+        *args (object): 例外のコンストラクタへ渡す、追加の位置引数。ログには渡さない。
+        **kwargs (object): 例外のコンストラクタへ渡すキーワード引数。ログには渡さない。
+
+    Returns:
+        NoReturn: 正常には戻らない。
+
+    Raises:
+        Exception: exceptionTypeで指定した例外。コンストラクタが失敗した場合は、その例外。
+        TypeError: fromExceptionが例外でもNoneでもない場合。
+    """
+    error(message)
+    exception = exceptionType(message, *args, **kwargs)
+    if fromException is _NO_CAUSE:
+        raise exception
+    if fromException is not None and not isinstance(fromException, BaseException):
+        # raise ... fromが送り出すものと同じTypeError(型を絞ってつなげる)。
+        raise TypeError("例外の原因はBaseExceptionの派生で指定してください")
+    raise exception from fromException
 
 
 _install_exception_formatter()

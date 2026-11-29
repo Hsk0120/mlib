@@ -1,4 +1,4 @@
-"""Maya のメッシュシェイプを扱う。"""
+"""Mayaのメッシュシェイプを扱う。"""
 
 import contextlib
 import math
@@ -22,7 +22,7 @@ from ..maths.vector import Vector, _vector_of
 from ..util import _UNSET, _checked_tolerance, _finite_vector, _mirror_axis, _PointGrid, _require_choice, _world_space
 from .controlPointShape import _ControlPointShape
 
-#: :meth:`Mesh.intersect` で maxDistance=None のときに Maya へ渡す最大距離(単精度で表せる大きな値)。
+#: :meth:`Mesh.intersect` でmaxDistance=NoneのときにMayaへ渡す最大距離(単精度で表せる大きな値)。
 _NO_DISTANCE_LIMIT = 1.0e30
 #: :meth:`Mesh.intersect` で同じ面の交点を1つにまとめる距離の差(cm。単精度の誤差を見込む)。
 _INTERSECT_MERGE = 1.0e-4
@@ -98,7 +98,7 @@ class Mesh(_ControlPointShape):
         """
         worldSpace = _pick_alias(worldSpace, ws, "worldSpace", "ws", default=False)
         _require_bool(fast, "fast")
-        # nodes の初期化順に依存しないよう、使う時点で読み込む。
+        # nodesの初期化順に依存しないよう、使う時点で読み込む。
         from .node import Node
 
         _require_choice(method, "method", ("uv", "position"))
@@ -220,7 +220,7 @@ class Mesh(_ControlPointShape):
         Raises:
             TypeError: perFaceがboolでない場合。
         """
-        # nodes の初期化順に依存しないよう、使う時点で読み込む。
+        # nodesの初期化順に依存しないよう、使う時点で読み込む。
         from .node import Nodes
         from .shadingEngine import ShadingEngine
 
@@ -566,7 +566,7 @@ class Mesh(_ControlPointShape):
         worldSpace = _pick_alias(worldSpace, ws, "worldSpace", "ws", default=False)
         ws = _world_space(worldSpace)
         mesh_fn = self._geometry_fn()
-        # 距離だけを求めるため、Vector へ変換せずに om2 の点列を読む。
+        # 距離だけを求めるため、Vectorへ変換せずにom2の点列を読む。
         points = mesh_fn.getPoints(om2.MSpace.kWorld if ws else om2.MSpace.kObject)
         adjacency = [[] for _ in points]
         for index in range(mesh_fn.numEdges):
@@ -851,7 +851,7 @@ class Mesh(_ControlPointShape):
         Returns:
             tuple[Vector, int] | Vector | tuple[float, float]: ``"point"`` は面の上でいちばん近い点(cm)と、その点を含む面の番号。
                 ``"normal"`` は長さ1の法線(ワールド空間では、オブジェクト空間の法線をマトリクスの逆転置で変換する)。
-                ``"uv"`` は (u, v)。
+                ``"uv"`` は(u, v)。
 
         Raises:
             TypeError: 点の型や成分が不正な場合、whatが文字列でない場合、uvSetが文字列・None以外の場合、
@@ -1106,7 +1106,7 @@ class Mesh(_ControlPointShape):
           通常経路で複数色の更新途中にMayaが失敗した場合、先に設定した色は残る。対象が空なら何もしない。
 
         Args:
-            colors (Iterable[Sequence[float] | om2.MColor]): 色。各色は (R, G, B) か (R, G, B, A) の
+            colors (Iterable[Sequence[float] | om2.MColor]): 色。各色は(R, G, B)か(R, G, B, A)の
                 有限な数値(Aを省略すると1.0)。対象と同じ数だけ渡す。
             perFace (bool): Trueなら、面頂点ごとに設定する。既定はFalse。
             vertices (Component | Components | Iterable[int] | None): perFace=Falseのときに書き込む頂点の番号。Noneなら全頂点。
@@ -1748,7 +1748,7 @@ class Mesh(_ControlPointShape):
             fn.assignColor(face, face_vertices[face].index(vertex), start + offset, color_set)
 
     def _raw_points(self, worldSpace):
-        """全頂点の位置を om2 の点列で返す(Vector へ変換しない照会用)。
+        """全頂点の位置をom2の点列で返す(Vectorへ変換しない照会用)。
 
         Args:
             worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間で扱う。
@@ -1991,7 +1991,7 @@ class Mesh(_ControlPointShape):
         """面のあるメッシュの ``om2.MFnMesh`` を返す。
 
         Returns:
-            om2.MFnMesh: この mesh の function set。
+            om2.MFnMesh: このmeshのfunction set。
 
         Raises:
             ValueError: メッシュに面が無い場合。
@@ -2008,7 +2008,7 @@ class Mesh(_ControlPointShape):
 
         Args:
             point (om2.MPoint): 位置(cm)。
-            worldSpace (bool): Trueは point をワールド空間とみなし、オブジェクト空間へ変換して探す。
+            worldSpace (bool): Trueはpointをワールド空間とみなし、オブジェクト空間へ変換して探す。
 
         Returns:
             tuple[om2.MFnMesh, int, list[tuple[int, float]]]: function set・面の番号・三角形の
@@ -2115,7 +2115,7 @@ class Mesh(_ControlPointShape):
 
         Args:
             colorSet (str | None): カラーセットの名前。Noneは現在のカラーセット。
-            fn (om2.MFnMesh): この mesh の function set。
+            fn (om2.MFnMesh): このmeshのfunction set。
 
         Returns:
             str | None: カラーセットの名前。Noneを指定してカラーセットが無ければNone。
@@ -2137,7 +2137,7 @@ class Mesh(_ControlPointShape):
         return colorSet
 
     def _resolve_vertex_indices(self, vertices, count):
-        """頂点の指定を、範囲内で重複の無い番号の list にする。
+        """頂点の指定を、範囲内で重複の無い番号のlistにする。
 
         Args:
             vertices (Component | Components | Iterable[int]): 頂点の参照または番号。
@@ -2177,7 +2177,7 @@ class Mesh(_ControlPointShape):
 
     @staticmethod
     def _resolve_colors(colors, count):
-        """色の列を検証し、(R, G, B, A) の float tuple の list にする。
+        """色の列を検証し、(R, G, B, A)のfloat tupleのlistにする。
 
         Args:
             colors (Iterable[Sequence[float] | om2.MColor]): 色の列。
@@ -2225,7 +2225,7 @@ class Mesh(_ControlPointShape):
         Args:
             color_set (str | None): 書き込むカラーセット。Noneは現在のカラーセット。
             indices (list[int]): 頂点番号。
-            values (list[tuple[float, float, float, float]]): indices と同じ順の色。
+            values (list[tuple[float, float, float, float]]): indicesと同じ順の色。
 
         Returns:
             None: 値を返さない。
@@ -2250,10 +2250,10 @@ class Mesh(_ControlPointShape):
         """``MFnMesh.setVertexColors`` で色をまとめて書く。Undoに記録しない。
 
         Args:
-            fn (om2.MFnMesh): この mesh の function set。
+            fn (om2.MFnMesh): このmeshのfunction set。
             color_set (str | None): 書き込むカラーセット。Noneは現在のカラーセット(無ければ ``colorSet1`` を作る)。
             indices (list[int]): 頂点番号。
-            values (list[tuple[float, float, float, float]]): indices と同じ順の色。
+            values (list[tuple[float, float, float, float]]): indicesと同じ順の色。
 
         Returns:
             None: 値を返さない。
@@ -2305,10 +2305,10 @@ class Mesh(_ControlPointShape):
         """形状データを要する照会用に ``om2.MFnMesh`` を返す。
 
         Returns:
-            om2.MFnMesh: この mesh の function set。
+            om2.MFnMesh: このmeshのfunction set。
 
         Raises:
-            RuntimeError: 保持する DAG パスが無効、または形状データを持たない空のシェイプの場合。
+            RuntimeError: 保持するDAGパスが無効、または形状データを持たない空のシェイプの場合。
         """
         fn = self.mfn()
         if not isinstance(fn, om2.MFnMesh):

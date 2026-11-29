@@ -40,7 +40,7 @@ def createExpression(string, *, name=_UNSET, n=_UNSET, alwaysEvaluate=_UNSET, ae
         >>> import mlib
         >>> node = mlib.createExpression("pCube1.ty = sin(frame);", name="bounce_EXP", alwaysEvaluate=False)
     """
-    # nodes はcmdsを参照するため、循環importを避けて関数内で読み込む。
+    # nodesはcmdsを参照するため、循環importを避けて関数内で読み込む。
     from ..nodes.node import Node
 
     if not isinstance(string, str):

@@ -7,7 +7,7 @@ from ..core.object import Object
 from ..decorator import _pick_alias, undoChunk, undoTransaction
 from ..util import _UNSET
 
-#: bindSkin が既定値を決めるフラグ(長名, 短名, 既定値)。
+#: bindSkinが既定値を決めるフラグ(長名, 短名, 既定値)。
 _DEFAULT_FLAGS = (("toSelectedBones", "tsb", True), ("normalizeWeights", "nw", 1))
 
 #: 作成専用のため受け付けないフラグ。
@@ -20,9 +20,9 @@ _FILE_FLAGS = (("normalizeWeights", "nw", "normalizeWeights"), ("obeyMaxInfluenc
 def bindSkin(joints, geometry, *, maximumInfluences=_UNSET, mi=_UNSET, weights=None, nameMap=None, replace=None, namespaceMap=None, method="index", **kwargs):
     """形状を指定したインフルエンスへバインドする。
 
-    Mayaの Bind Skin と同じく ``cmds.skinCluster`` でバインドする。既定では、指定したjointだけを
+    MayaのBind Skinと同じく ``cmds.skinCluster`` でバインドする。既定では、指定したjointだけを
     インフルエンスにし(``toSelectedBones=True``)、正規化はInteractive(``normalizeWeights=1``)にする。
-    選択状態は使わない。形状がすでに skinCluster で変形されている場合は、何もせずエラーにする。
+    選択状態は使わない。形状がすでにskinClusterで変形されている場合は、何もせずエラーにする。
     fast引数は無い(OpenMayaにバインドと同じ機能が無いため)。Undoが有効なら1回で戻せる。
 
     ``weights`` に :meth:`SkinCluster.exportWeights <mlib.nodes.skinCluster.SkinCluster.exportWeights>` で
@@ -78,7 +78,7 @@ def bindSkin(joints, geometry, *, maximumInfluences=_UNSET, mi=_UNSET, weights=N
         >>> cmds.delete(skin)
         >>> skin = mlib.bindSkin(None, "body_geo", weights="body_weights.json")
     """
-    # nodes はcmdsを参照するため、循環importを避けて関数内で読み込む。
+    # nodesはcmdsを参照するため、循環importを避けて関数内で読み込む。
     from ..nodes.node import Node, Nodes
     from ..nodes.skinCluster import SkinCluster
 
@@ -119,7 +119,7 @@ def bindSkin(joints, geometry, *, maximumInfluences=_UNSET, mi=_UNSET, weights=N
         with undoChunk("mlibBindSkin"):
             result = cmds.skinCluster(names, target._full_name(), **flags)
             return Node(result[0])
-    # 循環参照の回避: mlib.json はnodesを読み込むため、使う時点で読み込む。
+    # 循環参照の回避: mlib.jsonはnodesを読み込むため、使う時点で読み込む。
     from ..json.nameMapping import NameMapping
 
     with undoTransaction("mlibBindSkin"):
@@ -140,7 +140,7 @@ def _file_flags(settings, flags):
     Returns:
         dict: 追加するフラグ。
     """
-    # nodes はcmdsを参照するため、循環importを避けて関数内で読み込む。
+    # nodesはcmdsを参照するため、循環importを避けて関数内で読み込む。
     from ..nodes.skinCluster import SkinCluster
 
     result = {}

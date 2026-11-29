@@ -340,7 +340,7 @@ class Faces(Components):
     def extrude(self, *, curve: str | Node | None = ..., divisions: int = ..., keepFacesTogether: bool = ...) -> Node:
         """フェースを押し出す(``cmds.polyExtrudeFacet`` を1回実行する)。
 
-        作成履歴を残し、作った polyExtrudeFace ノードを返す(押し出しの量はそのアトリビュートで変える)。
+        作成履歴を残し、作ったpolyExtrudeFaceノードを返す(押し出しの量はそのアトリビュートで変える)。
         ``curve`` を指定すると、そのカーブに沿って押し出す。Mayaのコマンドと同じく、終わると押し出したフェースが選ばれる。
         Undoが有効なら1回で戻せる。
 
@@ -350,7 +350,7 @@ class Faces(Components):
             keepFacesTogether (bool): Trueなら、隣り合うフェースを1つにつないだまま押し出す。既定はTrue。
 
         Returns:
-            Node: 作った polyExtrudeFace ノード。
+            Node: 作ったpolyExtrudeFaceノード。
 
         Raises:
             TypeError: divisionsがintでない場合、keepFacesTogetherがboolでない場合、

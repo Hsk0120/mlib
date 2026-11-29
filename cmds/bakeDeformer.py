@@ -1,4 +1,4 @@
-"""デフォーマー(delta mush・cluster など)による変形を、スキンのウェイトへ焼き込む(``cmds.bakeDeformer`` 相当)。"""
+"""デフォーマー(delta mush・clusterなど)による変形を、スキンのウェイトへ焼き込む(``cmds.bakeDeformer`` 相当)。"""
 
 import maya.cmds as cmds
 
@@ -12,19 +12,19 @@ _REJECTED_FLAGS = frozenset(("srcMeshName", "sm", "srcSkeletonName", "ss", "dstM
 
 
 def bakeDeformer(source, skeleton, *, destination=None, destinationSkeleton=None, maxInfluences=_UNSET, mi=_UNSET, **kwargs):
-    """元の形状の変形を、変形先の形状の skinCluster のウェイトへ焼き込む。
+    """元の形状の変形を、変形先の形状のskinClusterのウェイトへ焼き込む。
 
-    Mayaの Bake Deformers to Skin Weights と同じく ``cmds.bakeDeformer`` を使い、ジョイントを動かしたときの変形を
-    元の形状で測って、変形先の形状の skinCluster のウェイトにする。
-    選択状態は使わない。変形先がすでにバインドされていれば、その skinCluster のウェイトを書き換える。
-    変形先に skinCluster が無ければ、Mayaが新しく作ってバインドする(そのため、skinCluster が無いことは例外にならない)。
+    MayaのBake Deformers to Skin Weightsと同じく ``cmds.bakeDeformer`` を使い、ジョイントを動かしたときの変形を
+    元の形状で測って、変形先の形状のskinClusterのウェイトにする。
+    選択状態は使わない。変形先がすでにバインドされていれば、そのskinClusterのウェイトを書き換える。
+    変形先にskinClusterが無ければ、Mayaが新しく作ってバインドする(そのため、skinClusterが無いことは例外にならない)。
     fast引数は無い(OpenMayaに同じ機能が無いため)。Undoが有効なら1回で戻せる。
 
     Args:
-        source (Node | str): 変形を測る元の形状(またはその transform)。デフォーマーで変形していること。
-        skeleton (Joint | str): 元の形状を動かすスケルトンの、ルートの joint。
+        source (Node | str): 変形を測る元の形状(またはそのtransform)。デフォーマーで変形していること。
+        skeleton (Joint | str): 元の形状を動かすスケルトンの、ルートのjoint。
         destination (Node | str | None): ウェイトを焼き込む形状。Noneならsourceそのものに焼き込む。
-            このとき元のデフォーマーを取り除き、skinCluster だけで変形する形にする。既定はNone。
+            このとき元のデフォーマーを取り除き、skinClusterだけで変形する形にする。既定はNone。
         destinationSkeleton (Joint | str | None): 変形先のスケルトンのルート。Noneならskeletonと同じ。既定はNone。
         maxInfluences (int): 1つの頂点に影響するインフルエンスの最大数。正の整数。既定は4。
         mi (int): maxInfluencesの短縮名。maxInfluencesと同時には指定できない。
@@ -35,7 +35,7 @@ def bakeDeformer(source, skeleton, *, destination=None, destinationSkeleton=None
             専用の引数で指定するため受け付けない。query・editも受け付けない。
 
     Returns:
-        SkinCluster: 変形先の形状の skinCluster。
+        SkinCluster: 変形先の形状のskinCluster。
 
     Raises:
         TypeError: maxInfluencesと短縮名 ``mi`` を同時に指定した場合、または ``**kwargs`` で受け付けない
@@ -47,7 +47,7 @@ def bakeDeformer(source, skeleton, *, destination=None, destinationSkeleton=None
         >>> import mlib
         >>> skin = mlib.bakeDeformer("body_geo", "root_JNT", "body_game_geo", maxInfluences=4)
     """
-    # nodes はcmdsを参照するため、循環importを避けて関数内で読み込む。
+    # nodesはcmdsを参照するため、循環importを避けて関数内で読み込む。
     from ..nodes.node import Node
     from ..nodes.skinCluster import SkinCluster
 

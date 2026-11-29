@@ -280,7 +280,7 @@ def ls(
               :class:`~mlib.components.uv.UVs`・:class:`~mlib.components.cv.CVs`
               (typeでコンポーネントの型を指定したときも同じ)。
             * ノードとアトリビュート、複数のシェイプ、複数の種類のコンポーネントなどが混ざる場合:
-              Mayaの結果の順に並べた list。
+              Mayaの結果の順に並べたlist。
             * 上のどれでもなく0件の場合: 空の :class:`~mlib.nodes.node.Nodes`。typeでコンポーネントの型を
               指定して0件の場合も、シェイプが決まらないため空のNodesになる。
 
@@ -295,7 +295,7 @@ def ls(
         結果の名前はまとめてオブジェクトにするが、並び順はMayaが返した順のまま変えない。
         集まりで返す場合は、それぞれの集まりを作るときと同じ規則で、重なり(同じノード・同じDAGパス、
         同じアトリビュート、同じ番号)は先に出てきた方だけを残す。
-        種類が混ざって list で返す場合は、重なりをまとめない。
+        種類が混ざってlistで返す場合は、重なりをまとめない。
 
     Examples:
         >>> import mlib
@@ -403,7 +403,7 @@ def ls(
             targets.append(arg)
         else:
             targets.extend(Object._input_names(arg))
-    # 空の列だけを渡した場合に maya.cmds.ls() の全ノード検索へ変わらないようにする。
+    # 空の列だけを渡した場合にmaya.cmds.ls()の全ノード検索へ変わらないようにする。
     names = (cmds.ls(*targets, **kwargs) or []) if targets or not args else []
     node_type = kwargs.get("type")
     if component is None and node_type == "joint":
@@ -412,7 +412,7 @@ def ls(
         return SkinClusters(names)
     # Mayaの検索・並び順を維持し、解決だけを既存のOpenMaya経路へ任せる。
     # ノード名とアトリビュート名は、名前ごとに選択リストを作らずまとめて解決する(_resolve_names)。
-    # 対応付けは cmds の結果の順に行い、対応付けられない名前(重複・統合・コンポーネント・
+    # 対応付けはcmdsの結果の順に行い、対応付けられない名前(重複・統合・コンポーネント・
     # 複数一致・解決の失敗)は従来の名前ごとの経路で判定する。
     from ..common.selection import _resolve_names
     from ..components import Component
@@ -427,12 +427,12 @@ def ls(
         if "." not in name:
             if component is None:
                 found = next(resolved_nodes)
-                # Node(name) と同じ解決・型選択を、生成の入口の再判定なしで行う。
+                # Node(name)と同じ解決・型選択を、生成の入口の再判定なしで行う。
                 result.append(Node._wrap_resolved(found[0], found[1]) if found is not None else Node._from_name(name))
             continue
         if component is None:
-            # 1要素のアトリビュートだけに解決する名前は、下の Selection(name) と
-            # Plug._resolve_input(name) が同じ手順で作る Plug をまとめた解決の結果から作る。
+            # 1要素のアトリビュートだけに解決する名前は、下のSelection(name)と
+            # Plug._resolve_input(name)が同じ手順で作るPlugをまとめた解決の結果から作る。
             found = next(resolved_plugs)
             if found is not None:
                 result.append(Plug(Node._wrap_resolved(found[0], found[1]), found[2]))
@@ -479,7 +479,7 @@ def _collect(items):
         Vertices,
     )
 
-    # 循環参照の回避: nodes は cmds を参照するため、使う時点で読み込む。
+    # 循環参照の回避: nodesはcmdsを参照するため、使う時点で読み込む。
     from ..nodes.node import Node, Nodes
     from ..plugs.plug import Plug, Plugs
 

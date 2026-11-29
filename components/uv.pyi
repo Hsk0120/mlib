@@ -13,6 +13,67 @@ from mlib.nodes.mesh import Mesh
 from typing import overload
 
 
+def _uv_value(value: Iterable[float]) -> tuple[float, float]:
+    """1つのU/Vを確かめて、floatのtupleへ変換する。
+
+    Args:
+        value (Iterable[float]): U/Vの2つの値。
+
+    Returns:
+        tuple[float, float]: 変換したU/V。
+
+    Raises:
+        TypeError: 反復できない場合、文字列の場合、または成分が数値でない場合。
+        ValueError: 成分が2つでない場合、または有限でない場合。
+    """
+    ...
+
+def _write_uvs(shape: Mesh, indices: list[int], rows: list[tuple[float, float]], fast: bool, chunk: str, check: bool = ...):
+    """確かめてあるU/Vを、現在のUVセットへ書き込む。
+
+    Args:
+        shape (Mesh): 書き込むMesh。番号は確かめてある。
+        indices (list[int]): UVの番号。
+        rows (list[tuple[float, float]]): 番号と同じ数のU/V。
+        fast (bool): TrueはUndoなしのOpenMaya更新。
+        chunk (str): fastでないときのUndoチャンク名。
+        check (bool): Trueなら、書き込む前に、UVのアトリビュートへ書き込めるかを確かめる。
+
+    Raises:
+        RuntimeError: Meshがロックされている場合、check=TrueでUVのアトリビュートへ書き込めない場合、
+            またはMayaが書き込みを受け付けなかった場合。
+        NotImplementedError: fastで、inMeshへの入力がある場合。
+    """
+    ...
+
+def _require_uvs_writable(dependency: om2.MFnDependencyNode, uv_set: str, indices: Iterable[int]):
+    """現在のUVセットの、指定したUVのアトリビュート(uvSetPoints)とその子へ書き込めるかを確かめる。シーンは変えない。
+
+    すでにある要素だけを調べ、要素を作らない。
+
+    Args:
+        dependency (om2.MFnDependencyNode): Meshのfunction set。
+        uv_set (str): 現在のUVセットの名前。
+        indices (Iterable[int]): 範囲を確かめてあるUVの番号。
+
+    Raises:
+        RuntimeError: ロック・入力接続・書き込み禁止がある場合。
+    """
+    ...
+
+def _write_uvs_fast(mesh_fn: om2.MFnMesh, uv_set: str, indices: list[int], rows: list[tuple[float, float]]):
+    """U/VをOpenMayaで書き込む。
+
+    1点なら ``setUV`` で書き、複数なら全UVを ``setUVs`` で1回で書く。
+
+    Args:
+        mesh_fn (om2.MFnMesh): 書き込むMeshのfunction set。
+        uv_set (str): 書き込むUVセットの名前。
+        indices (list[int]): UVの番号。同じ番号があれば、後の値を使う。
+        rows (list[tuple[float, float]]): 番号と同じ数のU/V。
+    """
+    ...
+
 
 class UV(Component):
     """メッシュのUV1つを表すクラス。
@@ -184,64 +245,3 @@ class UVs(Components):
     def asString(self) -> list[str]:
         """各要素の :meth:`~mlib.core.object.Object.asString` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-
-def _uv_value(value: Iterable[float]) -> tuple[float, float]:
-    """1つのU/Vを確かめて、floatのtupleへ変換する。
-
-    Args:
-        value (Iterable[float]): U/Vの2つの値。
-
-    Returns:
-        tuple[float, float]: 変換したU/V。
-
-    Raises:
-        TypeError: 反復できない場合、文字列の場合、または成分が数値でない場合。
-        ValueError: 成分が2つでない場合、または有限でない場合。
-    """
-    ...
-
-def _write_uvs(shape: Mesh, indices: list[int], rows: list[tuple[float, float]], fast: bool, chunk: str, check: bool = ...):
-    """確かめてあるU/Vを、現在のUVセットへ書き込む。
-
-    Args:
-        shape (Mesh): 書き込むMesh。番号は確かめてある。
-        indices (list[int]): UVの番号。
-        rows (list[tuple[float, float]]): 番号と同じ数のU/V。
-        fast (bool): TrueはUndoなしのOpenMaya更新。
-        chunk (str): fastでないときのUndoチャンク名。
-        check (bool): Trueなら、書き込む前に、UVのアトリビュートへ書き込めるかを確かめる。
-
-    Raises:
-        RuntimeError: Meshがロックされている場合、check=TrueでUVのアトリビュートへ書き込めない場合、
-            またはMayaが書き込みを受け付けなかった場合。
-        NotImplementedError: fastで、inMeshへの入力がある場合。
-    """
-    ...
-
-def _require_uvs_writable(dependency: om2.MFnDependencyNode, uv_set: str, indices: Iterable[int]):
-    """現在のUVセットの、指定したUVのアトリビュート(uvSetPoints)とその子へ書き込めるかを確かめる。シーンは変えない。
-
-    すでにある要素だけを調べ、要素を作らない。
-
-    Args:
-        dependency (om2.MFnDependencyNode): Meshのfunction set。
-        uv_set (str): 現在のUVセットの名前。
-        indices (Iterable[int]): 範囲を確かめてあるUVの番号。
-
-    Raises:
-        RuntimeError: ロック・入力接続・書き込み禁止がある場合。
-    """
-    ...
-
-def _write_uvs_fast(mesh_fn: om2.MFnMesh, uv_set: str, indices: list[int], rows: list[tuple[float, float]]):
-    """U/VをOpenMayaで書き込む。
-
-    1点なら ``setUV`` で書き、複数なら全UVを ``setUVs`` で1回で書く。
-
-    Args:
-        mesh_fn (om2.MFnMesh): 書き込むMeshのfunction set。
-        uv_set (str): 書き込むUVセットの名前。
-        indices (list[int]): UVの番号。同じ番号があれば、後の値を使う。
-        rows (list[tuple[float, float]]): 番号と同じ数のU/V。
-    """
-    ...

@@ -27,6 +27,70 @@ _NAME_CHUNK: int
 _REPR_LIMIT: int
 _CHANNEL_BOX_SECTIONS: tuple
 
+def _components_by_path(selection: om2.MSelectionList) -> dict[str, list[tuple[om2.MDagPath, om2.MObject]]]:
+    """選択リストのコンポーネントを、形状のDAGパスごとに種類の順で集める。
+
+    ``MSelectionList.getComponent`` は、同じ形状で種類の違うコンポーネントを1つの要素にまとめた場合、
+    最初の種類しか返さない。``MItSelectionList`` は種類ごとに分けて返すので、それで集める。
+
+    Args:
+        selection (om2.MSelectionList): 選択リスト。
+
+    Returns:
+        dict[str, list[tuple[om2.MDagPath, om2.MObject]]]: {DAGパスの完全名: [(DAGパス, コンポーネント), ...]}。
+    """
+    ...
+
+def _selection_node(selection: om2.MSelectionList, index: int) -> om2.MDagPath | om2.MObject:
+    """選択リストのノードの要素を取得する。
+
+    DAGノードは、選ばれたインスタンスのDAGパスで取得する。
+
+    Args:
+        selection (om2.MSelectionList): 選択リスト。
+        index (int): 要素の番号。
+
+    Returns:
+        om2.MDagPath | om2.MObject: DAGノードならDAGパス、DGノードならMObject。
+    """
+    ...
+
+def _is_plain_node_name(name: str) -> bool:
+    """ワイルドカード・アトリビュート・コンポーネントを含まない、ノード名だけの文字列か判定する。
+
+    Args:
+        name (str): 判定する名前。
+
+    Returns:
+        bool: 「.」「*」「?」のいずれも含まない空でない文字列ならTrue。
+    """
+    ...
+
+def _resolve_names(names: Sequence[str], plugs: bool = ...) -> list[tuple | None]:
+    """名前の列から、まとめてノードやアトリビュートを探す(lsとSelectionの内部で使う)。
+
+    名前ごとに選択リストを作ると遅いので、``_NAME_CHUNK`` 件ずつ同じ選択リストを使い回して追加する。
+    追加して要素がちょうど1つ増えた名前だけを、その要素へ対応付ける。
+    対応付けは選択リストの並びではなくnamesの順に行うので、戻り値の順はnamesと同じになる。
+
+    次の名前は対応付けずにNoneにする。呼び出し側が、名前を1つずつ調べる従来の方法で探し直す
+    (結果と例外は、名前を1つずつ調べた場合と同じになる)。
+
+    - 見つからない名前(存在しない、または1つに決まらない)。
+    - 同じリストにすでにある要素と重なって、要素が増えない名前(重なりはまとめず、名前ごとに返す)。
+    - 複数の要素に当てはまる名前と、ワイルドカード(「*」「?」)を含む名前。
+    - plugsがTrueで、要素がアトリビュート(MPlug)にならない名前(コンポーネントなど)。
+
+    Args:
+        names (Sequence[str]): 探す名前。ノード名とアトリビュート名を混ぜずに渡す。
+        plugs (bool): Trueならアトリビュート名(「.」を含む名前)、Falseならノード名として対応付ける。
+
+    Returns:
+        list[tuple | None]: namesと同じ長さの列。対応付けた名前は
+            ``(MObject, MDagPath | None, MPlug | None)`` になる(DGノードのDAGパスと、ノード名のMPlugはNone)。
+    """
+    ...
+
 
 class Selection:
     """ノード・アトリビュート・コンポーネントの選択を、取得したときの順で持つクラス。
@@ -207,7 +271,7 @@ class Selection:
             type (str): 絞り込む種類。次のどれかを指定する。
 
                 - jointなどのノード型。
-                - コンポーネントの種類 vertex/edge/face/uv/controlVertex。
+                - コンポーネントの種類vertex/edge/face/uv/controlVertex。
                   記号のvtx/e/f/map/cvでも指定できる。
                 - アトリビュートを選ぶplug。
 
@@ -283,67 +347,3 @@ class Selection:
             list[str]: 使える対象のフルネーム。missingがskipなら、削除された対象を除く。
         """
         ...
-
-def _components_by_path(selection: om2.MSelectionList) -> dict[str, list[tuple[om2.MDagPath, om2.MObject]]]:
-    """選択リストのコンポーネントを、形状のDAGパスごとに種類の順で集める。
-
-    ``MSelectionList.getComponent`` は、同じ形状で種類の違うコンポーネントを1つの要素にまとめた場合、
-    最初の種類しか返さない。``MItSelectionList`` は種類ごとに分けて返すので、それで集める。
-
-    Args:
-        selection (om2.MSelectionList): 選択リスト。
-
-    Returns:
-        dict[str, list[tuple[om2.MDagPath, om2.MObject]]]: {DAGパスの完全名: [(DAGパス, コンポーネント), ...]}。
-    """
-    ...
-
-def _selection_node(selection: om2.MSelectionList, index: int) -> om2.MDagPath | om2.MObject:
-    """選択リストのノードの要素を取得する。
-
-    DAGノードは、選ばれたインスタンスのDAGパスで取得する。
-
-    Args:
-        selection (om2.MSelectionList): 選択リスト。
-        index (int): 要素の番号。
-
-    Returns:
-        om2.MDagPath | om2.MObject: DAGノードならDAGパス、DGノードならMObject。
-    """
-    ...
-
-def _is_plain_node_name(name: str) -> bool:
-    """ワイルドカード・アトリビュート・コンポーネントを含まない、ノード名だけの文字列か判定する。
-
-    Args:
-        name (str): 判定する名前。
-
-    Returns:
-        bool: 「.」「*」「?」のいずれも含まない空でない文字列なら True。
-    """
-    ...
-
-def _resolve_names(names: Sequence[str], plugs: bool = ...) -> list[tuple | None]:
-    """名前の列から、まとめてノードやアトリビュートを探す(lsとSelectionの内部で使う)。
-
-    名前ごとに選択リストを作ると遅いので、``_NAME_CHUNK`` 件ずつ同じ選択リストを使い回して追加する。
-    追加して要素がちょうど1つ増えた名前だけを、その要素へ対応付ける。
-    対応付けは選択リストの並びではなくnamesの順に行うので、戻り値の順はnamesと同じになる。
-
-    次の名前は対応付けずにNoneにする。呼び出し側が、名前を1つずつ調べる従来の方法で探し直す
-    (結果と例外は、名前を1つずつ調べた場合と同じになる)。
-
-    - 見つからない名前(存在しない、または1つに決まらない)。
-    - 同じリストにすでにある要素と重なって、要素が増えない名前(重なりはまとめず、名前ごとに返す)。
-    - 複数の要素に当てはまる名前と、ワイルドカード(「*」「?」)を含む名前。
-    - plugsがTrueで、要素がアトリビュート(MPlug)にならない名前(コンポーネントなど)。
-
-    Args:
-        names (Sequence[str]): 探す名前。ノード名とアトリビュート名を混ぜずに渡す。
-        plugs (bool): Trueならアトリビュート名(「.」を含む名前)、Falseならノード名として対応付ける。
-
-    Returns:
-        list[tuple | None]: namesと同じ長さの列。対応付けた名前は
-            ``(MObject, MDagPath | None, MPlug | None)`` になる(DGノードのDAGパスと、ノード名のMPlugはNone)。
-    """
-    ...

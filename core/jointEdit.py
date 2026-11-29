@@ -27,7 +27,7 @@ def reparent_plan(joint, parent):
         NotImplementedError: インスタンスの場合、inverseScaleに独自の入力がある場合、
             または補正用のTransformが必要な場合。
     """
-    # 循環参照の回避: maths は core を参照するため、使う時点で読み込む。
+    # 循環参照の回避: mathsはcoreを参照するため、使う時点で読み込む。
     from ..maths import Matrix
     from ..nodes.transform import Transform
 

@@ -47,7 +47,7 @@ def createDagPose(members, *, name=_UNSET, n=_UNSET, bindPose=_UNSET, bp=_UNSET,
     name = require_name(name)
     _require_bool(bindPose, "bindPose")
     _require_bool(hierarchy, "hierarchy")
-    # nodes はcmdsを参照するため、循環importを避けて関数内で読み込む。
+    # nodesはcmdsを参照するため、循環importを避けて関数内で読み込む。
     from ..nodes.node import Node
 
     names = []

@@ -2,8 +2,8 @@
 
 import maya.api.OpenMaya as om2
 
-#: maya.cmdsやほかのライブラリでよく使う名前と、mlibでの書き方の対応。値は (必要なメソッド名, 案内)、またはその組の列。
-#: 必要なメソッドが対象のクラスに無ければ、その案内は表示しない。列では最初に当てはまる案内を使う(None は常に表示する)。
+#: maya.cmdsやほかのライブラリでよく使う名前と、mlibでの書き方の対応。値は(必要なメソッド名, 案内)、またはその組の列。
+#: 必要なメソッドが対象のクラスに無ければ、その案内は表示しない。列では最初に当てはまる案内を使う(Noneは常に表示する)。
 _MEMBER_HINTS = {
     "getAttr": ("getPlug", "getPlug(name).get()を使います"),
     "setAttr": ("getPlug", "getPlug(name).set(value)を使います"),
@@ -19,7 +19,7 @@ _MEMBER_HINTS = {
         ("setAttrFlags", "setAttrFlags(names, locked=True, keyable=False, channelBox=False, children=True)を使います"),
         ("setFlags", "setFlags(locked=True, keyable=False, channelBox=False, children=True)を使います"),
     ),
-    # Plugの setLocked はアトリビュートのロックなので、ノードのロックは持ち主のノードで行う。
+    # PlugのsetLockedはアトリビュートのロックなので、ノードのロックは持ち主のノードで行う。
     "lockNode": (("getAttributeName", "ノードのロックはgetNode().setLocked(True)を使います"), ("setLocked", "setLocked(True)を使います")),
     "listConnections": ("getConnections", "getConnections()を使います"),
     "connections": ("getConnections", "getConnections()を使います"),
@@ -75,13 +75,13 @@ def _exists(name):
 
     選択リストへ追加できるかどうかで判定する。
     ほかと区別できる完全名なら、``cmds.objExists`` と同じ結果になる。
-    範囲外のコンポーネント番号や、マルチアトリビュートのまだ作られていない要素も True になる。
+    範囲外のコンポーネント番号や、マルチアトリビュートのまだ作られていない要素もTrueになる。
 
     Args:
         name (str): 調べる完全名。
 
     Returns:
-        bool: 選択リストへ追加できたら True。
+        bool: 選択リストへ追加できたらTrue。
     """
     try:
         om2.MSelectionList().add(name)
@@ -93,8 +93,8 @@ def _exists(name):
 def _selection_plug(selection, index):
     """選択リストの要素がアトリビュートなら、そのMPlugを取得する。
 
-    ``MSelectionList.getPlug`` は、要素がノードやコンポーネントのとき RuntimeError か
-    TypeError になる(どちらになるかはMayaの版で違う)。そのため、どちらもNoneとして扱う。
+    ``MSelectionList.getPlug`` は、要素がノードやコンポーネントのときRuntimeErrorか
+    TypeErrorになる(どちらになるかはMayaの版で違う)。そのため、どちらもNoneとして扱う。
 
     Args:
         selection (om2.MSelectionList): 選択リスト。
@@ -115,7 +115,7 @@ def _selection_plug(selection, index):
 def _selection_component(selection, index):
     """選択リストの要素がコンポーネントなら、持ち主のDAGパスとコンポーネントを取得する。
 
-    ``MSelectionList.getComponent`` は、要素がDGノードのとき RuntimeError か TypeError になる。
+    ``MSelectionList.getComponent`` は、要素がDGノードのときRuntimeErrorかTypeErrorになる。
     要素がDAGノードだけのときは、nullのコンポーネントを返す。そのため、どちらもNoneとして扱う。
 
     Args:
@@ -232,7 +232,7 @@ class Object(metaclass=_ObjectType):
             IndexError: OpenMayaのコンポーネントの番号が、シェイプの範囲の外の場合。
             RuntimeError: 名前の対象が無い場合、1つに決まらない場合、またはOpenMayaの参照が無効な場合。
         """
-        # 循環参照の回避: components は core を参照するため、使う時点で読み込む。
+        # 循環参照の回避: componentsはcoreを参照するため、使う時点で読み込む。
         from ..components.component import Component
         from ..nodes.node import Node
         from ..plugs.plug import Plug
@@ -262,14 +262,14 @@ class Object(metaclass=_ObjectType):
 
     @staticmethod
     def _classes():
-        """種類の判定に使う mlib のクラスを取得する。
+        """種類の判定に使うmlibのクラスを取得する。
 
-        import が循環しないように、呼んだときに読み込む。
+        importが循環しないように、呼んだときに読み込む。
 
         Returns:
             tuple[type, type, type, type]: Node、Plug、Component、Components。
         """
-        # 循環参照の回避: components は core を参照するため、使う時点で読み込む。
+        # 循環参照の回避: componentsはcoreを参照するため、使う時点で読み込む。
         from ..components.component import Component, Components
         from ..nodes.node import Node
         from ..plugs.plug import Plug
@@ -278,7 +278,7 @@ class Object(metaclass=_ObjectType):
 
     @staticmethod
     def _unsupported(value):
-        """対応しない入力型の TypeError を作る。
+        """対応しない入力型のTypeErrorを作る。
 
         Args:
             value (object): 入力値。
@@ -290,22 +290,22 @@ class Object(metaclass=_ObjectType):
 
     @staticmethod
     def _name(value, node_class, plug_class, component_class):
-        """1つの対象を名前へ変換する。Object._input_name の中身。
+        """1つの対象を名前へ変換する。Object._input_nameの中身。
 
         Args:
             value (object): 変換する対象。
-            node_class (type): Node クラス。
-            plug_class (type): Plug クラス。
-            component_class (type): Component クラス。
+            node_class (type): Nodeクラス。
+            plug_class (type): Plugクラス。
+            component_class (type): Componentクラス。
 
         Returns:
-            str: maya.cmds へ渡せる名前。
+            str: maya.cmdsへ渡せる名前。
 
         Raises:
             TypeError: 対応しない型の場合。
             ValueError: 空文字列、または無効な対象の場合。
         """
-        # 循環参照の回避: nodes は core を参照するため、使う時点で読み込む。
+        # 循環参照の回避: nodesはcoreを参照するため、使う時点で読み込む。
         from ..nodes.node import Node
         from ..plugs.plug import Plug
 
@@ -340,21 +340,21 @@ class Object(metaclass=_ObjectType):
 
     @staticmethod
     def _input_name(value):
-        """1つの対象を、maya.cmds へ渡せる名前へ変換する。
+        """1つの対象を、maya.cmdsへ渡せる名前へ変換する。
 
-        名前は、ほかと区別できるものにする。文字列は Maya へ問い合わせず、そのまま返す。
-        対象が実在する Node が必要なときは、Node._resolve_input を使う。変換の決まりはモジュールの説明を参照。
+        名前は、ほかと区別できるものにする。文字列はMayaへ問い合わせず、そのまま返す。
+        対象が実在するNodeが必要なときは、Node._resolve_inputを使う。変換の決まりはモジュールの説明を参照。
 
         Args:
             value (str | Node | Plug | Component | om2.MObject | om2.MDagPath | om2.MPlug):
                 変換する対象。
 
         Returns:
-            str: maya.cmds が対象を見つけられる名前。
+            str: maya.cmdsが対象を見つけられる名前。
 
         Raises:
-            TypeError: 対応しない型の場合、MObject が依存ノード以外を指す場合、または
-                Components などの複数の対象を渡した場合(その場合は Object._input_names を使う)。
+            TypeError: 対応しない型の場合、MObjectが依存ノード以外を指す場合、または
+                Componentsなどの複数の対象を渡した場合(その場合はObject._input_namesを使う)。
             ValueError: 空文字列の場合、または対象が無効な(削除された・範囲外の)場合。
         """
         node_class, plug_class, component_class, _ = Object._classes()
@@ -399,29 +399,29 @@ class Object(metaclass=_ObjectType):
 
         1つの対象、コレクション、順に取り出せるもののどれでも受け付ける。
 
-        - 1つの対象(Object._input_name が受け付ける型)は、要素が1つのリストになる。
+        - 1つの対象(Object._input_nameが受け付ける型)は、要素が1つのリストになる。
         - ``Components``・``Selection``・``Joints`` などのコレクションと、list・tuple・set・ジェネレーター
           などは、入れ子も含めて元の順番のまま展開する。
         - ``MultiPlug`` は要素へ展開せず、マルチアトリビュートそのものの名前にする。
         - ``Components`` はすべての番号をまとめて1回だけ確かめる。並び順で続いている番号は、
           ``|cube|cubeShape.vtx[0:9]`` のような範囲の名前にまとめる(要素が多くても、
-          maya.cmds へ渡す名前は増えない)。
+          maya.cmdsへ渡す名前は増えない)。
 
         Args:
             values (object): 変換する対象。1つの対象、または対象を要素に持つ、順に取り出せるもの。
-            allow_plugs (bool): False なら、Plug(``MultiPlug`` を含む)と ``om2.MPlug`` を
-                TypeError にする。アトリビュートを渡しても maya.cmds が何もしないコマンドで使う
-                (文字列は Maya へ問い合わせないので、この検査の対象外)。
+            allow_plugs (bool): Falseなら、Plug(``MultiPlug`` を含む)と ``om2.MPlug`` を
+                TypeErrorにする。アトリビュートを渡してもmaya.cmdsが何もしないコマンドで使う
+                (文字列はMayaへ問い合わせないので、この検査の対象外)。
 
         Returns:
             list[str]: 変換した名前のリスト。空のものを渡したら空リスト。
 
         Raises:
-            TypeError: どれかの要素が対応しない型の場合。allow_plugs が False で、
-                Plug・MPlug が含まれる場合。同じ並びに文字列とNodeが混ざっている場合。
+            TypeError: どれかの要素が対応しない型の場合。allow_plugsがFalseで、
+                Plug・MPlugが含まれる場合。同じ並びに文字列とNodeが混ざっている場合。
             ValueError: どれかの要素が空文字列の場合、または対象が無効な場合。
         """
-        # 循環参照の回避: nodes は core を参照するため、使う時点で読み込む。
+        # 循環参照の回避: nodesはcoreを参照するため、使う時点で読み込む。
         from ..nodes.node import Nodes
 
         node_class, plug_class, component_class, components_class = Object._classes()

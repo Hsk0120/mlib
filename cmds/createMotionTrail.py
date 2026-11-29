@@ -44,7 +44,7 @@ def createMotionTrail(node, *, startTime=_UNSET, st=_UNSET, endTime=_UNSET, et=_
         >>> handle.getName()
         'ballTrailHandle'
     """
-    # common・nodes はcmdsを参照するため、循環importを避けて関数内で読み込む。
+    # common・nodesはcmdsを参照するため、循環importを避けて関数内で読み込む。
     from ..common.sceneTime import Time, _finite_time
     from ..nodes.dagNode import DagNode
     from ..nodes.node import Node

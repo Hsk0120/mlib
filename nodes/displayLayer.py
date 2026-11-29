@@ -1,4 +1,4 @@
-"""Maya の displayLayer を扱う。"""
+"""MayaのdisplayLayerを扱う。"""
 
 import maya.api.OpenMaya as om2
 import maya.cmds as cmds

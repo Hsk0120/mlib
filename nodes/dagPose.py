@@ -30,7 +30,7 @@ class DagPose(Node):
     (階層を補ったり姿勢を戻したりするMayaの決まりを、om2で作り直さないため)。
     """
 
-    #: 保存情報を持つマルチアトリビュート。members と共通の論理番号を使う。
+    #: 保存情報を持つマルチアトリビュート。membersと共通の論理番号を使う。
     _POSE_ARRAYS = ("members", "parents", "worldMatrix", "xformMatrix", "global")
 
     @classmethod

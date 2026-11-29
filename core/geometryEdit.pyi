@@ -50,24 +50,6 @@ def geometry(shape: Mesh | NurbsCurve, indices: Iterable[int], edit: bool = ...,
     """
     ...
 
-def _require_points_writable(target: _Geometry, indices: Iterable[int]) -> None:
-    """指定した点のpnts・controlPointsとその子へ書き込めるかを確かめる。シーンは変えない。
-
-    上の階層を含むロックと入力接続、それぞれのアトリビュートへ書き込めるかどうかを調べる。
-    周期カーブでは、指定した独立CVに重なる末尾の重複CVも調べる。
-
-    Args:
-        target (_Geometry): :func:`geometry` の戻り値。
-        indices (Iterable[int]): 範囲を確かめてあるAPIの点番号。
-
-    Returns:
-        None: 値を返さない。
-
-    Raises:
-        RuntimeError: ロック・入力接続・書き込み禁止がある場合。
-    """
-    ...
-
 def require_points_unlocked(shape: Mesh | NurbsCurve, indices: Iterable[int]) -> None:
     """指定した点のpnts・controlPointsとその子が、ロックされていないかを確かめる。シーンは変えない。
 
@@ -87,36 +69,6 @@ def require_points_unlocked(shape: Mesh | NurbsCurve, indices: Iterable[int]) ->
     """
     ...
 
-def _point_plugs(target: _Geometry, indices: Iterable[int]) -> tuple[om2.MPlug, list[int]]:
-    """点のアトリビュート(pnts・controlPoints)と、調べる点番号を返す。
-
-    周期カーブでは、指定した独立CVに重なる末尾の重複CVの番号も足す。
-
-    Args:
-        target (_Geometry): :func:`geometry` の戻り値。
-        indices (Iterable[int]): 範囲を確かめてあるAPIの点番号。
-
-    Returns:
-        tuple[om2.MPlug, list[int]]: 点のマルチアトリビュートと、調べる点番号。
-    """
-    ...
-
-def _require_control_points_writable(shape: Shape) -> None:
-    """すでにあるすべての制御点(controlPoints)とその子へ書き込めるかを確かめる。シーンは変えない。
-
-    NURBS曲面・ラティスのように、点を複数の番号で表すシェイプで使う。
-
-    Args:
-        shape (Shape): controlPointsを持つシェイプ。
-
-    Returns:
-        None: 値を返さない。
-
-    Raises:
-        RuntimeError: 制御点のアトリビュートにロックか入力の接続がある場合。
-    """
-    ...
-
 def require_control_points_unlocked(shape: Shape, indices: Iterable[int]) -> None:
     """指定した制御点(controlPoints)とその子が、ロックされていないかを確かめる。シーンは変えない。
 
@@ -133,21 +85,6 @@ def require_control_points_unlocked(shape: Shape, indices: Iterable[int]) -> Non
 
     Raises:
         RuntimeError: 制御点のアトリビュートがロックされている場合。
-    """
-    ...
-
-def _points(shape: Shape, indices: Sequence[int], ws: bool = ...) -> Iterable[om2.MPoint]:
-    """指定した点をom2.MPointで取得する。
-
-    点は指定した順に並ぶ。1点だけのときは、すべての点を取得しない。
-
-    Args:
-        shape (Shape): 有効なMeshまたはNurbsCurve。
-        indices (Sequence[int]): 確かめてある点番号。
-        ws (bool): Trueならワールド空間へ変換する。
-
-    Returns:
-        Iterable[om2.MPoint]: 指定順の点。距離はcm。
     """
     ...
 
@@ -218,28 +155,6 @@ def set_positions(shape: Shape, indices: Sequence[int], values: Sequence[Sequenc
     """
     ...
 
-def _set_positions_fast(shape: Shape, indices: Sequence[int], values: Sequence[Sequence[float]], ws: bool = ..., check: bool = ...) -> None:
-    """点の座標をOpenMayaでまとめて設定する。
-
-    座標はcmで、確かめてあるものを渡す。CVのwは変えない。
-
-    Args:
-        shape (Shape): ヒストリの無いMeshまたはNurbsCurve。
-        indices (Sequence[int]): 確かめてある番号。
-        values (Sequence[Sequence[float]]): 設定するXYZ。
-        ws (bool): TrueならAPIのワールド座標、Falseならローカル座標として扱う。
-        check (bool): Trueなら、書き込む前に、書き込めるかを確かめる。
-
-    Returns:
-        None: 値を返さない。
-
-    Raises:
-        ValueError: ワールド空間で、変換マトリクスが特異な(逆マトリクスを持たない)場合。
-        RuntimeError: ロック・入力接続・書き込み禁止がある場合。
-        NotImplementedError: 入力ヒストリのある形状の場合。
-    """
-    ...
-
 def object_positions(shape: Shape, indices: Sequence[int], values: Sequence[Sequence[float]]) -> list[tuple[float, float, float]]:
     """APIのワールド座標を、ローカルのXYZへ変換する。
 
@@ -272,5 +187,90 @@ def point_list(points: Iterable[Sequence[float] | om2.MPoint | om2.MVector]) -> 
     Raises:
         TypeError: 点の並びを順に取り出せない場合、または点や成分の型が正しくない場合。
         ValueError: 成分の数が3でない場合、または有限の値でない場合。
+    """
+    ...
+
+def _require_points_writable(target: _Geometry, indices: Iterable[int]) -> None:
+    """指定した点のpnts・controlPointsとその子へ書き込めるかを確かめる。シーンは変えない。
+
+    上の階層を含むロックと入力接続、それぞれのアトリビュートへ書き込めるかどうかを調べる。
+    周期カーブでは、指定した独立CVに重なる末尾の重複CVも調べる。
+
+    Args:
+        target (_Geometry): :func:`geometry` の戻り値。
+        indices (Iterable[int]): 範囲を確かめてあるAPIの点番号。
+
+    Returns:
+        None: 値を返さない。
+
+    Raises:
+        RuntimeError: ロック・入力接続・書き込み禁止がある場合。
+    """
+    ...
+
+def _point_plugs(target: _Geometry, indices: Iterable[int]) -> tuple[om2.MPlug, list[int]]:
+    """点のアトリビュート(pnts・controlPoints)と、調べる点番号を返す。
+
+    周期カーブでは、指定した独立CVに重なる末尾の重複CVの番号も足す。
+
+    Args:
+        target (_Geometry): :func:`geometry` の戻り値。
+        indices (Iterable[int]): 範囲を確かめてあるAPIの点番号。
+
+    Returns:
+        tuple[om2.MPlug, list[int]]: 点のマルチアトリビュートと、調べる点番号。
+    """
+    ...
+
+def _require_control_points_writable(shape: Shape) -> None:
+    """すでにあるすべての制御点(controlPoints)とその子へ書き込めるかを確かめる。シーンは変えない。
+
+    NURBS曲面・ラティスのように、点を複数の番号で表すシェイプで使う。
+
+    Args:
+        shape (Shape): controlPointsを持つシェイプ。
+
+    Returns:
+        None: 値を返さない。
+
+    Raises:
+        RuntimeError: 制御点のアトリビュートにロックか入力の接続がある場合。
+    """
+    ...
+
+def _points(shape: Shape, indices: Sequence[int], ws: bool = ...) -> Iterable[om2.MPoint]:
+    """指定した点をom2.MPointで取得する。
+
+    点は指定した順に並ぶ。1点だけのときは、すべての点を取得しない。
+
+    Args:
+        shape (Shape): 有効なMeshまたはNurbsCurve。
+        indices (Sequence[int]): 確かめてある点番号。
+        ws (bool): Trueならワールド空間へ変換する。
+
+    Returns:
+        Iterable[om2.MPoint]: 指定順の点。距離はcm。
+    """
+    ...
+
+def _set_positions_fast(shape: Shape, indices: Sequence[int], values: Sequence[Sequence[float]], ws: bool = ..., check: bool = ...) -> None:
+    """点の座標をOpenMayaでまとめて設定する。
+
+    座標はcmで、確かめてあるものを渡す。CVのwは変えない。
+
+    Args:
+        shape (Shape): ヒストリの無いMeshまたはNurbsCurve。
+        indices (Sequence[int]): 確かめてある番号。
+        values (Sequence[Sequence[float]]): 設定するXYZ。
+        ws (bool): TrueならAPIのワールド座標、Falseならローカル座標として扱う。
+        check (bool): Trueなら、書き込む前に、書き込めるかを確かめる。
+
+    Returns:
+        None: 値を返さない。
+
+    Raises:
+        ValueError: ワールド空間で、変換マトリクスが特異な(逆マトリクスを持たない)場合。
+        RuntimeError: ロック・入力接続・書き込み禁止がある場合。
+        NotImplementedError: 入力ヒストリのある形状の場合。
     """
     ...

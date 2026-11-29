@@ -41,6 +41,116 @@ def _indexed_component_fn(component: om2.MObject) -> om2.MFnSingleIndexedCompone
     """
     ...
 
+def _component_of(single: type, plural: type, shape: Shape, indices: int | Iterable | None) -> Component | Components:
+    """番号1つなら要素1つ、番号の並び・Noneならコレクションを作る。
+
+    Shapeの ``getVertices(3)`` のように、同じメソッドで1つとまとまりの両方を返すために使う。
+
+    Args:
+        single (type): 要素1つのクラス。
+        plural (type): コレクションのクラス。
+        shape (Shape): シェイプ。
+        indices (int | Iterable | None): 番号1つ(``__index__`` を持つ値)、番号の並び、またはNone。
+
+    Returns:
+        Component | Components: 番号1つなら要素1つ、ほかはコレクション。
+    """
+    ...
+
+def _flat_input(cls, shape: Shape, items: list[int | Sequence[int]]) -> list[int]:
+    """番号の指定を、通し番号のリストへ変換する。
+
+    番号は、要素を一列に並べたときの通し番号か、複数の番号のtuple(``(u, v)`` など)で指定する。
+    複数の番号は今の形状で通し番号へ変換し、範囲の外ならIndexErrorにする。
+    通し番号の範囲は、呼び出し側が確かめる。
+
+    Args:
+        cls (type): ``index_size`` と ``_flat_indices`` を持つ、番号を複数持つ要素1つのクラス。
+        shape (Shape): 型を確かめてあるシェイプ。
+        items (list[int | Sequence[int]]): 番号の指定。
+
+    Returns:
+        list[int]: 通し番号。指定した順に並ぶ。
+
+    Raises:
+        TypeError: 番号が整数として扱えない場合、またはboolの場合。
+        ValueError: 複数の番号の数が ``index_size`` と違う場合。
+        IndexError: 複数の番号が範囲の外の場合。
+    """
+    ...
+
+def _component_name(prefix: str, numbers: Sequence[int]) -> str:
+    """``<シェイプ>.<種類>`` と複数の番号から、``cv[1][2]`` のようなコンポーネント名を作る。
+
+    Args:
+        prefix (str): ``<シェイプの名前>.<種類>``。
+        numbers (Sequence[int]): cmds用の番号。
+
+    Returns:
+        str: コンポーネント名。
+    """
+    ...
+
+def _axis_index(axis: str, names: str) -> int:
+    """1成分だけを書き込むときの成分の名前を、成分の番号にする。
+
+    Args:
+        axis (str): 成分の名前。大文字でもよい。
+        names (str): 使える名前を番号の順に並べた文字列(``"xyz"`` または ``"uv"``)。
+
+    Returns:
+        int: 成分の番号。
+
+    Raises:
+        TypeError: axisが文字列でない場合。
+        ValueError: axisが使える名前でない場合。
+    """
+    ...
+
+def _axis_numbers(value: float | Iterable[float], count: int, each: bool) -> list[float]:
+    """1つの成分の値を確かめて、要素の数だけの値のリストにする。
+
+    Args:
+        value (float | Iterable[float]): 全要素に同じ値、またはeach=Trueならcount個の値の並び。
+        count (int): 持っている要素の数。
+        each (bool): Trueなら、valueを要素ごとの値の並びとして使う。
+
+    Returns:
+        list[float]: count個の有限な値。
+
+    Raises:
+        TypeError: each=Falseで数値でない場合、またはeach=Trueで数値の並びでない場合(文字列も含む)。
+        ValueError: 有限でない場合、または値の並びの数がcountと違う場合。
+    """
+    ...
+
+def _edited_row(current: Sequence[float], entered: Sequence[float] | float, column: int | None, relative: bool) -> tuple[float, ...]:
+    """今の座標と入力から、書き込む座標を作る。
+
+    Args:
+        current (Sequence[float]): 今の座標。
+        entered (Sequence[float] | float): 入力。columnがNoneなら全成分、そうでなければ1成分の数値。
+        column (int | None): 書き込む成分の番号。Noneなら全成分。
+        relative (bool): Trueなら、今の値に入力を足す。
+
+    Returns:
+        tuple[float, ...]: 書き込む座標。
+    """
+    ...
+
+def _require_single_row(value: object):
+    """each=Falseの値が、座標の並び(要素ごとの値)でないことを確かめる。
+
+    点の数が成分の数と同じ並びでも、成分の数の例外(ValueError)にせず、同じTypeErrorにそろえる。
+
+    Args:
+        value (object): 全要素に使う1つの座標として渡された値。
+
+    Raises:
+        TypeError: 座標の並びの場合。
+    """
+    ...
+
 
 class Component(Object):
     """Mayaのコンポーネント1つを表すクラス。
@@ -826,113 +936,3 @@ class Components:
         ...
 _COMPONENTS_INIT: Any
 _COMPONENTS_ITER: Any
-
-def _component_of(single: type, plural: type, shape: Shape, indices: int | Iterable | None) -> Component | Components:
-    """番号1つなら要素1つ、番号の並び・Noneならコレクションを作る。
-
-    Shapeの ``getVertices(3)`` のように、同じメソッドで1つとまとまりの両方を返すために使う。
-
-    Args:
-        single (type): 要素1つのクラス。
-        plural (type): コレクションのクラス。
-        shape (Shape): シェイプ。
-        indices (int | Iterable | None): 番号1つ(``__index__`` を持つ値)、番号の並び、またはNone。
-
-    Returns:
-        Component | Components: 番号1つなら要素1つ、ほかはコレクション。
-    """
-    ...
-
-def _flat_input(cls, shape: Shape, items: list[int | Sequence[int]]) -> list[int]:
-    """番号の指定を、通し番号のリストへ変換する。
-
-    番号は、要素を一列に並べたときの通し番号か、複数の番号のtuple(``(u, v)`` など)で指定する。
-    複数の番号は今の形状で通し番号へ変換し、範囲の外ならIndexErrorにする。
-    通し番号の範囲は、呼び出し側が確かめる。
-
-    Args:
-        cls (type): ``index_size`` と ``_flat_indices`` を持つ、番号を複数持つ要素1つのクラス。
-        shape (Shape): 型を確かめてあるシェイプ。
-        items (list[int | Sequence[int]]): 番号の指定。
-
-    Returns:
-        list[int]: 通し番号。指定した順に並ぶ。
-
-    Raises:
-        TypeError: 番号が整数として扱えない場合、またはboolの場合。
-        ValueError: 複数の番号の数が ``index_size`` と違う場合。
-        IndexError: 複数の番号が範囲の外の場合。
-    """
-    ...
-
-def _component_name(prefix: str, numbers: Sequence[int]) -> str:
-    """``<シェイプ>.<種類>`` と複数の番号から、``cv[1][2]`` のようなコンポーネント名を作る。
-
-    Args:
-        prefix (str): ``<シェイプの名前>.<種類>``。
-        numbers (Sequence[int]): cmds用の番号。
-
-    Returns:
-        str: コンポーネント名。
-    """
-    ...
-
-def _axis_index(axis: str, names: str) -> int:
-    """1成分だけを書き込むときの成分の名前を、成分の番号にする。
-
-    Args:
-        axis (str): 成分の名前。大文字でもよい。
-        names (str): 使える名前を番号の順に並べた文字列(``"xyz"`` または ``"uv"``)。
-
-    Returns:
-        int: 成分の番号。
-
-    Raises:
-        TypeError: axisが文字列でない場合。
-        ValueError: axisが使える名前でない場合。
-    """
-    ...
-
-def _axis_numbers(value: float | Iterable[float], count: int, each: bool) -> list[float]:
-    """1つの成分の値を確かめて、要素の数だけの値のリストにする。
-
-    Args:
-        value (float | Iterable[float]): 全要素に同じ値、またはeach=Trueならcount個の値の並び。
-        count (int): 持っている要素の数。
-        each (bool): Trueなら、valueを要素ごとの値の並びとして使う。
-
-    Returns:
-        list[float]: count個の有限な値。
-
-    Raises:
-        TypeError: each=Falseで数値でない場合、またはeach=Trueで数値の並びでない場合(文字列も含む)。
-        ValueError: 有限でない場合、または値の並びの数がcountと違う場合。
-    """
-    ...
-
-def _edited_row(current: Sequence[float], entered: Sequence[float] | float, column: int | None, relative: bool) -> tuple[float, ...]:
-    """今の座標と入力から、書き込む座標を作る。
-
-    Args:
-        current (Sequence[float]): 今の座標。
-        entered (Sequence[float] | float): 入力。columnがNoneなら全成分、そうでなければ1成分の数値。
-        column (int | None): 書き込む成分の番号。Noneなら全成分。
-        relative (bool): Trueなら、今の値に入力を足す。
-
-    Returns:
-        tuple[float, ...]: 書き込む座標。
-    """
-    ...
-
-def _require_single_row(value: object):
-    """each=Falseの値が、座標の並び(要素ごとの値)でないことを確かめる。
-
-    点の数が成分の数と同じ並びでも、成分の数の例外(ValueError)にせず、同じTypeErrorにそろえる。
-
-    Args:
-        value (object): 全要素に使う1つの座標として渡された値。
-
-    Raises:
-        TypeError: 座標の並びの場合。
-    """
-    ...

@@ -1,4 +1,4 @@
-"""オイラー回転の値。om2.MEulerRotation を継承し、ラジアンの角度と回転順序を持つ。"""
+"""オイラー回転の値。om2.MEulerRotationを継承し、ラジアンの角度と回転順序を持つ。"""
 
 import math
 import operator
@@ -29,24 +29,24 @@ _GET = _MEuler.__getitem__
 _SET = _MEuler.__setitem__
 _NUMBER = (int, float)
 
-#: 回転順序の名前。並びの番号が、om2 の ``MEulerRotation.kXYZ`` (0)〜``kZYX`` (5)と、
-#: Maya の rotateOrder アトリビュートの番号に対応する。
+#: 回転順序の名前。並びの番号が、om2の ``MEulerRotation.kXYZ`` (0)〜``kZYX`` (5)と、
+#: MayaのrotateOrderアトリビュートの番号に対応する。
 ORDER_NAMES = ("xyz", "yzx", "zxy", "xzy", "yxz", "zyx")
 _ORDER_INDEX = {name: index for index, name in enumerate(ORDER_NAMES)}
 
 
 def orderIndex(order):
-    """回転順序の名前か番号を、om2 の番号(0〜5)へ変換する。
+    """回転順序の名前か番号を、om2の番号(0〜5)へ変換する。
 
     Args:
         order (str | int): ``"xyz"`` などの名前(大文字と小文字は区別しない)、または
-            om2 の ``MEulerRotation.kXYZ``〜``kZYX`` (Maya の rotateOrder と同じ番号)。
+            om2の ``MEulerRotation.kXYZ``〜``kZYX`` (MayaのrotateOrderと同じ番号)。
 
     Returns:
-        int: om2 の回転順序の番号。
+        int: om2の回転順序の番号。
 
     Raises:
-        ValueError: 対応していない名前・番号の場合、または bool などの正しくない型の場合。
+        ValueError: 対応していない名前・番号の場合、またはboolなどの正しくない型の場合。
     """
     if isinstance(order, str):
         index = _ORDER_INDEX.get(order.lower())
@@ -65,13 +65,13 @@ def orderIndex(order):
 
 
 def _euler_keywords(x=0.0, y=0.0, z=0.0, order=None):
-    """キーワード引数で渡された EulerRotate の引数を、(x, y, z, order) にまとめる。
+    """キーワード引数で渡されたEulerRotateの引数を、(x, y, z, order)にまとめる。
 
     Args:
-        x (float): X 回転(ラジアン)。
-        y (float): Y 回転(ラジアン)。
-        z (float): Z 回転(ラジアン)。
-        order (str | int | None): 回転順序。None は xyz。
+        x (float): X回転(ラジアン)。
+        y (float): Y回転(ラジアン)。
+        z (float): Z回転(ラジアン)。
+        order (str | int | None): 回転順序。Noneはxyz。
 
     Returns:
         tuple: (x, y, z, order)。
@@ -150,10 +150,10 @@ class EulerRotate(om2.MEulerRotation):
         unit = "rad"
         if "unit" in kwargs:
             kwargs = dict(kwargs)
-            # None は既定の単位(ラジアン)。数値の角度の入口(既定が度)とは違い、数学型の中身は om2 と同じラジアン。
+            # Noneは既定の単位(ラジアン)。数値の角度の入口(既定が度)とは違い、数学型の中身はom2と同じラジアン。
             unit = _angle_unit(kwargs.pop("unit"), "rad")
         if not kwargs and unit == "rad":
-            # よく使う ()、(x, y, z)、(x, y, z, order) は、引数の解析を省く。
+            # よく使う()、(x, y, z)、(x, y, z, order)は、引数の解析を省く。
             count = len(args)
             if count in {3, 4}:
                 x, y, z = args[0], args[1], args[2]
@@ -203,7 +203,7 @@ class EulerRotate(om2.MEulerRotation):
                 raise TypeError("EulerRotateには()、(x, y, z[, order])、(values[, order])、(EulerRotate)のどれかを指定してください")
         index = 0 if order is None else orderIndex(order)
         if not (isinstance(x, _NUMBER) and isinstance(y, _NUMBER) and isinstance(z, _NUMBER)):
-            # 数値以外は om2 の変換の決まりに任せる(文字列などは om2 と同じ ValueError になる)。
+            # 数値以外はom2の変換の決まりに任せる(文字列などはom2と同じValueErrorになる)。
             source = _MEuler(x, y, z)
             x, y, z = source.x, source.y, source.z
         if unit == "deg":
@@ -217,10 +217,10 @@ class EulerRotate(om2.MEulerRotation):
         """回転成分を取得する。
 
         Args:
-            index (int | slice): -3〜2 の番号(X、Y、Z の順)、またはスライス。
+            index (int | slice): -3〜2の番号(X、Y、Zの順)、またはスライス。
 
         Returns:
-            float | tuple[float, ...]: 指定した成分(ラジアン)。スライスでは成分の tuple。
+            float | tuple[float, ...]: 指定した成分(ラジアン)。スライスでは成分のtuple。
 
         Raises:
             TypeError: 番号が整数でもスライスでもない場合。
@@ -236,7 +236,7 @@ class EulerRotate(om2.MEulerRotation):
         """回転成分を設定する。
 
         Args:
-            index (int): -3〜2 の番号。
+            index (int): -3〜2の番号。
             value (float): 設定する値(ラジアン)。
 
         Returns:
@@ -251,7 +251,7 @@ class EulerRotate(om2.MEulerRotation):
         _SET(self, index, value)
 
     def __iter__(self):
-        """X、Y、Z の順に、回転の成分を1つずつ返す。
+        """X、Y、Zの順に、回転の成分を1つずつ返す。
 
         Returns:
             Iterator[float]: 3成分(ラジアン)のイテレータ。
@@ -269,10 +269,10 @@ class EulerRotate(om2.MEulerRotation):
         return _reduce_value(self, (self.x, self.y, self.z, self.order))
 
     def __reduce_ex__(self, protocol):
-        """pickle のプロトコルに関係なく、__reduce__ と同じ情報を返す。
+        """pickleのプロトコルに関係なく、__reduce__と同じ情報を返す。
 
         Args:
-            protocol (int): pickle のプロトコル番号。使わない。
+            protocol (int): pickleのプロトコル番号。使わない。
 
         Returns:
             tuple: ``__reduce__()`` の結果。
@@ -295,7 +295,7 @@ class EulerRotate(om2.MEulerRotation):
         利用者の派生クラスが ``__dict__`` / ``__slots__`` に持つアトリビュートは、深くコピーする。
 
         Args:
-            memo (dict): copy.deepcopy の memo。
+            memo (dict): copy.deepcopyのmemo。
 
         Returns:
             EulerRotate: 自身と同じクラスの新しいインスタンス。
@@ -315,17 +315,17 @@ class EulerRotate(om2.MEulerRotation):
     __str__ = __repr__
 
     def __eq__(self, other):
-        """MEulerRotation 系の値と比べる。
+        """MEulerRotation系の値と比べる。
 
-        om2 と同じく、回転順序も含めて完全に一致するかを調べる。
+        om2と同じく、回転順序も含めて完全に一致するかを調べる。
 
         Args:
             other (object): 比べる相手。
 
         Returns:
-            bool | types.NotImplementedType: MEulerRotation 系なら om2 で比べた結果。
-            ほかの om2 の型なら False。それ以外の型なら NotImplemented(相手の比較に任せ、
-            どちらも決めなければ False になる)。
+            bool | types.NotImplementedType: MEulerRotation系ならom2で比べた結果。
+            ほかのom2の型ならFalse。それ以外の型ならNotImplemented(相手の比較に任せ、
+            どちらも決めなければFalseになる)。
         """
         if isinstance(other, _MEuler):
             return _MEuler.__eq__(self, other)
@@ -338,113 +338,113 @@ class EulerRotate(om2.MEulerRotation):
             other (object): 比べる相手。
 
         Returns:
-            bool | types.NotImplementedType: MEulerRotation 系なら om2 で比べた結果。
-            ほかの om2 の型なら True。それ以外の型なら NotImplemented。
+            bool | types.NotImplementedType: MEulerRotation系ならom2で比べた結果。
+            ほかのom2の型ならTrue。それ以外の型ならNotImplemented。
         """
         if isinstance(other, _MEuler):
             return _MEuler.__ne__(self, other)
         return _foreign_comparison(other, True)
 
     def __add__(self, other):
-        """om2 の ``+`` の結果を EulerRotate で返す。
+        """om2の ``+`` の結果をEulerRotateで返す。
 
         Args:
-            other (object): MEulerRotation 系。回転順序が違えば、自身の回転順序へ変換してから足す。
+            other (object): MEulerRotation系。回転順序が違えば、自身の回転順序へ変換してから足す。
 
         Returns:
-            EulerRotate | types.NotImplementedType: 和。対応しない型は NotImplemented。
+            EulerRotate | types.NotImplementedType: 和。対応しない型はNotImplemented。
         """
         if not isinstance(other, _MEuler):
             return NotImplemented
         return EulerRotate._wrap(_MEuler.__add__(self, other))
 
     def __radd__(self, other):
-        """左辺の MEulerRotation 系との和を返す。
+        """左辺のMEulerRotation系との和を返す。
 
         Args:
-            other (object): MEulerRotation 系。
+            other (object): MEulerRotation系。
 
         Returns:
-            EulerRotate | types.NotImplementedType: 和。対応しない型は NotImplemented。
+            EulerRotate | types.NotImplementedType: 和。対応しない型はNotImplemented。
         """
         if not isinstance(other, _MEuler):
             return NotImplemented
         return EulerRotate._wrap(_MEuler.__add__(other, self))
 
     def __iadd__(self, other):
-        """MEulerRotation 系の値を自身へ足す。
+        """MEulerRotation系の値を自身へ足す。
 
         Args:
-            other (object): MEulerRotation 系。
+            other (object): MEulerRotation系。
 
         Returns:
-            EulerRotate | types.NotImplementedType: 自身。対応しない型は NotImplemented。
+            EulerRotate | types.NotImplementedType: 自身。対応しない型はNotImplemented。
         """
         if not isinstance(other, _MEuler):
             return NotImplemented
         return _MEuler.__iadd__(self, other)
 
     def __sub__(self, other):
-        """om2 の ``-`` の結果を EulerRotate で返す。
+        """om2の ``-`` の結果をEulerRotateで返す。
 
         Args:
-            other (object): MEulerRotation 系。
+            other (object): MEulerRotation系。
 
         Returns:
-            EulerRotate | types.NotImplementedType: 差。対応しない型は NotImplemented。
+            EulerRotate | types.NotImplementedType: 差。対応しない型はNotImplemented。
         """
         if not isinstance(other, _MEuler):
             return NotImplemented
         return EulerRotate._wrap(_MEuler.__sub__(self, other))
 
     def __rsub__(self, other):
-        """左辺の MEulerRotation 系から自身を引いた値を返す。
+        """左辺のMEulerRotation系から自身を引いた値を返す。
 
         Args:
-            other (object): MEulerRotation 系。
+            other (object): MEulerRotation系。
 
         Returns:
-            EulerRotate | types.NotImplementedType: 差。対応しない型は NotImplemented。
+            EulerRotate | types.NotImplementedType: 差。対応しない型はNotImplemented。
         """
         if not isinstance(other, _MEuler):
             return NotImplemented
         return EulerRotate._wrap(_MEuler.__sub__(other, self))
 
     def __isub__(self, other):
-        """MEulerRotation 系の値を自身から引く。
+        """MEulerRotation系の値を自身から引く。
 
         Args:
-            other (object): MEulerRotation 系。
+            other (object): MEulerRotation系。
 
         Returns:
-            EulerRotate | types.NotImplementedType: 自身。対応しない型は NotImplemented。
+            EulerRotate | types.NotImplementedType: 自身。対応しない型はNotImplemented。
         """
         if not isinstance(other, _MEuler):
             return NotImplemented
         return _MEuler.__isub__(self, other)
 
     def __mul__(self, other):
-        """om2 の ``*`` の結果を EulerRotate で返す。
+        """om2の ``*`` の結果をEulerRotateで返す。
 
         Args:
-            other (object): 数値(成分を拡大縮小する)、または MEulerRotation 系 /
-                MQuaternion 系(自身を先に回す、回転の合成)。
+            other (object): 数値(成分を拡大縮小する)、またはMEulerRotation系 /
+                MQuaternion系(自身を先に回す、回転の合成)。
 
         Returns:
-            EulerRotate | types.NotImplementedType: 結果。対応しない型は NotImplemented。
+            EulerRotate | types.NotImplementedType: 結果。対応しない型はNotImplemented。
         """
         if not isinstance(other, (int, float, _MEuler, _MQuaternion)):
             return NotImplemented
         return EulerRotate._wrap(_MEuler.__mul__(self, other))
 
     def __rmul__(self, other):
-        """左から掛ける。計算の意味は om2 と同じ。
+        """左から掛ける。計算の意味はom2と同じ。
 
         Args:
-            other (object): 数値、または左辺の MEulerRotation 系。
+            other (object): 数値、または左辺のMEulerRotation系。
 
         Returns:
-            EulerRotate | types.NotImplementedType: 結果。対応しない型は NotImplemented。
+            EulerRotate | types.NotImplementedType: 結果。対応しない型はNotImplemented。
         """
         if isinstance(other, _NUMBER):
             return EulerRotate._wrap(_MEuler.__mul__(self, other))
@@ -456,28 +456,28 @@ class EulerRotate(om2.MEulerRotation):
         """自身を数値倍する、または自身に回転を合成する。
 
         Args:
-            other (object): 数値、MEulerRotation 系、または MQuaternion 系。
+            other (object): 数値、MEulerRotation系、またはMQuaternion系。
 
         Returns:
-            EulerRotate | types.NotImplementedType: 自身。対応しない型は NotImplemented。
+            EulerRotate | types.NotImplementedType: 自身。対応しない型はNotImplemented。
         """
         if not isinstance(other, (int, float, _MEuler, _MQuaternion)):
             return NotImplemented
         return _MEuler.__imul__(self, other)
 
     def __truediv__(self, other):
-        """成分ごとに数値で割った値を返す(om2 には無く、mlib で加えたもの)。
+        """成分ごとに数値で割った値を返す(om2には無く、mlibで加えたもの)。
 
-        回転順序はそのままで、それぞれの成分を other で割る。
+        回転順序はそのままで、それぞれの成分をotherで割る。
 
         Args:
-            other (object): 割る数。int か float。
+            other (object): 割る数。intかfloat。
 
         Returns:
-            EulerRotate | types.NotImplementedType: 新しい回転。対応しない型は NotImplemented。
+            EulerRotate | types.NotImplementedType: 新しい回転。対応しない型はNotImplemented。
 
         Raises:
-            ZeroDivisionError: other が 0 の場合。
+            ZeroDivisionError: otherが0の場合。
         """
         if not isinstance(other, _NUMBER):
             return NotImplemented
@@ -490,16 +490,16 @@ class EulerRotate(om2.MEulerRotation):
         return result
 
     def __itruediv__(self, other):
-        """自身のそれぞれの成分を数値で割る(mlib で加えたもの。回転順序は変えない)。
+        """自身のそれぞれの成分を数値で割る(mlibで加えたもの。回転順序は変えない)。
 
         Args:
-            other (object): 割る数。int か float。
+            other (object): 割る数。intかfloat。
 
         Returns:
-            EulerRotate | types.NotImplementedType: 自身。対応しない型は NotImplemented。
+            EulerRotate | types.NotImplementedType: 自身。対応しない型はNotImplemented。
 
         Raises:
-            ZeroDivisionError: other が 0 の場合。
+            ZeroDivisionError: otherが0の場合。
         """
         if not isinstance(other, _NUMBER):
             return NotImplemented
@@ -511,7 +511,7 @@ class EulerRotate(om2.MEulerRotation):
         return self
 
     def __neg__(self):
-        """om2 の単項 ``-`` (成分の符号を反対にした回転)を EulerRotate で返す。
+        """om2の単項 ``-`` (成分の符号を反対にした回転)をEulerRotateで返す。
 
         Returns:
             EulerRotate: 新しい回転。
@@ -537,14 +537,14 @@ class EulerRotate(om2.MEulerRotation):
 
         回転順序の3文字は「基準軸・ピッチの軸・ヨーの軸」を表す(``"xyz"`` なら、X軸を
         Y軸周りのピッチの後にZ軸周りのヨーで向ける)。基準軸の成分はいつも0で、ロール(基準軸周りのひねり)は含まない。
-        ピッチは -90〜90 度、ヨーは -180〜180 度の範囲になる。真上・真下(ヨーの軸の方向)では、ヨーを0にする。
+        ピッチは -90〜90度、ヨーは -180〜180度の範囲になる。真上・真下(ヨーの軸の方向)では、ヨーを0にする。
 
         Args:
             direction (om2.MVector | om2.MPoint | Iterable[float]): 向ける方向。長さは問わない。
             order (str | int): 回転順序。既定は ``"xyz"``。
 
         Returns:
-            EulerRotate: 呼び出したクラスの新しい回転(ラジアン)。``asMatrix()`` の基準軸の行が direction の向きになる。
+            EulerRotate: 呼び出したクラスの新しい回転(ラジアン)。``asMatrix()`` の基準軸の行がdirectionの向きになる。
 
         Raises:
             TypeError: directionが3つの数値でない場合。
@@ -642,8 +642,8 @@ class EulerRotate(om2.MEulerRotation):
     def orderName(self):
         """回転順序の名前(``"xyz"`` など)を取得・設定する。
 
-        設定するときは、名前(大文字と小文字は区別しない)と om2 の番号のどちらも使える。
-        成分は並べ替えない。対応していない値は ValueError になる。
+        設定するときは、名前(大文字と小文字は区別しない)とom2の番号のどちらも使える。
+        成分は並べ替えない。対応していない値はValueErrorになる。
 
         Returns:
             str: 小文字の回転順序名。
@@ -715,7 +715,7 @@ class EulerRotate(om2.MEulerRotation):
         既定では度に換算して丸め、ラジアンに戻して持つ(``89.99999`` 度は ``90`` 度になる)。
         中の値はラジアンなので、丸めた後の :meth:`asDegrees` には、浮動小数点のわずかな誤差が残ることがある。
 
-        - それぞれの成分に組み込みの ``round`` を使う(端数がちょうど半分なら偶数の側)。-0.0 は 0.0 にそろえる。
+        - それぞれの成分に組み込みの ``round`` を使う(端数がちょうど半分なら偶数の側)。-0.0は0.0にそろえる。
         - 回転順序はそのまま。同じ向きの別の解に直したり、角度の範囲に収めたりはしない。
         - 組み込みの ``round(value, ndigits)`` は度で丸める。
 
@@ -750,8 +750,8 @@ class EulerRotate(om2.MEulerRotation):
     def isEquivalent(self, other, tolerance=1e-10):
         """許容誤差の範囲で、ほぼ等しいかを判定する。
 
-        om2 の ``isEquivalent`` で判定する。回転順序が同じで、それぞれの成分の差が
-        tolerance 以内のときだけ True になる。
+        om2の ``isEquivalent`` で判定する。回転順序が同じで、それぞれの成分の差が
+        tolerance以内のときだけTrueになる。
 
         Args:
             other (om2.MEulerRotation | Iterable[float]): 比べる相手。並びは、回転順序がxyzの
@@ -759,7 +759,7 @@ class EulerRotate(om2.MEulerRotation):
             tolerance (float): それぞれの成分の許容誤差。0以上。既定は1e-10。
 
         Returns:
-            bool: ほぼ等しければ True。
+            bool: ほぼ等しければTrue。
 
         Raises:
             TypeError: otherが回転・並びでない(Noneを含む)、またはtoleranceが数値でない場合。
@@ -872,14 +872,14 @@ class EulerRotate(om2.MEulerRotation):
     def isGimbalLocked(self, tolerance=1e-10):
         """ジンバルロックの姿勢かを判定する。
 
-        中間の軸(回転順序の2文字目)の角度が ±90 度に近いと、ジンバルロックになる。
+        中間の軸(回転順序の2文字目)の角度が ±90度に近いと、ジンバルロックになる。
         このとき、最初の軸と最後の軸の回転が同じ向きの回転になり、軸1つ分の自由度がなくなる。
 
         Args:
-            tolerance (float): ±90 度からの差の許容誤差(ラジアン)。0以上。既定は1e-10。
+            tolerance (float): ±90度からの差の許容誤差(ラジアン)。0以上。既定は1e-10。
 
         Returns:
-            bool: 中間の軸の角度を -180〜180 度に収め、その絶対値と 90 度の差が tolerance 以下ならTrue。
+            bool: 中間の軸の角度を -180〜180度に収め、その絶対値と90度の差がtolerance以下ならTrue。
 
         Raises:
             TypeError: toleranceが数値でない場合。
@@ -893,7 +893,7 @@ class EulerRotate(om2.MEulerRotation):
     def reverseDirection(self):
         """同じ姿勢へ、逆回りでたどり着く回転を返す。
 
-        絶対値がいちばん大きい成分(同じなら x・y・z の順で先のもの)へ、符号と反対の向きに360度を足す
+        絶対値がいちばん大きい成分(同じならx・y・zの順で先のもの)へ、符号と反対の向きに360度を足す
         (``asQuaternion()`` の符号が反対になる。マトリクスは変わらない)。
         オイラーのフィルターや、補間で回る向きを調整するときに使う。
 
@@ -907,17 +907,17 @@ class EulerRotate(om2.MEulerRotation):
 
     @classmethod
     def _wrap(cls, value):
-        """om2 の値をコピーした、cls のインスタンスを返す。
+        """om2の値をコピーした、clsのインスタンスを返す。
 
-        Python の ``__new__`` / ``__init__`` を通さず(利用者の派生クラスの ``__init__`` も
-        呼ばない)、基底クラスの ``__init__`` で C++ の実体を用意する。
+        Pythonの ``__new__`` / ``__init__`` を通さず(利用者の派生クラスの ``__init__`` も
+        呼ばない)、基底クラスの ``__init__`` でC++ の実体を用意する。
 
         Args:
             value (om2.MEulerRotation | om2.MQuaternion | om2.MMatrix): コピー元。
-                ``setValue`` が受け付ける値。MEulerRotation なら回転順序もコピーする。
+                ``setValue`` が受け付ける値。MEulerRotationなら回転順序もコピーする。
 
         Returns:
-            EulerRotate: cls の新しいインスタンス。
+            EulerRotate: clsの新しいインスタンス。
         """
         result = _NEW(cls)
         _INIT(result)

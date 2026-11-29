@@ -9,6 +9,113 @@ from ..util import _finite, _finite_vector
 from .component import Component, Components, _axis_index, _axis_numbers, _edited_row, _require_single_row
 
 
+def _uv_value(value):
+    """1つのU/Vを確かめて、floatのtupleへ変換する。
+
+    Args:
+        value (Iterable[float]): U/Vの2つの値。
+
+    Returns:
+        tuple[float, float]: 変換したU/V。
+
+    Raises:
+        TypeError: 反復できない場合、文字列の場合、または成分が数値でない場合。
+        ValueError: 成分が2つでない場合、または有限でない場合。
+    """
+    if isinstance(value, (str, bytes)):
+        raise TypeError("uvは2つの数値の並びで指定してください")
+    return _finite_vector(value, 2, "uv")
+
+
+def _write_uvs(shape, indices, rows, fast, chunk, check=False):
+    """確かめてあるU/Vを、現在のUVセットへ書き込む。
+
+    Args:
+        shape (Mesh): 書き込むMesh。番号は確かめてある。
+        indices (list[int]): UVの番号。
+        rows (list[tuple[float, float]]): 番号と同じ数のU/V。
+        fast (bool): TrueはUndoなしのOpenMaya更新。
+        chunk (str): fastでないときのUndoチャンク名。
+        check (bool): Trueなら、書き込む前に、UVのアトリビュートへ書き込めるかを確かめる。
+
+    Raises:
+        RuntimeError: Meshがロックされている場合、check=TrueでUVのアトリビュートへ書き込めない場合、
+            またはMayaが書き込みを受け付けなかった場合。
+        NotImplementedError: fastで、inMeshへの入力がある場合。
+    """
+    path = shape.mpath()
+    dependency = om2.MFnDependencyNode(path.node())
+    if dependency.isLocked:
+        raise RuntimeError(f"メッシュがロックされています: {shape._full_name()}")
+    if fast and dependency.findPlug("inMesh", False).isDestination:
+        # 入力履歴のあるMeshはinMeshの再評価でUVが上書きされるため、直接は書かない。
+        raise NotImplementedError(f"fastのsetPositionは入力ヒストリのあるメッシュに対応していません: {shape._full_name()}")
+    mesh_fn = om2.MFnMesh(path)
+    uv_set = mesh_fn.currentUVSetName()
+    if check:
+        _require_uvs_writable(dependency, uv_set, indices)
+    # polyEditUVの途中でMayaが書込みを拒否した場合に、先に書いたUVを戻すためundoTransactionを使う。
+    with _edit_context(chunk, fast, transaction=True):
+        if fast:
+            _write_uvs_fast(mesh_fn, uv_set, indices, rows)
+            return
+        name = shape._full_name()
+        for index, (u, v) in zip(indices, rows):
+            cmds.polyEditUV(f"{name}.map[{index}]", relative=False, uValue=u, vValue=v, uvSetName=uv_set)
+
+
+def _require_uvs_writable(dependency, uv_set, indices):
+    """現在のUVセットの、指定したUVのアトリビュート(uvSetPoints)とその子へ書き込めるかを確かめる。シーンは変えない。
+
+    すでにある要素だけを調べ、要素を作らない。
+
+    Args:
+        dependency (om2.MFnDependencyNode): Meshのfunction set。
+        uv_set (str): 現在のUVセットの名前。
+        indices (Iterable[int]): 範囲を確かめてあるUVの番号。
+
+    Raises:
+        RuntimeError: ロック・入力接続・書き込み禁止がある場合。
+    """
+    sets = dependency.findPlug("uvSet", False)
+    name_attribute = dependency.attribute("uvSetName")
+    points_attribute = dependency.attribute("uvSetPoints")
+    for logical in sets.getExistingArrayAttributeIndices():
+        element = sets.elementByLogicalIndex(logical)
+        if element.child(name_attribute).asString() != uv_set:
+            continue
+        points = element.child(points_attribute)
+        require_writable(points)
+        existing = set(points.getExistingArrayAttributeIndices())
+        for index in sorted(set(indices) & existing):
+            point = points.elementByLogicalIndex(index)
+            require_writable(point)
+            for child in range(point.numChildren()):
+                require_writable(point.child(child))
+        return
+
+
+def _write_uvs_fast(mesh_fn, uv_set, indices, rows):
+    """U/VをOpenMayaで書き込む。
+
+    1点なら ``setUV`` で書き、複数なら全UVを ``setUVs`` で1回で書く。
+
+    Args:
+        mesh_fn (om2.MFnMesh): 書き込むMeshのfunction set。
+        uv_set (str): 書き込むUVセットの名前。
+        indices (list[int]): UVの番号。同じ番号があれば、後の値を使う。
+        rows (list[tuple[float, float]]): 番号と同じ数のU/V。
+    """
+    if len(indices) == 1:
+        mesh_fn.setUV(indices[0], rows[0][0], rows[0][1], uv_set)
+        return
+    us, vs = mesh_fn.getUVs(uv_set)
+    for index, (u, v) in zip(indices, rows):
+        us[index] = u
+        vs[index] = v
+    mesh_fn.setUVs(us, vs, uv_set)
+
+
 class UV(Component):
     """メッシュのUV1つを表すクラス。
 
@@ -91,7 +198,7 @@ class UV(Component):
             IndexError: 番号が、現在のUVセットの範囲の外にある場合。
             RuntimeError: Meshまたは現在のUVセットを使えない場合。
         """
-        # vertex.py が uv.py を import するため、循環を避けて呼出し時に読む。
+        # vertex.pyがuv.pyをimportするため、循環を避けて呼出し時に読む。
         from .vertex import Vertex
 
         self._require_valid()
@@ -100,7 +207,7 @@ class UV(Component):
         counts, vertices = mesh_fn.getVertices()
         uv_offset = vertex_offset = 0
         for uv_count, count in zip(uv_counts, counts):
-            # UVの無いフェースは uv_count が0で、uv_ids に項目を持たない。
+            # UVの無いフェースはuv_countが0で、uv_idsに項目を持たない。
             for local in range(uv_count):
                 if uv_ids[uv_offset + local] == self._index:
                     return Vertex(self.shape, vertices[vertex_offset + local])
@@ -240,110 +347,3 @@ class UVs(Components):
             return
         self._require_valid()
         _write_uvs(self._shape, list(self._indices), rows, fast, chunk, check)
-
-
-def _uv_value(value):
-    """1つのU/Vを確かめて、floatのtupleへ変換する。
-
-    Args:
-        value (Iterable[float]): U/Vの2つの値。
-
-    Returns:
-        tuple[float, float]: 変換したU/V。
-
-    Raises:
-        TypeError: 反復できない場合、文字列の場合、または成分が数値でない場合。
-        ValueError: 成分が2つでない場合、または有限でない場合。
-    """
-    if isinstance(value, (str, bytes)):
-        raise TypeError("uvは2つの数値の並びで指定してください")
-    return _finite_vector(value, 2, "uv")
-
-
-def _write_uvs(shape, indices, rows, fast, chunk, check=False):
-    """確かめてあるU/Vを、現在のUVセットへ書き込む。
-
-    Args:
-        shape (Mesh): 書き込むMesh。番号は確かめてある。
-        indices (list[int]): UVの番号。
-        rows (list[tuple[float, float]]): 番号と同じ数のU/V。
-        fast (bool): TrueはUndoなしのOpenMaya更新。
-        chunk (str): fastでないときのUndoチャンク名。
-        check (bool): Trueなら、書き込む前に、UVのアトリビュートへ書き込めるかを確かめる。
-
-    Raises:
-        RuntimeError: Meshがロックされている場合、check=TrueでUVのアトリビュートへ書き込めない場合、
-            またはMayaが書き込みを受け付けなかった場合。
-        NotImplementedError: fastで、inMeshへの入力がある場合。
-    """
-    path = shape.mpath()
-    dependency = om2.MFnDependencyNode(path.node())
-    if dependency.isLocked:
-        raise RuntimeError(f"メッシュがロックされています: {shape._full_name()}")
-    if fast and dependency.findPlug("inMesh", False).isDestination:
-        # 入力履歴のあるMeshはinMeshの再評価でUVが上書きされるため、直接は書かない。
-        raise NotImplementedError(f"fastのsetPositionは入力ヒストリのあるメッシュに対応していません: {shape._full_name()}")
-    mesh_fn = om2.MFnMesh(path)
-    uv_set = mesh_fn.currentUVSetName()
-    if check:
-        _require_uvs_writable(dependency, uv_set, indices)
-    # polyEditUVの途中でMayaが書込みを拒否した場合に、先に書いたUVを戻すためundoTransactionを使う。
-    with _edit_context(chunk, fast, transaction=True):
-        if fast:
-            _write_uvs_fast(mesh_fn, uv_set, indices, rows)
-            return
-        name = shape._full_name()
-        for index, (u, v) in zip(indices, rows):
-            cmds.polyEditUV(f"{name}.map[{index}]", relative=False, uValue=u, vValue=v, uvSetName=uv_set)
-
-
-def _require_uvs_writable(dependency, uv_set, indices):
-    """現在のUVセットの、指定したUVのアトリビュート(uvSetPoints)とその子へ書き込めるかを確かめる。シーンは変えない。
-
-    すでにある要素だけを調べ、要素を作らない。
-
-    Args:
-        dependency (om2.MFnDependencyNode): Meshのfunction set。
-        uv_set (str): 現在のUVセットの名前。
-        indices (Iterable[int]): 範囲を確かめてあるUVの番号。
-
-    Raises:
-        RuntimeError: ロック・入力接続・書き込み禁止がある場合。
-    """
-    sets = dependency.findPlug("uvSet", False)
-    name_attribute = dependency.attribute("uvSetName")
-    points_attribute = dependency.attribute("uvSetPoints")
-    for logical in sets.getExistingArrayAttributeIndices():
-        element = sets.elementByLogicalIndex(logical)
-        if element.child(name_attribute).asString() != uv_set:
-            continue
-        points = element.child(points_attribute)
-        require_writable(points)
-        existing = set(points.getExistingArrayAttributeIndices())
-        for index in sorted(set(indices) & existing):
-            point = points.elementByLogicalIndex(index)
-            require_writable(point)
-            for child in range(point.numChildren()):
-                require_writable(point.child(child))
-        return
-
-
-def _write_uvs_fast(mesh_fn, uv_set, indices, rows):
-    """U/VをOpenMayaで書き込む。
-
-    1点なら ``setUV`` で書き、複数なら全UVを ``setUVs`` で1回で書く。
-
-    Args:
-        mesh_fn (om2.MFnMesh): 書き込むMeshのfunction set。
-        uv_set (str): 書き込むUVセットの名前。
-        indices (list[int]): UVの番号。同じ番号があれば、後の値を使う。
-        rows (list[tuple[float, float]]): 番号と同じ数のU/V。
-    """
-    if len(indices) == 1:
-        mesh_fn.setUV(indices[0], rows[0][0], rows[0][1], uv_set)
-        return
-    us, vs = mesh_fn.getUVs(uv_set)
-    for index, (u, v) in zip(indices, rows):
-        us[index] = u
-        vs[index] = v
-    mesh_fn.setUVs(us, vs, uv_set)

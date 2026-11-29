@@ -1,4 +1,4 @@
-"""Maya の normalConstraint を扱う。"""
+"""MayaのnormalConstraintを扱う。"""
 
 from .constraint import Constraint
 

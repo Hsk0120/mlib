@@ -80,7 +80,7 @@ def createCurve(points, *, degree=_UNSET, d=_UNSET, closed=False, knots=None, na
     if closed:
         count = len(values)
         values = values + values[:degree]
-        # 周期カーブのノットは重なるCVの数だけ両端へはみ出す一様な列(CV数 + degree - 1 個)。
+        # 周期カーブのノットは重なるCVの数だけ両端へはみ出す一様な列(CV数 + degree - 1個)。
         flags["periodic"] = True
         flags["knot"] = [float(knot) for knot in range(-(degree - 1), count + degree)]
     if name:

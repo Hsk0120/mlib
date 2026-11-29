@@ -24,7 +24,7 @@ def createContainer(members=None, *, name=_UNSET, n=_UNSET, dag=False):
         name (str | None): 付けたい名前。ほかのノードと重なる場合は、Mayaが重ならない名前に変える。
             Noneなら ``"container"``(``dag=True`` では ``"dagContainer"``)。既定はNone。
         n (str | None): nameの短縮名。nameと同時には指定できない。
-        dag (bool): True ならDAGコンテナを作る。既定はFalse。
+        dag (bool): TrueならDAGコンテナを作る。既定はFalse。
 
     Returns:
         Container | DagContainer: 作ったcontainer。``dag=True`` ならDagContainer。
@@ -43,7 +43,7 @@ def createContainer(members=None, *, name=_UNSET, n=_UNSET, dag=False):
     """
     _require_bool(dag, "dag")
     name = require_name(_pick_alias(name, n, "name", "n", default=None)) or ("dagContainer" if dag else "container")
-    # nodes はcmdsを参照するため、循環importを避けて関数内で読み込む。
+    # nodesはcmdsを参照するため、循環importを避けて関数内で読み込む。
     from ..nodes.container import Container
     from ..nodes.node import Node
 

@@ -26,7 +26,7 @@ class ShadingEngine(ObjectSet):
         shader.getPlug("color").set((1, 0, 0))
         engine = ShadingEngine(cmds.sets(renderable=True, noSurfaceShader=True, empty=True, name="red_SG"))
         engine.setShader(shader)        # shader.outColor -> red_SG.surfaceShader
-        engine.assign(mlib.getNode("pCube1"))  # 形状全体。フェースは Face/Faces や "pCube1.f[0:3]"
+        engine.assign(mlib.getNode("pCube1"))  # 形状全体。フェースはFace/Facesや "pCube1.f[0:3]"
     """
 
     def getShader(self, *, kind="surface", asPlug=False):
@@ -77,7 +77,7 @@ class ShadingEngine(ObjectSet):
                 またはMayaが接続を拒否した場合。
         """
         with _edit_context("mlibShadingEngineSetShader", fast):
-            # plugs は nodes を参照するため、循環importを避けて呼出し時に取得する。
+            # plugsはnodesを参照するため、循環importを避けて呼出し時に取得する。
             from ..plugs.plug import Plug
 
             target = self.getPlug(self._shader_attribute(kind))

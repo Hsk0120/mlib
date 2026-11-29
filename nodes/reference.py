@@ -1,4 +1,4 @@
-"""Maya の reference ノードを扱う。"""
+"""Mayaのreferenceノードを扱う。"""
 
 import os
 import re
@@ -11,7 +11,7 @@ from ..decorator import _require_bool, undoChunk
 from ..util import _require_choice
 from .node import Node, Nodes
 
-#: :meth:`Reference.getEdits` の kind と ``cmds.referenceQuery`` のフラグ。
+#: :meth:`Reference.getEdits` のkindと ``cmds.referenceQuery`` のフラグ。
 _EDIT_KINDS = {"string": "editStrings", "node": "editNodes", "attr": "editAttrs"}
 
 
@@ -28,7 +28,7 @@ class Reference(Node):
         呼び出すたびに新しく作る。
 
         Returns:
-            om2.MFnReference: この reference ノードの function set。
+            om2.MFnReference: このreferenceノードのfunction set。
         """
         return om2.MFnReference(self.mnode())
 
@@ -126,7 +126,7 @@ class Reference(Node):
         """
         _require_bool(resolved, "resolved")
         _require_bool(withCopyNumber, "withCopyNumber")
-        # MFnReference.fileName の2番目はパスを除く指定(Falseでディレクトリを含む)、
+        # MFnReference.fileNameの2番目はパスを除く指定(Falseでディレクトリを含む)、
         # 3番目がコピー番号を含める指定。
         return self.mfn().fileName(resolved, False, withCopyNumber)
 
@@ -137,7 +137,7 @@ class Reference(Node):
             Namespace: リファレンスの名前空間。
         """
         # common.namespaceの初期化順に依存しないよう、
-        # mlib 内の他の相互依存箇所と合わせて遅延 import で統一する。
+        # mlib内の他の相互依存箇所と合わせて遅延importで統一する。
         from ..common import Namespace
 
         return Namespace(self.mfn().associatedNamespace(False))
@@ -148,7 +148,7 @@ class Reference(Node):
         :meth:`getFilename` に ``withCopyNumber=True`` を指定したとき、末尾に付く ``{N}`` の番号になる。
 
         Returns:
-            int: コピー番号。番号の付かない最初のリファレンスでは 0。
+            int: コピー番号。番号の付かない最初のリファレンスでは0。
         """
         match = re.search(r"\{(\d+)\}$", self.getFilename(withCopyNumber=True))
         return int(match.group(1)) if match else 0
@@ -191,7 +191,7 @@ class Reference(Node):
         """リファレンスが今ロードされているかを判定する。
 
         Returns:
-            bool: ロード済みなら True。
+            bool: ロード済みならTrue。
         """
         return self.mfn().isLoaded()
 
@@ -275,7 +275,7 @@ class Reference(Node):
         Returns:
             Nodes[Reference]: 子のリファレンス。無ければ空の集まり。孫より下は含めない。
         """
-        # mlib 内の他の相互依存箇所と合わせて遅延 import で統一する。
+        # mlib内の他の相互依存箇所と合わせて遅延importで統一する。
         from ..common.references import listReferences
 
         own_name = self._full_name()
@@ -398,7 +398,7 @@ class Reference(Node):
         if not path:
             raise ValueError("pathは空でない文字列で指定してください")
         self._require_valid("ファイルの置き換え")
-        # 循環参照の回避: common.references は使う時点で nodes を読み込むため、こちらも使う時点で読み込む。
+        # 循環参照の回避: common.referencesは使う時点でnodesを読み込むため、こちらも使う時点で読み込む。
         from ..common.references import _require_scene_file
 
         _require_scene_file(path)

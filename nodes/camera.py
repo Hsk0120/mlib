@@ -1,4 +1,4 @@
-"""Maya のカメラシェイプを扱う。"""
+"""Mayaのカメラシェイプを扱う。"""
 
 import maya.api.OpenMaya as om2
 import maya.cmds as cmds
@@ -10,11 +10,11 @@ from ..maths.vector import Vector, _vectors_of_points
 from ..util import _UNSET, _angle_unit, _finite, _finite_vector, _from_radians, _require_choice, _world_space
 from .shape import Shape
 
-#: :meth:`Camera.getPoint`・:meth:`Camera.setPoint` の kind。
+#: :meth:`Camera.getPoint`・:meth:`Camera.setPoint` のkind。
 _POINT_KINDS = ("eye", "centerOfInterest")
-#: :meth:`Camera.getDirection`・:meth:`Camera.setDirection` の kind。
+#: :meth:`Camera.getDirection`・:meth:`Camera.setDirection` のkind。
 _DIRECTION_KINDS = ("view", "up")
-#: :meth:`Camera.getProjectionMatrix` の kind。
+#: :meth:`Camera.getProjectionMatrix` のkind。
 _PROJECTION_KINDS = ("projection", "post")
 
 
@@ -163,7 +163,7 @@ class Camera(Shape):
         ``port`` を渡したときは ``MFnCamera.getPortFieldOfView`` の結果を返す。
 
         Args:
-            port (tuple[int, int] | None): 表示の (幅, 高さ)。どちらも正の整数。Noneならカメラ自身の画角。既定はNone。
+            port (tuple[int, int] | None): 表示の(幅, 高さ)。どちらも正の整数。Noneならカメラ自身の画角。既定はNone。
             unit (str): 戻り値の角度の単位。``"deg"`` は度、``"rad"`` はラジアン。既定は ``"deg"``。
                 ``"degree"`` などの別名も使える。
 
@@ -258,7 +258,7 @@ class Camera(Shape):
         ``MFnCamera.eyePoint``・``centerOfInterestPoint`` の値を返す。
 
         Args:
-            worldSpace (bool): Trueならワールド空間、Falseならローカル(オブジェクト)空間で取得する。省けない(worldSpace か ws のどちらかを指定する)。
+            worldSpace (bool): Trueならワールド空間、Falseならローカル(オブジェクト)空間で取得する。省けない(worldSpaceかwsのどちらかを指定する)。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             kind (str): 取得する点。``"eye"`` はカメラの位置、``"centerOfInterest"`` は注視点。既定は ``"eye"``。
 
@@ -287,7 +287,7 @@ class Camera(Shape):
 
         Args:
             point (Iterable[float]): XYZ座標(cm)。注視点は、視点と異なる位置。
-            worldSpace (bool): Trueはワールド空間、Falseはカメラ空間。省けない(worldSpace か ws のどちらかを指定する)。
+            worldSpace (bool): Trueはワールド空間、Falseはカメラ空間。省けない(worldSpaceかwsのどちらかを指定する)。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             kind (str): 変更する点。``"eye"`` はカメラの位置、``"centerOfInterest"`` は注視点。既定は ``"eye"``。
             fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
@@ -350,10 +350,10 @@ class Camera(Shape):
     def getDirection(self, worldSpace=_UNSET, *, kind="view", ws=_UNSET):
         """カメラの視線の向きを取得する。``kind="up"`` なら、カメラの上の向きを取得する。
 
-        ``MFnCamera.viewDirection``・``upDirection`` の値を返す。ローカル空間では、視線は -Z、上は +Y の向きになる。
+        ``MFnCamera.viewDirection``・``upDirection`` の値を返す。ローカル空間では、視線は -Z、上は +Yの向きになる。
 
         Args:
-            worldSpace (bool): Trueならワールド空間、Falseならローカル(オブジェクト)空間で取得する。省けない(worldSpace か ws のどちらかを指定する)。
+            worldSpace (bool): Trueならワールド空間、Falseならローカル(オブジェクト)空間で取得する。省けない(worldSpaceかwsのどちらかを指定する)。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             kind (str): 取得する向き。``"view"`` は視線、``"up"`` は上。既定は ``"view"``。
 
@@ -411,7 +411,7 @@ class Camera(Shape):
 
         1. カメラのTransformの逆マトリクス(``worldInverseMatrix``)を掛ける。
         2. このマトリクスを掛ける。
-        3. w で割る。
+        3. wで割る。
 
         ``kind="post"`` は ``MFnCamera.postProjectionMatrix`` の値で、通常の投影マトリクスは含めない。
 

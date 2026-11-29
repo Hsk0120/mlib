@@ -114,7 +114,7 @@ class _ControlPointShape(Shape):
         """
         ...
     def _raw_points(self, worldSpace: bool) -> om2.MPointArray:
-        """すべての点の位置を om2 の点列で返す(派生クラスが実装する)。
+        """すべての点の位置をom2の点列で返す(派生クラスが実装する)。
 
         Args:
             worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間で扱う。

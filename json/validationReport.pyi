@@ -4,6 +4,18 @@
 from .. import logger
 
 
+def _summary(items: list[str], limit: int = ...) -> str:
+    """長い一覧を先頭だけの文字列にする。
+
+    Args:
+        items (list[str]): 一覧。
+        limit (int): 表示する件数。
+
+    Returns:
+        str: カンマで区切った文字列。表示する件数を超えた分は ``"..."`` にする。
+    """
+    ...
+
 
 class ValidationReport:
     """適用する前の検査の結果と、適用した結果を持つ。
@@ -88,15 +100,3 @@ class ValidationReport:
             message (str): 問題の説明。
         """
         ...
-
-def _summary(items: list[str], limit: int = ...) -> str:
-    """長い一覧を先頭だけの文字列にする。
-
-    Args:
-        items (list[str]): 一覧。
-        limit (int): 表示する件数。
-
-    Returns:
-        str: カンマで区切った文字列。表示する件数を超えた分は ``"..."`` にする。
-    """
-    ...

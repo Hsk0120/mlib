@@ -11,6 +11,29 @@ _SCENE_EVENTS: tuple
 _SCENE_CHECK_EVENTS: tuple
 _SCENE_CHECK_FILE_EVENTS: tuple
 
+def _require_callable(function: object):
+    """関数が呼び出せるか確かめる。
+
+    Args:
+        function (object): 確かめる対象。
+
+    Raises:
+        TypeError: 呼び出せない場合。
+    """
+    ...
+
+def _guarded(function: Callable, label: str) -> Callable:
+    """om2へ渡すコールバックを作る。中で起きた例外は警告にして、外へは伝えない。
+
+    Args:
+        function (Callable): 実際の処理。
+        label (str): 警告に表示する登録先の名前。
+
+    Returns:
+        Callable: om2へ渡すコールバック。sceneとeventでは、clientDataだけを受け取る。
+    """
+    ...
+
 
 class Callbacks:
     """複数のOpenMayaコールバックを、持ち主ごとにまとめて管理する。
@@ -173,26 +196,3 @@ class Callbacks:
             int: callback_id。
         """
         ...
-
-def _require_callable(function: object):
-    """関数が呼び出せるか確かめる。
-
-    Args:
-        function (object): 確かめる対象。
-
-    Raises:
-        TypeError: 呼び出せない場合。
-    """
-    ...
-
-def _guarded(function: Callable, label: str) -> Callable:
-    """om2へ渡すコールバックを作る。中で起きた例外は警告にして、外へは伝えない。
-
-    Args:
-        function (Callable): 実際の処理。
-        label (str): 警告に表示する登録先の名前。
-
-    Returns:
-        Callable: om2へ渡すコールバック。sceneとeventでは、clientDataだけを受け取る。
-    """
-    ...

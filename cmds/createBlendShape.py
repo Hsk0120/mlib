@@ -46,7 +46,7 @@ def createBlendShape(base, targets=(), *, name=_UNSET, n=_UNSET, frontOfChain=_U
         >>> import mlib
         >>> blend = mlib.createBlendShape(body, [smile, frown], name="face_blendShape")
     """
-    # nodes はcmdsを参照するため、循環importを避けて関数内で読み込む。
+    # nodesはcmdsを参照するため、循環importを避けて関数内で読み込む。
     from ..nodes.node import Node
 
     name = _pick_alias(name, n, "name", "n", default=None)

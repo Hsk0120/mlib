@@ -1,4 +1,4 @@
-"""DAG シェイプの共通操作を提供する。"""
+"""DAGシェイプの共通操作を提供する。"""
 
 import math
 import numbers
@@ -143,7 +143,7 @@ class Shape(DagNode):
             if indices is None:
                 components = []
                 if len(counts) == 2:
-                    # cmds.ls("cv[*][*]", flatten=True) と同じく、周期方向は独立CV(数 - 次数)だけを u 優先で並べる。
+                    # cmds.ls("cv[*][*]", flatten=True)と同じく、周期方向は独立CV(数 - 次数)だけをu優先で並べる。
                     counts_u, counts_v = (
                         count - degree if form == om2.MFnNurbsSurface.kPeriodic else count
                         for count, degree, form in zip(counts, (fn.degreeInU, fn.degreeInV), (fn.formInU, fn.formInV))
@@ -230,7 +230,7 @@ class Shape(DagNode):
         Raises:
             RuntimeError: どれかが、ロックされているかリファレンスのノードの場合。
         """
-        # core は nodes を参照するため、循環importを避けて関数内で読み込む。
+        # coreはnodesを参照するため、循環importを避けて関数内で読み込む。
         from ..core.nodeEdit import require_editable
 
         for node in (self, self.getParent(), target):

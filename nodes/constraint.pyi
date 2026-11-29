@@ -1,5 +1,5 @@
 # _tools/generate_mlib_stubs.py が mlib の docstring から生成した型スタブ。直接編集しない。
-"""Maya の標準コンストレイントに共通するターゲット・ウェイトの取得と設定を扱う。"""
+"""Mayaの標準コンストレイントに共通するターゲット・ウェイトの取得と設定を扱う。"""
 
 import maya.cmds as cmds
 from ..decorator import _edit_context, _require_bool, undoChunk

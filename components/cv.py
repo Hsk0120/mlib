@@ -1,4 +1,4 @@
-"""NURBS カーブの CV と CV コレクション。"""
+"""NURBSカーブのCVとCVコレクション。"""
 
 from ..core.geometryEdit import command_indices
 from .pointComponent import PointComponent, PointComponents

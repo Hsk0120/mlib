@@ -225,7 +225,7 @@ class AnimCurve(Node):
         キーの削除・移動・接線・ブレイクダウンは、:meth:`getKeyframes` が返すKeyframe・Keyframesで行う。
 
         接線の型を省略したときは、``cmds.setKeyframe`` と同じ扱いになる。すでにあるキーは接線の型を保ち、
-        新しいキーはMayaの設定(Preferences > Animation の Default tangent、``keyTangent -q -g``)に従う。
+        新しいキーはMayaの設定(Preferences > AnimationのDefault tangent、``keyTangent -q -g``)に従う。
 
         通常は、値をUIの単位へ換算してsetKeyframeを呼ぶ。fastの場合は次のように書き込む。
 
@@ -453,11 +453,11 @@ class AnimCurve(Node):
         for key in keys:
             if not isinstance(key, (list, tuple)) or len(key) not in (2, 4):
                 raise TypeError("各キーは(input, value)か(input, value, inTangentType, outTangentType)で指定してください")
-            # _get_tangent が未登録の型に返す空文字列は、省略(Mayaの設定)と同じに扱う。
+            # _get_tangentが未登録の型に返す空文字列は、省略(Mayaの設定)と同じに扱う。
             tangents = tuple(name or None for name in key[2:]) if len(key) == 4 else (None, None)
             for name in tangents:
                 if name is not None:
-                    # cmds.setKeyframe も fixed を受け付けない(角度・ウェイトは _set_tangent で書く)。
+                    # cmds.setKeyframeもfixedを受け付けない(角度・ウェイトは_set_tangentで書く)。
                     self._tangent_type(name, key=True)
             entries.append((self._finite(key[0]), self._finite(key[1]), *tangents))
         with undoChunk("mlibAnimCurveReplaceKeys"):
@@ -700,7 +700,7 @@ class AnimCurve(Node):
         elif indices is None:
             indices = range(self.getKeyCount())
         elif isinstance(indices, (str, bytes)) or not hasattr(type(indices), "__iter__"):
-            # 番号1つ。int以外(bool・floatなど)は _index がIndexErrorにする。
+            # 番号1つ。int以外(bool・floatなど)は_indexがIndexErrorにする。
             self._index(indices)
             return Keyframe(self, indices)
         indices = list(indices)
@@ -751,13 +751,13 @@ class AnimCurve(Node):
                 removed = 0
                 for start, end in ranges:
                     for _ in range(end - start + 1):
-                        # cutKey と同じく前から1つずつ消し、消すたびに前後のキーの接線を計算し直す(消した後のキーは前へ詰まる)。
+                        # cutKeyと同じく前から1つずつ消し、消すたびに前後のキーの接線を計算し直す(消した後のキーは前へ詰まる)。
                         fn.remove(start - removed)
                         self._retangent_fast(fn, start - removed)
                     removed += end - start + 1
                 if emptied and not keepCurve:
-                    # 同じ呼出しの中で MDGModifier を直接使って消すと、後の keyTangent 等でMayaが異常終了するため、
-                    # mlib.delete(fast=True) と同じ削除の処理に任せる。
+                    # 同じ呼出しの中でMDGModifierを直接使って消すと、後のkeyTangent等でMayaが異常終了するため、
+                    # mlib.delete(fast=True)と同じ削除の処理に任せる。
                     del fn
                     delete_nodes([self], fast=True)
                 return
@@ -1187,7 +1187,7 @@ class AnimCurve(Node):
     def _curve_fn(self):
         """保持ノードのAPI 2.0カーブ関数セットを返す。
 
-        削除済みの MObject へ関数セットを作るとMayaが異常終了するため、先に有効性を検査する。
+        削除済みのMObjectへ関数セットを作るとMayaが異常終了するため、先に有効性を検査する。
 
         Returns:
             oma2.MFnAnimCurve: 有効なカーブの関数セット。
@@ -1258,7 +1258,7 @@ class AnimCurve(Node):
         """
         name = "output" if output else "input"
         if self.isValid():
-            # getPlug(name).mplug() と同じ findPlug の結果を、Plugラッパーを作らずに使う。
+            # getPlug(name).mplug()と同じfindPlugの結果を、Plugラッパーを作らずに使う。
             # 解決できない場合と無効なノードは、従来どおりgetPlugの結果・例外に委ねる。
             try:
                 mplug = self._dependency_fn().findPlug(name, False)

@@ -12,6 +12,64 @@ from .references import _file_without_prompt, _require_scene_file, createReferen
 _FILE_TYPES = {".ma": "mayaAscii", ".mb": "mayaBinary"}
 
 
+def _require_discardable(force):
+    """保存していない変更を破棄してよいかを確かめる。シーンは変えない。
+
+    Args:
+        force (bool): Trueなら、変更があっても破棄してよい。
+
+    Raises:
+        RuntimeError: 保存していない変更があり、forceがFalseの場合。
+    """
+    if not force and Scene.isModified():
+        raise RuntimeError("今のシーンに保存していない変更があります。破棄するときはforce=Trueを指定してください")
+
+
+def _require_file_type(path):
+    """拡張子から、保存・書き出しの形式を決める。
+
+    Args:
+        path (Path): 書き出すファイル。
+
+    Returns:
+        str: ``"mayaAscii"`` か ``"mayaBinary"``。
+
+    Raises:
+        ValueError: 拡張子が ``.ma`` でも ``.mb`` でもない場合。
+    """
+    file_type = _FILE_TYPES.get(path.suffix.lower())
+    if file_type is None:
+        raise ValueError(f"拡張子は.maか.mbで指定してください: {path}")
+    return file_type
+
+
+def _require_writable(path, force):
+    """書き出し先のファイルを上書きしてよいかを確かめる。シーンは変えない。
+
+    Args:
+        path (Path): 書き出すファイル。
+        force (bool): Trueなら、ファイルがあっても上書きしてよい。
+
+    Raises:
+        OSError: ファイルがすでにあり、forceがFalseの場合(``FileExistsError``)。
+    """
+    if not force and Path(path).expanduser().exists():
+        raise FileExistsError(f"ファイルがすでにあります。上書きするときはforce=Trueを指定してください: {path}")
+
+
+def _same_file(first, second):
+    """2つのパスが同じファイルを指すかを、OSの決まり(Windowsは大文字・小文字と区切り文字の違いを無視する)で比べる。
+
+    Args:
+        first (Path): 比べるパス。
+        second (Path): 比べるパス。
+
+    Returns:
+        bool: 同じファイルならTrue。
+    """
+    return os.path.normcase(os.path.normpath(Path(first).expanduser())) == os.path.normcase(os.path.normpath(Path(second).expanduser()))
+
+
 class Scene(type(Path())):
     """Mayaのシーンのファイル。``pathlib.Path`` を継承し、パスの操作はそのまま使える。
 
@@ -196,61 +254,3 @@ class Scene(type(Path())):
         with preservedSelection():
             cmds.select(targets, replace=True, noExpand=True)
             cmds.file(str(self), exportSelected=True, type=file_type, force=True)
-
-
-def _require_discardable(force):
-    """保存していない変更を破棄してよいかを確かめる。シーンは変えない。
-
-    Args:
-        force (bool): Trueなら、変更があっても破棄してよい。
-
-    Raises:
-        RuntimeError: 保存していない変更があり、forceがFalseの場合。
-    """
-    if not force and Scene.isModified():
-        raise RuntimeError("今のシーンに保存していない変更があります。破棄するときはforce=Trueを指定してください")
-
-
-def _require_file_type(path):
-    """拡張子から、保存・書き出しの形式を決める。
-
-    Args:
-        path (Path): 書き出すファイル。
-
-    Returns:
-        str: ``"mayaAscii"`` か ``"mayaBinary"``。
-
-    Raises:
-        ValueError: 拡張子が ``.ma`` でも ``.mb`` でもない場合。
-    """
-    file_type = _FILE_TYPES.get(path.suffix.lower())
-    if file_type is None:
-        raise ValueError(f"拡張子は.maか.mbで指定してください: {path}")
-    return file_type
-
-
-def _require_writable(path, force):
-    """書き出し先のファイルを上書きしてよいかを確かめる。シーンは変えない。
-
-    Args:
-        path (Path): 書き出すファイル。
-        force (bool): Trueなら、ファイルがあっても上書きしてよい。
-
-    Raises:
-        OSError: ファイルがすでにあり、forceがFalseの場合(``FileExistsError``)。
-    """
-    if not force and Path(path).expanduser().exists():
-        raise FileExistsError(f"ファイルがすでにあります。上書きするときはforce=Trueを指定してください: {path}")
-
-
-def _same_file(first, second):
-    """2つのパスが同じファイルを指すかを、OSの決まり(Windowsは大文字・小文字と区切り文字の違いを無視する)で比べる。
-
-    Args:
-        first (Path): 比べるパス。
-        second (Path): 比べるパス。
-
-    Returns:
-        bool: 同じファイルならTrue。
-    """
-    return os.path.normcase(os.path.normpath(Path(first).expanduser())) == os.path.normcase(os.path.normpath(Path(second).expanduser()))

@@ -1,5 +1,5 @@
 # _tools/generate_mlib_stubs.py が mlib の docstring から生成した型スタブ。直接編集しない。
-"""Maya の blendShape デフォーマを扱う。"""
+"""MayaのblendShapeデフォーマを扱う。"""
 
 import math
 import re
@@ -33,6 +33,196 @@ _TARGETS_FORMAT: str
 _TARGETS_VERSION: int
 _TARGETS_MODES: tuple
 _ATTRIBUTE_NAME: Any
+
+def _weight_item(weight: float) -> int:
+    """項目のウェイトを ``inputTargetItem`` の論理番号(``5000 + weight * 1000``)にする。
+
+    Args:
+        weight (float): 項目のウェイト。-5以上、0.001刻み。
+
+    Returns:
+        int: 論理番号。
+
+    Raises:
+        TypeError: 数値でない(boolを含む)場合。
+        ValueError: 有限でない、範囲外、または0.001刻みで表せない場合。
+    """
+    ...
+
+def _data_weight_item(weight: object) -> int:
+    """保存データの項目のウェイトを、:func:`_weight_item` と同じ論理番号にする。
+
+    保存データの形の不正はValueErrorにそろえるため、数値でない場合もValueErrorにする。
+
+    Args:
+        weight (object): 保存データの項目のウェイト。
+
+    Returns:
+        int: 論理番号。
+
+    Raises:
+        ValueError: 数値でない(boolを含む)、有限でない、範囲外、または0.001刻みで表せない場合。
+    """
+    ...
+
+def _mesh_shape(value: str | Node) -> Node:
+    """形状またはtransformを、中間オブジェクトでない1つのメッシュにする。
+
+    Args:
+        value (str | Node): メッシュまたはそのtransform。
+
+    Returns:
+        Node: メッシュ。
+
+    Raises:
+        TypeError: メッシュでない場合。
+        ValueError: transformに中間オブジェクトでないメッシュが1つでない場合。
+    """
+    ...
+
+def _target_shape(value: str | Node) -> Node:
+    """ターゲットに使う形状(またはそれを持つTransform)を、形状のノードにする。
+
+    Args:
+        value (str | Node): 形状、またはそれを持つTransform。
+
+    Returns:
+        Node: Transformなら直下の中間オブジェクトでない最初の形状、形状ならそのもの。
+
+    Raises:
+        TypeError: 形状でも、形状を持つTransformでもない場合。
+        RuntimeError: 名前のノードが無い場合。
+    """
+    ...
+
+def _runs(indices: Sequence[int]) -> list[tuple[int, int]]:
+    """昇順の番号を、1ずつ増える区間の ``(最初, 最後)`` に分ける。
+
+    Args:
+        indices (Sequence[int]): 昇順の番号。
+
+    Returns:
+        list[tuple[int, int]]: 区間。
+    """
+    ...
+
+def _vertex_values(weights: Sequence[float] | dict[int, float], count: int, *, check: bool = ...) -> dict[int, float]:
+    """頂点ごとの値の指定を、検証済みの辞書にする。
+
+    Args:
+        weights (Sequence[float] | dict[int, float]): 全頂点の並び、または頂点番号と値。
+        count (int): 頂点数。
+        check (bool): Trueなら値が有限かを確かめる。
+
+    Returns:
+        dict[int, float]: 頂点番号と値。
+
+    Raises:
+        TypeError: 型が不正な場合。
+        ValueError: 並びの長さが違う、または値が有限でない場合。
+        IndexError: 頂点番号が範囲外の場合。
+    """
+    ...
+
+def _delta_values(deltas: dict[int, Sequence[float]], count: int) -> list[tuple[int, tuple[float, float, float]]]:
+    """デルタの指定を、頂点番号の昇順の ``(番号, (x, y, z))`` にする。
+
+    Args:
+        deltas (dict[int, Sequence[float]]): 頂点番号と変位。
+        count (int): 頂点数。
+
+    Returns:
+        list[tuple[int, tuple[float, float, float]]]: 検証済みの変位。
+
+    Raises:
+        TypeError: 辞書でない、番号がintでない、または変位が数値の並びでない場合。
+        ValueError: 変位が3個の有限な数値でない場合。
+        IndexError: 頂点番号が範囲外の場合。
+    """
+    ...
+
+def _tolerance(value: float) -> float:
+    """しきい値を検証する。
+
+    Args:
+        value (float): 0以上の有限な数値。
+
+    Returns:
+        float: しきい値。
+
+    Raises:
+        TypeError: 数値でない場合。
+        ValueError: 負または有限でない場合。
+    """
+    ...
+
+def _sparse(values: list[float]) -> dict:
+    """頂点ごとの値から、既定値1.0でないものだけを取り出す。
+
+    Args:
+        values (list[float]): 頂点番号順の値。
+
+    Returns:
+        dict: ``{"indices": [...], "values": [...]}``。
+    """
+    ...
+
+def _dense(sparse: dict, count: int) -> list[float]:
+    """:func:`_sparse` の形を、全頂点の値の並びに戻す。
+
+    Args:
+        sparse (dict): ``{"indices": [...], "values": [...]}``。
+        count (int): 頂点数。
+
+    Returns:
+        list[float]: 頂点番号順の値。
+    """
+    ...
+
+def _data_index(value: object, label: str) -> int:
+    """データの論理番号を検証する。
+
+    Args:
+        value (object): 値。
+        label (str): メッセージに使う名前。
+
+    Returns:
+        int: 論理番号。
+
+    Raises:
+        ValueError: 0以上の論理番号でない場合。
+    """
+    ...
+
+def _require_sparse(value: object, count: int):
+    """:func:`_sparse` の形と頂点番号の範囲を検証する。
+
+    Args:
+        value (object): 検証する値。
+        count (int): 頂点数。
+
+    Raises:
+        ValueError: 形・番号・値が不正な場合。
+    """
+    ...
+
+def _validated_target(target: object, counts: dict[int, int], report: ValidationReport) -> dict | None:
+    """1つのターゲットのデータを検証する。
+
+    ベースが見つからない・頂点数が違うものはreportへ記録する(ベースの検査で記録済み)。
+
+    Args:
+        target (object): ターゲットのデータ。
+        counts (dict[int, int]): 検査に通ったベースの論理番号と頂点数。
+        report (ValidationReport): 問題の記録先。
+
+    Returns:
+        dict | None: 検証済みのデータ。ベースの問題で使えなければNone。
+
+    Raises:
+        ValueError: データの形が違う場合。
+    """
+    ...
 
 
 class BlendShape(GeometryFilter):
@@ -1135,193 +1325,3 @@ class _Directories:
     def _ensure_root(self):
         """最上位のフォルダ(0)が無ければ作る。"""
         ...
-
-def _weight_item(weight: float) -> int:
-    """項目のウェイトを ``inputTargetItem`` の論理番号(``5000 + weight * 1000``)にする。
-
-    Args:
-        weight (float): 項目のウェイト。-5以上、0.001刻み。
-
-    Returns:
-        int: 論理番号。
-
-    Raises:
-        TypeError: 数値でない(boolを含む)場合。
-        ValueError: 有限でない、範囲外、または0.001刻みで表せない場合。
-    """
-    ...
-
-def _data_weight_item(weight: object) -> int:
-    """保存データの項目のウェイトを、:func:`_weight_item` と同じ論理番号にする。
-
-    保存データの形の不正はValueErrorにそろえるため、数値でない場合もValueErrorにする。
-
-    Args:
-        weight (object): 保存データの項目のウェイト。
-
-    Returns:
-        int: 論理番号。
-
-    Raises:
-        ValueError: 数値でない(boolを含む)、有限でない、範囲外、または0.001刻みで表せない場合。
-    """
-    ...
-
-def _mesh_shape(value: str | Node) -> Node:
-    """形状またはtransformを、中間オブジェクトでない1つのメッシュにする。
-
-    Args:
-        value (str | Node): メッシュまたはそのtransform。
-
-    Returns:
-        Node: メッシュ。
-
-    Raises:
-        TypeError: メッシュでない場合。
-        ValueError: transformに中間オブジェクトでないメッシュが1つでない場合。
-    """
-    ...
-
-def _target_shape(value: str | Node) -> Node:
-    """ターゲットに使う形状(またはそれを持つTransform)を、形状のノードにする。
-
-    Args:
-        value (str | Node): 形状、またはそれを持つTransform。
-
-    Returns:
-        Node: Transformなら直下の中間オブジェクトでない最初の形状、形状ならそのもの。
-
-    Raises:
-        TypeError: 形状でも、形状を持つTransformでもない場合。
-        RuntimeError: 名前のノードが無い場合。
-    """
-    ...
-
-def _runs(indices: Sequence[int]) -> list[tuple[int, int]]:
-    """昇順の番号を、1ずつ増える区間の ``(最初, 最後)`` に分ける。
-
-    Args:
-        indices (Sequence[int]): 昇順の番号。
-
-    Returns:
-        list[tuple[int, int]]: 区間。
-    """
-    ...
-
-def _vertex_values(weights: Sequence[float] | dict[int, float], count: int, *, check: bool = ...) -> dict[int, float]:
-    """頂点ごとの値の指定を、検証済みの辞書にする。
-
-    Args:
-        weights (Sequence[float] | dict[int, float]): 全頂点の並び、または頂点番号と値。
-        count (int): 頂点数。
-        check (bool): Trueなら値が有限かを確かめる。
-
-    Returns:
-        dict[int, float]: 頂点番号と値。
-
-    Raises:
-        TypeError: 型が不正な場合。
-        ValueError: 並びの長さが違う、または値が有限でない場合。
-        IndexError: 頂点番号が範囲外の場合。
-    """
-    ...
-
-def _delta_values(deltas: dict[int, Sequence[float]], count: int) -> list[tuple[int, tuple[float, float, float]]]:
-    """デルタの指定を、頂点番号の昇順の ``(番号, (x, y, z))`` にする。
-
-    Args:
-        deltas (dict[int, Sequence[float]]): 頂点番号と変位。
-        count (int): 頂点数。
-
-    Returns:
-        list[tuple[int, tuple[float, float, float]]]: 検証済みの変位。
-
-    Raises:
-        TypeError: 辞書でない、番号がintでない、または変位が数値の並びでない場合。
-        ValueError: 変位が3個の有限な数値でない場合。
-        IndexError: 頂点番号が範囲外の場合。
-    """
-    ...
-
-def _tolerance(value: float) -> float:
-    """しきい値を検証する。
-
-    Args:
-        value (float): 0以上の有限な数値。
-
-    Returns:
-        float: しきい値。
-
-    Raises:
-        TypeError: 数値でない場合。
-        ValueError: 負または有限でない場合。
-    """
-    ...
-
-def _sparse(values: list[float]) -> dict:
-    """頂点ごとの値から、既定値1.0でないものだけを取り出す。
-
-    Args:
-        values (list[float]): 頂点番号順の値。
-
-    Returns:
-        dict: ``{"indices": [...], "values": [...]}``。
-    """
-    ...
-
-def _dense(sparse: dict, count: int) -> list[float]:
-    """:func:`_sparse` の形を、全頂点の値の並びに戻す。
-
-    Args:
-        sparse (dict): ``{"indices": [...], "values": [...]}``。
-        count (int): 頂点数。
-
-    Returns:
-        list[float]: 頂点番号順の値。
-    """
-    ...
-
-def _data_index(value: object, label: str) -> int:
-    """データの論理番号を検証する。
-
-    Args:
-        value (object): 値。
-        label (str): メッセージに使う名前。
-
-    Returns:
-        int: 論理番号。
-
-    Raises:
-        ValueError: 0以上の論理番号でない場合。
-    """
-    ...
-
-def _require_sparse(value: object, count: int):
-    """:func:`_sparse` の形と頂点番号の範囲を検証する。
-
-    Args:
-        value (object): 検証する値。
-        count (int): 頂点数。
-
-    Raises:
-        ValueError: 形・番号・値が不正な場合。
-    """
-    ...
-
-def _validated_target(target: object, counts: dict[int, int], report: ValidationReport) -> dict | None:
-    """1つのターゲットのデータを検証する。
-
-    ベースが見つからない・頂点数が違うものはreportへ記録する(ベースの検査で記録済み)。
-
-    Args:
-        target (object): ターゲットのデータ。
-        counts (dict[int, int]): 検査に通ったベースの論理番号と頂点数。
-        report (ValidationReport): 問題の記録先。
-
-    Returns:
-        dict | None: 検証済みのデータ。ベースの問題で使えなければNone。
-
-    Raises:
-        ValueError: データの形が違う場合。
-    """
-    ...

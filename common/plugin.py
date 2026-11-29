@@ -1,4 +1,4 @@
-"""Maya のロード済み/登録済みプラグインを扱う。"""
+"""Mayaのロード済み/登録済みプラグインを扱う。"""
 
 import maya.cmds as cmds
 
@@ -15,7 +15,7 @@ for _name in ("parse_version", "is_at_least", "format_version"):
 
 
 class Plugin(_VersionedItem):
-    """名前で指す Maya のプラグイン(.mll/.py/.so)。作るときには、存在するかを確かめない。
+    """名前で指すMayaのプラグイン(.mll/.py/.so)。作るときには、存在するかを確かめない。
 
     名前は、拡張子を除いたプラグインファイル名(``"matrixNodes"`` など)で指定する。
     """
@@ -29,8 +29,8 @@ class Plugin(_VersionedItem):
             other (object): 比べる相手。
 
         Returns:
-            bool | types.NotImplementedType: Plugin どうしなら、名前が同じときTrue。
-                型が違えば NotImplemented。
+            bool | types.NotImplementedType: Pluginどうしなら、名前が同じときTrue。
+                型が違えばNotImplemented。
         """
         if not isinstance(other, Plugin):
             return NotImplemented
@@ -147,11 +147,11 @@ class Plugin(_VersionedItem):
         return Nodes._wrap([Node(name) for name in names])
 
     def isRegistered(self):
-        """Maya がこのプラグインを認識しているか判定する。
+        """Mayaがこのプラグインを認識しているか判定する。
 
         Returns:
             bool: 登録されていれば(ロード済みか、ロードしていないが見つけられれば) True。
-                知らないプラグイン名では False。
+                知らないプラグイン名ではFalse。
         """
         return bool(cmds.pluginInfo(self._name, query=True, registered=True))
 
@@ -159,7 +159,7 @@ class Plugin(_VersionedItem):
         """プラグインが現在ロードされているか判定する。
 
         Returns:
-            bool: ロードされていれば True。知らないプラグイン名でも、例外にはならず False を返す。
+            bool: ロードされていればTrue。知らないプラグイン名でも、例外にはならずFalseを返す。
         """
         return bool(cmds.pluginInfo(self._name, query=True, loaded=True))
 
@@ -167,7 +167,7 @@ class Plugin(_VersionedItem):
         """プラグインファイルの絶対パスを取得する。
 
         Returns:
-            str | None: 登録されているプラグインのファイルパス。登録されていない場合は None。
+            str | None: 登録されているプラグインのファイルパス。登録されていない場合はNone。
         """
         if not self.isRegistered():
             return None
@@ -188,7 +188,7 @@ class Plugin(_VersionedItem):
             None: 値を返さない。
 
         Raises:
-            TypeError: skipExisting が bool でない場合。
+            TypeError: skipExistingがboolでない場合。
             RuntimeError: Mayaがロードを拒否した場合、または初期化のあともロードされていない場合。
 
         Note:
@@ -211,14 +211,14 @@ class Plugin(_VersionedItem):
         ロードされていないプラグインでは、Mayaが警告を出すだけで、例外にはならない。
 
         Args:
-            force (bool): True なら、使われていても強制的にアンロードする。既定はFalse。
+            force (bool): Trueなら、使われていても強制的にアンロードする。既定はFalse。
 
         Returns:
             None: 値を返さない。
 
         Raises:
             TypeError: forceがboolでない場合。
-            RuntimeError: Maya がアンロードを拒否した場合(使用中のノードがあり force=False の場合など)。
+            RuntimeError: Mayaがアンロードを拒否した場合(使用中のノードがありforce=Falseの場合など)。
 
         Note:
             ``cmds.unloadPlugin`` と同じく、Undoに記録されない(Undoで取り消せない)。

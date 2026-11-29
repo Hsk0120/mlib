@@ -20,8 +20,8 @@ class _VersionedItem:
             name (str): 登録物の名前。何の名前かは、派生クラスの説明に書く。
 
         Raises:
-            TypeError: name が文字列でない場合。
-            ValueError: name が空文字列の場合。
+            TypeError: nameが文字列でない場合。
+            ValueError: nameが空文字列の場合。
         """
         ...
     def __str__(self) -> str:
@@ -51,7 +51,7 @@ class _VersionedItem:
         (``v = item.getVersion(); v is not None and v.isAtLeast("3.0.0")``)。
 
         Args:
-            text (bool): True なら、Mayaが返す版の文字列を手を加えずに返す。
+            text (bool): Trueなら、Mayaが返す版の文字列を手を加えずに返す。
                 数字で始まらない版(``"development"`` など)はVersionとして読めないので、こちらで読む。既定はFalse。
 
         Returns:
@@ -60,7 +60,7 @@ class _VersionedItem:
                 取得した値をreplaceで変えても、Maya側の版は変わらない。
 
         Raises:
-            TypeError: text が bool でない場合。
+            TypeError: textがboolでない場合。
         """
         ...
     def _version_text(self) -> str | None:

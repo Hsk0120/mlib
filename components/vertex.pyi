@@ -141,7 +141,7 @@ class Vertex(PointComponent):
         - ``fast=True`` ならUndoには記録しない。
 
         Args:
-            color (Sequence[float] | om2.MColor): (R, G, B) または (R, G, B, A) の有限な数値。Aを省くと1.0になる。
+            color (Sequence[float] | om2.MColor): (R, G, B)または(R, G, B, A)の有限な数値。Aを省くと1.0になる。
             colorSet (str | None): カラーセットの名前。Noneなら現在のカラーセット(無ければMayaが ``colorSet1`` を作る)。
                 名前を指定する場合は、そのカラーセットがすでにある必要がある。既定はNone。
             fast (bool): TrueはUndoなしのOpenMaya更新。既定False。

@@ -18,10 +18,10 @@ _FRAME: str
 _UNKNOWN_TOTAL: str
 
 def _proportion(done: int, total: int, scale: int) -> int:
-    """処理済みの件数を、0 から scale までの整数に換算する。
+    """処理済みの件数を、0からscaleまでの整数に換算する。
 
     浮動小数点の丸め誤差で値が1つ小さくなるのを避けるため、整数の計算で切り捨てる。
-    全体が0件の場合と、処理済みの件数が全体に達したか超えた場合は、scale にする。
+    全体が0件の場合と、処理済みの件数が全体に達したか超えた場合は、scaleにする。
 
     Args:
         done (int): 処理済みの件数。
@@ -29,7 +29,38 @@ def _proportion(done: int, total: int, scale: int) -> int:
         scale (int): 換算後の最大値。
 
     Returns:
-        int: 0 以上 scale 以下の整数。
+        int: 0以上scale以下の整数。
+    """
+    ...
+
+def _main_progress_bar() -> str | None:
+    """Maya GUIで使える、メインのプログレスバーのコントロール名を返す。
+
+    Returns:
+        str | None: ``$gMainProgressBar`` の名前。Mayaの外・バッチ・mayapy・バーが無い場合はNone。
+    """
+    ...
+
+def _track(iterable: Iterable, line: _ProgressLine) -> Iterator[object]:
+    """要素を順に返しながら、lineの件数を更新して表示するジェネレーター。
+
+    - 最初の要素を取り出せたところで、0件の行を表示する。
+    - 使う側が次の要素を求めるたびに(つまり直前の要素の処理が終わるたびに)、1件進める。
+    - 途中で ``break`` した場合や、例外でジェネレーターが閉じられた場合も、表示を始めていれば
+      改行して行を閉じる。表示そのもの(出力や ``notify``)が例外を出した場合も同じで、
+      書きかけの行を改行で閉じてから例外を伝える。
+    - 要素が1つも無ければ、何も出力しない。
+
+    例外が伝わっている途中で行を閉じる場合、改行の書き込みに失敗しても、その失敗は捨てて
+    先に起きた例外をそのまま伝える(閉じられた出力先へもう一度書こうとして、別の例外に置き換わるのを防ぐ)。
+    最後までループできた場合の改行の失敗は、そのまま呼び出す側へ伝える。
+
+    Args:
+        iterable (Iterable): ループで回す対象。
+        line (_ProgressLine): 表示を受け持つ行。
+
+    Yields:
+        object: iterableの要素をそのまま返す。
     """
     ...
 
@@ -42,7 +73,7 @@ class _ProgressLine:
 
     Args:
         label (str): 行頭の見出し。
-        total (int | None): 全体の件数。不明なら None。
+        total (int | None): 全体の件数。不明ならNone。
         width (int): バー部分の文字数。
         stream (TextIO): ``write`` を備える出力先。
         notify (Callable[[str], object] | None): 描画した文字列の通知先。
@@ -52,7 +83,7 @@ class _ProgressLine:
 
         Args:
             label (str): 表示名。末尾の空白を取り除いて持つ。
-            total (int | None): 全体の処理数。不明な場合は None。
+            total (int | None): 全体の処理数。不明な場合はNone。
             width (int): バーの表示幅。
             stream (object): 書き込み先。
             notify (callable | None): 描画した文字列を渡す通知先。
@@ -84,7 +115,7 @@ class _ProgressLine:
         """改行を出力して行を閉じる。
 
         Args:
-            quiet (bool): True なら、改行の書き込みや ``flush`` で起きた
+            quiet (bool): Trueなら、改行の書き込みや ``flush`` で起きた
                 ``Exception`` を送出せずに捨てる。別の例外が伝わっている
                 途中で行を閉じるときに使い、元の例外が後から起きた出力先の
                 失敗で置き換わらないようにする。既定はFalse。
@@ -125,7 +156,7 @@ class _MainProgressBar(_ProgressLine):
 
     Args:
         label (str): ステータスの見出し。
-        total (int | None): 全体の件数。不明なら None。
+        total (int | None): 全体の件数。不明ならNone。
         width (int): notifyへ渡す文字列のバー部分の文字数。
         bar (str): ``$gMainProgressBar`` のコントロール名。
         notify (Callable[[str], object] | None): 描画した文字列の通知先。
@@ -135,7 +166,7 @@ class _MainProgressBar(_ProgressLine):
 
         Args:
             label (str): 表示名。末尾の空白を取り除いて持つ。
-            total (int | None): 全体の処理数。不明な場合は None。
+            total (int | None): 全体の処理数。不明な場合はNone。
             width (int): notifyへ渡す文字列の、バーの表示幅。
             bar (str): メインのプログレスバーのコントロール名。
             notify (callable | None): 描画した文字列を渡す通知先。
@@ -162,7 +193,7 @@ class _MainProgressBar(_ProgressLine):
         """``endProgress`` でバーを閉じる。
 
         Args:
-            quiet (bool): True なら、閉じる処理で起きた ``Exception`` を送出せずに捨てる。既定はFalse。
+            quiet (bool): Trueなら、閉じる処理で起きた ``Exception`` を送出せずに捨てる。既定はFalse。
 
         Returns:
             None: 値を返さない。
@@ -171,37 +202,6 @@ class _MainProgressBar(_ProgressLine):
     bar: Any
     begun: Any
 _active_bars: set
-
-def _main_progress_bar() -> str | None:
-    """Maya GUIで使える、メインのプログレスバーのコントロール名を返す。
-
-    Returns:
-        str | None: ``$gMainProgressBar`` の名前。Mayaの外・バッチ・mayapy・バーが無い場合は None。
-    """
-    ...
-
-def _track(iterable: Iterable, line: _ProgressLine) -> Iterator[object]:
-    """要素を順に返しながら、line の件数を更新して表示するジェネレーター。
-
-    - 最初の要素を取り出せたところで、0件の行を表示する。
-    - 使う側が次の要素を求めるたびに(つまり直前の要素の処理が終わるたびに)、1件進める。
-    - 途中で ``break`` した場合や、例外でジェネレーターが閉じられた場合も、表示を始めていれば
-      改行して行を閉じる。表示そのもの(出力や ``notify``)が例外を出した場合も同じで、
-      書きかけの行を改行で閉じてから例外を伝える。
-    - 要素が1つも無ければ、何も出力しない。
-
-    例外が伝わっている途中で行を閉じる場合、改行の書き込みに失敗しても、その失敗は捨てて
-    先に起きた例外をそのまま伝える(閉じられた出力先へもう一度書こうとして、別の例外に置き換わるのを防ぐ)。
-    最後までループできた場合の改行の失敗は、そのまま呼び出す側へ伝える。
-
-    Args:
-        iterable (Iterable): ループで回す対象。
-        line (_ProgressLine): 表示を受け持つ行。
-
-    Yields:
-        object: iterable の要素をそのまま返す。
-    """
-    ...
 
 def progressBar(iterable: Iterable, *, label: str = ..., total: int | None = ..., width: int = ..., stream: TextIO | None = ..., notify: Callable[[str], object] | None = ..., gui: bool | None = ...) -> Iterator:
     r"""要素を同じ順に返しながら、処理した件数をMayaのプログレスバーかテキスト1行に表示する。
@@ -212,7 +212,7 @@ def progressBar(iterable: Iterable, *, label: str = ..., total: int | None = ...
     - Escキーで中止できる。中止すると、次の要素を返す前に :class:`ProgressCancelled`
       (``KeyboardInterrupt`` の派生)を送出し、バーを閉じる。それまでに行った変更は戻さない。
     - 次の場合は、これまでどおりテキスト1行に表示する: バッチ・mayapy・Mayaの外、``stream`` を指定したとき、
-      または別の progressBar() がバーを使っている(入れ子のループの)とき。
+      または別のprogressBar()がバーを使っている(入れ子のループの)とき。
 
     引数の確認とlen()は、呼び出したときに行う。要素の取り出しと表示は、ループで回したときに行う。
 

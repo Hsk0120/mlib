@@ -149,7 +149,7 @@ class SkinCluster(GeometryFilter):
         :meth:`Node.mfn` の決まりどおり、内部で使い回しているfunction setとは別のものを返す。
 
         Returns:
-            oma2.MFnSkinCluster: このskinClusterの function set。
+            oma2.MFnSkinCluster: このskinClusterのfunction set。
 
         Raises:
             RuntimeError: ノードが破棄されている場合(削除した後、Undoの記録からも消えた場合)。
@@ -565,12 +565,12 @@ class SkinCluster(GeometryFilter):
     def unbind(self, *, keepHistory: bool = ...) -> None:
         """形状からスキンを外す。
 
-        ``skinCluster -e -unbind`` (または ``-unbindKeepHistory``)を実行する。Mayaの Unbind Skin と同じく、
+        ``skinCluster -e -unbind`` (または ``-unbindKeepHistory``)を実行する。MayaのUnbind Skinと同じく、
         形状をバインドしたときの形へ戻す。
 
         - ``keepHistory=False``: skinClusterを削除する。このオブジェクトは無効になる。
         - ``keepHistory=True``: skinClusterとウェイト・接続を形状のヒストリに残す。
-          ``nodeState`` を HasNoEffect(1)にして、変形だけを止める。
+          ``nodeState`` をHasNoEffect(1)にして、変形だけを止める。
 
         どちらでも、バインドポーズは削除される。
         OpenMayaに同じ機能が無いため、fast引数は持たない。Undoが有効なら1回で戻せる。
@@ -1475,10 +1475,10 @@ class SkinCluster(GeometryFilter):
         ...
     @staticmethod
     def _plug_matrix(plug: om2.MPlug) -> om2.MMatrix:
-        """matrix 型のアトリビュートの値を読む。値の無い要素は単位マトリクスにする。
+        """matrix型のアトリビュートの値を読む。値の無い要素は単位マトリクスにする。
 
         Args:
-            plug (om2.MPlug): matrix 型のアトリビュートの Plug。
+            plug (om2.MPlug): matrix型のアトリビュートのPlug。
 
         Returns:
             om2.MMatrix: 値。
@@ -1890,7 +1890,7 @@ class SkinCluster(GeometryFilter):
         同じ頂点の要素どうしで使い回すために使う。例外は出さず、書き込めないアトリビュートかどうかも判定しない。
 
         Args:
-            plug (om2.MPlug): 調べ始めるPlug。weightList[v].weights のようなマルチアトリビュートのPlug。
+            plug (om2.MPlug): 調べ始めるPlug。weightList[v].weightsのようなマルチアトリビュートのPlug。
 
         Returns:
             bool: どこかがロックされているか、入力の接続を持っていればTrue。
@@ -1949,7 +1949,7 @@ class SkinCluster(GeometryFilter):
         """
         ...
     def _rewrite_rows(self, vertices, change: Callable, fast: bool, check: bool) -> None:
-        """先頭のMeshの頂点の行を change で変え、値が変わった頂点・列だけを書き込む。
+        """先頭のMeshの頂点の行をchangeで変え、値が変わった頂点・列だけを書き込む。
 
         Args:
             vertices: 対象の頂点の指定(:meth:`_vertex_indices` と同じ)。Noneならすべての頂点。
@@ -1963,10 +1963,10 @@ class SkinCluster(GeometryFilter):
         """
         ...
     def _write_changed_rows(self, paths: om2.MDagPathArray, physical: list[int], edited: list[tuple[int, list[float], list[float]]], fast: bool, check: bool) -> None:
-        """(頂点, 元の行, 新しい行) のうち、値が変わった頂点・列だけを書き込む。
+        """(頂点, 元の行, 新しい行)のうち、値が変わった頂点・列だけを書き込む。
 
         Args:
-            paths (om2.MDagPathArray): influenceObjects() のパス。
+            paths (om2.MDagPathArray): influenceObjects()のパス。
             physical (list[int]): 行の列に当たる物理番号。
             edited (list[tuple[int, list[float], list[float]]]): 頂点と、元の行・新しい行。
             fast (bool): TrueはUndoなしのOpenMaya更新。
@@ -2093,7 +2093,7 @@ class SkinCluster(GeometryFilter):
         """頂点と論理番号で指定した要素へ、生のウェイト値を書き込む。
 
         Args:
-            entries (list[tuple[tuple[int, int], float]]): 頂点と論理番号の順に並べた ((頂点, 論理番号), 値) の列。
+            entries (list[tuple[tuple[int, int], float]]): 頂点と論理番号の順に並べた((頂点, 論理番号), 値)の列。
             fast (bool): Trueは全要素を検査してからOpenMayaで書き込み、Undoへ記録しない。
 
         Returns:
@@ -2219,7 +2219,7 @@ class SkinCluster(GeometryFilter):
         """スキニングのレイヤーに関係するノードがつながっているかを判定する。
 
         Returns:
-            bool: つながっているノードの名前か型名に、レイヤーを見分けるための文字列が含まれていれば True。
+            bool: つながっているノードの名前か型名に、レイヤーを見分けるための文字列が含まれていればTrue。
                 実際にレイヤーのデータがあるかは調べない。
         """
         ...
@@ -2230,7 +2230,7 @@ class SkinCluster(GeometryFilter):
             None: 値を返さない。
 
         Raises:
-            RuntimeError: _has_layer_plugs() が True の場合。
+            RuntimeError: _has_layer_plugs()がTrueの場合。
         """
         ...
 

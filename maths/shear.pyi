@@ -1,5 +1,5 @@
 # _tools/generate_mlib_stubs.py が mlib の docstring から生成した型スタブ。直接編集しない。
-"""XY・XZ・YZ のシアーを表す3成分のベクトル値。"""
+"""XY・XZ・YZのシアーを表す3成分のベクトル値。"""
 
 from .vector import Vector
 

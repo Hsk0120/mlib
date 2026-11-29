@@ -1,5 +1,5 @@
 # _tools/generate_mlib_stubs.py が mlib の docstring から生成した型スタブ。直接編集しない。
-"""Maya の名前空間を取得・作成・移動・削除する。"""
+"""Mayaの名前空間を取得・作成・移動・削除する。"""
 
 import re
 from contextlib import contextmanager
@@ -14,6 +14,21 @@ from mlib.nodes.node import Nodes
 import types
 
 _LEGAL_SEGMENT: Any
+
+def _require_name(value: str | Namespace, name: str):
+    """名前空間の名前の引数を確かめる。
+
+    / は : と同じ区切りとして扱い、先頭・末尾の : は絶対名・区切りとして受け付ける。
+
+    Args:
+        value (str | Namespace): 確かめる値。
+        name (str): 例外メッセージに使う引数名。
+
+    Raises:
+        TypeError: 文字列でもNamespaceでもない場合。
+        ValueError: 空、使えない文字を含む、または空の階層を含む場合。
+    """
+    ...
 
 
 class Namespace:
@@ -38,7 +53,7 @@ class Namespace:
         """デバッグ用の表示を返す。
 
         Returns:
-            str: Namespace と、持っている名前を含む文字列。
+            str: Namespaceと、持っている名前を含む文字列。
         """
         ...
     def __str__(self) -> str:
@@ -55,14 +70,14 @@ class Namespace:
             other (object): 比べる相手。
 
         Returns:
-            bool | types.NotImplementedType: Namespace どうしなら、持っている名前を比べる。型が違えば NotImplemented。
+            bool | types.NotImplementedType: Namespaceどうしなら、持っている名前を比べる。型が違えばNotImplemented。
         """
         ...
     def __hash__(self) -> int:
         """名前空間の名前からハッシュ値を返す。
 
         Returns:
-            int: 今持っている名前のハッシュ。rename/setParent で変わるため、集合や辞書のキーに入れている間は
+            int: 今持っている名前のハッシュ。rename/setParentで変わるため、集合や辞書のキーに入れている間は
                 名前を変えないこと。
         """
         ...
@@ -108,7 +123,7 @@ class Namespace:
         """名前空間がシーンに存在するか調べる。
 
         Returns:
-            bool: 持っている名前の名前空間が、今のシーンにあれば True。
+            bool: 持っている名前の名前空間が、今のシーンにあればTrue。
         """
         ...
     def getParent(self, *, all: bool = ...) -> Namespace | list[Namespace] | None:
@@ -121,7 +136,7 @@ class Namespace:
             all (bool): Trueなら、祖先を近い順にすべて返す。ルート(``:``)も含む。既定はFalse。
 
         Returns:
-            Namespace | list[Namespace] | None: 名前から求めた親。ルートでは None。親が存在するかは確かめない。
+            Namespace | list[Namespace] | None: 名前から求めた親。ルートではNone。親が存在するかは確かめない。
                 all=Trueなら祖先を近い順に並べた新しいリスト(ルートでは空リスト)。
 
         Raises:
@@ -143,8 +158,8 @@ class Namespace:
 
         Raises:
             TypeError: parentが文字列でもNamespaceでもない場合。
-            ValueError: ルートを移動しようとした場合、または parent が正しくない場合。
-            RuntimeError: 親が存在しない場合、移動先がすでにある場合、または Maya の操作が失敗した場合。
+            ValueError: ルートを移動しようとした場合、またはparentが正しくない場合。
+            RuntimeError: 親が存在しない場合、移動先がすでにある場合、またはMayaの操作が失敗した場合。
         """
         ...
     def getShortName(self) -> str:
@@ -172,7 +187,7 @@ class Namespace:
             list[Namespace]: 子(allDescendents=Trueなら子孫)。自身が存在しない場合は空リスト。
 
         Raises:
-            TypeError: allDescendents が bool でない場合。
+            TypeError: allDescendentsがboolでない場合。
         """
         ...
     def getNodes(self, *, allDescendents: bool = ..., type: str | None = ...) -> Nodes:
@@ -203,8 +218,8 @@ class Namespace:
             Node: 実際のノード型に合ったオブジェクト。
 
         Raises:
-            TypeError: name が文字列でない場合。
-            ValueError: name が空文字列の場合。
+            TypeError: nameが文字列でない場合。
+            ValueError: nameが空文字列の場合。
             RuntimeError: ノードが存在しない場合、または1つに決まらない場合。
         """
         ...
@@ -248,7 +263,7 @@ class Namespace:
         Raises:
             TypeError: nameが文字列でもNamespaceでもない場合。
             ValueError: ルートの名前を変えようとした場合、または名前が正しくない場合(空・使えない文字・空の階層)。
-            RuntimeError: 移動先がすでにある場合、親が存在しない場合、または Maya の操作が失敗した場合。
+            RuntimeError: 移動先がすでにある場合、親が存在しない場合、またはMayaの操作が失敗した場合。
         """
         ...
     def deleteNodes(self, *, preserveChildren: bool = ...) -> None:
@@ -286,17 +301,17 @@ class Namespace:
 
         Args:
             destination (str | Namespace): 中身を移す先の、既存の名前空間。既定はルート。
-                deleteContents=True では使わない。
-            deleteContents (bool): True なら、中身を移さずに削除する。既定は False。
+                deleteContents=Trueでは使わない。
+            deleteContents (bool): Trueなら、中身を移さずに削除する。既定はFalse。
 
         Returns:
-            Namespace | None: 中身を受け取った移動先。deleteContents=True では ``None``。
+            Namespace | None: 中身を受け取った移動先。deleteContents=Trueでは ``None``。
                 自身が持っている名前は、削除する前のまま。
 
         Raises:
-            TypeError: deleteContents が bool でない場合。
-            ValueError: ルートを削除しようとした場合、または destination が正しくない場合。
-            RuntimeError: 自身か移動先が存在しない場合、または Maya の操作が失敗した場合。
+            TypeError: deleteContentsがboolでない場合。
+            ValueError: ルートを削除しようとした場合、またはdestinationが正しくない場合。
+            RuntimeError: 自身か移動先が存在しない場合、またはMayaの操作が失敗した場合。
         """
         ...
     @classmethod
@@ -325,7 +340,7 @@ class Namespace:
     def _move_contents(self, target: Namespace) -> None:
         """名前空間の中身を別の名前空間へ移し、元の名前空間を削除する。
 
-        移動先を作り、force=True で中身を移してから、元を削除する。
+        移動先を作り、force=Trueで中身を移してから、元を削除する。
         自身が持っている名前は、ここでは新しくしない。
 
         Args:
@@ -336,21 +351,6 @@ class Namespace:
             None: 値を返さない。
 
         Raises:
-            RuntimeError: 移動先がすでにある場合、親が存在しない場合、または Maya の操作が失敗した場合。
+            RuntimeError: 移動先がすでにある場合、親が存在しない場合、またはMayaの操作が失敗した場合。
         """
         ...
-
-def _require_name(value: str | Namespace, name: str):
-    """名前空間の名前の引数を確かめる。
-
-    / は : と同じ区切りとして扱い、先頭・末尾の : は絶対名・区切りとして受け付ける。
-
-    Args:
-        value (str | Namespace): 確かめる値。
-        name (str): 例外メッセージに使う引数名。
-
-    Raises:
-        TypeError: 文字列でもNamespaceでもない場合。
-        ValueError: 空、使えない文字を含む、または空の階層を含む場合。
-    """
-    ...

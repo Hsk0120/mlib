@@ -1,5 +1,6 @@
 """本体テストの探索範囲・指定ミスで空の成功を返さないこと・テストファイルの名前の規則を検証する。"""
 
+import ast
 import contextlib
 import io
 import re
@@ -126,6 +127,19 @@ class FileNamingTest(unittest.TestCase):
                 self.assertTrue(match, path.name)
                 for part in filter(None, match.groups()):
                     self.assertFalse([word for word in _BANNED if part.lower().startswith(word)], path.name)
+
+    def test_test_classes_end_with_Test(self):
+        """テストのメソッドを持つクラスの名前は ``…Test`` にする(``…Tests``・``Test…`` にしない)。"""
+        for path in sorted(self.tests.rglob("*.py")):
+            if "_output" in path.parts:
+                continue
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.ClassDef) or not node.bases:
+                    continue
+                if any(isinstance(member, ast.FunctionDef) and member.name.startswith("test") for member in node.body):
+                    with self.subTest(path=path.name, name=node.name):
+                        self.assertTrue(node.name.endswith("Test"), f"{path.name}: {node.name}")
 
 
 if __name__ == "__main__":

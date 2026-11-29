@@ -1,5 +1,5 @@
 # _tools/generate_mlib_stubs.py が mlib の docstring から生成した型スタブ。直接編集しない。
-"""Maya の cluster デフォーマを扱う。"""
+"""Mayaのclusterデフォーマを扱う。"""
 
 from .geometryFilter import GeometryFilter
 from mlib.nodes.node import Node

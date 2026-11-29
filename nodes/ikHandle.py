@@ -1,4 +1,4 @@
-"""Maya の IK ハンドルを Transform として扱う。"""
+"""MayaのIKハンドルをTransformとして扱う。"""
 
 import maya.api.OpenMaya as om2
 import maya.cmds as cmds
@@ -10,7 +10,7 @@ from ..decorator import _require_bool, undoChunk
 from .node import Node
 from .transform import Transform
 
-#: :meth:`IkHandle.setSolver` で切り替えられるソルバー(ikSplineSolver はカーブが要るため対象外)。
+#: :meth:`IkHandle.setSolver` で切り替えられるソルバー(ikSplineSolverはカーブが要るため対象外)。
 _SWITCHABLE_SOLVERS = ("ikRPsolver", "ikSCsolver", "ikSpringSolver")
 
 
@@ -227,7 +227,7 @@ class IkHandle(Transform):
         Returns:
             Joint | None: 末端のジョイント。接続が見つからない場合は ``None``。
         """
-        # nodes の初期化順に依存しないよう、使う時点で読み込む。
+        # nodesの初期化順に依存しないよう、使う時点で読み込む。
         from .joint import Joint
 
         effector_plug = self.getPlug("endEffector").getConnections(input=True)

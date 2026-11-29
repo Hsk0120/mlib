@@ -38,7 +38,7 @@ class NurbsSurface(_ControlPointShape):
 
     アトリビュートや親のTransformの操作はShapeから受け継ぐ。
 
-    CVの番号は ``cv[u][v]`` の (u, v) で表す。:meth:`getPoints` などが返すCVの並びは、
+    CVの番号は ``cv[u][v]`` の(u, v)で表す。:meth:`getPoints` などが返すCVの並びは、
     Uを外側・Vを内側にした ``u * numCVsInV + v`` の順になる(``om2.MFnNurbsSurface.cvPositions`` と同じ)。
     距離はMayaの内部単位(cm)。
     """
@@ -53,7 +53,7 @@ class NurbsSurface(_ControlPointShape):
         その場合は ``om2.MFnDagNode`` を返す。
 
         Returns:
-            om2.MFnNurbsSurface | om2.MFnDagNode: この曲面の function set。空のシェイプでは MFnDagNode。
+            om2.MFnNurbsSurface | om2.MFnDagNode: この曲面のfunction set。空のシェイプではMFnDagNode。
 
         Raises:
             RuntimeError: このオブジェクトが持つDAGパスが無効な場合。
@@ -85,7 +85,7 @@ class NurbsSurface(_ControlPointShape):
         """U・V方向の形式(開いているか閉じているか)を取得する。
 
         Returns:
-            tuple[int, int]: U・Vの順の形式。それぞれ ``om2.MFnNurbsSurface`` の kOpen・kClosed・kPeriodic のいずれか。
+            tuple[int, int]: U・Vの順の形式。それぞれ ``om2.MFnNurbsSurface`` のkOpen・kClosed・kPeriodicのいずれか。
 
         Raises:
             RuntimeError: 形状データを持たない空のシェイプの場合。
@@ -97,7 +97,7 @@ class NurbsSurface(_ControlPointShape):
         """U・Vのパラメーターの範囲(``MFnNurbsSurface.knotDomainInU/V``)を取得する。
 
         Returns:
-            tuple[tuple[float, float], tuple[float, float]]: ((U の最小, U の最大), (V の最小, V の最大))。
+            tuple[tuple[float, float], tuple[float, float]]: ((Uの最小, Uの最大), (Vの最小, Vの最大))。
                 ``minMaxRangeU``・``minMaxRangeV`` アトリビュートと同じ値。
 
         Raises:
@@ -437,7 +437,7 @@ class NurbsSurface(_ControlPointShape):
         """CVを取得する。通し番号を1つ渡すとCV1つ、番号の並びを渡すとCVのコレクションを返す。
 
         ``(u, v)`` でCVを1つ取得するときは ``getCVs([(u, v)])[0]`` と書く
-        (``getCVs((u, v))`` は、通し番号 u と v の2つのCVになる)。
+        (``getCVs((u, v))`` は、通し番号uとvの2つのCVになる)。
 
         Args:
             indices (int | Iterable[int | tuple[int, int]] | None): 通し番号(``u * V方向のCV数 + v``)1つ、または番号の並び。
@@ -477,7 +477,7 @@ class NurbsSurface(_ControlPointShape):
         return self._geometry_fn().isPointOnSurface(om2.MPoint(x, y, z), _checked_tolerance(tolerance), space)
 
     def getClosestPoint(self, point, worldSpace=_UNSET, *, ws=_UNSET):
-        """指定した位置に最も近い、曲面上の点とパラメーター (u, v) を取得する。
+        """指定した位置に最も近い、曲面上の点とパラメーター(u, v)を取得する。
 
         ``closestPointOnSurface`` ノードの ``result.position``・``parameterU``・``parameterV`` にあたる。
         計算用のノードをシーンに作らない。follicleやuvPinの配置に使える。
@@ -488,7 +488,7 @@ class NurbsSurface(_ControlPointShape):
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
 
         Returns:
-            tuple[Vector, float, float]: 最も近い点(cm)と u・v のパラメーター。
+            tuple[Vector, float, float]: 最も近い点(cm)とu・vのパラメーター。
 
         Raises:
             TypeError: 点の型や成分が不正な場合、worldSpaceがbool以外の場合、またはworldSpaceとwsを同時に指定した場合。
@@ -502,7 +502,7 @@ class NurbsSurface(_ControlPointShape):
         return _vectors_of_points([found])[0], u, v
 
     def getAtParam(self, u, v, worldSpace=_UNSET, *, what="point", secondOrder=False, aimAxis=_UNSET, upAxis=_UNSET, ws=_UNSET):
-        """パラメーター (u, v) の位置での値(位置・法線・接線・マトリクス・微分)を取得する。
+        """パラメーター(u, v)の位置での値(位置・法線・接線・マトリクス・微分)を取得する。
 
         ``what`` で取得するものを選ぶ。
 
@@ -518,8 +518,8 @@ class NurbsSurface(_ControlPointShape):
           パラメーターに対する変化量を返す。縮退点のゼロベクトルもそのまま返す。
 
         Args:
-            u (float): :meth:`getParamRange` の U の範囲内のパラメーター。
-            v (float): :meth:`getParamRange` の V の範囲内のパラメーター。
+            u (float): :meth:`getParamRange` のUの範囲内のパラメーター。
+            v (float): :meth:`getParamRange` のVの範囲内のパラメーター。
             worldSpace (bool): Trueはワールド空間、Falseはローカル(オブジェクト)空間。既定False。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             what (str): 取得するもの。``"point"``・``"normal"``・``"tangents"``・``"matrix"``・``"derivatives"``。既定は ``"point"``。
@@ -528,9 +528,9 @@ class NurbsSurface(_ControlPointShape):
             upAxis (str): 法線へ向ける軸。aimAxisとは別の軸を指定する。既定は"y"。``what="matrix"`` のときだけ指定できる。
 
         Returns:
-            Vector | tuple[Vector, ...] | Matrix: ``"point"``・``"normal"`` はVector。``"tangents"`` は (U方向, V方向)。
+            Vector | tuple[Vector, ...] | Matrix: ``"point"``・``"normal"`` はVector。``"tangents"`` は(U方向, V方向)。
                 ``"matrix"`` は行ベクトルの決まりのMatrix(各行が軸、4行目が位置)。
-                ``"derivatives"`` は (位置, dU, dV)、または(位置, dU, dV, dUU, dVV, dUV)。
+                ``"derivatives"`` は(位置, dU, dV)、または(位置, dU, dV, dUU, dVV, dUV)。
 
         Raises:
             TypeError: u・vが数値でない場合、whatが文字列でない場合、aimAxis・upAxisがstr以外の場合、
@@ -607,7 +607,7 @@ class NurbsSurface(_ControlPointShape):
         return self._geometry_fn().area(space)
 
     def _raw_points(self, worldSpace):
-        """全CVの位置を om2 の点列で返す。
+        """全CVの位置をom2の点列で返す。
 
         Args:
             worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間で扱う。
@@ -711,7 +711,7 @@ class NurbsSurface(_ControlPointShape):
 
     @staticmethod
     def _require_params(fn, u, v):
-        """パラメーターを検証し、範囲の端へ丸め込んだ (u, v) を返す。
+        """パラメーターを検証し、範囲の端へ丸め込んだ(u, v)を返す。
 
         Args:
             fn (om2.MFnNurbsSurface): 照会する曲面。
@@ -747,7 +747,7 @@ class NurbsSurface(_ControlPointShape):
             world (bool): Trueならワールド空間。
 
         Returns:
-            tuple[om2.MVector | None, om2.MVector | None]: U・Vの単位接線。0になる向きは None。
+            tuple[om2.MVector | None, om2.MVector | None]: U・Vの単位接線。0になる向きはNone。
         """
         tangents = fn.tangents(u, v, om2.MSpace.kObject)
         matrix = self.mpath().inclusiveMatrix() if world else None
@@ -761,7 +761,7 @@ class NurbsSurface(_ControlPointShape):
         return result[0], result[1]
 
     def _require_fast_editable(self, check=False):
-        """fast で直接書き込めることを検証する。
+        """fastで直接書き込めることを検証する。
 
         Args:
             check (bool): Trueなら、CVのアトリビュートへ書き込めるか(ロック・入力の接続)も確かめる。
@@ -827,10 +827,10 @@ class NurbsSurface(_ControlPointShape):
         """形状データを要する照会用に ``om2.MFnNurbsSurface`` を返す。
 
         Returns:
-            om2.MFnNurbsSurface: この曲面の function set。
+            om2.MFnNurbsSurface: この曲面のfunction set。
 
         Raises:
-            RuntimeError: 保持する DAG パスが無効、または形状データを持たない空のシェイプの場合。
+            RuntimeError: 保持するDAGパスが無効、または形状データを持たない空のシェイプの場合。
         """
         fn = self.mfn()
         if not isinstance(fn, om2.MFnNurbsSurface):

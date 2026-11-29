@@ -31,62 +31,11 @@ _MIRROR_PLANES: tuple
 _MIRROR_AXIS_CHOICES: str
 _TIME_UNITS: dict
 
-
-class _ArgumentError(TypeError):
-    """長い名前と短縮名の引数の重複や、必須の値の不足を伝える例外。複数形でもTypeErrorとして伝える。"""
-
-def legalizeName(name: str) -> str:
-    """文字列を、Mayaのノード名に使える形に整える。
-
-    文字列を整えるだけで、ノードや名前空間は作らない。
-
-    - コロンは名前空間の区切りとして残し、区切った各部分の前後の空白を除く。
-    - ASCIIの英数字と_以外の文字が続く部分は、まとめて1つの_に変える。
-    - 数字で始まる部分には、先頭に_を付ける。
-    - 空の部分は捨てる。先頭のコロンは1つだけ残す。
-    - 使える部分が1つも残らなければ、_を返す。
-
-    Args:
-        name (str): 整える文字列。
-
-    Returns:
-        str: 整えた名前。すでにあるノードの名前と重なるかは調べない。
-
-    Raises:
-        TypeError: nameがstrでない場合。
-
-    Examples:
-        >>> legalizeName("rig:2nd joint")
-        'rig:_2nd_joint'
-    """
-    ...
-
-def measure(operation: Callable[..., Any], *, samples: int = ..., warmup: int = ...) -> dict:
-    """処理にかかる時間を、秒で計測する。
-
-    Args:
-        operation (callable): 計測する処理。入力の更新と評価を含める。計測の各回で呼ぶ。
-        samples (int): 時間を記録する回数。既定は30。
-        warmup (int): 記録を始める前に、空で実行する回数。既定は3。
-
-    Returns:
-        dict: samples(記録した回数)、median_seconds(中央値)、min_seconds(最小)、max_seconds(最大)。
-
-    Raises:
-        TypeError: operationが呼び出せない場合。
-        ValueError: samplesが1以上のintでない場合、またはwarmupが0以上のintでない場合(intでない場合も含む)。
-
-    Note:
-        同じ値を読むだけでは、キャッシュから返る速さを計ることになる。必要なdirty化は呼び出し側で行う。
-        処理の副作用や、現在の時間の位置も、呼び出し側で管理する。
-    """
-    ...
-
 def _mirror_axis(axis: str | int) -> int:
     """ミラーの指定を、反転する軸の番号(0=x, 1=y, 2=z)にする。
 
     反転する軸(``"x"``)とミラー面(``"YZ"``)のどちらの書き方も受け付ける。
-    対応は x⇔YZ、y⇔XZ、z⇔XY で、面の文字の順序(``"ZX"`` など)と大文字小文字は問わない。
+    対応はx⇔YZ、y⇔XZ、z⇔XYで、面の文字の順序(``"ZX"`` など)と大文字小文字は問わない。
     ミラー面の名前は ``_MIRROR_PLANES[番号]`` で得られる。
 
     Args:
@@ -96,28 +45,8 @@ def _mirror_axis(axis: str | int) -> int:
         int: 反転する軸の番号。
 
     Raises:
-        TypeError: axis が文字列・int 以外(bool を含む)の場合。
-        ValueError: axis が上記のどれにも当たらない場合。
-    """
-    ...
-
-def mirrorArguments(axis: str | int, pivot: Iterable[float]) -> tuple:
-    """ミラーの軸と中心座標を確かめて、使いやすい形で返す。
-
-    axis は、反転する軸(``"x"``)でも、ミラー面(``"YZ"``)でも書ける。
-    対応は x⇔YZ、y⇔XZ(``"ZX"`` も可)、z⇔XY。文字の順番と大文字・小文字は問わない。
-
-    Args:
-        axis (str | int): ``"x"``・``"y"``・``"z"``、``"YZ"``・``"XZ"``・``"XY"``、または0/1/2。
-        pivot (Iterable[float]): ミラーの中心座標(3成分)。
-
-    Returns:
-        tuple: 2つの値の組。1つ目は反転する軸の番号を1つだけ入れたtuple(例 ``(0,)``)、
-            2つ目は中心座標のtuple。
-
-    Raises:
-        TypeError: axis が文字列でもintでもない場合。
-        ValueError: axis が対応していない値の場合、または中心が有限な3成分でない場合。
+        TypeError: axisが文字列・int以外(boolを含む)の場合。
+        ValueError: axisが上記のどれにも当たらない場合。
     """
     ...
 
@@ -150,11 +79,11 @@ def _remove_namespaces(name: str) -> str:
     ...
 
 def _checked_index(index: int, size: int, name: str) -> int:
-    """番号を確かめて、0〜size-1 の範囲の番号に直す。
+    """番号を確かめて、0〜size-1の範囲の番号に直す。
 
-    om2 は、範囲外の負の番号を確かめない。Python が長さを1回だけ足して渡すため、
-    MVector の ``v[-4]`` は最後の成分を返し、MMatrix の -17 以下は範囲外のメモリを読み書きしてしまう。
-    そのため、om2 へ渡す前に必ずここで確かめる。
+    om2は、範囲外の負の番号を確かめない。Pythonが長さを1回だけ足して渡すため、
+    MVectorの ``v[-4]`` は最後の成分を返し、MMatrixの -17以下は範囲外のメモリを読み書きしてしまう。
+    そのため、om2へ渡す前に必ずここで確かめる。
 
     Args:
         index (int): 番号。負の値は末尾から数える。
@@ -162,7 +91,7 @@ def _checked_index(index: int, size: int, name: str) -> int:
         name (str): 例外メッセージに使う型名。
 
     Returns:
-        int: 0〜size-1 の番号。
+        int: 0〜size-1の番号。
 
     Raises:
         TypeError: 整数として扱えない場合。
@@ -171,50 +100,50 @@ def _checked_index(index: int, size: int, name: str) -> int:
     ...
 
 def _is_om2_type(cls) -> bool:
-    """cls が OpenMaya の型(API 1.0 / 2.0。派生クラスを含む)か判定する。
+    """clsがOpenMayaの型(API 1.0 / 2.0。派生クラスを含む)か判定する。
 
     Args:
         cls (type): 判定する型。
 
     Returns:
-        bool: MRO に OpenMaya のモジュールで定義された型を含めば True。
+        bool: MROにOpenMayaのモジュールで定義された型を含めばTrue。
     """
     ...
 
 def _foreign_comparison(other: object, result: bool) -> bool | types.NotImplementedType:
-    """om2 の同じ系統に属さない値と ``==`` / ``!=`` で比べたときの結果を返す。
+    """om2の同じ系統に属さない値と ``==`` / ``!=`` で比べたときの結果を返す。
 
-    - 相手が om2 の型(MPoint や MObject など。OpenMaya API 1.0 の型を含む)なら、result で結果を決める。
-      om2 の型は、知らない型と比べると TypeError を送出するため、相手側の比較へは回さない。
-    - それ以外の型には NotImplemented を返し、相手の ``__eq__`` (反対側からの比較)に判断を任せる。
-      どちらも判断しなければ Python の既定の比較(同じオブジェクトか)になる。そのため、
-      ``None`` や文字列と比べても例外にならない(``None`` には result を直接返す)。
+    - 相手がom2の型(MPointやMObjectなど。OpenMaya API 1.0の型を含む)なら、resultで結果を決める。
+      om2の型は、知らない型と比べるとTypeErrorを送出するため、相手側の比較へは回さない。
+    - それ以外の型にはNotImplementedを返し、相手の ``__eq__`` (反対側からの比較)に判断を任せる。
+      どちらも判断しなければPythonの既定の比較(同じオブジェクトか)になる。そのため、
+      ``None`` や文字列と比べても例外にならない(``None`` にはresultを直接返す)。
 
     Args:
         other (object): 比較対象。
-        result (bool): om2 の型だった場合の結果(``==`` なら False、``!=`` なら True)。
+        result (bool): om2の型だった場合の結果(``==`` ならFalse、``!=`` ならTrue)。
 
     Returns:
-        bool | types.NotImplementedType: om2 の型か None なら result、それ以外は NotImplemented。
+        bool | types.NotImplementedType: om2の型かNoneならresult、それ以外はNotImplemented。
     """
     ...
 
 def _instance_state(value: object) -> tuple:
     """利用者の派生クラスのインスタンスが持つ追加のアトリビュートを取り出す。
 
-    mlib 自身の型のように ``__dict__`` も ``__slots__`` のアトリビュートも持たない型は、
+    mlib自身の型のように ``__dict__`` も ``__slots__`` のアトリビュートも持たない型は、
     型ごとの判定をキャッシュしてすぐに返す。
 
     Args:
-        value (object): mlib の値。
+        value (object): mlibの値。
 
     Returns:
-        tuple: (``__dict__`` の浅いコピー、または None, ``__slots__`` の値の辞書、または None)。
+        tuple: (``__dict__`` の浅いコピー、またはNone, ``__slots__`` の値の辞書、またはNone)。
     """
     ...
 
 def _restore_state(target: object, state: dict | None, slots: dict | None) -> Any:
-    """_instance_state で取り出したアトリビュートを target へ設定する。
+    """_instance_stateで取り出したアトリビュートをtargetへ設定する。
 
     Args:
         target (object): 設定先。
@@ -230,10 +159,10 @@ def _copy_state(source: object, target: object, memo: dict | None = ...) -> Any:
     """派生クラスが追加したPythonの状態だけを、コピー先へ写す。
 
     数学の成分はコピー先にすでに作ってある前提で、その確保とコピーは呼び出し側が受け持つ。
-    この関数は __dict__・__slots__ の値を取り出して、コピー先へ設定する。
+    この関数は__dict__・__slots__の値を取り出して、コピー先へ設定する。
 
     - memo=Noneなら、追加した値への参照をそのまま(浅く)写す。
-    - memoを指定したら、先に source→target を登録してから深くコピーする。
+    - memoを指定したら、先にsource→targetを登録してから深くコピーする。
       自分自身への参照は、コピー先への参照に置き換わる。
 
     ふつうの演算や型の変換で、追加した状態を自動で引き継ぐ仕組みではない。
@@ -273,7 +202,7 @@ def _angle_unit(unit: str | None, default: str | None = ...) -> str | None:
 def _time_unit(unit: str | None, default: str | None = ...) -> str | None:
     """時間の単位名を ``"frame"`` / ``"sec"`` へ正規化する。
 
-    ``"frame"`` は現在のUI時間単位(``currentUnit -time``。film なら1/24秒)の1フレームを表す。
+    ``"frame"`` は現在のUI時間単位(``currentUnit -time``。filmなら1/24秒)の1フレームを表す。
 
     Args:
         unit (str | None): ``"frame"``・``"frames"``・``"sec"``・``"second"``・``"seconds"`` のいずれか。
@@ -400,8 +329,8 @@ def _color_value(color: int | Sequence[float] | None) -> tuple[int | None, tuple
         color (int | Sequence[float] | None): Mayaの色の番号(0〜31)、(r, g, b)、または色を無効にするNone。
 
     Returns:
-        tuple[int | None, tuple[float, float, float] | None]: 番号で指定したら (番号, None)、
-            RGBで指定したら (None, (r, g, b))、Noneなら (None, None)。
+        tuple[int | None, tuple[float, float, float] | None]: 番号で指定したら(番号, None)、
+            RGBで指定したら(None, (r, g, b))、Noneなら(None, None)。
 
     Raises:
         TypeError: 型が不正な場合。
@@ -440,7 +369,7 @@ def _checked_digits(ndigits: int | None) -> int | None:
     ...
 
 def _round_float(value: float, ndigits: int | None) -> float:
-    """組み込みの ``round`` で丸め、-0.0 を 0.0 にそろえたfloatを返す。
+    """組み込みの ``round`` で丸め、-0.0を0.0にそろえたfloatを返す。
 
     Args:
         value (float): 丸める値。
@@ -454,7 +383,7 @@ def _round_float(value: float, ndigits: int | None) -> float:
 def _rethrow_init_error(cls, error: TypeError) -> NoReturn:
     """キーワード引数の解析で起きたTypeErrorを、作っているクラスの名前を先頭にした文言で送り直す。
 
-    maths の ``__init__`` が ``_vector_keywords`` 等の補助関数から受けた
+    mathsの ``__init__`` が ``_vector_keywords`` 等の補助関数から受けた
     ``"<helper>() <理由>"`` 形式のメッセージを、``"<Class>() <理由>"`` に書き換える。
 
     Args:
@@ -466,6 +395,77 @@ def _rethrow_init_error(cls, error: TypeError) -> NoReturn:
 
     Raises:
         TypeError: 書き換えたメッセージの例外。元の例外は連鎖しない。
+    """
+    ...
+
+
+class _ArgumentError(TypeError):
+    """長い名前と短縮名の引数の重複や、必須の値の不足を伝える例外。複数形でもTypeErrorとして伝える。"""
+
+def legalizeName(name: str) -> str:
+    """文字列を、Mayaのノード名に使える形に整える。
+
+    文字列を整えるだけで、ノードや名前空間は作らない。
+
+    - コロンは名前空間の区切りとして残し、区切った各部分の前後の空白を除く。
+    - ASCIIの英数字と_以外の文字が続く部分は、まとめて1つの_に変える。
+    - 数字で始まる部分には、先頭に_を付ける。
+    - 空の部分は捨てる。先頭のコロンは1つだけ残す。
+    - 使える部分が1つも残らなければ、_を返す。
+
+    Args:
+        name (str): 整える文字列。
+
+    Returns:
+        str: 整えた名前。すでにあるノードの名前と重なるかは調べない。
+
+    Raises:
+        TypeError: nameがstrでない場合。
+
+    Examples:
+        >>> legalizeName("rig:2nd joint")
+        'rig:_2nd_joint'
+    """
+    ...
+
+def measure(operation: Callable[..., Any], *, samples: int = ..., warmup: int = ...) -> dict:
+    """処理にかかる時間を、秒で計測する。
+
+    Args:
+        operation (callable): 計測する処理。入力の更新と評価を含める。計測の各回で呼ぶ。
+        samples (int): 時間を記録する回数。既定は30。
+        warmup (int): 記録を始める前に、空で実行する回数。既定は3。
+
+    Returns:
+        dict: samples(記録した回数)、median_seconds(中央値)、min_seconds(最小)、max_seconds(最大)。
+
+    Raises:
+        TypeError: operationが呼び出せない場合。
+        ValueError: samplesが1以上のintでない場合、またはwarmupが0以上のintでない場合(intでない場合も含む)。
+
+    Note:
+        同じ値を読むだけでは、キャッシュから返る速さを計ることになる。必要なdirty化は呼び出し側で行う。
+        処理の副作用や、現在の時間の位置も、呼び出し側で管理する。
+    """
+    ...
+
+def mirrorArguments(axis: str | int, pivot: Iterable[float]) -> tuple:
+    """ミラーの軸と中心座標を確かめて、使いやすい形で返す。
+
+    axisは、反転する軸(``"x"``)でも、ミラー面(``"YZ"``)でも書ける。
+    対応はx⇔YZ、y⇔XZ(``"ZX"`` も可)、z⇔XY。文字の順番と大文字・小文字は問わない。
+
+    Args:
+        axis (str | int): ``"x"``・``"y"``・``"z"``、``"YZ"``・``"XZ"``・``"XY"``、または0/1/2。
+        pivot (Iterable[float]): ミラーの中心座標(3成分)。
+
+    Returns:
+        tuple: 2つの値の組。1つ目は反転する軸の番号を1つだけ入れたtuple(例 ``(0,)``)、
+            2つ目は中心座標のtuple。
+
+    Raises:
+        TypeError: axisが文字列でもintでもない場合。
+        ValueError: axisが対応していない値の場合、または中心が有限な3成分でない場合。
     """
     ...
 

@@ -132,7 +132,7 @@ def main(output_dir=None, finished=None):
                 image.writeToFile(str(path), "png")
             evidence.append({"file": path.name, "review": "pending"})
 
-        class VisualTests(unittest.TestCase):
+        class VisualTest(unittest.TestCase):
             def test_component_selection(self):
                 """Component選択を保持し、明示的なSelection参照から復元する。"""
                 cmds.select(curves[0].getName(full=True) + ".cv[0:2]", replace=True)
@@ -180,7 +180,7 @@ def main(output_dir=None, finished=None):
             try:
                 suite = unittest.TestSuite()
                 loader = unittest.defaultTestLoader
-                for cls in (VisualTests,):
+                for cls in (VisualTest,):
                     suite.addTests(loader.loadTestsFromTestCase(cls))
                 stream = io.StringIO()
                 outcome = unittest.TextTestRunner(stream=stream, verbosity=2).run(suite)

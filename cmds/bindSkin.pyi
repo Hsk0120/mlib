@@ -18,9 +18,9 @@ _FILE_FLAGS: tuple
 def bindSkin(joints: Node | str | Iterable[Node | str] | None, geometry: str | Node, *, maximumInfluences: int | None = ..., mi: int | None = ..., weights: str | os.PathLike | None = ..., nameMap: dict[str, str] | None = ..., replace: Iterable[tuple[str, str]] | None = ..., namespaceMap: dict[str, str] | None = ..., method: str = ..., **kwargs: object) -> SkinCluster:
     """形状を指定したインフルエンスへバインドする。
 
-    Mayaの Bind Skin と同じく ``cmds.skinCluster`` でバインドする。既定では、指定したjointだけを
+    MayaのBind Skinと同じく ``cmds.skinCluster`` でバインドする。既定では、指定したjointだけを
     インフルエンスにし(``toSelectedBones=True``)、正規化はInteractive(``normalizeWeights=1``)にする。
-    選択状態は使わない。形状がすでに skinCluster で変形されている場合は、何もせずエラーにする。
+    選択状態は使わない。形状がすでにskinClusterで変形されている場合は、何もせずエラーにする。
     fast引数は無い(OpenMayaにバインドと同じ機能が無いため)。Undoが有効なら1回で戻せる。
 
     ``weights`` に :meth:`SkinCluster.exportWeights <mlib.nodes.skinCluster.SkinCluster.exportWeights>` で

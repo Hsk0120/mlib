@@ -100,7 +100,7 @@ class DisplayLayerTest(unittest.TestCase):
         self.assertEqual(list(self.layer.getMembers()), [])
 
 
-class ConsolidatedSetsLayersTests(unittest.TestCase):
+class ConsolidatedSetsLayersTest(unittest.TestCase):
     """Maya標準の所属表現と通常Undoを確認する。"""
 
     def setUp(self):

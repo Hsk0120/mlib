@@ -53,29 +53,6 @@ def require_supported_type(plug):
     raise NotImplementedError(f"fastはこのアトリビュートの型に対応していません: {plug.name()}")
 
 
-def _ancestor_plugs(mplug):
-    """プラグ自身と、その上にあるプラグを順に列挙する。
-
-    コンパウンドアトリビュートの親や、要素が属するマルチアトリビュートを上へたどる。
-    ロックと入力接続は親やマルチアトリビュートにも付けられるので、書き込めるかどうかの検査で使う。
-
-    Args:
-        mplug (om2.MPlug): たどり始めるプラグ。
-
-    Yields:
-        om2.MPlug: まずmplug自身。次に親またはマルチアトリビュートを、いちばん上に着くまで順に返す。
-    """
-    current = mplug
-    while True:
-        yield current
-        if current.isChild:
-            current = current.parent()
-        elif current.isElement:
-            current = current.array()
-        else:
-            return
-
-
 def require_writable(plug, _fn=None):
     """プラグへ書き込めるかを調べる。
 
@@ -192,78 +169,6 @@ def require_range(plug, value, _fn=None):
             raise RuntimeError(f"値がアトリビュートの範囲を超えています: {plug.name()}")
 
 
-def _prepared_writes(plug, value, _writable_checked=False):
-    """書き込む内容の一覧を作る。
-
-    書き込む前に、すべての成分の型と制限を調べる。そのうえで、OpenMayaで直接書き込む内容を並べる。
-
-    Args:
-        plug (om2.MPlug): 書き込み先。
-        value (object): 内部単位(cm・rad・秒)の値。
-        _writable_checked (bool): Trueなら、書き込めるかどうかを調べ直さない。
-            呼び出し元が同じ更新の直前に、自身とすべての子へ :func:`require_writable` を済ませているときに使う。
-            型・値・範囲の検査は省かない。
-
-    Returns:
-        list[tuple]: 書き込む内容の一覧。各要素は(setter, プラグ, 変換した値, function set)。
-            function setは書き込みが終わるまで持っておく。
-
-    Raises:
-        TypeError: 数値型への数値以外、または文字列型への文字列以外の入力の場合。
-        ValueError: コンパウンドアトリビュートの値の成分の数が、子の数と違う場合。
-        RuntimeError: 書き込めない場合、またはハード範囲の外の場合(enumはフィールドの最小〜最大の外)。
-        NotImplementedError: API 2.0で値を作れない型の場合。
-    """
-    attribute = plug.attribute()
-    unit = attribute.hasFn(om2.MFn.kUnitAttribute)
-    numeric = not unit and attribute.hasFn(om2.MFn.kNumericAttribute)
-    if unit:
-        fn = om2.MFnUnitAttribute(attribute)
-    elif numeric:
-        fn = om2.MFnNumericAttribute(attribute)
-    else:
-        fn = om2.MFnAttribute(attribute)
-    if not _writable_checked:
-        require_writable(plug, fn)
-    if plug.isCompound:
-        values = tuple(value)
-        if len(values) != plug.numChildren():
-            raise ValueError("コンパウンドアトリビュートの値の数が合っていません")
-        writes = []
-        for i, item in enumerate(values):
-            writes.extend(_prepared_writes(plug.child(i), item, _writable_checked))
-        return writes
-    owner = None
-    if unit:
-        _require_number(plug, value)
-        require_range(plug, value, fn)
-        kind = fn.unitType()
-        if kind == om2.MFnUnitAttribute.kAngle:
-            setter, result = om2.MPlug.setMAngle, om2.MAngle(value, om2.MAngle.kRadians)
-        elif kind == om2.MFnUnitAttribute.kDistance:
-            setter, result = om2.MPlug.setMDistance, om2.MDistance(value, om2.MDistance.kCentimeters)
-        else:
-            setter, result = om2.MPlug.setMTime, om2.MTime(value, om2.MTime.kSeconds)
-    elif attribute.hasFn(om2.MFn.kEnumAttribute):
-        _require_number(plug, value)
-        enum_fn = om2.MFnEnumAttribute(attribute)
-        # cmds.setAttrと同じく、四捨五入前の値をフィールドの最小〜最大と比べる。
-        if value < enum_fn.getMin() or value > enum_fn.getMax():
-            raise RuntimeError(f"値がアトリビュートの範囲を超えています: {plug.name()}")
-        setter, result = om2.MPlug.setInt, _round_integer(value)
-    elif numeric:
-        _require_number(plug, value)
-        require_range(plug, value, fn)
-        writer = NUMERIC_WRITERS.get(fn.numericType())
-        if writer is None:
-            raise NotImplementedError(f"fastはこの数値型に対応していません: {plug.name()}")
-        setter, converter = writer
-        result = converter(value)
-    else:
-        setter, result, owner = prepare_data(attribute, value, name=plug.name())
-    return [(setter, plug, result, owner)]
-
-
 def set_plug(plug, value, _writable_checked=False):
     """MPlugへ値を書き込む。Undoには記録しない。
 
@@ -313,9 +218,9 @@ def set_attr(name, *values, fast=False, **kwargs):
 
     Args:
         name (str): アトリビュート名。
-        *values: cmds.setAttr と同じ形で、現在の Maya の単位の値。
+        *values: cmds.setAttrと同じ形で、現在のMayaの単位の値。
         fast (bool): TrueはUndoなしのOpenMaya更新。既定False。呼出元が明示的に指定する。
-        **kwargs: setAttr のフラグ。fast のときに使えるフラグは限られる。
+        **kwargs: setAttrのフラグ。fastのときに使えるフラグは限られる。
 
     Returns:
         object | None: 通常の経路では ``cmds.setAttr`` の戻り値。fastではNone。
@@ -387,3 +292,98 @@ def prepare_data(attribute, value, *, name=None):
     else:
         raise NotImplementedError(f"fastはこのアトリビュートの型に対応していません: {label}")
     return setter, result, owner
+
+
+def _ancestor_plugs(mplug):
+    """プラグ自身と、その上にあるプラグを順に列挙する。
+
+    コンパウンドアトリビュートの親や、要素が属するマルチアトリビュートを上へたどる。
+    ロックと入力接続は親やマルチアトリビュートにも付けられるので、書き込めるかどうかの検査で使う。
+
+    Args:
+        mplug (om2.MPlug): たどり始めるプラグ。
+
+    Yields:
+        om2.MPlug: まずmplug自身。次に親またはマルチアトリビュートを、いちばん上に着くまで順に返す。
+    """
+    current = mplug
+    while True:
+        yield current
+        if current.isChild:
+            current = current.parent()
+        elif current.isElement:
+            current = current.array()
+        else:
+            return
+
+
+def _prepared_writes(plug, value, _writable_checked=False):
+    """書き込む内容の一覧を作る。
+
+    書き込む前に、すべての成分の型と制限を調べる。そのうえで、OpenMayaで直接書き込む内容を並べる。
+
+    Args:
+        plug (om2.MPlug): 書き込み先。
+        value (object): 内部単位(cm・rad・秒)の値。
+        _writable_checked (bool): Trueなら、書き込めるかどうかを調べ直さない。
+            呼び出し元が同じ更新の直前に、自身とすべての子へ :func:`require_writable` を済ませているときに使う。
+            型・値・範囲の検査は省かない。
+
+    Returns:
+        list[tuple]: 書き込む内容の一覧。各要素は(setter, プラグ, 変換した値, function set)。
+            function setは書き込みが終わるまで持っておく。
+
+    Raises:
+        TypeError: 数値型への数値以外、または文字列型への文字列以外の入力の場合。
+        ValueError: コンパウンドアトリビュートの値の成分の数が、子の数と違う場合。
+        RuntimeError: 書き込めない場合、またはハード範囲の外の場合(enumはフィールドの最小〜最大の外)。
+        NotImplementedError: API 2.0で値を作れない型の場合。
+    """
+    attribute = plug.attribute()
+    unit = attribute.hasFn(om2.MFn.kUnitAttribute)
+    numeric = not unit and attribute.hasFn(om2.MFn.kNumericAttribute)
+    if unit:
+        fn = om2.MFnUnitAttribute(attribute)
+    elif numeric:
+        fn = om2.MFnNumericAttribute(attribute)
+    else:
+        fn = om2.MFnAttribute(attribute)
+    if not _writable_checked:
+        require_writable(plug, fn)
+    if plug.isCompound:
+        values = tuple(value)
+        if len(values) != plug.numChildren():
+            raise ValueError("コンパウンドアトリビュートの値の数が合っていません")
+        writes = []
+        for i, item in enumerate(values):
+            writes.extend(_prepared_writes(plug.child(i), item, _writable_checked))
+        return writes
+    owner = None
+    if unit:
+        _require_number(plug, value)
+        require_range(plug, value, fn)
+        kind = fn.unitType()
+        if kind == om2.MFnUnitAttribute.kAngle:
+            setter, result = om2.MPlug.setMAngle, om2.MAngle(value, om2.MAngle.kRadians)
+        elif kind == om2.MFnUnitAttribute.kDistance:
+            setter, result = om2.MPlug.setMDistance, om2.MDistance(value, om2.MDistance.kCentimeters)
+        else:
+            setter, result = om2.MPlug.setMTime, om2.MTime(value, om2.MTime.kSeconds)
+    elif attribute.hasFn(om2.MFn.kEnumAttribute):
+        _require_number(plug, value)
+        enum_fn = om2.MFnEnumAttribute(attribute)
+        # cmds.setAttrと同じく、四捨五入前の値をフィールドの最小〜最大と比べる。
+        if value < enum_fn.getMin() or value > enum_fn.getMax():
+            raise RuntimeError(f"値がアトリビュートの範囲を超えています: {plug.name()}")
+        setter, result = om2.MPlug.setInt, _round_integer(value)
+    elif numeric:
+        _require_number(plug, value)
+        require_range(plug, value, fn)
+        writer = NUMERIC_WRITERS.get(fn.numericType())
+        if writer is None:
+            raise NotImplementedError(f"fastはこの数値型に対応していません: {plug.name()}")
+        setter, converter = writer
+        result = converter(value)
+    else:
+        setter, result, owner = prepare_data(attribute, value, name=plug.name())
+    return [(setter, plug, result, owner)]

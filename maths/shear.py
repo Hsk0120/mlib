@@ -1,4 +1,4 @@
-"""XY・XZ・YZ のシアーを表す3成分のベクトル値。"""
+"""XY・XZ・YZのシアーを表す3成分のベクトル値。"""
 
 from .vector import Vector
 

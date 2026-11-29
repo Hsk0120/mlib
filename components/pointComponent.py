@@ -12,294 +12,6 @@ from ..util import _UNSET, _finite, _world_space, mirrorArguments
 from .component import Component, Components, _axis_index, _axis_numbers, _edited_row, _require_single_row
 
 
-class PointComponent(Component):
-    """XYZ座標を持つコンポーネント(頂点・CV・ラティスの点など)1つを表すクラス。
-
-    Shapeと要素の番号を持ち、今のXYZ座標を取得・編集する。
-
-    - 座標は覚えておかず、取得するたびにMayaへ問い合わせる。
-    - 距離の単位はcm。既定ではShapeのオブジェクト空間で扱う。
-      ワールド空間では、このShapeのオブジェクトが持つDAGパスを使う。
-    - CVはAPIの制御点の位置を扱う。カーブ上のパラメータの位置を求めるものではない。
-    - 書き込みは、ふだんは ``cmds.xform`` を使い、1回のUndoで戻せるようにまとめる。
-      ``fast=True`` ならOpenMayaで1点を書き込み、Undoには記録しない。
-    - 共有しているShapeを編集すると、すべてのインスタンスに影響する。
-    """
-
-    def getPosition(self, worldSpace=_UNSET, *, ws=_UNSET):
-        """頂点またはカーブのCVの、今のXYZ座標をcmで取得する。
-
-        Shapeと番号を確かめてから、OpenMayaへ問い合わせる。UIの距離単位には直さない。
-
-        Args:
-            worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間。既定はFalse。
-                ワールド空間は、Shapeのオブジェクトが持つDAGパスで求める。
-            ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
-
-        Returns:
-            Vector: 新しく作ったXYZの値(:class:`~mlib.maths.vector.Vector`)。この値を書き換えても、シーンの座標は変わらない。
-
-        Raises:
-            TypeError: worldSpaceがboolでない場合、またはworldSpaceとwsを同時に指定した場合。
-            IndexError: 番号が、今の要素数の範囲の外にある場合。
-            RuntimeError: Shapeが無効な場合、またはMayaが座標の取得を受け付けなかった場合。
-        """
-        worldSpace = _pick_alias(worldSpace, ws, "worldSpace", "ws", default=False)
-        ws = _world_space(worldSpace)
-        self._require_valid()
-        return _vectors(self.shape, [self.index], ws)[0]
-
-    def setPosition(self, value, worldSpace=_UNSET, *, axis=None, relative=False, fast=False, check=False, ws=_UNSET):
-        """頂点/CVの位置を、cmの座標で設定する。
-
-        既定では、移動量ではなく移動先の座標(絶対座標)を指定する。UIの距離単位にかかわらずcmで受け取る。
-
-        - ``axis`` を指定すると、その成分だけを書き込む。ほかの成分は、指定した空間での今の値のまま変えない。
-        - ``relative=True`` なら、指定した空間での今の位置にvalueを足す(``axis`` と一緒に使うと、その成分だけに足す)。
-        - ふだんは ``cmds.xform`` で書き込み、1回のUndoで戻せるようにまとめる。
-        - ``fast=True`` なら ``MFnMesh.setPoint`` / ``MFnNurbsCurve.setCVPosition`` で1点だけを書き込み、Undoには記録しない。
-        - CVのウェイト(w)は変えない。周期カーブの末尾で重なっているCVは、先頭側の同じCVと同じ位置になる。
-
-        たくさんの点を設定するときは、:meth:`PointComponents.setPosition` の ``each=True`` で1回にまとめる。
-        1成分だけを読むときは ``getPosition().x`` のように書く。
-
-        Args:
-            value (Iterable[float] | om2.MPoint | om2.MVector | float): 有限なXYZ(cm)。MPointは、wで割らずにXYZをそのまま使う。
-                ``axis`` を指定したときは、その成分の数値1つ。``relative=True`` のときは移動量。
-            worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間。既定はFalse。
-                ワールド空間は、Shapeのオブジェクトが持つDAGパスで求める。
-            ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
-            axis (str | None): 書き込む成分。``"x"``・``"y"``・``"z"`` (大文字でもよい)。Noneなら3成分とも書き込む。既定はNone。
-            relative (bool): Trueなら、今の位置にvalueを足す。既定はFalse(絶対座標)。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
-
-        Returns:
-            None: 値を返さない。
-
-        Raises:
-            TypeError: worldSpace・relative・fast・checkがboolでない場合、axisが文字列でもNoneでもない場合、座標の型が合わない場合
-                (axisを指定して数値1つでない場合、axisを指定せずに3成分でない場合を含む)、またはworldSpaceとwsを同時に指定した場合。
-            ValueError: 座標が有限な数値でない場合、成分が3つでない場合、axisが ``"x"``・``"y"``・``"z"`` のどれでもない場合、
-                またはworldSpace=Trueで、変換マトリクスがほぼ特異な(スケールがほぼ0などで、逆マトリクスを求められない)場合。
-            IndexError: 番号が今の範囲の外にある場合。
-            RuntimeError: Shapeが無効な場合、またはロックなどでMayaが書き込みを受け付けなかった場合。
-            NotImplementedError: fast=Trueで、Shapeに入力のヒストリがある場合。
-        """
-        worldSpace = _pick_alias(worldSpace, ws, "worldSpace", "ws", default=False)
-        _require_bool(relative, "relative")
-        _require_bool(fast, "fast")
-        _require_bool(check, "check")
-        ws = _world_space(worldSpace)
-        column = None if axis is None else _axis_index(axis, "xyz")
-        entered = _point_value(value) if column is None else _finite(value, "value")
-        self._require_valid()
-        point = entered
-        if column is not None or relative:
-            point = _edited_row(_positions(self.shape, [self.index], ws)[0], entered, column, relative)
-        _write_points([(self.shape, [self.index], [point], ws)], fast, "mlibPointComponentSetPosition", check)
-
-
-class PointComponents(Components):
-    """同じShapeにある、XYZ座標を持つコンポーネントの集まりを表すクラス。
-
-    頂点/CVの番号を持ち、持っている順にXYZ座標をまとめて取得・編集する。
-
-    - 座標は覚えておかず、getPositionで今の値を取得する。距離の単位はcm。
-    - setPositionは、既定では全要素を同じ座標にする。``each=True`` で要素ごとに別の座標、``relative=True`` で今の位置からの移動、
-      ``axis`` で1成分だけの書き込みになる。
-    - 書き込みは、入力をすべて確かめてから行う。ふだんは ``cmds.xform`` を点ごとに呼び、
-      1回のUndoで戻せるようにまとめる。Mayaが途中で書き込みを受け付けなかった場合は、先に書いた点を元に戻す。
-    - ``fast=True`` なら、OpenMayaで全点を1回で書き込み、Undoには記録しない。
-    - 共有しているShapeを編集すると、すべてのインスタンスに影響する。
-    """
-
-    def getPosition(self, worldSpace=_UNSET, *, ws=_UNSET):
-        """頂点/CVの今のXYZ座標を、持っている順にcmで取得する。
-
-        UIの距離単位には直さない。座標を取得するときに、Mayaがシーンを評価することがある。
-
-        Args:
-            worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間。既定はFalse。
-                ワールド空間は、Shapeのオブジェクトが持つDAGパスで求める。
-            ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
-
-        Returns:
-            list[Vector]: 新しく作った座標の値(:class:`~mlib.maths.vector.Vector`)のリスト。
-                値を書き換えてもシーンは変わらない。空の集まりなら、Shapeを調べ直さずに空リストを返す。
-
-        Raises:
-            TypeError: worldSpaceがboolでない場合、またはworldSpaceとwsを同時に指定した場合。空の集まりでも確かめる。
-            IndexError: 持っている番号が、今の範囲の外にある場合。
-            RuntimeError: Shapeが無効な場合、またはMayaが座標の取得を受け付けなかった場合。
-        """
-        worldSpace = _pick_alias(worldSpace, ws, "worldSpace", "ws", default=False)
-        ws = _world_space(worldSpace)
-        if not self._indices:
-            return []
-        self._require_valid()
-        return _vectors(self._shape, self._indices, ws)
-
-    def setPosition(self, value, worldSpace=_UNSET, *, axis=None, relative=False, each=False, fast=False, check=False, ws=_UNSET):
-        """持っている頂点/CVの位置を、cmの座標で設定する。
-
-        既定では、**全要素を同じ位置(絶対座標)へ集める**。引数で、値の意味を次のように変える。
-
-        - ``each=True``: valueを、持っている順に並べた要素ごとの値として使う(数は要素と同じにする)。
-          :meth:`getPosition` の結果をそのまま渡せる。
-        - ``relative=True``: 指定した空間での今の位置にvalueを足す。``each=False`` なら全要素を同じだけ動かす。
-        - ``axis``: その成分だけを書き込む。ほかの成分は、指定した空間での今の値のまま変えない。valueは成分の数値
-          (``each=True`` なら数値の並び)にする。
-
-        ``setPosition(p)`` は全点を1か所へ集め、``setPosition(p, relative=True)`` は全点を同じだけ動かし、
-        ``setPosition(points, each=True)`` は点ごとに別の位置にする。``each`` と値の形が合わないときはTypeErrorになる
-        (1点を渡して ``each=True``、点の並びを渡して ``each=False`` のどちらも書き込まない)。
-
-        値の数、有限な値か、番号が今の範囲の中にあるかを先にすべて確かめる。問題があればシーンを変えない。
-
-        - ふだんは ``cmds.xform`` を点ごとに呼び(目安は1点あたり約0.2ms)、1回のUndoで戻せるようにまとめる。
-        - ``fast=True`` なら、``MFnMesh.setPoints`` / ``MFnNurbsCurve.setCVPositions`` で全点を1回で書き込み、Undoには記録しない。
-        - CVのウェイト(w)は変えない。
-
-        Args:
-            value (Iterable[float] | om2.MPoint | om2.MVector | float | Iterable): 有限なXYZ(cm)。
-                ``each=True`` なら要素と同じ数のXYZの並び。``axis`` を指定したときは数値1つ(``each=True`` なら要素と同じ数の数値の並び)。
-                ``relative=True`` のときは移動量。
-            worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間。既定はFalse。
-                ワールド空間は、Shapeのオブジェクトが持つDAGパスで求める。
-            ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
-            axis (str | None): 書き込む成分。``"x"``・``"y"``・``"z"`` (大文字でもよい)。Noneなら3成分とも書き込む。既定はNone。
-            relative (bool): Trueなら、今の位置にvalueを足す。既定はFalse(絶対座標)。
-            each (bool): Trueなら、valueを要素ごとの値の並びとして使う。既定はFalse(全要素に同じ値)。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
-
-        Returns:
-            None: 値を返さない。空の集まりでは、入力を確かめるだけで何もしない。
-
-        Raises:
-            TypeError: worldSpace・relative・each・fast・checkがboolでない場合、axisが文字列でもNoneでもない場合、
-                値の形がaxis・eachの指定と合わない場合、またはworldSpaceとwsを同時に指定した場合。
-            ValueError: 値が有限な数値でない場合、成分が3つでない場合、each=Trueで値の数が要素の数と違う場合、
-                axisが ``"x"``・``"y"``・``"z"`` のどれでもない場合、または
-                worldSpace=Trueで、変換マトリクスがほぼ特異な(スケールがほぼ0などで、逆マトリクスを求められない)場合。
-            IndexError: 持っている番号が、今の範囲の外にある場合。
-            RuntimeError: Shapeが無効な場合、またはロックなどでMayaが書き込みを受け付けなかった場合。
-            NotImplementedError: fast=Trueで、Shapeに入力のヒストリがある場合。
-        """
-        worldSpace = _pick_alias(worldSpace, ws, "worldSpace", "ws", default=False)
-        _require_bool(relative, "relative")
-        _require_bool(each, "each")
-        _require_bool(fast, "fast")
-        _require_bool(check, "check")
-        ws = _world_space(worldSpace)
-        count = len(self._indices)
-        column = None if axis is None else _axis_index(axis, "xyz")
-        if column is not None:
-            entered = _axis_numbers(value, count, each)
-        elif each:
-            entered = geometryEdit.point_list(value)
-            if len(entered) != count:
-                raise ValueError(f"点を{count}個指定してください: {len(entered)}個")
-        else:
-            _require_single_row(value)
-            entered = [_point_value(value)] * count
-        rows = entered
-        if column is not None or relative:
-            if not self._indices:
-                return
-            self._require_valid()
-            rows = [_edited_row(point, item, column, relative) for point, item in zip(_positions(self._shape, self._indices, ws), entered)]
-        self._write(rows, ws, fast, "mlibPointComponentsSetPosition", check)
-
-    def mirror(self, axis="x", worldSpace=_UNSET, *, pivot=(0.0, 0.0, 0.0), fast=False, check=False, ws=_UNSET):
-        """持っている頂点/CVを、指定した空間の中心pivotで反転する。
-
-        反転後の座標は ``2 * pivot - 今の座標`` になる。
-        Transform・トポロジー・CVのウェイト(w)は変えない。複製・結合・片側からの対称化・法線の反転もしない。
-        全点の座標を先に読んでから書くので、周期カーブで重なっているCVを2回反転することはない。
-
-        Args:
-            axis (str | int): 反転する軸。``"x"``・``"y"``・``"z"``、ミラー面の ``"YZ"``・``"XZ"``・``"XY"``、
-                または0/1/2で指定する。軸と面は x⇔YZ、y⇔XZ、z⇔XY が同じ意味になる。
-                面の文字の順と、大文字・小文字は問わない。既定は ``"x"``。
-            worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間。既定はFalse。
-                ワールド空間は、Shapeのオブジェクトが持つDAGパスで求める。
-            ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
-            pivot (Iterable[float]): 反転の中心のXYZ(cm)。指定した空間で表す。既定は原点。
-                Transformのピボットとは関係しない。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
-
-        Returns:
-            None: 値を返さない。
-
-        Raises:
-            TypeError: worldSpace・fast・checkがboolでない場合、axisが文字列でもintでもない場合、
-                またはworldSpaceとwsを同時に指定した場合。
-            ValueError: axisかpivotの値が正しくない場合、またはworldSpace=Trueで、変換マトリクスがほぼ特異な(スケールがほぼ0などで、逆マトリクスを求められない)場合。
-            IndexError: 持っている番号が、今の範囲の外にある場合。
-            RuntimeError: Shapeが無効な場合、またはMayaが取得か書き込みを受け付けなかった場合。
-            NotImplementedError: fast=Trueで、Shapeに入力のヒストリがある場合。
-        """
-        worldSpace = _pick_alias(worldSpace, ws, "worldSpace", "ws", default=False)
-        _require_bool(fast, "fast")
-        _require_bool(check, "check")
-        ws = _world_space(worldSpace)
-        plan = _mirror_plan(self, axis, ws, pivot, fast, check)
-        _write_points([plan], fast, "mlibPointComponentsMirror", check)
-
-    def getCenter(self, worldSpace=_UNSET, *, ws=_UNSET):
-        """持っている頂点/CVの、位置の平均(重心)を取得する。
-
-        選んだ頂点やエッジループの中心に、ジョイントやコントローラーを置くときに使う。
-        バウンディングボックスの中心ではない。
-        面やエッジは、``getVertices().getCenter()`` で、それを作る頂点の重心を求められる。
-
-        Args:
-            worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間。既定はFalse。
-                ワールド空間は、Shapeのオブジェクトが持つDAGパスで求める。
-            ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
-
-        Returns:
-            Vector: 平均の位置(cm)。
-
-        Raises:
-            TypeError: worldSpaceがboolでない場合、またはworldSpaceとwsを同時に指定した場合。
-            ValueError: 空の集まりの場合。
-            IndexError: 持っている番号が、今の範囲の外にある場合。
-            RuntimeError: Shapeが無効な場合、またはMayaが座標の取得を受け付けなかった場合。
-        """
-        worldSpace = _pick_alias(worldSpace, ws, "worldSpace", "ws", default=False)
-        ws = _world_space(worldSpace)
-        if not self._indices:
-            raise ValueError("空のコンポーネントの集まりでは中心を計算できません")
-        points = self.getPosition(worldSpace=ws)
-        count = float(len(points))
-        center = points[0]
-        for point in points[1:]:
-            center += point
-        return center / count
-
-    def _write(self, rows, ws, fast, chunk, check=False):
-        """確かめてある座標を、番号の範囲と編集できるかを確かめてから書き込む。
-
-        Args:
-            rows (list[tuple[float, float, float]]): 持っている順の座標(cm)。
-            ws (bool): Trueならワールド空間。
-            fast (bool): TrueはUndoなしのOpenMaya更新。
-            chunk (str): Undoチャンク名。
-            check (bool): Trueなら、書き込む前に、書き込めるかを確かめる。
-
-        Returns:
-            None: 値を返さない。
-        """
-        if not self._indices:
-            return
-        self._require_valid()
-        _write_points([(self._shape, list(self._indices), rows, ws)], fast, chunk, check)
-
-
 def _point_value(value):
     """1点の座標を確かめて、XYZのfloatのtupleへ変換する。
 
@@ -609,3 +321,291 @@ def _set_grid_positions(shape, indices, rows, ws, fast, check=False):
         coordinates = [om2.MDistance(value).asUnits(unit) for value in (point.x, point.y, point.z)]
         name = prefix + "".join(f"[{value}]" for value in number)
         cmds.xform(name, absolute=True, translation=coordinates, objectSpace=True)
+
+
+class PointComponent(Component):
+    """XYZ座標を持つコンポーネント(頂点・CV・ラティスの点など)1つを表すクラス。
+
+    Shapeと要素の番号を持ち、今のXYZ座標を取得・編集する。
+
+    - 座標は覚えておかず、取得するたびにMayaへ問い合わせる。
+    - 距離の単位はcm。既定ではShapeのオブジェクト空間で扱う。
+      ワールド空間では、このShapeのオブジェクトが持つDAGパスを使う。
+    - CVはAPIの制御点の位置を扱う。カーブ上のパラメータの位置を求めるものではない。
+    - 書き込みは、ふだんは ``cmds.xform`` を使い、1回のUndoで戻せるようにまとめる。
+      ``fast=True`` ならOpenMayaで1点を書き込み、Undoには記録しない。
+    - 共有しているShapeを編集すると、すべてのインスタンスに影響する。
+    """
+
+    def getPosition(self, worldSpace=_UNSET, *, ws=_UNSET):
+        """頂点またはカーブのCVの、今のXYZ座標をcmで取得する。
+
+        Shapeと番号を確かめてから、OpenMayaへ問い合わせる。UIの距離単位には直さない。
+
+        Args:
+            worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間。既定はFalse。
+                ワールド空間は、Shapeのオブジェクトが持つDAGパスで求める。
+            ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
+
+        Returns:
+            Vector: 新しく作ったXYZの値(:class:`~mlib.maths.vector.Vector`)。この値を書き換えても、シーンの座標は変わらない。
+
+        Raises:
+            TypeError: worldSpaceがboolでない場合、またはworldSpaceとwsを同時に指定した場合。
+            IndexError: 番号が、今の要素数の範囲の外にある場合。
+            RuntimeError: Shapeが無効な場合、またはMayaが座標の取得を受け付けなかった場合。
+        """
+        worldSpace = _pick_alias(worldSpace, ws, "worldSpace", "ws", default=False)
+        ws = _world_space(worldSpace)
+        self._require_valid()
+        return _vectors(self.shape, [self.index], ws)[0]
+
+    def setPosition(self, value, worldSpace=_UNSET, *, axis=None, relative=False, fast=False, check=False, ws=_UNSET):
+        """頂点/CVの位置を、cmの座標で設定する。
+
+        既定では、移動量ではなく移動先の座標(絶対座標)を指定する。UIの距離単位にかかわらずcmで受け取る。
+
+        - ``axis`` を指定すると、その成分だけを書き込む。ほかの成分は、指定した空間での今の値のまま変えない。
+        - ``relative=True`` なら、指定した空間での今の位置にvalueを足す(``axis`` と一緒に使うと、その成分だけに足す)。
+        - ふだんは ``cmds.xform`` で書き込み、1回のUndoで戻せるようにまとめる。
+        - ``fast=True`` なら ``MFnMesh.setPoint`` / ``MFnNurbsCurve.setCVPosition`` で1点だけを書き込み、Undoには記録しない。
+        - CVのウェイト(w)は変えない。周期カーブの末尾で重なっているCVは、先頭側の同じCVと同じ位置になる。
+
+        たくさんの点を設定するときは、:meth:`PointComponents.setPosition` の ``each=True`` で1回にまとめる。
+        1成分だけを読むときは ``getPosition().x`` のように書く。
+
+        Args:
+            value (Iterable[float] | om2.MPoint | om2.MVector | float): 有限なXYZ(cm)。MPointは、wで割らずにXYZをそのまま使う。
+                ``axis`` を指定したときは、その成分の数値1つ。``relative=True`` のときは移動量。
+            worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間。既定はFalse。
+                ワールド空間は、Shapeのオブジェクトが持つDAGパスで求める。
+            ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
+            axis (str | None): 書き込む成分。``"x"``・``"y"``・``"z"`` (大文字でもよい)。Noneなら3成分とも書き込む。既定はNone。
+            relative (bool): Trueなら、今の位置にvalueを足す。既定はFalse(絶対座標)。
+            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+
+        Returns:
+            None: 値を返さない。
+
+        Raises:
+            TypeError: worldSpace・relative・fast・checkがboolでない場合、axisが文字列でもNoneでもない場合、座標の型が合わない場合
+                (axisを指定して数値1つでない場合、axisを指定せずに3成分でない場合を含む)、またはworldSpaceとwsを同時に指定した場合。
+            ValueError: 座標が有限な数値でない場合、成分が3つでない場合、axisが ``"x"``・``"y"``・``"z"`` のどれでもない場合、
+                またはworldSpace=Trueで、変換マトリクスがほぼ特異な(スケールがほぼ0などで、逆マトリクスを求められない)場合。
+            IndexError: 番号が今の範囲の外にある場合。
+            RuntimeError: Shapeが無効な場合、またはロックなどでMayaが書き込みを受け付けなかった場合。
+            NotImplementedError: fast=Trueで、Shapeに入力のヒストリがある場合。
+        """
+        worldSpace = _pick_alias(worldSpace, ws, "worldSpace", "ws", default=False)
+        _require_bool(relative, "relative")
+        _require_bool(fast, "fast")
+        _require_bool(check, "check")
+        ws = _world_space(worldSpace)
+        column = None if axis is None else _axis_index(axis, "xyz")
+        entered = _point_value(value) if column is None else _finite(value, "value")
+        self._require_valid()
+        point = entered
+        if column is not None or relative:
+            point = _edited_row(_positions(self.shape, [self.index], ws)[0], entered, column, relative)
+        _write_points([(self.shape, [self.index], [point], ws)], fast, "mlibPointComponentSetPosition", check)
+
+
+class PointComponents(Components):
+    """同じShapeにある、XYZ座標を持つコンポーネントの集まりを表すクラス。
+
+    頂点/CVの番号を持ち、持っている順にXYZ座標をまとめて取得・編集する。
+
+    - 座標は覚えておかず、getPositionで今の値を取得する。距離の単位はcm。
+    - setPositionは、既定では全要素を同じ座標にする。``each=True`` で要素ごとに別の座標、``relative=True`` で今の位置からの移動、
+      ``axis`` で1成分だけの書き込みになる。
+    - 書き込みは、入力をすべて確かめてから行う。ふだんは ``cmds.xform`` を点ごとに呼び、
+      1回のUndoで戻せるようにまとめる。Mayaが途中で書き込みを受け付けなかった場合は、先に書いた点を元に戻す。
+    - ``fast=True`` なら、OpenMayaで全点を1回で書き込み、Undoには記録しない。
+    - 共有しているShapeを編集すると、すべてのインスタンスに影響する。
+    """
+
+    def getPosition(self, worldSpace=_UNSET, *, ws=_UNSET):
+        """頂点/CVの今のXYZ座標を、持っている順にcmで取得する。
+
+        UIの距離単位には直さない。座標を取得するときに、Mayaがシーンを評価することがある。
+
+        Args:
+            worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間。既定はFalse。
+                ワールド空間は、Shapeのオブジェクトが持つDAGパスで求める。
+            ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
+
+        Returns:
+            list[Vector]: 新しく作った座標の値(:class:`~mlib.maths.vector.Vector`)のリスト。
+                値を書き換えてもシーンは変わらない。空の集まりなら、Shapeを調べ直さずに空リストを返す。
+
+        Raises:
+            TypeError: worldSpaceがboolでない場合、またはworldSpaceとwsを同時に指定した場合。空の集まりでも確かめる。
+            IndexError: 持っている番号が、今の範囲の外にある場合。
+            RuntimeError: Shapeが無効な場合、またはMayaが座標の取得を受け付けなかった場合。
+        """
+        worldSpace = _pick_alias(worldSpace, ws, "worldSpace", "ws", default=False)
+        ws = _world_space(worldSpace)
+        if not self._indices:
+            return []
+        self._require_valid()
+        return _vectors(self._shape, self._indices, ws)
+
+    def setPosition(self, value, worldSpace=_UNSET, *, axis=None, relative=False, each=False, fast=False, check=False, ws=_UNSET):
+        """持っている頂点/CVの位置を、cmの座標で設定する。
+
+        既定では、**全要素を同じ位置(絶対座標)へ集める**。引数で、値の意味を次のように変える。
+
+        - ``each=True``: valueを、持っている順に並べた要素ごとの値として使う(数は要素と同じにする)。
+          :meth:`getPosition` の結果をそのまま渡せる。
+        - ``relative=True``: 指定した空間での今の位置にvalueを足す。``each=False`` なら全要素を同じだけ動かす。
+        - ``axis``: その成分だけを書き込む。ほかの成分は、指定した空間での今の値のまま変えない。valueは成分の数値
+          (``each=True`` なら数値の並び)にする。
+
+        ``setPosition(p)`` は全点を1か所へ集め、``setPosition(p, relative=True)`` は全点を同じだけ動かし、
+        ``setPosition(points, each=True)`` は点ごとに別の位置にする。``each`` と値の形が合わないときはTypeErrorになる
+        (1点を渡して ``each=True``、点の並びを渡して ``each=False`` のどちらも書き込まない)。
+
+        値の数、有限な値か、番号が今の範囲の中にあるかを先にすべて確かめる。問題があればシーンを変えない。
+
+        - ふだんは ``cmds.xform`` を点ごとに呼び(目安は1点あたり約0.2ms)、1回のUndoで戻せるようにまとめる。
+        - ``fast=True`` なら、``MFnMesh.setPoints`` / ``MFnNurbsCurve.setCVPositions`` で全点を1回で書き込み、Undoには記録しない。
+        - CVのウェイト(w)は変えない。
+
+        Args:
+            value (Iterable[float] | om2.MPoint | om2.MVector | float | Iterable): 有限なXYZ(cm)。
+                ``each=True`` なら要素と同じ数のXYZの並び。``axis`` を指定したときは数値1つ(``each=True`` なら要素と同じ数の数値の並び)。
+                ``relative=True`` のときは移動量。
+            worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間。既定はFalse。
+                ワールド空間は、Shapeのオブジェクトが持つDAGパスで求める。
+            ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
+            axis (str | None): 書き込む成分。``"x"``・``"y"``・``"z"`` (大文字でもよい)。Noneなら3成分とも書き込む。既定はNone。
+            relative (bool): Trueなら、今の位置にvalueを足す。既定はFalse(絶対座標)。
+            each (bool): Trueなら、valueを要素ごとの値の並びとして使う。既定はFalse(全要素に同じ値)。
+            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+
+        Returns:
+            None: 値を返さない。空の集まりでは、入力を確かめるだけで何もしない。
+
+        Raises:
+            TypeError: worldSpace・relative・each・fast・checkがboolでない場合、axisが文字列でもNoneでもない場合、
+                値の形がaxis・eachの指定と合わない場合、またはworldSpaceとwsを同時に指定した場合。
+            ValueError: 値が有限な数値でない場合、成分が3つでない場合、each=Trueで値の数が要素の数と違う場合、
+                axisが ``"x"``・``"y"``・``"z"`` のどれでもない場合、または
+                worldSpace=Trueで、変換マトリクスがほぼ特異な(スケールがほぼ0などで、逆マトリクスを求められない)場合。
+            IndexError: 持っている番号が、今の範囲の外にある場合。
+            RuntimeError: Shapeが無効な場合、またはロックなどでMayaが書き込みを受け付けなかった場合。
+            NotImplementedError: fast=Trueで、Shapeに入力のヒストリがある場合。
+        """
+        worldSpace = _pick_alias(worldSpace, ws, "worldSpace", "ws", default=False)
+        _require_bool(relative, "relative")
+        _require_bool(each, "each")
+        _require_bool(fast, "fast")
+        _require_bool(check, "check")
+        ws = _world_space(worldSpace)
+        count = len(self._indices)
+        column = None if axis is None else _axis_index(axis, "xyz")
+        if column is not None:
+            entered = _axis_numbers(value, count, each)
+        elif each:
+            entered = geometryEdit.point_list(value)
+            if len(entered) != count:
+                raise ValueError(f"点を{count}個指定してください: {len(entered)}個")
+        else:
+            _require_single_row(value)
+            entered = [_point_value(value)] * count
+        rows = entered
+        if column is not None or relative:
+            if not self._indices:
+                return
+            self._require_valid()
+            rows = [_edited_row(point, item, column, relative) for point, item in zip(_positions(self._shape, self._indices, ws), entered)]
+        self._write(rows, ws, fast, "mlibPointComponentsSetPosition", check)
+
+    def mirror(self, axis="x", worldSpace=_UNSET, *, pivot=(0.0, 0.0, 0.0), fast=False, check=False, ws=_UNSET):
+        """持っている頂点/CVを、指定した空間の中心pivotで反転する。
+
+        反転後の座標は ``2 * pivot - 今の座標`` になる。
+        Transform・トポロジー・CVのウェイト(w)は変えない。複製・結合・片側からの対称化・法線の反転もしない。
+        全点の座標を先に読んでから書くので、周期カーブで重なっているCVを2回反転することはない。
+
+        Args:
+            axis (str | int): 反転する軸。``"x"``・``"y"``・``"z"``、ミラー面の ``"YZ"``・``"XZ"``・``"XY"``、
+                または0/1/2で指定する。軸と面はx⇔YZ、y⇔XZ、z⇔XYが同じ意味になる。
+                面の文字の順と、大文字・小文字は問わない。既定は ``"x"``。
+            worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間。既定はFalse。
+                ワールド空間は、Shapeのオブジェクトが持つDAGパスで求める。
+            ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
+            pivot (Iterable[float]): 反転の中心のXYZ(cm)。指定した空間で表す。既定は原点。
+                Transformのピボットとは関係しない。
+            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+
+        Returns:
+            None: 値を返さない。
+
+        Raises:
+            TypeError: worldSpace・fast・checkがboolでない場合、axisが文字列でもintでもない場合、
+                またはworldSpaceとwsを同時に指定した場合。
+            ValueError: axisかpivotの値が正しくない場合、またはworldSpace=Trueで、変換マトリクスがほぼ特異な(スケールがほぼ0などで、逆マトリクスを求められない)場合。
+            IndexError: 持っている番号が、今の範囲の外にある場合。
+            RuntimeError: Shapeが無効な場合、またはMayaが取得か書き込みを受け付けなかった場合。
+            NotImplementedError: fast=Trueで、Shapeに入力のヒストリがある場合。
+        """
+        worldSpace = _pick_alias(worldSpace, ws, "worldSpace", "ws", default=False)
+        _require_bool(fast, "fast")
+        _require_bool(check, "check")
+        ws = _world_space(worldSpace)
+        plan = _mirror_plan(self, axis, ws, pivot, fast, check)
+        _write_points([plan], fast, "mlibPointComponentsMirror", check)
+
+    def getCenter(self, worldSpace=_UNSET, *, ws=_UNSET):
+        """持っている頂点/CVの、位置の平均(重心)を取得する。
+
+        選んだ頂点やエッジループの中心に、ジョイントやコントローラーを置くときに使う。
+        バウンディングボックスの中心ではない。
+        面やエッジは、``getVertices().getCenter()`` で、それを作る頂点の重心を求められる。
+
+        Args:
+            worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間。既定はFalse。
+                ワールド空間は、Shapeのオブジェクトが持つDAGパスで求める。
+            ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
+
+        Returns:
+            Vector: 平均の位置(cm)。
+
+        Raises:
+            TypeError: worldSpaceがboolでない場合、またはworldSpaceとwsを同時に指定した場合。
+            ValueError: 空の集まりの場合。
+            IndexError: 持っている番号が、今の範囲の外にある場合。
+            RuntimeError: Shapeが無効な場合、またはMayaが座標の取得を受け付けなかった場合。
+        """
+        worldSpace = _pick_alias(worldSpace, ws, "worldSpace", "ws", default=False)
+        ws = _world_space(worldSpace)
+        if not self._indices:
+            raise ValueError("空のコンポーネントの集まりでは中心を計算できません")
+        points = self.getPosition(worldSpace=ws)
+        count = float(len(points))
+        center = points[0]
+        for point in points[1:]:
+            center += point
+        return center / count
+
+    def _write(self, rows, ws, fast, chunk, check=False):
+        """確かめてある座標を、番号の範囲と編集できるかを確かめてから書き込む。
+
+        Args:
+            rows (list[tuple[float, float, float]]): 持っている順の座標(cm)。
+            ws (bool): Trueならワールド空間。
+            fast (bool): TrueはUndoなしのOpenMaya更新。
+            chunk (str): Undoチャンク名。
+            check (bool): Trueなら、書き込む前に、書き込めるかを確かめる。
+
+        Returns:
+            None: 値を返さない。
+        """
+        if not self._indices:
+            return
+        self._require_valid()
+        _write_points([(self._shape, list(self._indices), rows, ws)], fast, chunk, check)

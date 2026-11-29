@@ -13,7 +13,7 @@ def require_name(name):
     """作るノードの名前を確かめる。
 
     Args:
-        name (str | None): 作るノードの名前。Noneなら Maya の既定の名前。
+        name (str | None): 作るノードの名前。NoneならMayaの既定の名前。
 
     Returns:
         str | None: 確かめた名前。
@@ -134,7 +134,7 @@ def resolve_parent(parent):
     """
     if parent is None:
         return None
-    # nodes は core を参照するため、importが循環しないよう、呼んだときに読み込む。
+    # nodesはcoreを参照するため、importが循環しないよう、呼んだときに読み込む。
     from ..nodes.node import Node
     from ..nodes.transform import Transform
 
@@ -149,7 +149,7 @@ def resolve_parent(parent):
 def finish_shape(transform, kind, name, parent):
     """作った形状を仕上げて、シェイプのオブジェクトを返す。
 
-    Transform を親の下へ移し、シェイプの名前をTransformに合わせる。
+    Transformを親の下へ移し、シェイプの名前をTransformに合わせる。
 
     Args:
         transform (str): Mayaのコマンドが返したTransformの名前。
@@ -160,7 +160,7 @@ def finish_shape(transform, kind, name, parent):
     Returns:
         Node: 作ったシェイプのオブジェクト。
     """
-    # nodes は core を参照するため、importが循環しないよう、呼んだときに読み込む。
+    # nodesはcoreを参照するため、importが循環しないよう、呼んだときに読み込む。
     from ..nodes.node import Node
 
     transform = cmds.ls(transform, long=True)[0]

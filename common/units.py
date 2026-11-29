@@ -7,6 +7,80 @@ import maya.api.OpenMaya as om2
 from ..util import _angle_unit, _time_unit
 
 
+def convertDistance(value, *, fromUnit=None, toUnit=None):
+    """距離の単位を変換する。
+
+    シーンの単位の設定は変えない。現在のUIの単位との変換は、片方の単位をNoneにする
+    (cmからUIの単位へは ``convertDistance(cm, "cm")``、UIの単位からcmへは ``convertDistance(value, toUnit="cm")``)。
+
+    Args:
+        value (float): 変換する距離。
+        fromUnit (str | None): valueの単位。Noneなら現在のシーンの単位。既定はNone。
+        toUnit (str | None): 戻り値の単位。Noneなら現在のシーンの単位。
+            fromUnitとtoUnitには、mm/cm/m/km/in/ft/yd/miか、Mayaの長い名前(meterなど)を指定する。既定はNone。
+
+    Returns:
+        float: toUnitの単位で表した距離。
+
+    Raises:
+        TypeError: 単位が文字列でもNoneでもない場合。
+        ValueError: 対応していない単位名の場合。
+    """
+    source = _distance_unit(fromUnit)
+    target = _distance_unit(toUnit)
+    return om2.MDistance(value, source).asUnits(target)
+
+
+def convertAngle(value, *, fromUnit=None, toUnit=None):
+    """角度の単位を変換する。
+
+    シーンの単位の設定は変えない。現在のUIの単位との変換は、片方の単位をNoneにする
+    (度からUIの単位へは ``convertAngle(degrees, "deg")``、UIの単位から度へは ``convertAngle(value, toUnit="deg")``)。
+    距離・時間と同じく、どちらの単位も既定はNone(現在のUI角度単位)。度からラジアンへは ``convertAngle(value, "deg", "rad")``。
+
+    Args:
+        value (float): 変換する角度。
+        fromUnit (str | None): valueの単位。``"deg"`` は度、``"rad"`` はラジアン。
+            ``"degree"`` / ``"radians"`` などの別名も使える。Noneなら現在のUI角度単位。既定はNone。
+        toUnit (str | None): 戻り値の単位。指定の仕方はfromUnitと同じ。Noneなら現在のUI角度単位。既定はNone。
+
+    Returns:
+        float: toUnitの単位で表した角度。
+
+    Raises:
+        TypeError: 単位が文字列でもNoneでもない場合。
+        ValueError: 対応していない単位名の場合。
+    """
+    source = om2.MAngle.uiUnit() if fromUnit is None else _angle_constant(fromUnit)
+    target = om2.MAngle.uiUnit() if toUnit is None else _angle_constant(toUnit)
+    return om2.MAngle(value, source).asUnits(target)
+
+
+def convertTime(value, *, fromUnit=None, toUnit=None):
+    """時間の単位を変換する。
+
+    シーンの単位の設定は変えない。現在の時間単位での1フレームの秒数は ``convertTime(1.0, toUnit="sec")``、
+    fpsは ``convertTime(1.0, "sec")``。
+
+    Args:
+        value (float): 変換する時間。
+        fromUnit (str | None): valueの単位。Noneと ``"frame"`` は現在のUI時間単位のフレーム、``"sec"`` は秒。
+            ``"frames"`` / ``"seconds"`` などの別名も使える。Mayaの時間単位の名前(``"film"``・``"ntsc"``・
+            ``"pal"``・``"game"``・``"hour"``・``"min"``・``"millisec"``・``"24fps"``・``"29.97df"`` など)も指定できる。既定はNone。
+        toUnit (str | None): 戻り値の単位。指定の仕方はfromUnitと同じ。既定はNone。
+
+    Returns:
+        float: toUnitの単位で表した時間。
+
+    Raises:
+        TypeError: 単位が文字列でもNoneでもない場合。
+        ValueError: 対応していない単位名の場合。
+    """
+    source = _time_constant(fromUnit)
+    target = _time_constant(toUnit)
+    return om2.MTime(value, source).asUnits(target)
+
+
 def _distance_unit(unit):
     """距離単位名をOpenMayaの単位へ解決する。
 
@@ -47,30 +121,6 @@ def _distance_unit(unit):
     return names[unit]
 
 
-def convertDistance(value, *, fromUnit=None, toUnit=None):
-    """距離の単位を変換する。
-
-    シーンの単位の設定は変えない。現在のUIの単位との変換は、片方の単位をNoneにする
-    (cmからUIの単位へは ``convertDistance(cm, "cm")``、UIの単位からcmへは ``convertDistance(value, toUnit="cm")``)。
-
-    Args:
-        value (float): 変換する距離。
-        fromUnit (str | None): valueの単位。Noneなら現在のシーンの単位。既定はNone。
-        toUnit (str | None): 戻り値の単位。Noneなら現在のシーンの単位。
-            fromUnitとtoUnitには、mm/cm/m/km/in/ft/yd/miか、Mayaの長い名前(meterなど)を指定する。既定はNone。
-
-    Returns:
-        float: toUnitの単位で表した距離。
-
-    Raises:
-        TypeError: 単位が文字列でもNoneでもない場合。
-        ValueError: 対応していない単位名の場合。
-    """
-    source = _distance_unit(fromUnit)
-    target = _distance_unit(toUnit)
-    return om2.MDistance(value, source).asUnits(target)
-
-
 def _angle_constant(unit):
     """角度の単位名をMAngleの単位定数へ解決する。
 
@@ -85,31 +135,6 @@ def _angle_constant(unit):
         ValueError: 未対応の単位名の場合。
     """
     return om2.MAngle.kDegrees if _angle_unit(unit) == "deg" else om2.MAngle.kRadians
-
-
-def convertAngle(value, *, fromUnit=None, toUnit=None):
-    """角度の単位を変換する。
-
-    シーンの単位の設定は変えない。現在のUIの単位との変換は、片方の単位をNoneにする
-    (度からUIの単位へは ``convertAngle(degrees, "deg")``、UIの単位から度へは ``convertAngle(value, toUnit="deg")``)。
-    距離・時間と同じく、どちらの単位も既定はNone(現在のUI角度単位)。度からラジアンへは ``convertAngle(value, "deg", "rad")``。
-
-    Args:
-        value (float): 変換する角度。
-        fromUnit (str | None): valueの単位。``"deg"`` は度、``"rad"`` はラジアン。
-            ``"degree"`` / ``"radians"`` などの別名も使える。Noneなら現在のUI角度単位。既定はNone。
-        toUnit (str | None): 戻り値の単位。指定の仕方はfromUnitと同じ。Noneなら現在のUI角度単位。既定はNone。
-
-    Returns:
-        float: toUnitの単位で表した角度。
-
-    Raises:
-        TypeError: 単位が文字列でもNoneでもない場合。
-        ValueError: 対応していない単位名の場合。
-    """
-    source = om2.MAngle.uiUnit() if fromUnit is None else _angle_constant(fromUnit)
-    target = om2.MAngle.uiUnit() if toUnit is None else _angle_constant(toUnit)
-    return om2.MAngle(value, source).asUnits(target)
 
 
 def _time_constant(unit):
@@ -155,31 +180,6 @@ def _time_constant(unit):
     except ValueError:
         raise ValueError(f"対応していない時間の単位です: {unit}") from None
     return om2.MTime.uiUnit() if normalized == "frame" else om2.MTime.kSeconds
-
-
-def convertTime(value, *, fromUnit=None, toUnit=None):
-    """時間の単位を変換する。
-
-    シーンの単位の設定は変えない。現在の時間単位での1フレームの秒数は ``convertTime(1.0, toUnit="sec")``、
-    fps は ``convertTime(1.0, "sec")``。
-
-    Args:
-        value (float): 変換する時間。
-        fromUnit (str | None): valueの単位。Noneと ``"frame"`` は現在のUI時間単位のフレーム、``"sec"`` は秒。
-            ``"frames"`` / ``"seconds"`` などの別名も使える。Mayaの時間単位の名前(``"film"``・``"ntsc"``・
-            ``"pal"``・``"game"``・``"hour"``・``"min"``・``"millisec"``・``"24fps"``・``"29.97df"`` など)も指定できる。既定はNone。
-        toUnit (str | None): 戻り値の単位。指定の仕方はfromUnitと同じ。既定はNone。
-
-    Returns:
-        float: toUnitの単位で表した時間。
-
-    Raises:
-        TypeError: 単位が文字列でもNoneでもない場合。
-        ValueError: 対応していない単位名の場合。
-    """
-    source = _time_constant(fromUnit)
-    target = _time_constant(toUnit)
-    return om2.MTime(value, source).asUnits(target)
 
 
 # reload時にも廃止した公開名を残さない。

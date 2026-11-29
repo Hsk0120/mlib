@@ -28,7 +28,7 @@ def _descendants(mplug: om2.MPlug, steps: tuple[tuple[str, int], ...] = ...) -> 
     ...
 
 def _follow(mplug: om2.MPlug, steps: tuple[tuple[str, int], ...]) -> om2.MPlug:
-    """_descendants のたどり方に従って、別の要素から同じ位置のPlugを取得する。
+    """_descendantsのたどり方に従って、別の要素から同じ位置のPlugを取得する。
 
     要素は作らない。
 
@@ -208,7 +208,7 @@ class MultiPlug(Plug):
         (``getExistingArrayAttributeIndices()``。値を持つ要素も含む)に無い、最初の番号を返す。
 
         - ``start`` が負なら0から探す。
-        - checkLocked・checkChildren は無視し、マルチアトリビュートのロックも例外にしない。
+        - checkLocked・checkChildrenは無視し、マルチアトリビュートのロックも例外にしない。
         - worldSpaceのマルチアトリビュートでの、インスタンス番号の補い(:meth:`getIndices`)も使わない。
 
         値を設定するための空いた要素を探すときに使う。
@@ -232,7 +232,7 @@ class MultiPlug(Plug):
              - 既存番号すべて(穴は再利用しない)
 
         Args:
-            start (int): 探し始める番号。負の数なら、上に書いた既定の位置から探す。bool は受け付けない。
+            start (int): 探し始める番号。負の数なら、上に書いた既定の位置から探す。boolは受け付けない。
             checkLocked (bool): Trueなら、ロックされた要素(とマルチアトリビュート全体のロック)を避ける。
                 vacantでは無視する。既定はTrue。
             checkChildren (bool): Trueなら、コンパウンドアトリビュートの子と、そのマルチアトリビュートも調べる。

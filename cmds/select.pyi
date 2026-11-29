@@ -58,8 +58,8 @@ def select(nodes: object = ..., *, add: bool = ..., addFirst: bool = ..., af: bo
 
     Raises:
         TypeError: 長い名前と短い名前を同時に指定した場合、またはnodesの要素が対応していない型の場合。
-        ValueError: nodes の要素に空文字列、または削除済みの対象が含まれる場合。
-        RuntimeError: Maya が選択を拒否した場合。
+        ValueError: nodesの要素に空文字列、または削除済みの対象が含まれる場合。
+        RuntimeError: Mayaが選択を拒否した場合。
 
     Examples:
         >>> import mlib

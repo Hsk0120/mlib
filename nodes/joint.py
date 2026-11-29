@@ -17,10 +17,10 @@ from ..util import _MIRROR_AXIS_CHOICES, _MIRROR_PLANES, _UNSET, _angle_unit, _m
 from .node import Node, Nodes, _writable_plug
 from .transform import Transform, _closest_euler
 
-#: :meth:`Joint.orient` の orientation に指定できる値(``cmds.joint(orientJoint=...)`` と同じ)。
+#: :meth:`Joint.orient` のorientationに指定できる値(``cmds.joint(orientJoint=...)`` と同じ)。
 _ORIENTATIONS = ("xyz", "yzx", "zxy", "zyx", "yxz", "xzy", "none")
 
-#: :meth:`Joint.orient` の secondaryAxisOrient に指定できる値(``cmds.joint`` と同じ)。
+#: :meth:`Joint.orient` のsecondaryAxisOrientに指定できる値(``cmds.joint`` と同じ)。
 _SECONDARY_AXES = ("xup", "xdown", "yup", "ydown", "zup", "zdown")
 
 
@@ -866,7 +866,7 @@ class Joint(Transform):
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
 
         Returns:
-            list[tuple[Vector, Vector]]: 子のジョイントごとの (始点, 終点)。始点は自身の位置(回転ピボット)。
+            list[tuple[Vector, Vector]]: 子のジョイントごとの(始点, 終点)。始点は自身の位置(回転ピボット)。
                 子のジョイントが無い場合は、始点と同じ点を終点にした1組だけを返す。位置はcm。
 
         Raises:
@@ -1091,12 +1091,12 @@ class Joint(Transform):
                 cmds.setAttr(target + ".jointOrient", 0.0, 0.0, 0.0)
 
     def _joint_rotate_order(self):
-        """Maya の rotateOrder を API の回転順序へ変換する。
+        """MayaのrotateOrderをAPIの回転順序へ変換する。
 
-        rotateOrder の番号(0=xyz〜5=zyx)は MEulerRotation.kXYZ〜kZYX と同じ並び。
+        rotateOrderの番号(0=xyz〜5=zyx)はMEulerRotation.kXYZ〜kZYXと同じ並び。
 
         Returns:
-            int: rotateOrder に対応する Maya API 2.0 の MEulerRotation 定数。
+            int: rotateOrderに対応するMaya API 2.0のMEulerRotation定数。
         """
         return self._rotate_order()
 
@@ -1149,56 +1149,56 @@ class Joint(Transform):
         set_attr(self._full_name() + ".rotate", *((0, 0, 0) if to_orient else values))
 
     def _rotate_quaternion(self, attribute):
-        """jointOrient / rotateAxis を API quaternion へ変換する。
+        """jointOrient / rotateAxisをAPI quaternionへ変換する。
 
-        MAngle から明示的に度数法で取得し、ラジアンへ変換する。現在の UI 角度単位に依存しない。
-        Maya の jointOrient と
-        rotateAxis は rotateOrder にかかわらず常に XYZ 順序で評価されるため、
-        XYZ として解釈する。
+        MAngleから明示的に度数法で取得し、ラジアンへ変換する。現在のUI角度単位に依存しない。
+        MayaのjointOrientと
+        rotateAxisはrotateOrderにかかわらず常にXYZ順序で評価されるため、
+        XYZとして解釈する。
 
         Args:
             attribute (str): 度の3成分として読み取る回転アトリビュート名(jointOrient / rotateAxis)。
 
         Returns:
-            om2.MQuaternion: XYZ 順序で解釈した回転。
+            om2.MQuaternion: XYZ順序で解釈した回転。
         """
         values = self._compound_values(attribute, angle=True)
         rotation = om2.MEulerRotation(*(math.radians(value) for value in values))
         return rotation.asQuaternion()
 
     def _rotate_reference(self, reference):
-        """:meth:`getRotate` が Euler の解を選ぶ基準を返す。
+        """:meth:`getRotate` がEulerの解を選ぶ基準を返す。
 
-        joint の getRotate は jointOrient と rotateAxis を含む回転で rotate チャンネルとは
-        別の回転なので、チャンネル値ではなく 0 回転(ノードの rotateOrder)を基準にする。
+        jointのgetRotateはjointOrientとrotateAxisを含む回転でrotateチャンネルとは
+        別の回転なので、チャンネル値ではなく0回転(ノードのrotateOrder)を基準にする。
 
         Args:
-            reference (om2.MEulerRotation): 現在の rotate チャンネル値(順序だけを使う)。
+            reference (om2.MEulerRotation): 現在のrotateチャンネル値(順序だけを使う)。
 
         Returns:
-            om2.MEulerRotation: 0 回転。順序はノードの rotateOrder。
+            om2.MEulerRotation: 0回転。順序はノードのrotateOrder。
         """
         return om2.MEulerRotation(0.0, 0.0, 0.0, reference.order)
 
     def _channel_rotate(self, quaternion, reference):
-        """ローカルマトリクスの回転から jointOrient と rotateAxis を除き、rotate の値へ変換する。
+        """ローカルマトリクスの回転からjointOrientとrotateAxisを除き、rotateの値へ変換する。
 
-        Maya の joint の回転は rotateAxis、rotate、jointOrient の順に適用されるため、
-        rotate = rotateAxis⁻¹ · マトリクスの回転 · jointOrient⁻¹(om2 のクォータニオンの積の順序)。
+        Mayaのjointの回転はrotateAxis、rotate、jointOrientの順に適用されるため、
+        rotate = rotateAxis⁻¹ · マトリクスの回転 · jointOrient⁻¹(om2のクォータニオンの積の順序)。
 
         Args:
             quaternion (om2.MQuaternion): ローカルマトリクスの回転。
-            reference (om2.MEulerRotation): 現在の rotate チャンネル値。
+            reference (om2.MEulerRotation): 現在のrotateチャンネル値。
 
         Returns:
-            om2.MEulerRotation: ノードの rotateOrder で表した、reference に最も近い解。
+            om2.MEulerRotation: ノードのrotateOrderで表した、referenceに最も近い解。
         """
         rotate_axis = self._rotate_quaternion("rotateAxis")
         joint_orient = self._rotate_quaternion("jointOrient")
         return _closest_euler(rotate_axis.conjugate() * quaternion * joint_orient.conjugate(), reference)
 
     def _apply_local_matrix(self, matrix, scale_reference=None, *, fast=False, check=False):
-        """jointOrient と rotateAxis を保持して local マトリクスを適用する。
+        """jointOrientとrotateAxisを保持してlocalマトリクスを適用する。
 
         Transformの共通処理へ委譲し、Jointの回転分離とSSC補償を反映した
         translate・rotate・scale・shearの設定値のうち、現在値と完全に一致しないものだけを書き込む。
@@ -1207,7 +1207,7 @@ class Joint(Transform):
         Args:
             matrix (Matrix): 適用するローカルマトリクス。
             scale_reference (Iterable[float] | None): 最優先で符号を合わせるスケール
-                (``setScale`` で要求した値)。None なら現在の scale チャンネル値に合わせる。
+                (``setScale`` で要求した値)。Noneなら現在のscaleチャンネル値に合わせる。
             fast (bool): Trueなら各チャンネルをOpenMayaで更新する。
             check (bool): Trueなら、書き込む前に、書き込めるかを確かめる。
 
@@ -1215,23 +1215,23 @@ class Joint(Transform):
             None: 値を返さない。
 
         Raises:
-            ValueError: inverseScale がゼロに近い、またはマトリクスを分解できない場合。
-            RuntimeError: Maya がアトリビュートの書き込みを拒否した場合。
+            ValueError: inverseScaleがゼロに近い、またはマトリクスを分解できない場合。
+            RuntimeError: Mayaがアトリビュートの書き込みを拒否した場合。
         """
         super()._apply_local_matrix(matrix, scale_reference, fast=fast, check=check)
 
     def _compound_values(self, attribute, angle=False):
-        """コンパウンドアトリビュートを 3 要素の tuple として取得する。
+        """コンパウンドアトリビュートを3要素のtupleとして取得する。
 
         Args:
             attribute (str): 読み取るコンパウンドアトリビュート名。
-            angle (bool): True の場合、各子を角度アトリビュートとして度数法の値で取得する。
-                現在の UI 角度単位に関係なく、MAngle.asDegrees() を使用する。
-                False の場合は単位変換のない生の double として取得する。
+            angle (bool): Trueなら、各子を角度アトリビュートとして度数法の値で取得する。
+                現在のUI角度単位に関係なく、MAngle.asDegrees()を使用する。
+                Falseなら単位変換のない生のdoubleとして取得する。
 
         Returns:
-            tuple[float, float, float]: 最初の子 3 要素の値。無効なノードでは (0.0, 0.0, 0.0)。
-                有効時は子の数を事前検査せず、3 要素を読み取る。
+            tuple[float, float, float]: 最初の子3要素の値。無効なノードでは(0.0, 0.0, 0.0)。
+                有効時は子の数を事前検査せず、3要素を読み取る。
         """
         if not self.isValid():
             return (0.0, 0.0, 0.0)
@@ -1310,7 +1310,7 @@ class Joints(Nodes):
                 またはMayaでの変更が失敗した場合。
         """
         # 循環参照の回避: 同じパッケージ内で相互に参照するため、使う時点で読み込む。
-        from .skinCluster import SkinCluster  # skinClusterがjointをimportするため循環を避ける
+        from .skinCluster import SkinCluster  # skinClusterがjointをimportするため循環を避ける。
 
         with undoChunk("mlibJointsRemoveInfluence"):
             _require_bool(transferToParent, "transferToParent")

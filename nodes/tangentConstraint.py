@@ -1,4 +1,4 @@
-"""Maya の tangentConstraint を扱う。"""
+"""MayaのtangentConstraintを扱う。"""
 
 from .constraint import Constraint
 

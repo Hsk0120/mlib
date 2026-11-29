@@ -1,5 +1,5 @@
 # _tools/generate_mlib_stubs.py が mlib の docstring から生成した型スタブ。直接編集しない。
-"""標準の logging から、Maya のメッセージ表示へ出力する。"""
+"""標準のloggingから、Mayaのメッセージ表示へ出力する。"""
 
 import builtins
 import contextlib
@@ -27,11 +27,65 @@ def _message_from(record: logging.LogRecord) -> str:
     """
     ...
 
+def _internal_file(filename: str) -> bool:
+    """フレームのファイルが、mlibの内部のものかを判定する。
+
+    拡張(``<パッケージ名>_*``)も内部に含める。テスト(``__tests__``)のファイルは利用者のコードとして扱う。
+
+    Args:
+        filename (str): ``frame.f_code.co_filename``。
+
+    Returns:
+        bool: パッケージ、または同じフォルダーに並ぶ拡張パッケージの中ならTrue。
+    """
+    ...
+
+def _transparent_file(filename: str) -> bool:
+    """with文・デコレーターの、標準ライブラリのフレームかを判定する。
+
+    Args:
+        filename (str): ``frame.f_code.co_filename``。
+
+    Returns:
+        bool: contextlib・functoolsのファイルならTrue。
+    """
+    ...
+
+def _trimmed_traceback(trace: types.TracebackType | None) -> types.TracebackType | None:
+    """後ろに続くmlib内部のフレームを取り除いたトレースバックを返す。
+
+    最後の利用者のフレーム(mlib・contextlib・functools以外)より後ろがmlib内部だけのとき、
+    その利用者のフレームで終わる新しいトレースバックを作る。元のトレースバックは変えない。
+    利用者のフレームが無い(mlib内部だけの)場合や、最後が利用者のコードの場合は、そのまま返す。
+
+    Args:
+        trace (types.TracebackType | None): 表示するトレースバック。
+
+    Returns:
+        types.TracebackType | None: 短くしたトレースバック、または元の値。
+    """
+    ...
+
+def _install_exception_formatter() -> bool:
+    """Script Editorのエラー表示から、mlib内部のフレームを省く設定をする。
+
+    Mayaが用意している差し替え口 ``maya.utils.formatGuiException`` を、元の関数を呼ぶ関数で包む。
+    Script Editorは最後のフレームのファイルと行を表示する。そのため、mlibの中で起きた例外でも、
+    利用者がmlibを呼んだ行が表示される。
+
+    環境変数 ``MLIB_FULL_TRACEBACK`` を空でない値にすると、省かずに表示する(呼ぶたびに判定する)。
+    読み直したときは、前の包みを外してから設定し直す。Mayaが無い環境では何もしない。
+
+    Returns:
+        bool: 設定したらTrue。
+    """
+    ...
+
 
 class MayaHandler(logging.Handler):
     """詳しいログをScript Editorへ、警告以上の本文をビューポートへ出すハンドラー。"""
     def emit(self, record: logging.LogRecord) -> None:
-        """ログを Script Editor へ出す。必要ならビューポートにも出す。
+        """ログをScript Editorへ出す。必要ならビューポートにも出す。
 
         - Script Editorには、標準のloggingのFormatter・exc_info・stack_infoを使って出す。
         - WARNING以上では、例外のトレースを含まない本文をビューポートにも表示する。
@@ -47,7 +101,7 @@ class MayaHandler(logging.Handler):
         ...
 
 def getLogger() -> logging.Logger:
-    """Maya 向けのハンドラーを付けた、共通のロガーを取得する。
+    """Maya向けのハンドラーを付けた、共通のロガーを取得する。
 
     Returns:
         logging.Logger: パッケージ名のロガー。レベルはDEBUGで、親へは伝えない。
@@ -58,12 +112,12 @@ def getLogger() -> logging.Logger:
 def debug(message: object, *args: object, **kwargs: object) -> None:
     """DEBUGレベルのログを出す。
 
-    Maya では Script Editor に出る。
+    MayaではScript Editorに出る。
 
     Args:
         message (object): ログのメッセージか、書式の文字列。
-        *args (object): logging に渡す書式の引数。
-        **kwargs (object): exc_info、extra、stack_info、stacklevel など、logging に渡すオプション。
+        *args (object): loggingに渡す書式の引数。
+        **kwargs (object): exc_info、extra、stack_info、stacklevelなど、loggingに渡すオプション。
 
     Returns:
         None: 値を返さない。
@@ -143,7 +197,7 @@ def raiseWithNotify(exceptionType: type[Exception], message: str, *args: object,
         message (str): 知らせる内容。例外の最初の引数にも使う。
         fromException (BaseException | None): 指定すると ``raise ... from fromException`` として、
             例外のつながりをはっきり示す(``None`` を渡すと、つながりを示さないようにする)。
-            省略すると、通常の ``raise`` と同じく、except 節の中なら自動のつながりを保つ。
+            省略すると、通常の ``raise`` と同じく、except節の中なら自動のつながりを保つ。
         *args (object): 例外のコンストラクタへ渡す、追加の位置引数。ログには渡さない。
         **kwargs (object): 例外のコンストラクタへ渡すキーワード引数。ログには渡さない。
 
@@ -151,61 +205,7 @@ def raiseWithNotify(exceptionType: type[Exception], message: str, *args: object,
         NoReturn: 正常には戻らない。
 
     Raises:
-        Exception: exceptionType で指定した例外。コンストラクタが失敗した場合は、その例外。
-        TypeError: fromException が例外でも None でもない場合。
-    """
-    ...
-
-def _internal_file(filename: str) -> bool:
-    """フレームのファイルが、mlibの内部のものかを判定する。
-
-    拡張(``<パッケージ名>_*``)も内部に含める。テスト(``__tests__``)のファイルは利用者のコードとして扱う。
-
-    Args:
-        filename (str): ``frame.f_code.co_filename``。
-
-    Returns:
-        bool: パッケージ、または同じフォルダーに並ぶ拡張パッケージの中ならTrue。
-    """
-    ...
-
-def _transparent_file(filename: str) -> bool:
-    """with文・デコレーターの、標準ライブラリのフレームかを判定する。
-
-    Args:
-        filename (str): ``frame.f_code.co_filename``。
-
-    Returns:
-        bool: contextlib・functoolsのファイルならTrue。
-    """
-    ...
-
-def _trimmed_traceback(trace: types.TracebackType | None) -> types.TracebackType | None:
-    """後ろに続くmlib内部のフレームを取り除いたトレースバックを返す。
-
-    最後の利用者のフレーム(mlib・contextlib・functools以外)より後ろがmlib内部だけのとき、
-    その利用者のフレームで終わる新しいトレースバックを作る。元のトレースバックは変えない。
-    利用者のフレームが無い(mlib内部だけの)場合や、最後が利用者のコードの場合は、そのまま返す。
-
-    Args:
-        trace (types.TracebackType | None): 表示するトレースバック。
-
-    Returns:
-        types.TracebackType | None: 短くしたトレースバック、または元の値。
-    """
-    ...
-
-def _install_exception_formatter() -> bool:
-    """Script Editorのエラー表示から、mlib内部のフレームを省く設定をする。
-
-    Mayaが用意している差し替え口 ``maya.utils.formatGuiException`` を、元の関数を呼ぶ関数で包む。
-    Script Editorは最後のフレームのファイルと行を表示する。そのため、mlibの中で起きた例外でも、
-    利用者がmlibを呼んだ行が表示される。
-
-    環境変数 ``MLIB_FULL_TRACEBACK`` を空でない値にすると、省かずに表示する(呼ぶたびに判定する)。
-    読み直したときは、前の包みを外してから設定し直す。Mayaが無い環境では何もしない。
-
-    Returns:
-        bool: 設定したらTrue。
+        Exception: exceptionTypeで指定した例外。コンストラクタが失敗した場合は、その例外。
+        TypeError: fromExceptionが例外でもNoneでもない場合。
     """
     ...

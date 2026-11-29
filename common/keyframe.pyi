@@ -5,7 +5,7 @@
 
 - 頂点(:class:`~mlib.components.vertex.Vertex`)と同じく、作ったときの番号を持ち続ける。
   キーを追加・削除したり、入力の順が入れ替わったりしたあとも同じキーを指すことは保証しない。
-- ドリブンキーのカーブ(入力が時間でない animCurveU*)のキーも同じクラスで扱う。
+- ドリブンキーのカーブ(入力が時間でないanimCurveU*)のキーも同じクラスで扱う。
   その場合の「時刻」は、カーブの入力の値を指す。
 - 値と時刻の単位は :class:`~mlib.nodes.animCurve.AnimCurve` と同じ(角度は度、距離はcm、時間はフレーム)。
 
@@ -26,6 +26,43 @@ from typing import Iterator, Sequence
 from mlib.nodes.animCurve import AnimCurve
 from mlib.nodes.node import Nodes
 
+
+def _keyframe(curve, index):
+    """確認を省いて :class:`Keyframe` を作る(番号を確認済みの集まりから取り出すときに使う)。"""
+    ...
+
+def _require_weighted(curve: AnimCurve, flags: dict):
+    """ウェイト付きの接線でないカーブへ、接線のウェイトを書こうとしていないか確かめる。
+
+    Mayaは、ウェイト付きでないカーブへのウェイトの指定を例外にするが、同じ呼び出しの先のフラグは書き換えたまま残す。
+    そのため、何かを書き換える前に確かめる。
+
+    Args:
+        curve (AnimCurve): 書き込むカーブ。
+        flags (dict): setTangentのフラグ。
+
+    Raises:
+        ValueError: ウェイト付きでないカーブに、weightedTangentsなしでinWeight・outWeightを指定した場合。
+    """
+    ...
+
+def _require_movable(curve: AnimCurve, indices: Sequence[int], time_offset: float, value_offset: float, time_unit: str):
+    """キーを動かす前に、量の型と、動かさない隣のキーと同じか越える位置にならないかを確かめる。
+
+    Args:
+        curve (AnimCurve): キーを持つカーブ。
+        indices (Sequence[int]): 一緒に動かすキーの番号。
+        time_offset (float): 入力をずらす量。
+        value_offset (float): 値をずらす量。
+        time_unit (str): 入力が時間のカーブでの単位。
+
+    Raises:
+        TypeError: 量が数値でない(boolを含む)、またはtime_unitが文字列でない場合。
+        ValueError: 量が有限でない、time_unitに対応していない、または隣のキーと同じか越える位置になる場合。
+        IndexError: 番号がキーの数の範囲から外れた場合。
+        RuntimeError: カーブが無効(削除済み)の場合。
+    """
+    ...
 
 
 class Keyframe:
@@ -123,7 +160,7 @@ class Keyframe:
             unit (str): 角度の単位。``"deg"`` / ``"rad"``。既定は ``"deg"``。
 
         Returns:
-            dict: inTangentType・outTangentType・inAngle・outAngle・inWeight・outWeight・lock・weightLock・weightedTangents を
+            dict: inTangentType・outTangentType・inAngle・outAngle・inWeight・outWeight・lock・weightLock・weightedTangentsを
                 キーにした新しい辞書。型名はMayaのコマンドでの表記で、名前の登録の無い接線の型は空文字列。
 
         Raises:
@@ -224,7 +261,7 @@ class Keyframe:
         """
         ...
     def select(self, *, add: bool = ...) -> None:
-        """Graph Editor・Dope Sheet でこのキーを選択する。
+        """Graph Editor・Dope Sheetでこのキーを選択する。
 
         Args:
             add (bool): Trueなら今のキーの選択に加える。Falseなら置き換える。既定はFalse。
@@ -429,9 +466,9 @@ class Keyframes:
         """
         ...
     def select(self, *, add: bool = ...) -> None:
-        """Graph Editor・Dope Sheet でこれらのキーを選択する。
+        """Graph Editor・Dope Sheetでこれらのキーを選択する。
 
-        空の集まりで add=False なら、キーの選択を外す。
+        空の集まりでadd=Falseなら、キーの選択を外す。
 
         Args:
             add (bool): Trueなら今のキーの選択に加える。Falseなら置き換える。既定はFalse。
@@ -444,40 +481,3 @@ class Keyframes:
             RuntimeError: カーブが無効(削除済み)の場合。
         """
         ...
-
-def _keyframe(curve, index):
-    """確認を省いて :class:`Keyframe` を作る(番号を確認済みの集まりから取り出すときに使う)。"""
-    ...
-
-def _require_weighted(curve: AnimCurve, flags: dict):
-    """ウェイト付きの接線でないカーブへ、接線のウェイトを書こうとしていないか確かめる。
-
-    Mayaは、ウェイト付きでないカーブへのウェイトの指定を例外にするが、同じ呼び出しの先のフラグは書き換えたまま残す。
-    そのため、何かを書き換える前に確かめる。
-
-    Args:
-        curve (AnimCurve): 書き込むカーブ。
-        flags (dict): setTangentのフラグ。
-
-    Raises:
-        ValueError: ウェイト付きでないカーブに、weightedTangentsなしでinWeight・outWeightを指定した場合。
-    """
-    ...
-
-def _require_movable(curve: AnimCurve, indices: Sequence[int], time_offset: float, value_offset: float, time_unit: str):
-    """キーを動かす前に、量の型と、動かさない隣のキーと同じか越える位置にならないかを確かめる。
-
-    Args:
-        curve (AnimCurve): キーを持つカーブ。
-        indices (Sequence[int]): 一緒に動かすキーの番号。
-        time_offset (float): 入力をずらす量。
-        value_offset (float): 値をずらす量。
-        time_unit (str): 入力が時間のカーブでの単位。
-
-    Raises:
-        TypeError: 量が数値でない(boolを含む)、またはtime_unitが文字列でない場合。
-        ValueError: 量が有限でない、time_unitに対応していない、または隣のキーと同じか越える位置になる場合。
-        IndexError: 番号がキーの数の範囲から外れた場合。
-        RuntimeError: カーブが無効(削除済み)の場合。
-    """
-    ...

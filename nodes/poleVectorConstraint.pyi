@@ -1,5 +1,5 @@
 # _tools/generate_mlib_stubs.py が mlib の docstring から生成した型スタブ。直接編集しない。
-"""Maya の poleVectorConstraint を扱う。"""
+"""MayaのpoleVectorConstraintを扱う。"""
 
 from .pointConstraint import PointConstraint
 

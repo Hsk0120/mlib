@@ -638,12 +638,24 @@ def getFoo(self, worldSpace=_UNSET, *, ws=_UNSET):
   モジュール直下の名前の形(L054)・mlib の中の import の別名(L055)・クラスの親は1つ(L056)・例外の文言と Undo チャンク名・
   fast の受け取り(L060〜L064)・docstring の見出し・Raises の並び・1行目・fast の固定文・用語・公開定数の
   説明・`Args:` の名前と位置引数の順・残った `TODO`(L070〜L077。L077 は情報)・
-  Python 3.7 で動く書き方と property の getter(L080・L081)・上書きと同じ名前のメソッドの引数(L090・L094〜L096。mlib 全体を対象にしたときだけ。L095 は情報)。
+  Python 3.7 で動く書き方と property の getter(L080・L081)・上書きと同じ名前のメソッドの引数(L090・L094〜L096。mlib 全体を対象にしたときだけ。L095 は情報)・
+  docstring とコメントの文章の書き方・`cmds` の長いフラグ名・モジュール直下の関数の並び(L100〜L106。`_tools/check_mlib_text.py`)。
   空白・空行・import 順・encoding・pathlib・未使用名は ruff が見るので、同じ検査を二重に持たない。
   `--fix` が直すのはクラス内メンバーの順だけで、並べ替えた後の空行は `ruff format` が直す。
+  `--format`(`--check` を付けない `format_mlib.bat` が使う)は、L100〜L102・L104〜L106 を直してから `--check` と同じ検査をする。
   入力 assert の修正は `--fix-asserts TypeError|ValueError <ファイル> --line <行>` で対象を明示し、例外型を推測しない。
 
 ## docstring とコメント
+
+- 文章の書き方(2026-11-29。`check_mlib_layout.py` の L100〜L103。`format_mlib.bat` が L100〜L102 を直す):
+  - docstring とコメントでは、日本語と英数字の間・日本語と括弧の間に空白を入れない(例外の文言と同じ。`Mayaのノードを2つ(必須)`)。
+    ` ``x`` ` や `:meth:` の前後の空白は RST に要るので入れる。`Examples:` より後と `>>>` の行は対象外。
+  - docstring のコードは二重のバッククォートで囲む(一重は RST では斜体になる)。
+  - 日本語のコメントは句点で終える(次の行へ続くコメントの途中の行は除く)。
+- `cmds` の呼び出しは長いフラグ名で書く(`query=True`。L104)。予約語と重なる `b`(break)・`g`(global)だけは短縮名で書く。
+- モジュール直下の関数の並び(L105・L106。`format_mlib.bat` が直す): クラスのあるファイルでは、非公開の関数を最初のクラスの前に置く。
+  関数だけのファイルでは、公開の関数を先に、非公開の関数を後に置く。読み込みのときに使われて動かせない関数と `__init__.py` は対象外。
+- テストのメソッドを持つクラスの名前は `…Test` にする(`noMaya/test_runAll.py` が検査する)。
 
 - Google 形式・日本語。項目順は 概要 → 詳細 → `Args:` → `Returns:`(`Yields:`)→ `Raises:` → `Note:` → `Examples:`、見出し間に空行。
   非標準の見出しや見出し無しの自由文(Returns/Raises の後)は置かず、Note へ移す。

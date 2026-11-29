@@ -33,7 +33,7 @@ def getPlug(value):
         >>> translate_x = mlib.getPlug("pCube1.translateX")
         >>> value = translate_x.get()
     """
-    # 循環参照の回避: plugs は cmds を参照するため、使う時点で読み込む。
+    # 循環参照の回避: plugsはcmdsを参照するため、使う時点で読み込む。
     from ..plugs.plug import DeletedAttributeError, Plug
 
     # ノードが残っていてアトリビュートだけが削除されたMPlugは、mlib.getNodeと同じ例外にする。

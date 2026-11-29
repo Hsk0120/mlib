@@ -53,6 +53,43 @@ _SCENE_CHECK_EVENTS = ("beforeNewCheck", "beforeSaveCheck")
 _SCENE_CHECK_FILE_EVENTS = ("beforeOpenCheck", "beforeImportCheck", "beforeExportCheck", "beforeCreateReferenceCheck", "beforeLoadReferenceCheck")
 
 
+def _require_callable(function):
+    """関数が呼び出せるか確かめる。
+
+    Args:
+        function (object): 確かめる対象。
+
+    Raises:
+        TypeError: 呼び出せない場合。
+    """
+    if not callable(function):
+        raise TypeError("callbackは呼び出せるオブジェクトにしてください")
+
+
+def _guarded(function, label):
+    """om2へ渡すコールバックを作る。中で起きた例外は警告にして、外へは伝えない。
+
+    Args:
+        function (Callable): 実際の処理。
+        label (str): 警告に表示する登録先の名前。
+
+    Returns:
+        Callable: om2へ渡すコールバック。sceneとeventでは、clientDataだけを受け取る。
+    """
+
+    def callback(*args):
+        try:
+            # scene・eventのコールバックは末尾のclientDataだけを受け取るため、引数なしで呼ぶ。
+            if len(args) <= 1:
+                function()
+            else:
+                function(*args)
+        except Exception as exc:  # noqa: BLE001 利用側のコールバックの失敗で、Mayaのイベントの処理を止めない
+            logger.warning("%sのコールバックが失敗しました: %s: %s", label, type(exc).__name__, exc)
+
+    return callback
+
+
 class Callbacks:
     """複数のOpenMayaコールバックを、持ち主ごとにまとめて管理する。
 
@@ -293,40 +330,3 @@ class Callbacks:
         """
         self._ids.append(callback_id)
         return callback_id
-
-
-def _require_callable(function):
-    """関数が呼び出せるか確かめる。
-
-    Args:
-        function (object): 確かめる対象。
-
-    Raises:
-        TypeError: 呼び出せない場合。
-    """
-    if not callable(function):
-        raise TypeError("callbackは呼び出せるオブジェクトにしてください")
-
-
-def _guarded(function, label):
-    """om2へ渡すコールバックを作る。中で起きた例外は警告にして、外へは伝えない。
-
-    Args:
-        function (Callable): 実際の処理。
-        label (str): 警告に表示する登録先の名前。
-
-    Returns:
-        Callable: om2へ渡すコールバック。sceneとeventでは、clientDataだけを受け取る。
-    """
-
-    def callback(*args):
-        try:
-            # scene・eventのコールバックは末尾のclientDataだけを受け取るため、引数なしで呼ぶ。
-            if len(args) <= 1:
-                function()
-            else:
-                function(*args)
-        except Exception as exc:  # noqa: BLE001 利用側のコールバックの失敗で、Mayaのイベントの処理を止めない
-            logger.warning("%sのコールバックが失敗しました: %s: %s", label, type(exc).__name__, exc)
-
-    return callback

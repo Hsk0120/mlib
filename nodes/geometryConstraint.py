@@ -1,4 +1,4 @@
-"""Maya の geometryConstraint を扱う。"""
+"""MayaのgeometryConstraintを扱う。"""
 
 from .constraint import Constraint
 

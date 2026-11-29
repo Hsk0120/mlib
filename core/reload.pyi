@@ -59,10 +59,10 @@ def _reload_order(module_names: Iterable[str]) -> list[str]:
 def _module_dependencies(module: types.ModuleType, module_names: set[str]) -> set[str]:
     """モジュールが依存しているmlibのモジュール名を取り出す。
 
-    モジュールの globals を調べる。import の循環を避けるため関数の中で import している参照
-    (例: nodes.node と plugs.plug がお互いを参照する場合)は globals に出てこないので、
+    モジュールのglobalsを調べる。importの循環を避けるため関数の中でimportしている参照
+    (例: nodes.nodeとplugs.plugがお互いを参照する場合)はglobalsに出てこないので、
     ここでは見つけられない。これらは読み直す順番に関係しない。実行時には、呼ぶたびにその時点の
-    sys.modules から取り出すので、読み直し忘れにはならない。
+    sys.modulesから取り出すので、読み直し忘れにはならない。
 
     Args:
         module (types.ModuleType): 依存を調べるモジュール。

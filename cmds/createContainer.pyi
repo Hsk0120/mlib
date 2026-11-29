@@ -34,7 +34,7 @@ def createContainer(members: Node | str | Iterable[Node | str] | None = ..., *, 
         name (str | None): 付けたい名前。ほかのノードと重なる場合は、Mayaが重ならない名前に変える。
             Noneなら ``"container"``(``dag=True`` では ``"dagContainer"``)。既定はNone。
         n (str | None): nameの短縮名。nameと同時には指定できない。
-        dag (bool): True ならDAGコンテナを作る。既定はFalse。
+        dag (bool): TrueならDAGコンテナを作る。既定はFalse。
 
     Returns:
         Container | DagContainer: 作ったcontainer。``dag=True`` ならDagContainer。

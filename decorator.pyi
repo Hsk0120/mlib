@@ -26,59 +26,6 @@ _chunk_active: 'ContextVar[Union[bool, str]]'
 _CHUNK_SKIPPED: str
 _SPACE_KEYWORDS: tuple
 
-
-class _UndoChunk(contextlib.ContextDecorator):
-    """undoChunkの中身。withと関数のデコレーターの両方で使う。
-
-    ジェネレーターは使わない。Undoが無効なら、チャンクを開け閉めしない。
-    デコレーターとして使うときは、呼ぶたびに新しいインスタンスを作る。
-    そのため、再帰や入れ子で呼んでも状態を共有しない。
-    """
-    __slots__: tuple
-    def __init__(self, name: str | None) -> None:
-        """チャンク名を覚えておく。withが始まるまで、Undoキューは変えない。
-
-        Args:
-            name (str | None): Undoキューのチャンク名。
-        """
-        ...
-    def __enter__(self) -> None:
-        """チャンクを開く。外側にチャンクが無く、Undoが有効なときだけ開く。
-
-        Returns:
-            None: withの ``as`` で受け取る値。
-        """
-        ...
-    def __exit__(self, exc_type, exc_value, traceback) -> bool:
-        """開いたチャンクを閉じる。
-
-        閉じられなかったときは警告を出す。ブロックの中で起きた例外は、握りつぶさずにそのまま伝える。
-
-        Returns:
-            bool: 常にFalse。
-        """
-        ...
-    def open(self) -> _UndoChunk:
-        """チャンクを開く。
-
-        別々のイベント(スライダーを押す・離すなど)で開け閉めするときに使う。
-        開いている間にもう一度呼んでも、何もしない(二重には開かない)。:meth:`close` で閉じる。
-
-        Returns:
-            _UndoChunk: 自身。
-        """
-        ...
-    def close(self) -> None:
-        """:meth:`open` で開いたチャンクを閉じる。開いていなければ何もしない。
-
-        Returns:
-            None: 値を返さない。
-        """
-        ...
-    def _recreate_cm(self):
-        """デコレーターとして呼ばれるたびに、別のインスタンスを返す。"""
-        ...
-
 def _undo_recording() -> bool:
     """今の操作がUndoへ記録されるかを判定する。
 
@@ -134,8 +81,8 @@ def _merge_flags(kwargs: dict, pairs: Iterable[tuple[object, object, str, str | 
 
     Args:
         kwargs (dict): 入れる先。Mayaのコマンドへ ``**kwargs`` で渡す辞書。
-        pairs (Iterable[tuple[object, object, str, str | None]]): (長い名前の値, 短縮名の値, 長い名前, 短縮名) の並び。
-            短縮名が無いフラグは、短縮名を None にする。指定されていない値は ``_UNSET``。
+        pairs (Iterable[tuple[object, object, str, str | None]]): (長い名前の値, 短縮名の値, 長い名前, 短縮名)の並び。
+            短縮名が無いフラグは、短縮名をNoneにする。指定されていない値は ``_UNSET``。
 
     Returns:
         dict: 渡されたkwargsそのもの。指定されていないフラグは加えない。
@@ -203,6 +150,73 @@ def _transform_argument_hints(method: Callable) -> Callable:
     """
     ...
 
+def _require_chunk_name(name: object) -> None:
+    """Undoのチャンク名が文字列かNoneかを確かめる。
+
+    Args:
+        name (object): チャンク名。
+
+    Returns:
+        None: 値を返さない。
+
+    Raises:
+        TypeError: 文字列でもNoneでもない場合。
+    """
+    ...
+
+
+class _UndoChunk(contextlib.ContextDecorator):
+    """undoChunkの中身。withと関数のデコレーターの両方で使う。
+
+    ジェネレーターは使わない。Undoが無効なら、チャンクを開け閉めしない。
+    デコレーターとして使うときは、呼ぶたびに新しいインスタンスを作る。
+    そのため、再帰や入れ子で呼んでも状態を共有しない。
+    """
+    __slots__: tuple
+    def __init__(self, name: str | None) -> None:
+        """チャンク名を覚えておく。withが始まるまで、Undoキューは変えない。
+
+        Args:
+            name (str | None): Undoキューのチャンク名。
+        """
+        ...
+    def __enter__(self) -> None:
+        """チャンクを開く。外側にチャンクが無く、Undoが有効なときだけ開く。
+
+        Returns:
+            None: withの ``as`` で受け取る値。
+        """
+        ...
+    def __exit__(self, exc_type, exc_value, traceback) -> bool:
+        """開いたチャンクを閉じる。
+
+        閉じられなかったときは警告を出す。ブロックの中で起きた例外は、握りつぶさずにそのまま伝える。
+
+        Returns:
+            bool: 常にFalse。
+        """
+        ...
+    def open(self) -> _UndoChunk:
+        """チャンクを開く。
+
+        別々のイベント(スライダーを押す・離すなど)で開け閉めするときに使う。
+        開いている間にもう一度呼んでも、何もしない(二重には開かない)。:meth:`close` で閉じる。
+
+        Returns:
+            _UndoChunk: 自身。
+        """
+        ...
+    def close(self) -> None:
+        """:meth:`open` で開いたチャンクを閉じる。開いていなければ何もしない。
+
+        Returns:
+            None: 値を返さない。
+        """
+        ...
+    def _recreate_cm(self):
+        """デコレーターとして呼ばれるたびに、別のインスタンスを返す。"""
+        ...
+
 def undoChunk(name: str | None = ...) -> ContextDecorator:
     """Undoできる操作を、1つのチャンクにまとめる。
 
@@ -230,20 +244,6 @@ def undoChunk(name: str | None = ...) -> ContextDecorator:
 
     Raises:
         TypeError: nameが文字列でもNoneでもない場合。
-    """
-    ...
-
-def _require_chunk_name(name: object) -> None:
-    """Undoのチャンク名が文字列かNoneかを確かめる。
-
-    Args:
-        name (object): チャンク名。
-
-    Returns:
-        None: 値を返さない。
-
-    Raises:
-        TypeError: 文字列でもNoneでもない場合。
     """
     ...
 

@@ -1,5 +1,5 @@
 # _tools/generate_mlib_stubs.py が mlib の docstring から生成した型スタブ。直接編集しない。
-"""om2.MQuaternion を継承したクォータニオンと、回転の補間・分解。"""
+"""om2.MQuaternionを継承したクォータニオンと、回転の補間・分解。"""
 
 import math
 from typing import Any, Sequence
@@ -21,13 +21,13 @@ _SET: Any
 _NUMBER: tuple
 
 def _quaternion_keywords(x: float = ..., y: float = ..., z: float = ..., w: float = ...) -> tuple:
-    """キーワード引数付きの Quaternion の生成引数を (x, y, z, w) へまとめる。
+    """キーワード引数付きのQuaternionの生成引数を(x, y, z, w)へまとめる。
 
     Args:
-        x (float): X 成分。
-        y (float): Y 成分。
-        z (float): Z 成分。
-        w (float): W 成分。
+        x (float): X成分。
+        y (float): Y成分。
+        z (float): Z成分。
+        w (float): W成分。
 
     Returns:
         tuple: (x, y, z, w)。
@@ -35,13 +35,13 @@ def _quaternion_keywords(x: float = ..., y: float = ..., z: float = ..., w: floa
     ...
 
 def _unit_copy(value: om2.MQuaternion) -> Quaternion:
-    """MQuaternion 系を正規化した新しい Quaternion を返す。
+    """MQuaternion系を正規化した新しいQuaternionを返す。
 
     Args:
-        value (om2.MQuaternion): 正規化元。mlib の Quaternion 以外の MQuaternion も受け付ける。
+        value (om2.MQuaternion): 正規化元。mlibのQuaternion以外のMQuaternionも受け付ける。
 
     Returns:
-        Quaternion: 長さ 1 の新しいクォータニオン。
+        Quaternion: 長さ1の新しいクォータニオン。
 
     Raises:
         ValueError: ゼロクォータニオンの場合。
@@ -49,7 +49,7 @@ def _unit_copy(value: om2.MQuaternion) -> Quaternion:
     ...
 
 def _require_quaternion(value: om2.MQuaternion, name: str) -> om2.MQuaternion:
-    """相手の回転が om2.MQuaternion 系かを確かめる。
+    """相手の回転がom2.MQuaternion系かを確かめる。
 
     Args:
         value (om2.MQuaternion): 確かめる値。
@@ -59,7 +59,7 @@ def _require_quaternion(value: om2.MQuaternion, name: str) -> om2.MQuaternion:
         om2.MQuaternion: 確かめた値。
 
     Raises:
-        TypeError: om2.MQuaternion 系でない場合。
+        TypeError: om2.MQuaternion系でない場合。
     """
     ...
 
@@ -132,24 +132,24 @@ class Quaternion(om2.MQuaternion):
                 - ``(Matrix | om2.MMatrix)``: ``om2.MTransformationMatrix`` で分解した回転の成分
                   (スケール・シアー・平行移動は除く)。
             **kwargs: ``x``、``y``、``z``、``w``。位置引数と組み合わせて使える。
-                省略した成分は (0, 0, 0, 1) の値になる。
+                省略した成分は(0, 0, 0, 1)の値になる。
 
         Returns:
             None: 値を返さない。
 
         Raises:
             TypeError: 未知のキーワード引数、または同じ成分を二重に指定した場合。
-            ValueError: om2 のコンストラクタが受け付けない引数の場合。
+            ValueError: om2のコンストラクタが受け付けない引数の場合。
         """
         ...
     def __getitem__(self, index: int | slice) -> float | tuple[float, ...]:
         """成分を取得する。
 
         Args:
-            index (int | slice): -4〜3 の番号(X、Y、Z、W の順)、またはスライス。
+            index (int | slice): -4〜3の番号(X、Y、Z、Wの順)、またはスライス。
 
         Returns:
-            float | tuple[float, ...]: 指定成分。スライスでは成分の tuple。
+            float | tuple[float, ...]: 指定成分。スライスでは成分のtuple。
 
         Raises:
             TypeError: 番号が整数・スライス以外の場合。
@@ -160,7 +160,7 @@ class Quaternion(om2.MQuaternion):
         """成分を設定する。
 
         Args:
-            index (int): -4〜3 の番号。
+            index (int): -4〜3の番号。
             value (float): 設定する値。
 
         Returns:
@@ -172,14 +172,14 @@ class Quaternion(om2.MQuaternion):
         """
         ...
     def __iter__(self) -> Iterator[float]:
-        """X、Y、Z、W の順に成分を反復する。
+        """X、Y、Z、Wの順に成分を反復する。
 
         Returns:
             Iterator[float]: 4成分のイテレータ。
         """
         ...
     def __reduce__(self) -> tuple:
-        """copy / pickle 用に、コンストラクタを通さずに再構築する情報を返す。
+        """copy / pickle用に、コンストラクタを通さずに再構築する情報を返す。
 
         Returns:
             tuple: ``(_rebuild, (type(self), (x, y, z, w))[, state])``。
@@ -188,10 +188,10 @@ class Quaternion(om2.MQuaternion):
         """
         ...
     def __reduce_ex__(self, protocol: int) -> tuple:
-        """pickle のプロトコルにかかわらず __reduce__ と同じ情報を返す。
+        """pickleのプロトコルにかかわらず__reduce__と同じ情報を返す。
 
         Args:
-            protocol (int): pickle のプロトコル番号。使用しない。
+            protocol (int): pickleのプロトコル番号。使用しない。
 
         Returns:
             tuple: ``__reduce__()`` の結果。
@@ -212,7 +212,7 @@ class Quaternion(om2.MQuaternion):
         利用者の派生クラスが ``__dict__`` / ``__slots__`` に持つアトリビュートは深く複製する。
 
         Args:
-            memo (dict): copy.deepcopy の memo。
+            memo (dict): copy.deepcopyのmemo。
 
         Returns:
             Quaternion: 自身と同じクラスの新しいインスタンス。
@@ -227,15 +227,15 @@ class Quaternion(om2.MQuaternion):
         ...
     __str__: Any
     def __eq__(self, other: object) -> bool | types.NotImplementedType:
-        """MQuaternion 系との成分の完全一致を判定する。
+        """MQuaternion系との成分の完全一致を判定する。
 
         Args:
             other (object): 比較対象。
 
         Returns:
-            bool | types.NotImplementedType: MQuaternion 系なら om2 と同じ比較の結果。
-            その他の om2 の型は False。それ以外の型は NotImplemented(相手の比較に委ね、
-            どちらも判断しなければ False になる)。
+            bool | types.NotImplementedType: MQuaternion系ならom2と同じ比較の結果。
+            その他のom2の型はFalse。それ以外の型はNotImplemented(相手の比較に委ね、
+            どちらも判断しなければFalseになる)。
         """
         ...
     def __ne__(self, other: object) -> bool | types.NotImplementedType:
@@ -245,101 +245,101 @@ class Quaternion(om2.MQuaternion):
             other (object): 比較対象。
 
         Returns:
-            bool | types.NotImplementedType: MQuaternion 系なら om2 と同じ比較の結果。
-            その他の om2 の型は True。それ以外の型は NotImplemented。
+            bool | types.NotImplementedType: MQuaternion系ならom2と同じ比較の結果。
+            その他のom2の型はTrue。それ以外の型はNotImplemented。
         """
         ...
     def __mul__(self, other: object) -> Quaternion | types.NotImplementedType:
-        """om2 の順序でクォータニオンの積を返す(自身を先に適用する回転)。
+        """om2の順序でクォータニオンの積を返す(自身を先に適用する回転)。
 
         Args:
-            other (object): 右側の MQuaternion 系。
+            other (object): 右側のMQuaternion系。
 
         Returns:
-            Quaternion | types.NotImplementedType: 積。正規化しない。対応しない型は NotImplemented。
+            Quaternion | types.NotImplementedType: 積。正規化しない。対応しない型はNotImplemented。
         """
         ...
     def __rmul__(self, other: object) -> Quaternion | types.NotImplementedType:
-        """左辺の MQuaternion 系との積を om2 の順序で返す。数値なら成分をスケールする。
+        """左辺のMQuaternion系との積をom2の順序で返す。数値なら成分をスケールする。
 
-        ``数値 * q`` は om2 と同じく4成分それぞれのスカラー倍(正規化しない)。
-        ``q * 数値`` は om2 と同じく対応しない。
+        ``数値 * q`` はom2と同じく4成分それぞれのスカラー倍(正規化しない)。
+        ``q * 数値`` はom2と同じく対応しない。
 
         Args:
-            other (object): 左側の MQuaternion 系、または int / float。
+            other (object): 左側のMQuaternion系、またはint / float。
 
         Returns:
-            Quaternion | types.NotImplementedType: 積。対応しない型は NotImplemented。
+            Quaternion | types.NotImplementedType: 積。対応しない型はNotImplemented。
         """
         ...
     def __imul__(self, other: object) -> Quaternion | types.NotImplementedType:
-        """自身へ右から MQuaternion 系を掛ける(``self = self * other``)。
+        """自身へ右からMQuaternion系を掛ける(``self = self * other``)。
 
         Args:
-            other (object): 右側の MQuaternion 系。
+            other (object): 右側のMQuaternion系。
 
         Returns:
-            Quaternion | types.NotImplementedType: 自身。対応しない型は NotImplemented。
+            Quaternion | types.NotImplementedType: 自身。対応しない型はNotImplemented。
         """
         ...
     def __add__(self, other: object) -> Quaternion | types.NotImplementedType:
-        """成分ごとの和を返す(om2 の ``+``)。
+        """成分ごとの和を返す(om2の ``+``)。
 
         Args:
-            other (object): MQuaternion 系。
+            other (object): MQuaternion系。
 
         Returns:
-            Quaternion | types.NotImplementedType: 和。対応しない型は NotImplemented。
+            Quaternion | types.NotImplementedType: 和。対応しない型はNotImplemented。
         """
         ...
     def __radd__(self, other: object) -> Quaternion | types.NotImplementedType:
-        """左辺の MQuaternion 系との成分ごとの和を返す。
+        """左辺のMQuaternion系との成分ごとの和を返す。
 
         Args:
-            other (object): MQuaternion 系。
+            other (object): MQuaternion系。
 
         Returns:
-            Quaternion | types.NotImplementedType: 和。対応しない型は NotImplemented。
+            Quaternion | types.NotImplementedType: 和。対応しない型はNotImplemented。
         """
         ...
     def __iadd__(self, other: object) -> Quaternion | types.NotImplementedType:
-        """MQuaternion 系を成分ごとに自身へ加算する(om2 の MQuaternion には無い in-place 版)。
+        """MQuaternion系を成分ごとに自身へ加算する(om2のMQuaternionには無いin-place版)。
 
         Args:
-            other (object): MQuaternion 系。
+            other (object): MQuaternion系。
 
         Returns:
-            Quaternion | types.NotImplementedType: 自身。対応しない型は NotImplemented。
+            Quaternion | types.NotImplementedType: 自身。対応しない型はNotImplemented。
         """
         ...
     def __sub__(self, other: object) -> Quaternion | types.NotImplementedType:
-        """成分ごとの差を返す(om2 の ``-``)。
+        """成分ごとの差を返す(om2の ``-``)。
 
         Args:
-            other (object): MQuaternion 系。
+            other (object): MQuaternion系。
 
         Returns:
-            Quaternion | types.NotImplementedType: 差。対応しない型は NotImplemented。
+            Quaternion | types.NotImplementedType: 差。対応しない型はNotImplemented。
         """
         ...
     def __rsub__(self, other: object) -> Quaternion | types.NotImplementedType:
-        """左辺の MQuaternion 系から自身を引いた成分ごとの差を返す。
+        """左辺のMQuaternion系から自身を引いた成分ごとの差を返す。
 
         Args:
-            other (object): MQuaternion 系。
+            other (object): MQuaternion系。
 
         Returns:
-            Quaternion | types.NotImplementedType: 差。対応しない型は NotImplemented。
+            Quaternion | types.NotImplementedType: 差。対応しない型はNotImplemented。
         """
         ...
     def __isub__(self, other: object) -> Quaternion | types.NotImplementedType:
-        """MQuaternion 系を成分ごとに自身から減算する(om2 の MQuaternion には無い in-place 版)。
+        """MQuaternion系を成分ごとに自身から減算する(om2のMQuaternionには無いin-place版)。
 
         Args:
-            other (object): MQuaternion 系。
+            other (object): MQuaternion系。
 
         Returns:
-            Quaternion | types.NotImplementedType: 自身。対応しない型は NotImplemented。
+            Quaternion | types.NotImplementedType: 自身。対応しない型はNotImplemented。
         """
         ...
     def __neg__(self) -> Quaternion:
@@ -468,7 +468,7 @@ class Quaternion(om2.MQuaternion):
         om2の同名メソッドを上書きして、mlibの型で返す。
 
         Returns:
-            Quaternion: XYZ 成分の符号を反転した新しいクォータニオン。
+            Quaternion: XYZ成分の符号を反転した新しいクォータニオン。
         """
         ...
     def inverse(self) -> Quaternion:
@@ -546,7 +546,7 @@ class Quaternion(om2.MQuaternion):
         om2の ``asAxisAngle`` とは次の点が違う。
 
         - wが負なら符号を反転して、角度を0からpiの範囲に収める。
-        - 回転が無い場合の軸は (1, 0, 0) にする。
+        - 回転が無い場合の軸は(1, 0, 0)にする。
         - 角度を ``2 * atan2(|xyz|, w)`` で求めるので、ごく小さい回転でも精度が落ちない。
 
         Returns:
@@ -729,9 +729,9 @@ class Quaternion(om2.MQuaternion):
         ...
     @classmethod
     def _wrap(cls, value: om2.MQuaternion | om2.MEulerRotation | om2.MMatrix) -> Quaternion:
-        """om2 の値を複製した cls のインスタンスを返す。
+        """om2の値を複製したclsのインスタンスを返す。
 
-        Python の ``__new__`` / ``__init__`` を通さない(利用者の派生クラスの
+        Pythonの ``__new__`` / ``__init__`` を通さない(利用者の派生クラスの
         ``__init__`` も呼ばない)。
 
         Args:
@@ -739,7 +739,7 @@ class Quaternion(om2.MQuaternion):
                 ``setValue`` が受け付ける値。
 
         Returns:
-            Quaternion: cls の新しいインスタンス。
+            Quaternion: clsの新しいインスタンス。
         """
         ...
     x: Any

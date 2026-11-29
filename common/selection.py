@@ -22,11 +22,11 @@ from ..plugs.plug import Plug, Plugs
 from .environment import Environment
 from .keyframe import Keyframe, Keyframes
 
-# まとめて解決するときに1つの選択リストへ続けて追加する名前の数。MSelectionList.add は追加のたびに
+# まとめて解決するときに1つの選択リストへ続けて追加する名前の数。MSelectionList.addは追加のたびに
 # 既存の要素との重複を照合するため、全件を1つのリストへ追加すると件数の2乗に比例して遅くなる。
 _NAME_CHUNK = 16
 
-#: repr に表示する保持参照の最大数。
+#: reprに表示する保持参照の最大数。
 _REPR_LIMIT = 10
 
 #: Channel Boxの表示区分ごとの、選択アトリビュートと表示ノードの照会フラグ。
@@ -36,6 +36,112 @@ _CHANNEL_BOX_SECTIONS = (
     ("selectedHistoryAttributes", "historyObjectList"),
     ("selectedOutputAttributes", "outputObjectList"),
 )
+
+
+def _components_by_path(selection):
+    """選択リストのコンポーネントを、形状のDAGパスごとに種類の順で集める。
+
+    ``MSelectionList.getComponent`` は、同じ形状で種類の違うコンポーネントを1つの要素にまとめた場合、
+    最初の種類しか返さない。``MItSelectionList`` は種類ごとに分けて返すので、それで集める。
+
+    Args:
+        selection (om2.MSelectionList): 選択リスト。
+
+    Returns:
+        dict[str, list[tuple[om2.MDagPath, om2.MObject]]]: {DAGパスの完全名: [(DAGパス, コンポーネント), ...]}。
+    """
+    result = {}
+    iterator = om2.MItSelectionList(selection)
+    while not iterator.isDone():
+        if iterator.itemType() == om2.MItSelectionList.kDagSelectionItem and iterator.hasComponents():
+            path, component = iterator.getComponent()
+            if not component.isNull():
+                result.setdefault(path.fullPathName(), []).append((path, component))
+        iterator.next()
+    return result
+
+
+def _selection_node(selection, index):
+    """選択リストのノードの要素を取得する。
+
+    DAGノードは、選ばれたインスタンスのDAGパスで取得する。
+
+    Args:
+        selection (om2.MSelectionList): 選択リスト。
+        index (int): 要素の番号。
+
+    Returns:
+        om2.MDagPath | om2.MObject: DAGノードならDAGパス、DGノードならMObject。
+    """
+    node = selection.getDependNode(index)
+    if node.hasFn(om2.MFn.kDagNode):
+        return selection.getDagPath(index)
+    return node
+
+
+def _is_plain_node_name(name):
+    """ワイルドカード・アトリビュート・コンポーネントを含まない、ノード名だけの文字列か判定する。
+
+    Args:
+        name (str): 判定する名前。
+
+    Returns:
+        bool: 「.」「*」「?」のいずれも含まない空でない文字列ならTrue。
+    """
+    return bool(name) and "." not in name and "*" not in name and "?" not in name
+
+
+def _resolve_names(names, plugs=False):
+    """名前の列から、まとめてノードやアトリビュートを探す(lsとSelectionの内部で使う)。
+
+    名前ごとに選択リストを作ると遅いので、``_NAME_CHUNK`` 件ずつ同じ選択リストを使い回して追加する。
+    追加して要素がちょうど1つ増えた名前だけを、その要素へ対応付ける。
+    対応付けは選択リストの並びではなくnamesの順に行うので、戻り値の順はnamesと同じになる。
+
+    次の名前は対応付けずにNoneにする。呼び出し側が、名前を1つずつ調べる従来の方法で探し直す
+    (結果と例外は、名前を1つずつ調べた場合と同じになる)。
+
+    - 見つからない名前(存在しない、または1つに決まらない)。
+    - 同じリストにすでにある要素と重なって、要素が増えない名前(重なりはまとめず、名前ごとに返す)。
+    - 複数の要素に当てはまる名前と、ワイルドカード(「*」「?」)を含む名前。
+    - plugsがTrueで、要素がアトリビュート(MPlug)にならない名前(コンポーネントなど)。
+
+    Args:
+        names (Sequence[str]): 探す名前。ノード名とアトリビュート名を混ぜずに渡す。
+        plugs (bool): Trueならアトリビュート名(「.」を含む名前)、Falseならノード名として対応付ける。
+
+    Returns:
+        list[tuple | None]: namesと同じ長さの列。対応付けた名前は
+            ``(MObject, MDagPath | None, MPlug | None)`` になる(DGノードのDAGパスと、ノード名のMPlugはNone)。
+    """
+    result: List[Optional[Tuple[Any, ...]]] = [None] * len(names)
+    selection = om2.MSelectionList()
+    for start in range(0, len(names), _NAME_CHUNK):
+        selection.clear()
+        added = []
+        for position in range(start, min(start + _NAME_CHUNK, len(names))):
+            name = names[position]
+            if "*" in name or "?" in name:
+                continue
+            before = selection.length()
+            try:
+                selection.add(name)
+            except RuntimeError:
+                continue
+            if selection.length() == before + 1:
+                added.append((position, before))
+        for position, index in added:
+            name = names[position]
+            if plugs:
+                mplug = _selection_plug(selection, index)
+                if mplug is None:
+                    continue
+                mobject, dag_path = Node._selection_owner(selection, index, name, plug=True)
+                result[position] = (mobject, dag_path, mplug)
+            else:
+                mobject, dag_path = Node._selection_owner(selection, index, name)
+                result[position] = (mobject, dag_path, None)
+    return result
 
 
 class Selection:
@@ -333,7 +439,7 @@ class Selection:
             type (str): 絞り込む種類。次のどれかを指定する。
 
                 - jointなどのノード型。
-                - コンポーネントの種類 vertex/edge/face/uv/controlVertex。
+                - コンポーネントの種類vertex/edge/face/uv/controlVertex。
                   記号のvtx/e/f/map/cvでも指定できる。
                 - アトリビュートを選ぶplug。
 
@@ -445,7 +551,7 @@ class Selection:
             if isinstance(item, Node):
                 return item.isValid()
             if isinstance(item, Plug) and not item.isValid():
-                # 所有ノードの削除に加え、deleteAttr で削除された動的アトリビュートも無効として扱う。
+                # 所有ノードの削除に加え、deleteAttrで削除された動的アトリビュートも無効として扱う。
                 return False
             return _exists(item._full_name())
         except (RuntimeError, ValueError, IndexError):
@@ -471,109 +577,3 @@ class Selection:
             elif missing == "error":
                 raise RuntimeError("選択に存在しない項目が含まれています")
         return names
-
-
-def _components_by_path(selection):
-    """選択リストのコンポーネントを、形状のDAGパスごとに種類の順で集める。
-
-    ``MSelectionList.getComponent`` は、同じ形状で種類の違うコンポーネントを1つの要素にまとめた場合、
-    最初の種類しか返さない。``MItSelectionList`` は種類ごとに分けて返すので、それで集める。
-
-    Args:
-        selection (om2.MSelectionList): 選択リスト。
-
-    Returns:
-        dict[str, list[tuple[om2.MDagPath, om2.MObject]]]: {DAGパスの完全名: [(DAGパス, コンポーネント), ...]}。
-    """
-    result = {}
-    iterator = om2.MItSelectionList(selection)
-    while not iterator.isDone():
-        if iterator.itemType() == om2.MItSelectionList.kDagSelectionItem and iterator.hasComponents():
-            path, component = iterator.getComponent()
-            if not component.isNull():
-                result.setdefault(path.fullPathName(), []).append((path, component))
-        iterator.next()
-    return result
-
-
-def _selection_node(selection, index):
-    """選択リストのノードの要素を取得する。
-
-    DAGノードは、選ばれたインスタンスのDAGパスで取得する。
-
-    Args:
-        selection (om2.MSelectionList): 選択リスト。
-        index (int): 要素の番号。
-
-    Returns:
-        om2.MDagPath | om2.MObject: DAGノードならDAGパス、DGノードならMObject。
-    """
-    node = selection.getDependNode(index)
-    if node.hasFn(om2.MFn.kDagNode):
-        return selection.getDagPath(index)
-    return node
-
-
-def _is_plain_node_name(name):
-    """ワイルドカード・アトリビュート・コンポーネントを含まない、ノード名だけの文字列か判定する。
-
-    Args:
-        name (str): 判定する名前。
-
-    Returns:
-        bool: 「.」「*」「?」のいずれも含まない空でない文字列なら True。
-    """
-    return bool(name) and "." not in name and "*" not in name and "?" not in name
-
-
-def _resolve_names(names, plugs=False):
-    """名前の列から、まとめてノードやアトリビュートを探す(lsとSelectionの内部で使う)。
-
-    名前ごとに選択リストを作ると遅いので、``_NAME_CHUNK`` 件ずつ同じ選択リストを使い回して追加する。
-    追加して要素がちょうど1つ増えた名前だけを、その要素へ対応付ける。
-    対応付けは選択リストの並びではなくnamesの順に行うので、戻り値の順はnamesと同じになる。
-
-    次の名前は対応付けずにNoneにする。呼び出し側が、名前を1つずつ調べる従来の方法で探し直す
-    (結果と例外は、名前を1つずつ調べた場合と同じになる)。
-
-    - 見つからない名前(存在しない、または1つに決まらない)。
-    - 同じリストにすでにある要素と重なって、要素が増えない名前(重なりはまとめず、名前ごとに返す)。
-    - 複数の要素に当てはまる名前と、ワイルドカード(「*」「?」)を含む名前。
-    - plugsがTrueで、要素がアトリビュート(MPlug)にならない名前(コンポーネントなど)。
-
-    Args:
-        names (Sequence[str]): 探す名前。ノード名とアトリビュート名を混ぜずに渡す。
-        plugs (bool): Trueならアトリビュート名(「.」を含む名前)、Falseならノード名として対応付ける。
-
-    Returns:
-        list[tuple | None]: namesと同じ長さの列。対応付けた名前は
-            ``(MObject, MDagPath | None, MPlug | None)`` になる(DGノードのDAGパスと、ノード名のMPlugはNone)。
-    """
-    result: List[Optional[Tuple[Any, ...]]] = [None] * len(names)
-    selection = om2.MSelectionList()
-    for start in range(0, len(names), _NAME_CHUNK):
-        selection.clear()
-        added = []
-        for position in range(start, min(start + _NAME_CHUNK, len(names))):
-            name = names[position]
-            if "*" in name or "?" in name:
-                continue
-            before = selection.length()
-            try:
-                selection.add(name)
-            except RuntimeError:
-                continue
-            if selection.length() == before + 1:
-                added.append((position, before))
-        for position, index in added:
-            name = names[position]
-            if plugs:
-                mplug = _selection_plug(selection, index)
-                if mplug is None:
-                    continue
-                mobject, dag_path = Node._selection_owner(selection, index, name, plug=True)
-                result[position] = (mobject, dag_path, mplug)
-            else:
-                mobject, dag_path = Node._selection_owner(selection, index, name)
-                result[position] = (mobject, dag_path, None)
-    return result

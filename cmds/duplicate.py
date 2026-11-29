@@ -9,7 +9,7 @@ from ..core.shapeBuild import require_name
 from ..decorator import _merge_flags, undoChunk
 from ..util import _UNSET
 
-#: suffix に使える文字(Mayaのノード名の文字)。
+#: suffixに使える文字(Mayaのノード名の文字)。
 _SUFFIX = re.compile(r"^[A-Za-z0-9_]+$")
 
 
@@ -85,9 +85,9 @@ def duplicate(
             (例: ``L_hip|L_knee`` を ``"_FK"`` で複製すると ``L_hip_FK|L_knee_FK``)。既定はNone。
 
             - 名前空間は、Mayaが複製を置いた名前空間のまま。
-            - name を同時に指定した場合、起点のノードは name のままにし、子孫だけに末尾の文字列を付ける。
-            - renameChildren=True とは同時に指定できない。
-            - インスタンスとして共有された子孫(instanceLeaf)と、upstreamNodes などで複製されたDGノードは、
+            - nameを同時に指定した場合、起点のノードはnameのままにし、子孫だけに末尾の文字列を付ける。
+            - renameChildren=Trueとは同時に指定できない。
+            - インスタンスとして共有された子孫(instanceLeaf)と、upstreamNodesなどで複製されたDGノードは、
               名前を変えない。
             - 新しい名前が兄弟と重なる場合は、Mayaが番号を付ける。
         **kwargs (object): 今後Mayaに追加される、mlibが知らないフラグ。そのままMayaへ渡す。
@@ -97,12 +97,12 @@ def duplicate(
 
     Raises:
         TypeError: 長い名前と短い名前を同時に指定した場合、nodeが対応していない型の場合、
-            name が文字列でない場合、または suffix が文字列でもNoneでもない場合。
-        ValueError: node が空文字列・存在しない名前・複数に一致する名前の場合、または削除済みの対象の場合。
-            name が空文字列か ``|`` を含む場合。
-            suffix が空文字列の場合、英数字と ``_`` 以外を含む場合、または renameChildren=True と同時に
+            nameが文字列でない場合、またはsuffixが文字列でもNoneでもない場合。
+        ValueError: nodeが空文字列・存在しない名前・複数に一致する名前の場合、または削除済みの対象の場合。
+            nameが空文字列か ``|`` を含む場合。
+            suffixが空文字列の場合、英数字と ``_`` 以外を含む場合、またはrenameChildren=Trueと同時に
             指定した場合。
-        RuntimeError: Maya が複製を拒否した場合。
+        RuntimeError: Mayaが複製を拒否した場合。
 
     Examples:
         >>> import mlib
@@ -164,7 +164,7 @@ def duplicate(
 def _require_single(name):
     """名前で指定した複製元が、シーンの1つの対象に決まることを確かめる。
 
-    cmds.duplicate はワイルドカードや一意でない名前に一致したものをすべて複製するため、作る前に止める。
+    cmds.duplicateはワイルドカードや一意でない名前に一致したものをすべて複製するため、作る前に止める。
 
     Args:
         name (str): 複製元の名前。
@@ -185,15 +185,15 @@ def _require_single(name):
 def _apply_suffix(source, copied, suffix, rename_root):
     """複製した側の名前を「複製元の名前 + suffix」に変える。
 
-    複製元と複製は、子の並びが同じものとして対応させる。子の数が違う場合(transformsOnly などで
-    shape が複製されない場合)は、shape を除いて対応させる。それでも合わない階層より下は名前を変えない。
+    複製元と複製は、子の並びが同じものとして対応させる。子の数が違う場合(transformsOnlyなどで
+    shapeが複製されない場合)は、shapeを除いて対応させる。それでも合わない階層より下は名前を変えない。
     複製元と同じノード(共有されたインスタンス)も名前を変えない。
 
     Args:
         source (om2.MObject): 複製元の起点のノード。
         copied (om2.MObject): 複製の起点のノード。
         suffix (str): 名前の末尾に付ける文字列。
-        rename_root (bool): Falseなら起点のノードの名前は変えない(name を指定したとき)。
+        rename_root (bool): Falseなら起点のノードの名前は変えない(nameを指定したとき)。
 
     Returns:
         None: 値を返さない。
@@ -215,7 +215,7 @@ def _apply_suffix(source, copied, suffix, rename_root):
 
 
 def _collect_child_pairs(source, copied, pairs):
-    """複製元と複製の子を対応させ、pairs へ追加する。
+    """複製元と複製の子を対応させ、pairsへ追加する。
 
     子は同じ並び順で対応させ、深さ優先でたどる。
 

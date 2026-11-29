@@ -12,6 +12,126 @@ from ..util import _required_time_unit
 from .environment import Environment
 
 
+def _finite_time(value, name):
+    """時刻の数値を検証する。
+
+    Args:
+        value (float): 時刻。boolは受け付けない。
+        name (str): 例外メッセージに使う引数名。
+
+    Returns:
+        float: 検証した値。
+
+    Raises:
+        TypeError: 数値でない場合。
+        ValueError: 有限でない場合。
+    """
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError(f"{name}は数値で指定してください: {type(value).__name__}")
+    value = float(value)
+    if not math.isfinite(value):
+        raise ValueError(f"{name}は有限な数値で指定してください")
+    return value
+
+
+def _to_ui(value, unit):
+    """指定単位の時刻をUI時間単位のフレームへ変換する。
+
+    Args:
+        value (float): 時刻。
+        unit (str): valueの単位(``"frame"`` / ``"sec"``)。
+
+    Returns:
+        float: UI時間単位のフレーム。
+    """
+    return value if unit == "frame" else _from_seconds(value, "frame")
+
+
+def _from_ui(value, unit):
+    """UI時間単位のフレームを指定単位へ変換する。
+
+    Args:
+        value (float): UI時間単位のフレーム。
+        unit (str): 戻り値の単位(``"frame"`` / ``"sec"``)。
+
+    Returns:
+        float: 指定単位の時刻。
+    """
+    return float(value) if unit == "frame" else _to_seconds(value, "frame")
+
+
+def _get_range(start_flag, end_flag, unit):
+    """playbackOptionsの範囲を取得する。
+
+    Args:
+        start_flag (str): 開始のフラグ名。
+        end_flag (str): 終了のフラグ名。
+        unit (str): 戻り値の単位。
+
+    Returns:
+        tuple[float, float]: (開始, 終了)。
+    """
+    return (_from_ui(cmds.playbackOptions(query=True, **{start_flag: True}), unit), _from_ui(cmds.playbackOptions(query=True, **{end_flag: True}), unit))
+
+
+def _get_selected_range(unit):
+    """タイムスライダーで選んだ範囲を取得する。
+
+    Args:
+        unit (str): 戻り値の単位。
+
+    Returns:
+        tuple[float, float] | None: (開始, 選んだ最後のフレーム)。選んでいない・バッチ・タイムスライダーが無い場合はNone。
+    """
+    if Environment.isBatch():
+        return None
+    try:
+        # タイムスライダーの名前はMayaのUIが保持するグローバル変数から取得する。
+        slider = mel.eval("global string $gPlayBackSlider; $mlibPlayBackSlider = $gPlayBackSlider;")
+    except RuntimeError:
+        return None
+    if not slider or not cmds.timeControl(slider, exists=True):
+        return None
+    if not cmds.timeControl(slider, query=True, rangeVisible=True):
+        return None
+    start, end = cmds.timeControl(slider, query=True, rangeArray=True)
+    return _from_ui(start, unit), _from_ui(float(end) - 1.0, unit)
+
+
+def _set_range(animation, start, end, unit):
+    """playbackOptionsの範囲を、もう一方の範囲と合わせて1回の呼び出しで設定する。
+
+    Args:
+        animation (bool): Trueならアニメーション範囲、Falseなら再生範囲を変える。
+        start (float): 開始。
+        end (float): 終了。
+        unit (str): start・endの単位。
+
+    Returns:
+        None: 値を返さない。
+
+    Raises:
+        TypeError: start・endが数値でない場合。
+        ValueError: 有限でない、またはstartがend以上の場合。
+    """
+    start, end = _finite_time(start, "start"), _finite_time(end, "end")
+    if start >= end:
+        raise ValueError(f"startはendより小さくしてください: {start} >= {end}")
+    start, end = _to_ui(start, unit), _to_ui(end, unit)
+    if animation:
+        play_start = max(cmds.playbackOptions(query=True, minTime=True), start)
+        play_end = min(cmds.playbackOptions(query=True, maxTime=True), end)
+        if play_start >= play_end:
+            play_start, play_end = start, end
+        anim_start, anim_end = start, end
+    else:
+        play_start, play_end = start, end
+        anim_start = min(cmds.playbackOptions(query=True, animationStartTime=True), start)
+        anim_end = max(cmds.playbackOptions(query=True, animationEndTime=True), end)
+    # Mayaが黙って合わせる値も含めて書き、1回のUndoで両方の範囲が戻るようにする。
+    cmds.playbackOptions(minTime=play_start, maxTime=play_end, animationStartTime=anim_start, animationEndTime=anim_end)
+
+
 class Time:
     """現在時刻と時間範囲を取得・変更する静的メソッドをまとめたクラス。
 
@@ -92,9 +212,9 @@ class Time:
         クリックで1フレームだけ選んだ場合は、開始と終了が同じ値になる。
 
         Args:
-            animation (bool): True なら、アニメーション範囲(レンジスライダーの両端。
+            animation (bool): Trueなら、アニメーション範囲(レンジスライダーの両端。
                 ``animationStartTime``・``animationEndTime``)を返す。既定はFalse。
-            selected (bool): True なら、タイムスライダーで選んだ範囲を返す。既定はFalse。
+            selected (bool): Trueなら、タイムスライダーで選んだ範囲を返す。既定はFalse。
             timeUnit (str): 戻り値の単位。``"frame"`` (現在のUI時間単位)または ``"sec"``。既定は ``"frame"``。
 
         Returns:
@@ -134,7 +254,7 @@ class Time:
         Args:
             start (float): 開始。
             end (float): 終了。startより大きい値(同じ値にすると、Mayaが範囲を1フレーム広げるため)。
-            animation (bool): True なら、アニメーション範囲(レンジスライダーの両端)を変える。既定はFalse。
+            animation (bool): Trueなら、アニメーション範囲(レンジスライダーの両端)を変える。既定はFalse。
             timeUnit (str): start・endの単位。``"frame"`` または ``"sec"``。既定は ``"frame"``。
 
         Returns:
@@ -177,123 +297,3 @@ class Time:
             yield original
         finally:
             cmds.currentTime(original, update=True)
-
-
-def _finite_time(value, name):
-    """時刻の数値を検証する。
-
-    Args:
-        value (float): 時刻。boolは受け付けない。
-        name (str): 例外メッセージに使う引数名。
-
-    Returns:
-        float: 検証した値。
-
-    Raises:
-        TypeError: 数値でない場合。
-        ValueError: 有限でない場合。
-    """
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise TypeError(f"{name}は数値で指定してください: {type(value).__name__}")
-    value = float(value)
-    if not math.isfinite(value):
-        raise ValueError(f"{name}は有限な数値で指定してください")
-    return value
-
-
-def _to_ui(value, unit):
-    """指定単位の時刻をUI時間単位のフレームへ変換する。
-
-    Args:
-        value (float): 時刻。
-        unit (str): valueの単位(``"frame"`` / ``"sec"``)。
-
-    Returns:
-        float: UI時間単位のフレーム。
-    """
-    return value if unit == "frame" else _from_seconds(value, "frame")
-
-
-def _from_ui(value, unit):
-    """UI時間単位のフレームを指定単位へ変換する。
-
-    Args:
-        value (float): UI時間単位のフレーム。
-        unit (str): 戻り値の単位(``"frame"`` / ``"sec"``)。
-
-    Returns:
-        float: 指定単位の時刻。
-    """
-    return float(value) if unit == "frame" else _to_seconds(value, "frame")
-
-
-def _get_range(start_flag, end_flag, unit):
-    """playbackOptions の範囲を取得する。
-
-    Args:
-        start_flag (str): 開始のフラグ名。
-        end_flag (str): 終了のフラグ名。
-        unit (str): 戻り値の単位。
-
-    Returns:
-        tuple[float, float]: (開始, 終了)。
-    """
-    return (_from_ui(cmds.playbackOptions(query=True, **{start_flag: True}), unit), _from_ui(cmds.playbackOptions(query=True, **{end_flag: True}), unit))
-
-
-def _get_selected_range(unit):
-    """タイムスライダーで選んだ範囲を取得する。
-
-    Args:
-        unit (str): 戻り値の単位。
-
-    Returns:
-        tuple[float, float] | None: (開始, 選んだ最後のフレーム)。選んでいない・バッチ・タイムスライダーが無い場合はNone。
-    """
-    if Environment.isBatch():
-        return None
-    try:
-        # タイムスライダーの名前はMayaのUIが保持するグローバル変数から取得する。
-        slider = mel.eval("global string $gPlayBackSlider; $mlibPlayBackSlider = $gPlayBackSlider;")
-    except RuntimeError:
-        return None
-    if not slider or not cmds.timeControl(slider, exists=True):
-        return None
-    if not cmds.timeControl(slider, query=True, rangeVisible=True):
-        return None
-    start, end = cmds.timeControl(slider, query=True, rangeArray=True)
-    return _from_ui(start, unit), _from_ui(float(end) - 1.0, unit)
-
-
-def _set_range(animation, start, end, unit):
-    """playbackOptions の範囲を、もう一方の範囲と合わせて1回の呼び出しで設定する。
-
-    Args:
-        animation (bool): Trueならアニメーション範囲、Falseなら再生範囲を変える。
-        start (float): 開始。
-        end (float): 終了。
-        unit (str): start・endの単位。
-
-    Returns:
-        None: 値を返さない。
-
-    Raises:
-        TypeError: start・endが数値でない場合。
-        ValueError: 有限でない、またはstartがend以上の場合。
-    """
-    start, end = _finite_time(start, "start"), _finite_time(end, "end")
-    if start >= end:
-        raise ValueError(f"startはendより小さくしてください: {start} >= {end}")
-    start, end = _to_ui(start, unit), _to_ui(end, unit)
-    if animation:
-        play_start = max(cmds.playbackOptions(query=True, minTime=True), start)
-        play_end = min(cmds.playbackOptions(query=True, maxTime=True), end)
-        if play_start >= play_end:
-            play_start, play_end = start, end
-        anim_start, anim_end = start, end
-    else:
-        play_start, play_end = start, end
-        anim_start = min(cmds.playbackOptions(query=True, animationStartTime=True), start)
-        anim_end = max(cmds.playbackOptions(query=True, animationEndTime=True), end)
-    # Mayaが黙って合わせる値も含めて書き、1回のUndoで両方の範囲が戻るようにする。
-    cmds.playbackOptions(minTime=play_start, maxTime=play_end, animationStartTime=anim_start, animationEndTime=anim_end)

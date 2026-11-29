@@ -1,4 +1,4 @@
-"""Maya の aimConstraint を扱う。"""
+"""MayaのaimConstraintを扱う。"""
 
 import math
 

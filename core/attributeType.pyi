@@ -31,10 +31,10 @@
    * - enum・message
      - ``enum``・``message``
    * - マトリクス(``MFnMatrixAttribute``)
-     - ``matrix`` (float のマトリクスも ``cmds.getAttr`` と同じく ``matrix``)
+     - ``matrix`` (floatのマトリクスも ``cmds.getAttr`` と同じく ``matrix``)
    * - 型付き(``MFnTypedAttribute``)
      - ``string``/``matrix``/``doubleArray``/``Int32Array``/``mesh``/``nurbsCurve`` など。
-       API 2.0 に列挙値の無いデータ型(``Int64Array``・``floatVectorArray``・
+       API 2.0に列挙値の無いデータ型(``Int64Array``・``floatVectorArray``・
        データ型指定の ``double3`` など)は ``MFnAttribute.getAddAttrCmd()`` のデータ型名
    * - コンパウンドアトリビュート(``MFnCompoundAttribute``)・lightData
      - ``TdataCompound``
@@ -71,32 +71,6 @@ _ADD_ATTR_DATA_TYPE: Any
 _ADD_ATTR_ATTRIBUTE_TYPE: Any
 _UNIT_API_TYPES: dict
 _SELF_UNIT_VALUES: tuple
-
-def _add_attr_type_name(attribute: om2.MObject) -> str | None:
-    """``MFnAttribute.getAddAttrCmd()`` の型の指定から、型名を求める。
-
-    API 2.0の列挙値で表せない型に使う。データ型(``Int64Array``、データ型として指定した ``double3`` など)と、
-    アトリビュート型(``reflectance``、opaqueアトリビュート)がある。
-
-    Args:
-        attribute (om2.MObject): アトリビュートのMObject。
-
-    Returns:
-        str | None: 型名。データ型を複数受け付けるアトリビュートと、値によって型が変わるアトリビュートはNone。
-    """
-    ...
-
-def _is_mesh_control_points(mplug: om2.MPlug, attribute: om2.MObject) -> bool:
-    """meshの ``controlPoints`` (Mayaがfloat3として扱うアトリビュート)のプラグか調べる。
-
-    Args:
-        mplug (om2.MPlug): 調べるプラグ。
-        attribute (om2.MObject): プラグのアトリビュート。
-
-    Returns:
-        bool: meshの ``controlPoints`` ならTrue。
-    """
-    ...
 
 def attributeType(mplug: om2.MPlug) -> str | None:
     """プラグのアトリビュートの型名を、``cmds.getAttr(<プラグ名>, type=True)`` と同じ文字列で取得する。
@@ -141,6 +115,152 @@ def is_internal_data_type(mplug: om2.MPlug) -> bool:
 
     Returns:
         bool: 内部のデータ型のtypedアトリビュートならTrue。
+    """
+    ...
+
+def _read_angle(mplug: om2.MPlug) -> float:
+    """角度アトリビュートの値をラジアンで返す。
+
+    UIの角度単位に依存しない。
+
+    Args:
+        mplug (om2.MPlug): 角度アトリビュートのプラグ。
+
+    Returns:
+        float: rad単位の値。
+    """
+    ...
+
+def _read_distance(mplug: om2.MPlug) -> float:
+    """距離アトリビュートの値をcmで返す。
+
+    Args:
+        mplug (om2.MPlug): 距離アトリビュートのプラグ。
+
+    Returns:
+        float: 内部単位の値。
+    """
+    ...
+
+def _read_time(mplug: om2.MPlug) -> float:
+    """時間アトリビュートの値を秒で返す。
+
+    Args:
+        mplug (om2.MPlug): 時間アトリビュートのプラグ。
+
+    Returns:
+        float: 内部単位の値。
+    """
+    ...
+
+def _round_integer(value: int | float) -> int:
+    """小数を四捨五入して整数にする。
+
+    ``cmds.setAttr`` と同じく、0から遠い側へ丸める(2.5は3、-2.5は-3、2.4999は2)。
+    整数型・enum・boolのfastの書き込みで、fastでない ``cmds.setAttr`` と入力の意味をそろえるために使う。
+    整数はそのまま返す。
+
+    Args:
+        value (int | float): 数値。型は呼び出し元で確かめる。
+
+    Returns:
+        int: 四捨五入した整数。
+
+    Raises:
+        ValueError: nanの場合。
+        OverflowError: 無限大の場合。
+    """
+    ...
+
+def _round_bool(value: int | float) -> bool:
+    """数値をboolにする。
+
+    ``cmds.setAttr`` と同じく、四捨五入した値が0でなければTrueにする(0.4はFalse、0.6はTrue)。
+
+    Args:
+        value (int | float): 数値。範囲(0〜1)は呼び出し元で確かめる。
+
+    Returns:
+        bool: 四捨五入した値が0以外ならTrue。
+    """
+    ...
+_NUMERIC_ACCESS: dict
+_NUMERIC_READERS: dict
+NUMERIC_WRITERS: dict
+_UNIT_READERS: dict
+_CMDS_READER: bool
+
+def typed_data(mplug: om2.MPlug) -> om2.MObject:
+    """typedアトリビュートのデータを取得する。
+
+    値がまだ設定されていない(初期化されていない)場合だけ、nullとして返す。
+
+    Args:
+        mplug (om2.MPlug): ノードとアトリビュートが有効であることを確かめてあるプラグ。
+
+    Returns:
+        om2.MObject: 読み出したデータのMObject。初期化されていなければnull。
+            listなどのPythonの値への変換は、呼び出し元が行う。
+
+    Raises:
+        RuntimeError: nullであること以外の理由で、データを取得できない場合。
+    """
+    ...
+
+def _read_array(mplug: om2.MPlug, factory: type, tuples: bool = ...) -> list | None:
+    """doubleArrayなどのデータ型の値を、要素の数にかかわらずlistで返す。
+
+    Args:
+        mplug (om2.MPlug): 読み取るプラグ。
+        factory (type): データのfunction set。
+        tuples (bool): Trueなら、点・ベクトル・マトリクスの各要素をtupleへ変換する。既定はFalse。
+
+    Returns:
+        list | None: 値のコピー。要素が無ければ[]、初期化されていないデータならNone。
+    """
+    ...
+_ARRAY_READERS: dict
+
+def value_reader(attribute: om2.MObject) -> Callable[..., Any] | Literal[False]:
+    """``Plug.get()`` がMPlugから直接値を読むための関数を、アトリビュートの定義から選ぶ。
+
+    関数を選ぶだけで、値は読まない。呼び出し元のPlugがこの関数を持っておき、getのたびに今の値を取得する。
+
+    Args:
+        attribute (om2.MObject): アトリビュートのMObject。
+
+    Returns:
+        callable | Literal[False]: MPlugを受け取って値を返す関数。対象は、bool/int/float系の数値アトリビュート、
+            角度・距離・時間の単位アトリビュート、enum、文字列、
+            doubleArray/Int32Array/stringArray/vectorArray/pointArray/matrixArray。
+            それ以外は ``_CMDS_READER`` を返す。この場合、genericのマトリクスかの判定や、
+            cmdsでの読み取りは呼び出し元が行う。
+    """
+    ...
+
+def _add_attr_type_name(attribute: om2.MObject) -> str | None:
+    """``MFnAttribute.getAddAttrCmd()`` の型の指定から、型名を求める。
+
+    API 2.0の列挙値で表せない型に使う。データ型(``Int64Array``、データ型として指定した ``double3`` など)と、
+    アトリビュート型(``reflectance``、opaqueアトリビュート)がある。
+
+    Args:
+        attribute (om2.MObject): アトリビュートのMObject。
+
+    Returns:
+        str | None: 型名。データ型を複数受け付けるアトリビュートと、値によって型が変わるアトリビュートはNone。
+    """
+    ...
+
+def _is_mesh_control_points(mplug: om2.MPlug, attribute: om2.MObject) -> bool:
+    """meshの ``controlPoints`` (Mayaがfloat3として扱うアトリビュート)のプラグか調べる。
+
+    Args:
+        mplug (om2.MPlug): 調べるプラグ。
+        attribute (om2.MObject): プラグのアトリビュート。
+
+    Returns:
+        bool: meshの ``controlPoints`` ならTrue。
     """
     ...
 
@@ -218,7 +338,7 @@ def _to_seconds(value: float, time_unit: str) -> float:
 
     Args:
         value (float): 時間の数値。
-        time_unit (str): ``"frame"`` (現在のUI時間単位) または ``"sec"``。
+        time_unit (str): ``"frame"`` (現在のUI時間単位)または ``"sec"``。
 
     Returns:
         float: 秒の値。secならそのまま返す。
@@ -230,7 +350,7 @@ def _from_seconds(value: float, time_unit: str) -> float:
 
     Args:
         value (float): 秒の値。
-        time_unit (str): ``"frame"`` (現在のUI時間単位) または ``"sec"``。
+        time_unit (str): ``"frame"`` (現在のUI時間単位)または ``"sec"``。
 
     Returns:
         float: time_unitの単位で表した値。secならそのまま返す。
@@ -242,7 +362,7 @@ def _time_quantity(value: float, time_unit: str) -> om2.MTime:
 
     Args:
         value (float): 時間の数値。
-        time_unit (str): ``"frame"`` (現在のUI時間単位) または ``"sec"``。
+        time_unit (str): ``"frame"`` (現在のUI時間単位)または ``"sec"``。
 
     Returns:
         om2.MTime: 時間の値。
@@ -398,125 +518,5 @@ def _convert_times(plug: om2.MPlug, value: object, time_unit: str | None, to_int
 
     Returns:
         object: 換算した値。換算しなかった値は入力をそのまま返す。
-    """
-    ...
-
-def _read_angle(mplug: om2.MPlug) -> float:
-    """角度アトリビュートの値をラジアンで返す。
-
-    UIの角度単位に依存しない。
-
-    Args:
-        mplug (om2.MPlug): 角度アトリビュートのプラグ。
-
-    Returns:
-        float: rad単位の値。
-    """
-    ...
-
-def _read_distance(mplug: om2.MPlug) -> float:
-    """距離アトリビュートの値をcmで返す。
-
-    Args:
-        mplug (om2.MPlug): 距離アトリビュートのプラグ。
-
-    Returns:
-        float: 内部単位の値。
-    """
-    ...
-
-def _read_time(mplug: om2.MPlug) -> float:
-    """時間アトリビュートの値を秒で返す。
-
-    Args:
-        mplug (om2.MPlug): 時間アトリビュートのプラグ。
-
-    Returns:
-        float: 内部単位の値。
-    """
-    ...
-
-def _round_integer(value: int | float) -> int:
-    """小数を四捨五入して整数にする。
-
-    ``cmds.setAttr`` と同じく、0から遠い側へ丸める(2.5は3、-2.5は-3、2.4999は2)。
-    整数型・enum・boolのfastの書き込みで、fastでない ``cmds.setAttr`` と入力の意味をそろえるために使う。
-    整数はそのまま返す。
-
-    Args:
-        value (int | float): 数値。型は呼び出し元で確かめる。
-
-    Returns:
-        int: 四捨五入した整数。
-
-    Raises:
-        ValueError: nanの場合。
-        OverflowError: 無限大の場合。
-    """
-    ...
-
-def _round_bool(value: int | float) -> bool:
-    """数値をboolにする。
-
-    ``cmds.setAttr`` と同じく、四捨五入した値が0でなければTrueにする(0.4はFalse、0.6はTrue)。
-
-    Args:
-        value (int | float): 数値。範囲(0〜1)は呼び出し元で確かめる。
-
-    Returns:
-        bool: 四捨五入した値が0以外ならTrue。
-    """
-    ...
-_NUMERIC_ACCESS: dict
-_NUMERIC_READERS: dict
-NUMERIC_WRITERS: dict
-_UNIT_READERS: dict
-_CMDS_READER: bool
-
-def typed_data(mplug: om2.MPlug) -> om2.MObject:
-    """typedアトリビュートのデータを取得する。
-
-    値がまだ設定されていない(初期化されていない)場合だけ、nullとして返す。
-
-    Args:
-        mplug (om2.MPlug): ノードとアトリビュートが有効であることを確かめてあるプラグ。
-
-    Returns:
-        om2.MObject: 読み出したデータのMObject。初期化されていなければnull。
-            listなどのPythonの値への変換は、呼び出し元が行う。
-
-    Raises:
-        RuntimeError: nullであること以外の理由で、データを取得できない場合。
-    """
-    ...
-
-def _read_array(mplug: om2.MPlug, factory: type, tuples: bool = ...) -> list | None:
-    """doubleArrayなどのデータ型の値を、要素の数にかかわらずlistで返す。
-
-    Args:
-        mplug (om2.MPlug): 読み取るプラグ。
-        factory (type): データのfunction set。
-        tuples (bool): Trueなら、点・ベクトル・マトリクスの各要素をtupleへ変換する。既定はFalse。
-
-    Returns:
-        list | None: 値のコピー。要素が無ければ[]、初期化されていないデータならNone。
-    """
-    ...
-_ARRAY_READERS: dict
-
-def value_reader(attribute: om2.MObject) -> Callable[..., Any] | Literal[False]:
-    """``Plug.get()`` がMPlugから直接値を読むための関数を、アトリビュートの定義から選ぶ。
-
-    関数を選ぶだけで、値は読まない。呼び出し元のPlugがこの関数を持っておき、getのたびに今の値を取得する。
-
-    Args:
-        attribute (om2.MObject): アトリビュートのMObject。
-
-    Returns:
-        callable | Literal[False]: MPlugを受け取って値を返す関数。対象は、bool/int/float系の数値アトリビュート、
-            角度・距離・時間の単位アトリビュート、enum、文字列、
-            doubleArray/Int32Array/stringArray/vectorArray/pointArray/matrixArray。
-            それ以外は ``_CMDS_READER`` を返す。この場合、genericのマトリクスかの判定や、
-            cmdsでの読み取りは呼び出し元が行う。
     """
     ...

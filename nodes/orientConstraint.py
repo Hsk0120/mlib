@@ -1,4 +1,4 @@
-"""Maya の orientConstraint を扱う。"""
+"""MayaのorientConstraintを扱う。"""
 
 from .interpCacheConstraint import _InterpCacheConstraint
 

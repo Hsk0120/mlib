@@ -21,6 +21,109 @@ _ANGLE_UNIT = "deg"
 _TIME_UNIT = "frame"
 
 
+def _current_fps():
+    """今のシーンのUIの時間の単位でのfpsを返す。
+
+    Returns:
+        float: 1秒あたりのフレーム数。
+    """
+    return 1.0 / om2.MTime(1, om2.MTime.uiUnit()).asUnits(om2.MTime.kSeconds)
+
+
+def _require_path(path):
+    """パスがstrかos.PathLikeかを確かめる。
+
+    Args:
+        path (str | os.PathLike): 確かめるパス。
+
+    Returns:
+        pathlib.Path: パス。
+
+    Raises:
+        TypeError: strでもos.PathLikeでもない場合。
+    """
+    if not isinstance(path, (str, os.PathLike)):
+        raise TypeError(f"pathはstrかos.PathLikeで指定してください: {type(path).__name__}")
+    return Path(os.fspath(path))
+
+
+def _dump(data, path, format, version):
+    """データにヘッダーを付けて、JSONファイルへ書き出す。
+
+    データは ``codec._encode`` で変換してから書く。同じフォルダーの一時ファイルへ
+    書いてから置き換えるので、途中で失敗しても元のファイルは壊れない。フォルダーは作らない。
+
+    Args:
+        data (dict): 書き出すデータ。数学型を含んでよい。
+        path (str | os.PathLike): 書き出し先。
+        format (str): 形式名(``"mlib.pose"`` など)。
+        version (int): 形式の版。
+
+    Returns:
+        pathlib.Path: 書き出したファイルの絶対パス。
+
+    Raises:
+        TypeError: dataが辞書でない場合、pathがstr・os.PathLikeでない場合、またはJSONで書けない値を含む場合。
+        ValueError: 形式名・版が正しくない場合、またはNaN・無限大を含む場合。
+        OSError: 書き出しに失敗した場合。
+    """
+    if not isinstance(data, dict):
+        raise TypeError("dataはdictで指定してください")
+    destination = _require_path(path).resolve()
+    # 循環参照の回避: mlib.__version__はパッケージの初期化の最後に設定される。
+    from .. import __version__
+
+    header = Header(format, version, mlib=__version__, maya=cmds.about(version=True))
+    payload = {"header": header._to_data(), "data": _encode(data)}
+    text = json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False)
+    descriptor, temporary = tempfile.mkstemp(prefix=".mlib-", suffix=".json", dir=str(destination.parent))
+    leftover = Path(temporary)
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8", newline="\n") as stream:
+            stream.write(text + "\n")
+        leftover.replace(destination)
+    finally:
+        # Path.unlink(missing_ok=True)はPython 3.8以降のため、存在を確かめてから消す。
+        if leftover.exists():
+            leftover.unlink()
+    return destination
+
+
+def _load(path, format, version):
+    """JSONファイルを読み込み、ヘッダーとデータを返す。
+
+    形式名と版が期待どおりかを確かめる。データは ``codec._decode`` で数学型へ戻す。
+    古い版のデータを新しい版へ変換することはしない。
+
+    Args:
+        path (str | os.PathLike): 読み込むファイル。
+        format (str): 期待する形式名。
+        version (int): 期待する版。
+
+    Returns:
+        tuple[Header, dict]: ヘッダーとデータ。
+
+    Raises:
+        TypeError: pathがstr・os.PathLikeでない場合。
+        ValueError: JSONとして読めない場合、ファイルの形が違う場合、形式名・版が期待と違う場合、
+            または単位に対応していない場合。
+        OSError: 読み込みに失敗した場合。
+    """
+    with _require_path(path).open(encoding="utf-8") as stream:
+        try:
+            payload = json.load(stream)
+        except json.JSONDecodeError as error:
+            raise ValueError(f"{os.fspath(path)}をJSONとして読み込めません: {error}") from error
+    if not isinstance(payload, dict) or set(payload) != {"header", "data"} or not isinstance(payload["data"], dict):
+        raise ValueError(f"{os.fspath(path)}はmlibのJSONファイルではありません('header'と'data'が必要です)")
+    header = Header._from_data(payload["header"])
+    if header.format != format:
+        raise ValueError(f"{os.fspath(path)}の形式は{header.format!r}です。{format!r}が必要です")
+    if header.version != version:
+        raise ValueError(f"{os.fspath(path)}は{format}のバージョン{header.version}です。バージョン{version}が必要です")
+    return header, _decode(payload["data"])
+
+
 class Header:
     """JSONファイルのヘッダー(形式名・版・書き出した環境・単位)を持つ。
 
@@ -157,106 +260,3 @@ class Header:
             "maya": self._maya,
             "units": {"linear": _LINEAR_UNIT, "angle": _ANGLE_UNIT, "time": _TIME_UNIT, "fps": self._fps},
         }
-
-
-def _current_fps():
-    """今のシーンのUIの時間の単位でのfpsを返す。
-
-    Returns:
-        float: 1秒あたりのフレーム数。
-    """
-    return 1.0 / om2.MTime(1, om2.MTime.uiUnit()).asUnits(om2.MTime.kSeconds)
-
-
-def _require_path(path):
-    """パスがstrかos.PathLikeかを確かめる。
-
-    Args:
-        path (str | os.PathLike): 確かめるパス。
-
-    Returns:
-        pathlib.Path: パス。
-
-    Raises:
-        TypeError: strでもos.PathLikeでもない場合。
-    """
-    if not isinstance(path, (str, os.PathLike)):
-        raise TypeError(f"pathはstrかos.PathLikeで指定してください: {type(path).__name__}")
-    return Path(os.fspath(path))
-
-
-def _dump(data, path, format, version):
-    """データにヘッダーを付けて、JSONファイルへ書き出す。
-
-    データは ``codec._encode`` で変換してから書く。同じフォルダーの一時ファイルへ
-    書いてから置き換えるので、途中で失敗しても元のファイルは壊れない。フォルダーは作らない。
-
-    Args:
-        data (dict): 書き出すデータ。数学型を含んでよい。
-        path (str | os.PathLike): 書き出し先。
-        format (str): 形式名(``"mlib.pose"`` など)。
-        version (int): 形式の版。
-
-    Returns:
-        pathlib.Path: 書き出したファイルの絶対パス。
-
-    Raises:
-        TypeError: dataが辞書でない場合、pathがstr・os.PathLikeでない場合、またはJSONで書けない値を含む場合。
-        ValueError: 形式名・版が正しくない場合、またはNaN・無限大を含む場合。
-        OSError: 書き出しに失敗した場合。
-    """
-    if not isinstance(data, dict):
-        raise TypeError("dataはdictで指定してください")
-    destination = _require_path(path).resolve()
-    # 循環参照の回避: mlib.__version__ はパッケージの初期化の最後に設定される。
-    from .. import __version__
-
-    header = Header(format, version, mlib=__version__, maya=cmds.about(version=True))
-    payload = {"header": header._to_data(), "data": _encode(data)}
-    text = json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False)
-    descriptor, temporary = tempfile.mkstemp(prefix=".mlib-", suffix=".json", dir=str(destination.parent))
-    leftover = Path(temporary)
-    try:
-        with os.fdopen(descriptor, "w", encoding="utf-8", newline="\n") as stream:
-            stream.write(text + "\n")
-        leftover.replace(destination)
-    finally:
-        # Path.unlink(missing_ok=True)はPython 3.8以降のため、存在を確かめてから消す。
-        if leftover.exists():
-            leftover.unlink()
-    return destination
-
-
-def _load(path, format, version):
-    """JSONファイルを読み込み、ヘッダーとデータを返す。
-
-    形式名と版が期待どおりかを確かめる。データは ``codec._decode`` で数学型へ戻す。
-    古い版のデータを新しい版へ変換することはしない。
-
-    Args:
-        path (str | os.PathLike): 読み込むファイル。
-        format (str): 期待する形式名。
-        version (int): 期待する版。
-
-    Returns:
-        tuple[Header, dict]: ヘッダーとデータ。
-
-    Raises:
-        TypeError: pathがstr・os.PathLikeでない場合。
-        ValueError: JSONとして読めない場合、ファイルの形が違う場合、形式名・版が期待と違う場合、
-            または単位に対応していない場合。
-        OSError: 読み込みに失敗した場合。
-    """
-    with _require_path(path).open(encoding="utf-8") as stream:
-        try:
-            payload = json.load(stream)
-        except json.JSONDecodeError as error:
-            raise ValueError(f"{os.fspath(path)}をJSONとして読み込めません: {error}") from error
-    if not isinstance(payload, dict) or set(payload) != {"header", "data"} or not isinstance(payload["data"], dict):
-        raise ValueError(f"{os.fspath(path)}はmlibのJSONファイルではありません('header'と'data'が必要です)")
-    header = Header._from_data(payload["header"])
-    if header.format != format:
-        raise ValueError(f"{os.fspath(path)}の形式は{header.format!r}です。{format!r}が必要です")
-    if header.version != version:
-        raise ValueError(f"{os.fspath(path)}は{format}のバージョン{header.version}です。バージョン{version}が必要です")
-    return header, _decode(payload["data"])

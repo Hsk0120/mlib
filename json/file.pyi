@@ -19,6 +19,72 @@ _LINEAR_UNIT: str
 _ANGLE_UNIT: str
 _TIME_UNIT: str
 
+def _current_fps() -> float:
+    """今のシーンのUIの時間の単位でのfpsを返す。
+
+    Returns:
+        float: 1秒あたりのフレーム数。
+    """
+    ...
+
+def _require_path(path: str | os.PathLike) -> pathlib.Path:
+    """パスがstrかos.PathLikeかを確かめる。
+
+    Args:
+        path (str | os.PathLike): 確かめるパス。
+
+    Returns:
+        pathlib.Path: パス。
+
+    Raises:
+        TypeError: strでもos.PathLikeでもない場合。
+    """
+    ...
+
+def _dump(data: dict, path: str | os.PathLike, format: str, version: int) -> pathlib.Path:
+    """データにヘッダーを付けて、JSONファイルへ書き出す。
+
+    データは ``codec._encode`` で変換してから書く。同じフォルダーの一時ファイルへ
+    書いてから置き換えるので、途中で失敗しても元のファイルは壊れない。フォルダーは作らない。
+
+    Args:
+        data (dict): 書き出すデータ。数学型を含んでよい。
+        path (str | os.PathLike): 書き出し先。
+        format (str): 形式名(``"mlib.pose"`` など)。
+        version (int): 形式の版。
+
+    Returns:
+        pathlib.Path: 書き出したファイルの絶対パス。
+
+    Raises:
+        TypeError: dataが辞書でない場合、pathがstr・os.PathLikeでない場合、またはJSONで書けない値を含む場合。
+        ValueError: 形式名・版が正しくない場合、またはNaN・無限大を含む場合。
+        OSError: 書き出しに失敗した場合。
+    """
+    ...
+
+def _load(path: str | os.PathLike, format: str, version: int) -> tuple[Header, dict]:
+    """JSONファイルを読み込み、ヘッダーとデータを返す。
+
+    形式名と版が期待どおりかを確かめる。データは ``codec._decode`` で数学型へ戻す。
+    古い版のデータを新しい版へ変換することはしない。
+
+    Args:
+        path (str | os.PathLike): 読み込むファイル。
+        format (str): 期待する形式名。
+        version (int): 期待する版。
+
+    Returns:
+        tuple[Header, dict]: ヘッダーとデータ。
+
+    Raises:
+        TypeError: pathがstr・os.PathLikeでない場合。
+        ValueError: JSONとして読めない場合、ファイルの形が違う場合、形式名・版が期待と違う場合、
+            または単位に対応していない場合。
+        OSError: 読み込みに失敗した場合。
+    """
+    ...
+
 
 class Header:
     """JSONファイルのヘッダー(形式名・版・書き出した環境・単位)を持つ。
@@ -110,69 +176,3 @@ class Header:
             dict: ``format``・``version``・``mlib``・``maya``・``units`` を持つ新しい辞書。
         """
         ...
-
-def _current_fps() -> float:
-    """今のシーンのUIの時間の単位でのfpsを返す。
-
-    Returns:
-        float: 1秒あたりのフレーム数。
-    """
-    ...
-
-def _require_path(path: str | os.PathLike) -> pathlib.Path:
-    """パスがstrかos.PathLikeかを確かめる。
-
-    Args:
-        path (str | os.PathLike): 確かめるパス。
-
-    Returns:
-        pathlib.Path: パス。
-
-    Raises:
-        TypeError: strでもos.PathLikeでもない場合。
-    """
-    ...
-
-def _dump(data: dict, path: str | os.PathLike, format: str, version: int) -> pathlib.Path:
-    """データにヘッダーを付けて、JSONファイルへ書き出す。
-
-    データは ``codec._encode`` で変換してから書く。同じフォルダーの一時ファイルへ
-    書いてから置き換えるので、途中で失敗しても元のファイルは壊れない。フォルダーは作らない。
-
-    Args:
-        data (dict): 書き出すデータ。数学型を含んでよい。
-        path (str | os.PathLike): 書き出し先。
-        format (str): 形式名(``"mlib.pose"`` など)。
-        version (int): 形式の版。
-
-    Returns:
-        pathlib.Path: 書き出したファイルの絶対パス。
-
-    Raises:
-        TypeError: dataが辞書でない場合、pathがstr・os.PathLikeでない場合、またはJSONで書けない値を含む場合。
-        ValueError: 形式名・版が正しくない場合、またはNaN・無限大を含む場合。
-        OSError: 書き出しに失敗した場合。
-    """
-    ...
-
-def _load(path: str | os.PathLike, format: str, version: int) -> tuple[Header, dict]:
-    """JSONファイルを読み込み、ヘッダーとデータを返す。
-
-    形式名と版が期待どおりかを確かめる。データは ``codec._decode`` で数学型へ戻す。
-    古い版のデータを新しい版へ変換することはしない。
-
-    Args:
-        path (str | os.PathLike): 読み込むファイル。
-        format (str): 期待する形式名。
-        version (int): 期待する版。
-
-    Returns:
-        tuple[Header, dict]: ヘッダーとデータ。
-
-    Raises:
-        TypeError: pathがstr・os.PathLikeでない場合。
-        ValueError: JSONとして読めない場合、ファイルの形が違う場合、形式名・版が期待と違う場合、
-            または単位に対応していない場合。
-        OSError: 読み込みに失敗した場合。
-    """
-    ...

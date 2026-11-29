@@ -1,4 +1,4 @@
-"""Maya の NURBS カーブシェイプを扱う。"""
+"""MayaのNURBSカーブシェイプを扱う。"""
 
 import math
 import numbers
@@ -16,17 +16,17 @@ from ..maths.vector import Vector, _vectors_of_points
 from ..util import _UNSET, _checked_tolerance, _finite, _require_choice, _world_space
 from .controlPointShape import _ControlPointShape
 
-#: aimAxis・upAxis の名前と (軸番号, 符号)。
+#: aimAxis・upAxisの名前と(軸番号, 符号)。
 _AXES = {"x": (0, 1.0), "y": (1, 1.0), "z": (2, 1.0), "-x": (0, -1.0), "-y": (1, -1.0), "-z": (2, -1.0)}
 #: 方向を定義できないとみなすベクトルの長さ。
 _DEGENERATE = 1e-10
 #: 平行移動で向きを運ぶときの、全長あたりの最少の分割数。
 _TRANSPORT_STEPS = 128
-#: :meth:`NurbsCurve.rebuild` の keepRange と ``cmds.rebuildCurve`` の keepRange の値。
+#: :meth:`NurbsCurve.rebuild` のkeepRangeと ``cmds.rebuildCurve`` のkeepRangeの値。
 _KEEP_RANGES = {"original": 1, "unit": 0, "spans": 2}
-#: :meth:`NurbsCurve.rebuild` で指定できる次数(``cmds.rebuildCurve`` の degree)。
+#: :meth:`NurbsCurve.rebuild` で指定できる次数(``cmds.rebuildCurve`` のdegree)。
 _REBUILD_DEGREES = (1, 2, 3, 5, 7)
-#: 面積の数値積分に使う5点のガウス・ルジャンドル則の (節点, 重み)。区間は [-1, 1]。
+#: 面積の数値積分に使う5点のガウス・ルジャンドル則の(節点, 重み)。区間は [-1, 1]。
 _GAUSS_LEGENDRE = (
     (0.0, 0.5688888888888889),
     (-0.5384693101056831, 0.4786286704993665),
@@ -67,10 +67,6 @@ def _points_planar(points):
         return False
     normal.normalize()
     return all(abs(normal * (vector - origin)) <= _PLANAR_TOLERANCE for vector in vectors)
-
-
-class _OwnedCurve(om2.MFnNurbsCurve):
-    """メモリ内の形状データ(``data``)を保持する ``om2.MFnNurbsCurve``。"""
 
 
 def _require_count(value):
@@ -117,14 +113,14 @@ def _require_axis(value, name):
 
 
 def _perpendicular(vector, aim):
-    """vector から aim 方向の成分を除いて正規化する。
+    """vectorからaim方向の成分を除いて正規化する。
 
     Args:
         vector (om2.MVector): 元の方向。
         aim (om2.MVector): 正規化済みの基準方向。
 
     Returns:
-        om2.MVector | None: aim に直交する単位ベクトル。平行で定義できない場合は None。
+        om2.MVector | None: aimに直交する単位ベクトル。平行で定義できない場合はNone。
     """
     result = vector - aim * (vector * aim)
     length = result.length()
@@ -134,13 +130,13 @@ def _perpendicular(vector, aim):
 
 
 def _initial_up(aim):
-    """平行移動の最初の上方向を、aim に最も直交する主軸から作る。
+    """平行移動の最初の上方向を、aimに最も直交する主軸から作る。
 
     Args:
         aim (om2.MVector): 正規化済みの最初の接線。
 
     Returns:
-        om2.MVector: aim に直交する単位ベクトル。同程度なら Y→Z→X の順に選ぶ。
+        om2.MVector: aimに直交する単位ベクトル。同程度ならY→Z→Xの順に選ぶ。
     """
     candidates = (om2.MVector(0, 1, 0), om2.MVector(0, 0, 1), om2.MVector(1, 0, 0))
     best = min(candidates, key=lambda axis: abs(axis * aim))
@@ -151,14 +147,14 @@ def _transport(up, start, end, start_aim, end_aim):
     """二重反射法(rotation minimizing frame)で上方向を次の点へ運ぶ。
 
     Args:
-        up (om2.MVector): start での上方向(start_aim に直交する単位ベクトル)。
+        up (om2.MVector): startでの上方向(start_aimに直交する単位ベクトル)。
         start (om2.MPoint): 現在の点。
         end (om2.MPoint): 次の点。
         start_aim (om2.MVector): 現在の点の単位接線。
         end_aim (om2.MVector): 次の点の単位接線。
 
     Returns:
-        om2.MVector: end_aim に直交する単位ベクトル。
+        om2.MVector: end_aimに直交する単位ベクトル。
     """
     step = om2.MVector(end - start)
     squared = step * step
@@ -178,13 +174,13 @@ def _transport(up, start, end, start_aim, end_aim):
 
 
 def _fill_missing(values):
-    """None の要素を直前の値(先頭は最初の有効な値)で埋める。
+    """Noneの要素を直前の値(先頭は最初の有効な値)で埋める。
 
     Args:
         values (list[object | None]): 埋める並び。
 
     Returns:
-        list[object] | None: 埋めた新しい並び。有効な値が1つも無い場合は None。
+        list[object] | None: 埋めた新しい並び。有効な値が1つも無い場合はNone。
     """
     valid = [value for value in values if value is not None]
     if not valid:
@@ -203,10 +199,10 @@ def _frame_matrix(position, aim, up, aim_axis, up_axis):
 
     Args:
         position (om2.MPoint): 平行移動。
-        aim (om2.MVector): aim_axis へ向ける単位ベクトル。
-        up (om2.MVector): up_axis へ向ける、aim に直交する単位ベクトル。
-        aim_axis (tuple[int, float]): aim の軸番号と符号。
-        up_axis (tuple[int, float]): up の軸番号と符号。
+        aim (om2.MVector): aim_axisへ向ける単位ベクトル。
+        up (om2.MVector): up_axisへ向ける、aimに直交する単位ベクトル。
+        aim_axis (tuple[int, float]): aimの軸番号と符号。
+        up_axis (tuple[int, float]): upの軸番号と符号。
 
     Returns:
         Matrix: 行ベクトルの規約(各行が軸、4行目が位置)の右手系マトリクス。
@@ -221,6 +217,10 @@ def _frame_matrix(position, aim, up, aim_axis, up_axis):
         values.extend((axis.x, axis.y, axis.z, 0.0))
     values.extend((position.x, position.y, position.z, 1.0))
     return Matrix(values)
+
+
+class _OwnedCurve(om2.MFnNurbsCurve):
+    """メモリ内の形状データ(``data``)を保持する ``om2.MFnNurbsCurve``。"""
 
 
 class NurbsCurve(_ControlPointShape):
@@ -266,7 +266,7 @@ class NurbsCurve(_ControlPointShape):
         DagNodeに共通の取得(中間オブジェクトかどうか・親の一覧など)は、空のシェイプでも使える。
 
         Returns:
-            om2.MFnNurbsCurve | om2.MFnDagNode: このカーブの function set。空のシェイプでは MFnDagNode。
+            om2.MFnNurbsCurve | om2.MFnDagNode: このカーブのfunction set。空のシェイプではMFnDagNode。
 
         Raises:
             RuntimeError: このオブジェクトが持つDAGパスが無効な場合。
@@ -281,10 +281,10 @@ class NurbsCurve(_ControlPointShape):
         return fn
 
     def getNumCVs(self):
-        """CV 数を取得する。
+        """CV数を取得する。
 
         Returns:
-            int: カーブの CV 数。
+            int: カーブのCV数。
 
         Raises:
             RuntimeError: 形状データを持たない空のシェイプの場合。
@@ -612,7 +612,7 @@ class NurbsCurve(_ControlPointShape):
         ws = _world_space(worldSpace)
         if not tolerance > 0:
             raise ValueError("toleranceは正の値で指定してください")
-        # 距離の計算には MPoint.distanceTo を使うため、Vector へ変換せずに om2 の点列を読む。
+        # 距離の計算にはMPoint.distanceToを使うため、Vectorへ変換せずにom2の点列を読む。
         positions = self._geometry_fn().cvPositions(om2.MSpace.kWorld if ws else om2.MSpace.kObject)
         assigned = [False] * len(positions)
         groups = []
@@ -756,7 +756,7 @@ class NurbsCurve(_ControlPointShape):
 
         Returns:
             Vector | tuple[Vector, ...]: ``"point"``・``"tangent"``・``"normal"`` はVector。
-                ``"derivatives"`` は (位置, 一次微分)、または(位置, 一次微分, 二次微分)。
+                ``"derivatives"`` は(位置, 一次微分)、または(位置, 一次微分, 二次微分)。
 
         Raises:
             TypeError: paramが数値でない場合、whatが文字列でない場合、worldSpace・secondOrderがbool以外の場合、
@@ -806,7 +806,7 @@ class NurbsCurve(_ControlPointShape):
 
         - 開いたカーブ(``getForm()`` がkOpen): 両端を含む。間隔は 全長/(count-1)。
         - 閉じたカーブ・周期カーブ(kClosed・kPeriodic): 終点は始点と重なるので含めない。
-          始点から 全長/count の間隔で、count個の別々の点を返す。
+          始点から 全長/countの間隔で、count個の別々の点を返す。
         - count=1: 始点だけ。
 
         Args:
@@ -929,7 +929,7 @@ class NurbsCurve(_ControlPointShape):
             worldSpace (bool): Trueはワールド空間、Falseはローカル空間。
 
         Returns:
-            om2.MFnNurbsCurve: kObject で照会する function set。
+            om2.MFnNurbsCurve: kObjectで照会するfunction set。
 
         Raises:
             TypeError: worldSpaceがbool以外の場合。
@@ -997,7 +997,7 @@ class NurbsCurve(_ControlPointShape):
             param (float): 検証済みのパラメーター。
 
         Returns:
-            om2.MVector | None: 単位ベクトル。接線が0の位置は None。
+            om2.MVector | None: 単位ベクトル。接線が0の位置はNone。
         """
         # MFnNurbsCurve.tangentは文書と異なり正規化しない微分ベクトルを返す。
         tangent = curve.tangent(param)
@@ -1112,7 +1112,7 @@ class NurbsCurve(_ControlPointShape):
         return _mirror_plan(CVs(self, indices), axis, ws, pivot, fast, check)
 
     def _raw_points(self, worldSpace):
-        """全CVの位置を om2 の点列で返す。
+        """全CVの位置をom2の点列で返す。
 
         Args:
             worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間で扱う。
@@ -1172,10 +1172,10 @@ class NurbsCurve(_ControlPointShape):
         """形状データを要する照会用に ``om2.MFnNurbsCurve`` を返す。
 
         Returns:
-            om2.MFnNurbsCurve: このカーブの function set。
+            om2.MFnNurbsCurve: このカーブのfunction set。
 
         Raises:
-            RuntimeError: 保持する DAG パスが無効、または形状データを持たない空のシェイプの場合。
+            RuntimeError: 保持するDAGパスが無効、または形状データを持たない空のシェイプの場合。
         """
         fn = self.mfn()
         if not isinstance(fn, om2.MFnNurbsCurve):

@@ -5,7 +5,7 @@
 ``EulerRotate`` は度で書き、回転順の名前を ``"order"`` に付ける。``Quaternion``・``Matrix`` は
 単位を持たないため、om2の成分をそのまま書く。小数は丸めない。
 ``Transformation`` は ``"value"`` を成分の辞書にし、角度は度、回転順は名前で書く。既定値のままの
-rotateAxis・ピボット・jointOrient・inverseScale は書かず、読むときに既定値で補う。
+rotateAxis・ピボット・jointOrient・inverseScaleは書かず、読むときに既定値で補う。
 """
 
 import math

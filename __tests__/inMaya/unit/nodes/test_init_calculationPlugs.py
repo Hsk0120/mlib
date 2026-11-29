@@ -46,7 +46,7 @@ _REMOVED_METHODS = {
 }
 
 
-class ConsolidatedCalculationTests(unittest.TestCase):
+class ConsolidatedCalculationTest(unittest.TestCase):
     """空シーンで型選択・PlugのUndo/fast・疎なマルチアトリビュートを確認する。"""
 
     def setUp(self):

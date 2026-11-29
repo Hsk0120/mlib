@@ -91,7 +91,7 @@ def createDeformer(
         RuntimeError: 名前からノードが見つからない場合、またはMayaが作成を拒否した場合。
 
     Note:
-        名前空間付きのnameで作ると、Undoのあとの Redo で、Mayaがデフォーマーとハンドルなどを名前空間の外
+        名前空間付きのnameで作ると、UndoのあとのRedoで、Mayaがデフォーマーとハンドルなどを名前空間の外
         (ルート)に作り直す(``cmds.cluster`` などでも同じ、Mayaの動き)。nameから決まるハンドル・ベースの名前を
         保つため、作ったあとの名前の変更では補わない。
 
@@ -171,7 +171,7 @@ def _create_cluster(targets, name, given):
     Returns:
         Cluster: 作ったcluster。
     """
-    # nodes はcmdsを参照するため、循環importを避けて関数内で読み込む。
+    # nodesはcmdsを参照するため、循環importを避けて関数内で読み込む。
     from ..nodes.node import Node
 
     relative = _given(given, "relative", False)
@@ -197,7 +197,7 @@ def _create_lattice(targets, name, given):
     Returns:
         GeometryFilter: 作ったffdデフォーマー。
     """
-    # nodes はcmdsを参照するため、循環importを避けて関数内で読み込む。
+    # nodesはcmdsを参照するため、循環importを避けて関数内で読み込む。
     from ..nodes.node import Node
 
     divisions = _divisions(_given(given, "divisions", (2, 5, 2)), "divisions", 2)
@@ -225,7 +225,7 @@ def _create_wire(targets, name, given):
     Returns:
         GeometryFilter: 作ったwireデフォーマー。
     """
-    # nodes はcmdsを参照するため、循環importを避けて関数内で読み込む。
+    # nodesはcmdsを参照するため、循環importを避けて関数内で読み込む。
     from ..nodes.node import Node
 
     dropoff_distance = _given(given, "dropoffDistance", None)

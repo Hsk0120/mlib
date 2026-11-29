@@ -1,4 +1,4 @@
-"""Maya の scaleConstraint を扱う。"""
+"""MayaのscaleConstraintを扱う。"""
 
 from .constraint import Constraint
 

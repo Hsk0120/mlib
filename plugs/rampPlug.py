@@ -41,13 +41,13 @@ class RampPlug(MultiPlug):
     remapValueの ``value``・``color`` などが対象になる。``om2.MRampAttribute`` で扱えるマルチアトリビュートを
     取得すると、この型になる。
 
-    - 値は、float のランプ(カーブのランプ)では float、色のランプでは ``(r, g, b)`` の tuple。
+    - 値は、floatのランプ(カーブのランプ)ではfloat、色のランプでは ``(r, g, b)`` のtuple。
     - 補間は ``"none"``・``"linear"``・``"smooth"``・``"spline"`` の名前で扱う。
 
     要素の番号や値を直接編集するときは、:class:`MultiPlug` の機能を使う。
 
     Note:
-        ``ramp`` テクスチャノードの ``colorEntryList`` は、MRampAttribute で扱えない形をしている。
+        ``ramp`` テクスチャノードの ``colorEntryList`` は、MRampAttributeで扱えない形をしている。
         そのため、この型ではなく :class:`MultiPlug` になる。
     """
 
@@ -55,7 +55,7 @@ class RampPlug(MultiPlug):
         """色のランプか判定する。
 
         Returns:
-            bool: 色のランプなら ``True``。float のランプ(カーブのランプ)は ``False``。
+            bool: 色のランプなら ``True``。floatのランプ(カーブのランプ)は ``False``。
 
         Raises:
             RuntimeError: ノードまたはアトリビュートが無効な場合。
@@ -67,7 +67,7 @@ class RampPlug(MultiPlug):
 
         Returns:
             list[tuple[float, float | tuple[float, float, float], str]]: (位置, 値, 補間の名前)の新しいリスト。
-                値は、float のランプでは float、色のランプでは ``(r, g, b)``。
+                値は、floatのランプではfloat、色のランプでは ``(r, g, b)``。
                 位置が同じ点は、論理番号の順に並ぶ。
 
         Raises:
@@ -91,7 +91,7 @@ class RampPlug(MultiPlug):
 
         Args:
             entries (list[tuple[float, float | tuple[float, float, float], str]]): (位置, 値, 補間の名前)の並び。
-                値は、float のランプでは実数、色のランプでは3つの実数。補間は ``"none"``・``"linear"``・
+                値は、floatのランプでは実数、色のランプでは3つの実数。補間は ``"none"``・``"linear"``・
                 ``"smooth"``・``"spline"``。:meth:`getEntries` の結果をそのまま渡せる。
 
         Returns:
@@ -132,7 +132,7 @@ class RampPlug(MultiPlug):
             position (float): ランプ上の位置。
 
         Returns:
-            float | tuple[float, float, float]: float のランプでは float、色のランプでは ``(r, g, b)``。
+            float | tuple[float, float, float]: floatのランプではfloat、色のランプでは ``(r, g, b)``。
 
         Raises:
             TypeError: positionが実数でない場合。

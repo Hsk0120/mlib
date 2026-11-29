@@ -13,6 +13,36 @@ import contextlib
 
 _NAME_CHARACTER: Any
 
+def _require_role(role: str):
+    """計算の名前を確かめる。
+
+    Args:
+        role (str): 計算の名前。
+
+    Raises:
+        TypeError: 文字列でない場合。
+        ValueError: 名前に使える文字(英数字と ``_``)が1つも無い場合。
+    """
+    ...
+
+def _operand(value: float | str | Plug, name: str) -> float | Plug:
+    """計算の入力を、定数のfloatか、有効なPlugにする。
+
+    Args:
+        value (float | str | Plug): 定数、アトリビュート名、またはPlug。
+        name (str): 例外メッセージに使う引数名。
+
+    Returns:
+        float | Plug: 定数か、入力にするPlug。
+
+    Raises:
+        TypeError: 数値・アトリビュート名・Plugのどれでもない場合(boolを含む)。
+        ValueError: 数値が有限でない、またはアトリビュート名が空の場合。
+        MissingAttributeError: アトリビュート(またはノード)が無い場合。
+        RuntimeError: Plugが削除されている、または名前が複数のものに一致する場合。
+    """
+    ...
+
 
 class ScalarGraph:
     """定数とPlugを組み合わせて、単位の無い数値の計算ノードを組み立てる。
@@ -148,33 +178,3 @@ class ScalarGraph:
             None: 値を返さない。
         """
         ...
-
-def _require_role(role: str):
-    """計算の名前を確かめる。
-
-    Args:
-        role (str): 計算の名前。
-
-    Raises:
-        TypeError: 文字列でない場合。
-        ValueError: 名前に使える文字(英数字と ``_``)が1つも無い場合。
-    """
-    ...
-
-def _operand(value: float | str | Plug, name: str) -> float | Plug:
-    """計算の入力を、定数のfloatか、有効なPlugにする。
-
-    Args:
-        value (float | str | Plug): 定数、アトリビュート名、またはPlug。
-        name (str): 例外メッセージに使う引数名。
-
-    Returns:
-        float | Plug: 定数か、入力にするPlug。
-
-    Raises:
-        TypeError: 数値・アトリビュート名・Plugのどれでもない場合(boolを含む)。
-        ValueError: 数値が有限でない、またはアトリビュート名が空の場合。
-        MissingAttributeError: アトリビュート(またはノード)が無い場合。
-        RuntimeError: Plugが削除されている、または名前が複数のものに一致する場合。
-    """
-    ...

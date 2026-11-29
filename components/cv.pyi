@@ -1,5 +1,5 @@
 # _tools/generate_mlib_stubs.py が mlib の docstring から生成した型スタブ。直接編集しない。
-"""NURBS カーブの CV と CV コレクション。"""
+"""NURBSカーブのCVとCVコレクション。"""
 
 from ..core.geometryEdit import command_indices
 from .pointComponent import PointComponent, PointComponents

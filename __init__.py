@@ -91,7 +91,7 @@ from .cmds import (
 
 #: mlib.<クラス名>で取得するクラスを探すパッケージ。名前が重なるときは先にあるものを優先する。
 _CLASS_PACKAGES = ("nodes", "plugs", "components", "maths", "common")
-#: ルートから取得させないクラス。Objectは各型の共通基底で、mlib.core.object から取得する。
+#: ルートから取得させないクラス。Objectは各型の共通基底で、mlib.core.objectから取得する。
 _EXCLUDED_CLASSES = frozenset({"Object"})
 
 _names = [

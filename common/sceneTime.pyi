@@ -15,6 +15,88 @@ from typing import overload
 from typing_extensions import Self
 
 
+def _finite_time(value: float, name: str) -> float:
+    """時刻の数値を検証する。
+
+    Args:
+        value (float): 時刻。boolは受け付けない。
+        name (str): 例外メッセージに使う引数名。
+
+    Returns:
+        float: 検証した値。
+
+    Raises:
+        TypeError: 数値でない場合。
+        ValueError: 有限でない場合。
+    """
+    ...
+
+def _to_ui(value: float, unit: str) -> float:
+    """指定単位の時刻をUI時間単位のフレームへ変換する。
+
+    Args:
+        value (float): 時刻。
+        unit (str): valueの単位(``"frame"`` / ``"sec"``)。
+
+    Returns:
+        float: UI時間単位のフレーム。
+    """
+    ...
+
+def _from_ui(value: float, unit: str) -> float:
+    """UI時間単位のフレームを指定単位へ変換する。
+
+    Args:
+        value (float): UI時間単位のフレーム。
+        unit (str): 戻り値の単位(``"frame"`` / ``"sec"``)。
+
+    Returns:
+        float: 指定単位の時刻。
+    """
+    ...
+
+def _get_range(start_flag: str, end_flag: str, unit: str) -> tuple[float, float]:
+    """playbackOptionsの範囲を取得する。
+
+    Args:
+        start_flag (str): 開始のフラグ名。
+        end_flag (str): 終了のフラグ名。
+        unit (str): 戻り値の単位。
+
+    Returns:
+        tuple[float, float]: (開始, 終了)。
+    """
+    ...
+
+def _get_selected_range(unit: str) -> tuple[float, float] | None:
+    """タイムスライダーで選んだ範囲を取得する。
+
+    Args:
+        unit (str): 戻り値の単位。
+
+    Returns:
+        tuple[float, float] | None: (開始, 選んだ最後のフレーム)。選んでいない・バッチ・タイムスライダーが無い場合はNone。
+    """
+    ...
+
+def _set_range(animation: bool, start: float, end: float, unit: str) -> None:
+    """playbackOptionsの範囲を、もう一方の範囲と合わせて1回の呼び出しで設定する。
+
+    Args:
+        animation (bool): Trueならアニメーション範囲、Falseなら再生範囲を変える。
+        start (float): 開始。
+        end (float): 終了。
+        unit (str): start・endの単位。
+
+    Returns:
+        None: 値を返さない。
+
+    Raises:
+        TypeError: start・endが数値でない場合。
+        ValueError: 有限でない、またはstartがend以上の場合。
+    """
+    ...
+
 
 class Time:
     """現在時刻と時間範囲を取得・変更する静的メソッドをまとめたクラス。
@@ -94,9 +176,9 @@ class Time:
         クリックで1フレームだけ選んだ場合は、開始と終了が同じ値になる。
 
         Args:
-            animation (bool): True なら、アニメーション範囲(レンジスライダーの両端。
+            animation (bool): Trueなら、アニメーション範囲(レンジスライダーの両端。
                 ``animationStartTime``・``animationEndTime``)を返す。既定はFalse。
-            selected (bool): True なら、タイムスライダーで選んだ範囲を返す。既定はFalse。
+            selected (bool): Trueなら、タイムスライダーで選んだ範囲を返す。既定はFalse。
             timeUnit (str): 戻り値の単位。``"frame"`` (現在のUI時間単位)または ``"sec"``。既定は ``"frame"``。
 
         Returns:
@@ -126,7 +208,7 @@ class Time:
         Args:
             start (float): 開始。
             end (float): 終了。startより大きい値(同じ値にすると、Mayaが範囲を1フレーム広げるため)。
-            animation (bool): True なら、アニメーション範囲(レンジスライダーの両端)を変える。既定はFalse。
+            animation (bool): Trueなら、アニメーション範囲(レンジスライダーの両端)を変える。既定はFalse。
             timeUnit (str): start・endの単位。``"frame"`` または ``"sec"``。既定は ``"frame"``。
 
         Returns:
@@ -160,85 +242,3 @@ class Time:
             float: 入る前の時刻(現在のUI時間単位のフレーム)。
         """
         ...
-
-def _finite_time(value: float, name: str) -> float:
-    """時刻の数値を検証する。
-
-    Args:
-        value (float): 時刻。boolは受け付けない。
-        name (str): 例外メッセージに使う引数名。
-
-    Returns:
-        float: 検証した値。
-
-    Raises:
-        TypeError: 数値でない場合。
-        ValueError: 有限でない場合。
-    """
-    ...
-
-def _to_ui(value: float, unit: str) -> float:
-    """指定単位の時刻をUI時間単位のフレームへ変換する。
-
-    Args:
-        value (float): 時刻。
-        unit (str): valueの単位(``"frame"`` / ``"sec"``)。
-
-    Returns:
-        float: UI時間単位のフレーム。
-    """
-    ...
-
-def _from_ui(value: float, unit: str) -> float:
-    """UI時間単位のフレームを指定単位へ変換する。
-
-    Args:
-        value (float): UI時間単位のフレーム。
-        unit (str): 戻り値の単位(``"frame"`` / ``"sec"``)。
-
-    Returns:
-        float: 指定単位の時刻。
-    """
-    ...
-
-def _get_range(start_flag: str, end_flag: str, unit: str) -> tuple[float, float]:
-    """playbackOptions の範囲を取得する。
-
-    Args:
-        start_flag (str): 開始のフラグ名。
-        end_flag (str): 終了のフラグ名。
-        unit (str): 戻り値の単位。
-
-    Returns:
-        tuple[float, float]: (開始, 終了)。
-    """
-    ...
-
-def _get_selected_range(unit: str) -> tuple[float, float] | None:
-    """タイムスライダーで選んだ範囲を取得する。
-
-    Args:
-        unit (str): 戻り値の単位。
-
-    Returns:
-        tuple[float, float] | None: (開始, 選んだ最後のフレーム)。選んでいない・バッチ・タイムスライダーが無い場合はNone。
-    """
-    ...
-
-def _set_range(animation: bool, start: float, end: float, unit: str) -> None:
-    """playbackOptions の範囲を、もう一方の範囲と合わせて1回の呼び出しで設定する。
-
-    Args:
-        animation (bool): Trueならアニメーション範囲、Falseなら再生範囲を変える。
-        start (float): 開始。
-        end (float): 終了。
-        unit (str): start・endの単位。
-
-    Returns:
-        None: 値を返さない。
-
-    Raises:
-        TypeError: start・endが数値でない場合。
-        ValueError: 有限でない、またはstartがend以上の場合。
-    """
-    ...

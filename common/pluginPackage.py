@@ -1,4 +1,4 @@
-"""モジュールとプラグインの組で入る製品(Bifrost など)が入っているか確かめ、ロードする。"""
+"""モジュールとプラグインの組で入る製品(Bifrostなど)が入っているか確かめ、ロードする。"""
 
 import maya.cmds as cmds
 
@@ -88,7 +88,7 @@ class PluginPackage:
 
     @staticmethod
     def showDialog(message, *, title="インストールが必要です"):
-        """警告のダイアログを表示する。GUI の無いバッチ・スタンドアロンでは何もしない。
+        """警告のダイアログを表示する。GUIの無いバッチ・スタンドアロンでは何もしない。
 
         Args:
             message (str): 表示する文章。
@@ -131,7 +131,7 @@ class PluginPackage:
         """版を取得するモジュールを取得する。
 
         Returns:
-            Module | None: モジュール。指定していない場合は None。
+            Module | None: モジュール。指定していない場合はNone。
         """
         return self._module
 
@@ -140,42 +140,42 @@ class PluginPackage:
         """必要な最小の版を取得する。
 
         Returns:
-            Version | None: 最小の版。指定していない場合は None。
+            Version | None: 最小の版。指定していない場合はNone。
         """
         return self._minimum_version
 
     @property
     def minimumMaya(self):
-        """対象とする最小の Maya の年を取得する。
+        """対象とする最小のMayaの年を取得する。
 
         Returns:
-            int | None: 年。指定していない場合は None。
+            int | None: 年。指定していない場合はNone。
         """
         return self._minimum_maya
 
     def isMayaSupported(self):
-        """現在の Maya が対象の版か判定する。
+        """現在のMayaが対象の版か判定する。
 
         Returns:
-            bool: ``minimumMaya`` を指定していない場合と、現在の Maya の年がそれ以上の場合は True。
+            bool: ``minimumMaya`` を指定していない場合と、現在のMayaの年がそれ以上の場合はTrue。
         """
         return self._minimum_maya is None or self._maya_year() >= self._minimum_maya
 
     def getVersion(self, *, loaded=False):
         """製品の版を取得する。
 
-        既定では、Maya に登録されている製品の版を返す。モジュールが登録されていればその版、
+        既定では、Mayaに登録されている製品の版を返す。モジュールが登録されていればその版、
         無ければ版を調べるプラグインの版を使う。
 
         Args:
-            loaded (bool): True なら、版を調べるプラグインの、ロードされている版を返す。既定はFalse。
+            loaded (bool): Trueなら、版を調べるプラグインの、ロードされている版を返す。既定はFalse。
 
         Returns:
-            Version | None: 版。製品が入っていない場合と、版が取れない場合は None。
-                ``loaded=True`` では、版を調べるプラグインがロードされていない場合も None。
+            Version | None: 版。製品が入っていない場合と、版が取れない場合はNone。
+                ``loaded=True`` では、版を調べるプラグインがロードされていない場合もNone。
 
         Raises:
-            TypeError: loaded が bool でない場合。
+            TypeError: loadedがboolでない場合。
         """
         _require_bool(loaded, "loaded")
         if loaded:
@@ -191,12 +191,12 @@ class PluginPackage:
     def isInstalled(self):
         """必要な版が入っているか判定する。
 
-        ロードする前のプラグインは、Maya に登録されていないことがある。そのため ``minimumVersion`` を
-        指定していない製品では、この判定が False でも :meth:`tryLoad` がロードを試す。
+        ロードする前のプラグインは、Mayaに登録されていないことがある。そのため ``minimumVersion`` を
+        指定していない製品では、この判定がFalseでも :meth:`tryLoad` がロードを試す。
 
         Returns:
-            bool: ``minimumVersion`` 以上が入っていれば True。``minimumVersion`` を指定していない
-            場合は、版が取れるか、モジュールかプラグインが 1 つでも登録されていれば True。
+            bool: ``minimumVersion`` 以上が入っていればTrue。``minimumVersion`` を指定していない
+            場合は、版が取れるか、モジュールかプラグインが1つでも登録されていればTrue。
         """
         version = self.getVersion()
         if self._minimum_version is not None:
@@ -305,7 +305,7 @@ class PluginPackage:
 
         Args:
             show (callable | None): メッセージ全体を渡して表示するコールバック。
-            warn (bool): Trueなら、最初の行を warning にも渡す。
+            warn (bool): Trueなら、最初の行をwarningにも渡す。
             message (str): 知らせる内容。コールバックで起きた例外は、そのまま外へ伝わる。
 
         Returns:

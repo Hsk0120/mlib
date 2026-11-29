@@ -14,7 +14,7 @@ def delete(nodes, *, fast=False):
     マルチアトリビュートの要素を削除するときは ``multi_plug.removeElement(index)`` を使う。
 
     ノードは、対象をすべて1回の削除にまとめる。通常は ``cmds.delete`` を1回呼ぶ(1回のUndoですべて戻る)。
-    fastでは、1つの MDagModifier の doIt を1回呼んで削除する。
+    fastでは、1つのMDagModifierのdoItを1回呼んで削除する。
     削除の順(削除の通知の順)と、一緒に消えるノード(unitConversion・コンストラクションヒストリなど)は、
     Mayaがまとめて削除するときの規則に従う(DGとDAGが混ざると、渡した順にならないことがある)。
 
@@ -23,7 +23,7 @@ def delete(nodes, *, fast=False):
 
     - ロックされたノード
     - リファレンスのノード
-    - Mayaが削除を拒否するノード(既定のノード・共有ノードなど。time1・persp・defaultLayer など)
+    - Mayaが削除を拒否するノード(既定のノード・共有ノードなど。time1・persp・defaultLayerなど)
 
     Args:
         nodes (Node | Component | Components | Selection | str | om2.MObject | om2.MDagPath | Iterable):
@@ -37,17 +37,17 @@ def delete(nodes, *, fast=False):
 
     Raises:
         TypeError: 要素が対応していない型の場合、またはfastがboolでない場合。
-            要素に Plug(MultiPlug を含む)・om2.MPlug、またはアトリビュートを指す文字列(``"node.tx"`` など)が
-            含まれる場合もTypeErrorにし、何も削除しない(maya.cmds.delete はアトリビュートを削除せず、
+            要素にPlug(MultiPlugを含む)・om2.MPlug、またはアトリビュートを指す文字列(``"node.tx"`` など)が
+            含まれる場合もTypeErrorにし、何も削除しない(maya.cmds.deleteはアトリビュートを削除せず、
             エラーを表示するだけのため)。
-        ValueError: nodes が空の場合、または要素が空文字列か削除済みの対象の場合(何も削除しない)。
+        ValueError: nodesが空の場合、または要素が空文字列か削除済みの対象の場合(何も削除しない)。
         RuntimeError: 存在しない名前を含む場合(``getNode`` と同じ文言。何も削除しない)。
             ロックされたノード・リファレンスのノード・削除できないノードを含む場合(何も削除しない)。
-            このときの文言は cmds.delete と同じく要素ごとに示す。例えば ``ロックされたノード'x'は削除できません``、
+            このときの文言はcmds.deleteと同じく要素ごとに示す。例えば ``ロックされたノード'x'は削除できません``、
             ``'x'は削除できません。ロックされた子か、読み取り専用の子があります``、
             ``削除できないノードです: 'x'``。fastでロックかリファレンスの場合は
             ``ノードがロックされているか、リファレンスです: x``。
-            または Maya が削除を拒否した場合。
+            またはMayaが削除を拒否した場合。
         NotImplementedError: fast=Trueで、コンポーネントを含む入力を指定した場合(何も削除しない)。
 
     Note:
@@ -66,7 +66,7 @@ def delete(nodes, *, fast=False):
         >>> mlib.delete(node)
     """
     with _edit_context("mlibDelete", fast):
-        # 循環参照の回避: core は cmds を参照するため、使う時点で読み込む。
+        # 循環参照の回避: coreはcmdsを参照するため、使う時点で読み込む。
         from ..core.nodeEdit import check_deletion, delete_nodes
         from ..core.object import Object
         from ..nodes.joint import Joint
@@ -101,7 +101,7 @@ def delete(nodes, *, fast=False):
                 resolved = list(om2.MGlobal.getSelectionListByName(name).getSelectionStrings()) if fast else cmds.ls(name, long=True)
             else:
                 resolved = [name]
-            # 名前は Node(value) と同じ解決・型選択を、生成の入口の再判定なしで行う。
+            # 名前はNode(value)と同じ解決・型選択を、生成の入口の再判定なしで行う。
             nodes.extend(Node._from_name(value) for value in (resolved or [name]))
         # Joint.deleteの解除はメソッドの呼出しだけの動作で、ここではMaya標準の削除として扱う。
         standard = (Node.delete, Joint.delete)
@@ -129,13 +129,13 @@ def delete(nodes, *, fast=False):
 def _resolves_to_plug(name):
     """文字列がアトリビュート(プラグ)を指すか調べる。
 
-    Mayaが見つけられない名前とコンポーネント名は False にし、これまでどおり ``cmds.delete`` の扱いに任せる。
+    Mayaが見つけられない名前とコンポーネント名はFalseにし、これまでどおり ``cmds.delete`` の扱いに任せる。
 
     Args:
         name (str): ``"."`` を含む対象の名前。
 
     Returns:
-        bool: 一致したもののどれかがプラグなら True。
+        bool: 一致したもののどれかがプラグならTrue。
     """
     selection = om2.MSelectionList()
     try:

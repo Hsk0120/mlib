@@ -1,4 +1,4 @@
-"""Maya API 2.0 の MPlug を、アトリビュートを扱うオブジェクトとして包む。"""
+"""Maya API 2.0のMPlugを、アトリビュートを扱うオブジェクトとして包む。"""
 
 import math
 import re
@@ -47,16 +47,16 @@ _PLUG_PATH_TOKEN = re.compile(r"(\w+)((?:\[\d+\])*)\Z")
 #: 区切り内の論理番号(``[2]`` の ``2``)。
 _PLUG_PATH_INDEX = re.compile(r"\[(\d+)\]")
 
-#: マルチアトリビュートの要素の論理番号の上限(``MPlug.logicalIndex()`` が返す符号付き 32 ビット整数の最大値)。
+#: マルチアトリビュートの要素の論理番号の上限(``MPlug.logicalIndex()`` が返す符号付き32ビット整数の最大値)。
 #: ``MPlug.elementByLogicalIndex()`` はこれを超える番号を黙って別の番号へ変換する
 #: (``2147483648``〜``4294967295`` は負の番号、``4294967296`` は ``0``)ため、アトリビュートパスでは
 #: 範囲外として扱う。
 MAX_LOGICAL_INDEX = 2147483647
 
-#: cmds.setAttr へ値をそのまま(型名付きで、長さ指定なし)渡せば済む、数値の並びのデータ型(doubleArray など)。
+#: cmds.setAttrへ値をそのまま(型名付きで、長さ指定なし)渡せば済む、数値の並びのデータ型(doubleArrayなど)。
 _SCALAR_ARRAY_TYPES = frozenset(("doubleArray", "floatArray", "Int32Array", "Int64Array"))
 
-#: cmds.setAttr へ ``長さ, *値, type=...`` の形で渡す必要がある、並びのデータ型(stringArray など)。
+#: cmds.setAttrへ ``長さ, *値, type=...`` の形で渡す必要がある、並びのデータ型(stringArrayなど)。
 _LENGTH_PREFIXED_ARRAY_TYPES = frozenset(("stringArray", "vectorArray", "floatVectorArray", "pointArray", "matrixArray", "componentList"))
 
 #: ``MFnDependencyNode.attributeClass()`` が、ノードに無いアトリビュート(削除済みの動的アトリビュートなど)に返す値。
@@ -70,9 +70,9 @@ _BOTH_UNIT_KINDS = frozenset(("angle", "time"))
 
 
 def _require_finite_value(value):
-    """set() へ渡した値に、有限でない数値(NaN・無限大)が無いかを確かめる。
+    """set()へ渡した値に、有限でない数値(NaN・無限大)が無いかを確かめる。
 
-    数値、数値の並び(入れ子も含む)、om2 のベクトル・点・オイラー回転・クォータニオン・マトリクスと
+    数値、数値の並び(入れ子も含む)、om2のベクトル・点・オイラー回転・クォータニオン・マトリクスと
     単位付きの値を調べる。文字列・整数・bool・その他の値は調べない。
 
     Args:
@@ -113,7 +113,7 @@ def _require_finite_value(value):
 
 
 def _instance_count(multi):
-    """ワールド空間のマルチアトリビュートなら、持ち主の DAG ノードのインスタンス数を返す。
+    """ワールド空間のマルチアトリビュートなら、持ち主のDAGノードのインスタンス数を返す。
 
     ``worldMatrix`` などのワールド空間のアトリビュートでは、インスタンス番号(0～インスタンス数-1)の
     要素を、評価の前でもあるものとして扱う(:class:`MultiPlug` と同じ決まり)。
@@ -122,7 +122,7 @@ def _instance_count(multi):
         multi (om2.MPlug): マルチアトリビュートのPlug。
 
     Returns:
-        int: 間接的なインスタンスを含むインスタンス数。ワールド空間のアトリビュートでなければ 0。
+        int: 間接的なインスタンスを含むインスタンス数。ワールド空間のアトリビュートでなければ0。
     """
     node = multi.node()
     if not node.hasFn(om2.MFn.kDagNode) or not om2.MFnAttribute(multi.attribute()).worldSpace:
@@ -131,7 +131,7 @@ def _instance_count(multi):
 
 
 def _is_ramp(mplug):
-    """マルチアトリビュートが、MRampAttribute で扱えるランプのアトリビュートか判定する。
+    """マルチアトリビュートが、MRampAttributeで扱えるランプのアトリビュートか判定する。
 
     ランプは、位置・値・補間の3つの子を持つコンパウンドアトリビュートの、マルチアトリビュート。
     その形のものだけを ``om2.MRampAttribute`` で確かめる(ほかのマルチアトリビュートで例外の処理を走らせないため)。
@@ -140,7 +140,7 @@ def _is_ramp(mplug):
         mplug (om2.MPlug): マルチアトリビュート全体のPlug。
 
     Returns:
-        bool: ランプのアトリビュートなら True。
+        bool: ランプのアトリビュートならTrue。
     """
     if not mplug.isCompound or mplug.numChildren() != 3:
         return False
@@ -155,18 +155,18 @@ def _attribute_class(fn, attribute_handle, attribute):
     """アトリビュートがノードにあるかと、静的なアトリビュートかを判定する。
 
     ``addAttr`` で足した動的アトリビュート(``addExtension`` で足した拡張アトリビュートを含む)は削除できる。
-    削除したアトリビュートの MPlug で値を読み書きすると、Maya が異常終了する。
-    削除しても、Undo のためにアトリビュートの MObject が残っている場合があり、``MObjectHandle.isValid()``
+    削除したアトリビュートのMPlugで値を読み書きすると、Mayaが異常終了する。
+    削除しても、UndoのためにアトリビュートのMObjectが残っている場合があり、``MObjectHandle.isValid()``
     だけでは判定できない。そのため、ノードの ``MFnDependencyNode.attributeClass()`` で確かめる
     (ノードに無いアトリビュートは ``kInvalidAttr``)。
 
     - 同じ名前で足し直したアトリビュートは、別のアトリビュートとして扱う。
-    - Undo で削除を取り消したアトリビュートと、名前を変えたアトリビュートは、同じアトリビュートのまま。
+    - Undoで削除を取り消したアトリビュートと、名前を変えたアトリビュートは、同じアトリビュートのまま。
 
     Args:
         fn (om2.MFnDependencyNode): ノードの関数セット。ノードが有効(削除されていない)であること。
-        attribute_handle (om2.MObjectHandle): アトリビュートの MObject のハンドル。
-        attribute (om2.MObject): アトリビュートの MObject。
+        attribute_handle (om2.MObjectHandle): アトリビュートのMObjectのハンドル。
+        attribute (om2.MObject): アトリビュートのMObject。
 
     Returns:
         int: ``MFnDependencyNode`` の ``kNormalAttr`` (静的アトリビュート)・``kLocalDynamicAttr``・
@@ -178,11 +178,11 @@ def _attribute_class(fn, attribute_handle, attribute):
 
 
 def _key_flags_to_ui(mplug, kwargs, unit, time_unit, ui_units):
-    """setKeyframe のフラグの時刻と値を、Mayaが受け取るUIの単位へ換算する。
+    """setKeyframeのフラグの時刻と値を、Mayaが受け取るUIの単位へ換算する。
 
     Args:
         mplug (om2.MPlug): キーを打つアトリビュート。
-        kwargs (dict): setKeyframe のフラグ。
+        kwargs (dict): setKeyframeのフラグ。
         unit (str | None): 角度の値の単位。
         time_unit (str | None): 時刻と時間の値の単位。
         ui_units (bool): Trueは値をUI単位のまま渡す。
@@ -314,7 +314,7 @@ def _key_tangent_flags(in_tangent_type, out_tangent_type):
     Raises:
         ValueError: どちらもNoneの場合、対応していない接線の型の場合、またはfixedの場合。
     """
-    # nodes.animCurve は plugs を参照するため、循環importを避けて関数内で読み込む。
+    # nodes.animCurveはplugsを参照するため、循環importを避けて関数内で読み込む。
     from ..nodes.animCurve import _TANGENT_TYPES
 
     flags = {}
@@ -364,19 +364,19 @@ def _multi_element_exists(mplug):
         mplug (om2.MPlug): 判定するPlug。
 
     Returns:
-        bool: Plugと、途中のすべてのマルチアトリビュートの要素があれば True。
+        bool: Plugと、途中のすべてのマルチアトリビュートの要素があればTrue。
     """
     return all(current.logicalIndex() in current.array().getExistingArrayAttributeIndices() for current in _ancestor_plugs(mplug) if current.isElement)
 
 
 class DeletedAttributeError(ValueError):
-    """``deleteAttr`` で削除したアトリビュートの Plug・MPlug を、ノードを受け取る引数に渡した場合の例外。
+    """``deleteAttr`` で削除したアトリビュートのPlug・MPlugを、ノードを受け取る引数に渡した場合の例外。
 
-    ノードは残っていてアトリビュートだけが削除された Plug・MPlug を、そのノードとして扱うと、
+    ノードは残っていてアトリビュートだけが削除されたPlug・MPlugを、そのノードとして扱うと、
     削除されたものを黙って受け付けてしまう。そのため、``Node._resolve_input``・``Node(...)``/``mlib.getNode``・
     ``Transform.addConstraint()`` のターゲットやコンストレイント先などでも例外にする。
 
-    mlib のコマンド(``Object._input_name``)と同じく、``ValueError`` の派生クラス
+    mlibのコマンド(``Object._input_name``)と同じく、``ValueError`` の派生クラス
     (クラスの親は1つにする決まりのため、``RuntimeError`` の派生ではない)。
     """
 
@@ -437,14 +437,14 @@ class Plug(Object):
     """
 
     _registry = None  #: ルートの初期化が構築して注入する型登録表。
-    #: get() が値を読む関数。初回の get() でアトリビュート定義から選ぶ(value_reader)。
+    #: get()が値を読む関数。初回のget()でアトリビュート定義から選ぶ(value_reader)。
     _reader: "Optional[Union[Callable[..., Any], Literal[False]]]" = None
-    #: get() が数値を換算する単位の種類。初回の get() でアトリビュート定義から決める(_leaf_unit_kind)。
+    #: get()が数値を換算する単位の種類。初回のget()でアトリビュート定義から決める(_leaf_unit_kind)。
     _leaf_unit: "Optional[str]" = None
-    _unit_kinds_cache = None  #: _unit_kinds() が初回にアトリビュート定義から決める、換算する単位の種類。
+    _unit_kinds_cache = None  #: _unit_kinds()が初回にアトリビュート定義から決める、換算する単位の種類。
     _node: "Node"  #: プラグを所有するノードラッパー。
-    _mplug: "om2.MPlug"  #: 保持する MPlug。
-    _attribute: "om2.MObject"  #: アトリビュート定義の MObject。
+    _mplug: "om2.MPlug"  #: 保持するMPlug。
+    _attribute: "om2.MObject"  #: アトリビュート定義のMObject。
     _attribute_handle: "om2.MObjectHandle"  #: アトリビュートの有効性の判定に使うハンドル。
 
     def __new__(cls, node, mplug):
@@ -453,15 +453,15 @@ class Plug(Object):
         マルチアトリビュート・登録したアトリビュートの型・コンパウンドアトリビュートの順に調べる。
 
         - 登録した型との照合には、``cmds.getAttr(type=True)`` と同じ型名を使う。型名はアトリビュートの
-          定義から求め(:func:`mlib.core.attributeType.attributeType`)、maya.cmds へは問い合わせない。
-          そのため、まだ無いマルチアトリビュートの要素の Plug を作っても、要素は作られない。
+          定義から求め(:func:`mlib.core.attributeType.attributeType`)、maya.cmdsへは問い合わせない。
+          そのため、まだ無いマルチアトリビュートの要素のPlugを作っても、要素は作られない。
         - generic/kAnyは今の値を読まず、基底のPlugにする。
         - マトリクスなどの値の型は、get()を呼んだときに読み解く。そのため、Plugを作るときや接続を調べるときに、
           クラスを選ぶためのDGの評価は起きない。値の型が変わっても、同じPlugを使い続けられる。
 
         Args:
             node (Node): Plugの持ち主のノード。
-            mplug (om2.MPlug): 包む Maya API 2.0 のPlug。
+            mplug (om2.MPlug): 包むMaya API 2.0のPlug。
 
         Returns:
             Plug: 合った派生クラスのインスタンス。派生クラスから直接呼んだ場合は、そのクラスにする。
@@ -469,11 +469,11 @@ class Plug(Object):
         Raises:
             RuntimeError: 次のどれかの場合。
 
-                - ノードかアトリビュートが削除されている。削除されたPlug から要素・子・親の Plug を
+                - ノードかアトリビュートが削除されている。削除されたPlugから要素・子・親のPlugを
                   取得した場合も含む(``Node.getPlug()`` と同じ決まり)。
                 - 決まっていない(-1)論理番号を途中に含む(``cmp[-1].child`` や
-                  ``inputTarget[-1].inputTargetGroup`` のような、maya.cmds で扱えないPlug)。
-                - MPlug の持ち主のノードが node と違う(静的アトリビュート・動的アトリビュートとも。
+                  ``inputTarget[-1].inputTargetGroup`` のような、maya.cmdsで扱えないPlug)。
+                - MPlugの持ち主のノードがnodeと違う(静的アトリビュート・動的アトリビュートとも。
                   持ち主でないノードを渡した誤り)。
         """
         if cls is Plug:
@@ -481,8 +481,8 @@ class Plug(Object):
             if handle is None or not handle.isValid():
                 raise RuntimeError("無効な(削除された)ノードのPlugは作成できません")
             if not mplug.isNull and mplug.node() != node._mobject:
-                # 所有ノードではない node を渡した誤用。静的アトリビュートは同じ型の別ノードにも存在し
-                # attributeClass() では検出できないため、MPlug の所有ノードと比べる。
+                # 所有ノードではないnodeを渡した誤用。静的アトリビュートは同じ型の別ノードにも存在し
+                # attributeClass()では検出できないため、MPlugの所有ノードと比べる。
                 raise RuntimeError("MPlugが指定したノードのものではありません(持ち主のノードを渡してください)")
             attribute = mplug.attribute()
             attribute_handle = om2.MObjectHandle(attribute)
@@ -494,10 +494,10 @@ class Plug(Object):
                     f"マルチアトリビュートの要素の論理番号が未解決(-1)のPlugは作成できません: {mplug.partialName(False, True, True, True, False, True)}"
                 )
             target = Plug._target_class(mplug)
-            # 選んだクラスの __new__ だけを呼び、__init__ は呼び出し元(Plug(...))の1回に任せる。
+            # 選んだクラスの__new__だけを呼び、__init__は呼び出し元(Plug(...))の1回に任せる。
             instance = target.__new__(target, node, mplug) if target is not cls else super().__new__(cls)
-            # 静的アトリビュートかどうかの判定結果と、判定に使ったアトリビュートとハンドルを __init__ へ
-            # 引き継ぎ、判定と取得を繰り返さない(同じ mplug のアトリビュートなので __init__ で取り直す値と同じ)。
+            # 静的アトリビュートかどうかの判定結果と、判定に使ったアトリビュートとハンドルを__init__へ
+            # 引き継ぎ、判定と取得を繰り返さない(同じmplugのアトリビュートなので__init__で取り直す値と同じ)。
             instance._pending_static_attribute = (attribute_class == _NORMAL_ATTRIBUTE, attribute, attribute_handle)
             return instance
         return super().__new__(cls)
@@ -509,7 +509,7 @@ class Plug(Object):
 
         Args:
             node (Node): Plugの持ち主のノード。
-            mplug (om2.MPlug): 包む Maya API 2.0 のPlug。
+            mplug (om2.MPlug): 包むMaya API 2.0のPlug。
 
         Returns:
             None: 値を返さない。
@@ -524,7 +524,7 @@ class Plug(Object):
             static, self._attribute, self._attribute_handle = pending
         else:
             attribute = self._attribute = self._mplug.attribute()
-            # アトリビュートが破棄されたこと(Undo の対象から外れた削除)を検出するためのハンドル。
+            # アトリビュートが破棄されたこと(Undoの対象から外れた削除)を検出するためのハンドル。
             self._attribute_handle = om2.MObjectHandle(attribute)
             handle = node._handle
             static = handle is not None and handle.isValid() and _attribute_class(node._dependency_fn(), self._attribute_handle, attribute) == _NORMAL_ATTRIBUTE
@@ -563,21 +563,21 @@ class Plug(Object):
         return f"{cls}({name!r})"
 
     def __rshift__(self, dst):
-        """``self >> dst`` で、自身から dst へ接続する。
+        """``self >> dst`` で、自身からdstへ接続する。
 
         :meth:`connectTo` の通常の処理と同じ。``a >> b.x`` は ``a >> (b.x)`` として評価される
-        (属性の参照が演算子より先に行われる)。Undo に記録する通常の処理だけで、fast は無い。
-        演算の結果として、接続先の Plug を返す。
+        (属性の参照が演算子より先に行われる)。Undoに記録する通常の処理だけで、fastは無い。
+        演算の結果として、接続先のPlugを返す。
 
         Args:
             dst (Plug | om2.MPlug | str): 接続先。マルチアトリビュート全体は受け付けない(空いている要素を選ぶには
                 ``self.connectTo(multi, nextAvailable=True)`` を使う)。
 
         Returns:
-            Plug: 実際の接続先(dst から求めた Plug)。
+            Plug: 実際の接続先(dstから求めたPlug)。
 
         Raises:
-            TypeError: dst が対応していない型の場合。
+            TypeError: dstが対応していない型の場合。
             AttributeError: 文字列で渡した名前のアトリビュート(またはノード)が見つからない場合(``MissingAttributeError``)。
             RuntimeError: すでに同じ接続がある・すでに入力がある・ロックされている・Plugが無効な場合、
                 またはマルチアトリビュート全体へ接続しようとした場合(:meth:`connect` と同じ)。
@@ -585,7 +585,7 @@ class Plug(Object):
         return self.connectTo(dst)
 
     def __lshift__(self, src):
-        """``self << src`` で、src から自身へ接続する。
+        """``self << src`` で、srcから自身へ接続する。
 
         :meth:`connect` の通常の処理と同じ。自身を返す。
 
@@ -596,7 +596,7 @@ class Plug(Object):
             Plug: 自身。
 
         Raises:
-            TypeError: src が対応していない型の場合。
+            TypeError: srcが対応していない型の場合。
             AttributeError: 文字列で渡した名前のアトリビュート(またはノード)が見つからない場合(``MissingAttributeError``)。
             RuntimeError: すでに同じ接続がある・すでに入力がある・ロックされている・Plugが無効な場合
                 (:meth:`connect` と同じ)。
@@ -605,20 +605,20 @@ class Plug(Object):
         return self
 
     def __floordiv__(self, dst):
-        """``self // dst`` で、自身から dst への直接の接続を切る。
+        """``self // dst`` で、自身からdstへの直接の接続を切る。
 
-        :meth:`disconnect` の通常の処理と同じ。dst を返す。
+        :meth:`disconnect` の通常の処理と同じ。dstを返す。
 
         Args:
             dst (Plug | om2.MPlug | str): 接続先。
 
         Returns:
-            Plug: dst から求めた接続先の Plug。
+            Plug: dstから求めた接続先のPlug。
 
         Raises:
-            TypeError: dst が対応していない型の場合。
+            TypeError: dstが対応していない型の場合。
             AttributeError: 文字列で渡した名前のアトリビュート(またはノード)が見つからない場合(``MissingAttributeError``)。
-            RuntimeError: 自身から dst への接続が無い場合、または Plug が無効な場合。
+            RuntimeError: 自身からdstへの接続が無い場合、またはPlugが無効な場合。
         """
         dst = Plug._resolve_input(dst)
         dst.disconnect(self)
@@ -639,7 +639,7 @@ class Plug(Object):
         raise AttributeError(_missing_member_message(self, name))
 
     def getNode(self):
-        """この Plug の持ち主のノードを取得する。
+        """このPlugの持ち主のノードを取得する。
 
         Returns:
             Node: このオブジェクトが持っているノードそのもの。新しいオブジェクトは作らない。
@@ -660,7 +660,7 @@ class Plug(Object):
         Returns:
             bool: ノードが有効で、アトリビュートがあれば ``True``
                 (動的アトリビュートは ``deleteAttr`` で削除されることがある)。
-                Undo でノードやアトリビュートが戻れば、再び ``True`` になる。
+                Undoでノードやアトリビュートが戻れば、再び ``True`` になる。
                 ``elements=True`` では、まだ無い要素を通る場合に ``False``。
 
         Raises:
@@ -849,7 +849,7 @@ class Plug(Object):
 
         Args:
             kind (str): 名前の種類。``"long"``(既定。ロング名)・``"short"``(ショート名)・
-                ``"nice"``(Attribute Editor などに表示する名前。``translateX`` なら ``"Translate X"``)。
+                ``"nice"``(Attribute Editorなどに表示する名前。``translateX`` なら ``"Translate X"``)。
 
         Returns:
             str: アトリビュートの名前。要素の番号や階層は含まない。
@@ -914,8 +914,8 @@ class Plug(Object):
 
         アトリビュートの定義から求め、値は評価しない。``cmds.getAttr(<Plugの名前>, type=True)`` と同じ型名
         (``doubleLinear``・``double3``・``matrix``・``string`` など)を返す。
-        :meth:`Node.getType` が Maya の nodeType 名を返すのと同じ考え方で、
-        Python のクラスを調べるときは ``type(plug)`` を使う。
+        :meth:`Node.getType` がMayaのnodeType名を返すのと同じ考え方で、
+        Pythonのクラスを調べるときは ``type(plug)`` を使う。
 
         Returns:
             str | None: 定義上のMayaの型名。マルチアトリビュート全体では、要素の型名。
@@ -932,7 +932,7 @@ class Plug(Object):
         """マルチアトリビュートか(``element=True`` なら、マルチアトリビュートの要素か)判定する。
 
         ``isMulti``/``isCompound`` はPlugの構造を見るだけなので、
-        無効な Plug(:meth:`isValid` が ``False``)でも例外にしない。
+        無効なPlug(:meth:`isValid` が ``False``)でも例外にしない。
 
         Args:
             element (bool): Trueなら、マルチアトリビュート全体かではなく、その要素(``multi[2]``)かを判定する。既定はFalse。
@@ -983,7 +983,7 @@ class Plug(Object):
         Raises:
             TypeError: all・includeMultiがboolでない場合、または ``all=False`` で ``includeMulti=True`` を指定した場合。
             RuntimeError: ノードかアトリビュートが削除されている場合。子かどうかにかかわらず例外にする
-                (削除された MPlug は、子かどうかを正しく返さないため)。
+                (削除されたMPlugは、子かどうかを正しく返さないため)。
         """
         _require_bool(all, "all")
         _require_bool(includeMulti, "includeMulti")
@@ -1024,7 +1024,7 @@ class Plug(Object):
         """マルチアトリビュートの要素の、論理番号を取得する。
 
         Returns:
-            int: 要素の論理番号(``multi[index]`` の index)。並びの上での位置ではない。
+            int: 要素の論理番号(``multi[index]`` のindex)。並びの上での位置ではない。
 
         Raises:
             TypeError: マルチアトリビュートの要素でない場合。
@@ -1151,7 +1151,7 @@ class Plug(Object):
         - ``"hidden"``: Channel Boxに出ていないか。keyableでもChannel Box表示でもなければ、出ていないとみなす。
           コンパウンドアトリビュート(``t`` など)は、Channel Boxに子(``tx`` など)が並ぶので、
           下の末端の子がすべて隠れている場合にTrueになる。
-          ``addAttr(hidden=True)`` で付ける、アトリビュートの定義の hidden フラグ(``cmds.attributeQuery(hidden=True)``)とは別のもの。
+          ``addAttr(hidden=True)`` で付ける、アトリビュートの定義のhiddenフラグ(``cmds.attributeQuery(hidden=True)``)とは別のもの。
 
         Returns:
             dict[str, bool]: ``"locked"``・``"keyable"``・``"channelBox"``・``"hidden"`` をキーにした新しい辞書。
@@ -1274,13 +1274,13 @@ class Plug(Object):
             bool: 指定した向きに接続があれば ``True``。両方Falseなら ``False``。
 
         Raises:
-            TypeError: sourceかdestinationがboolでない場合。other が Plug・MPlug・アトリビュート名・None のどれでもない場合、
+            TypeError: sourceかdestinationがboolでない場合。otherがPlug・MPlug・アトリビュート名・Noneのどれでもない場合、
                 または文字列がアトリビュートを指していない場合。
-            ValueError: other が空文字列の場合、または空の MPlug の場合。
+            ValueError: otherが空文字列の場合、または空のMPlugの場合。
             AttributeError: 文字列で渡した名前のアトリビュート(またはノード)が見つからない場合(``MissingAttributeError``)。
             RuntimeError: ノードかアトリビュートが削除されている場合。
-                other の文字列が複数のアトリビュートに一致する場合や、
-                other のPlug・MPlugのノードかアトリビュートが削除されている場合も含む。
+                otherの文字列が複数のアトリビュートに一致する場合や、
+                otherのPlug・MPlugのノードかアトリビュートが削除されている場合も含む。
         """
         self._require_valid()
         _require_bool(source, "source")
@@ -1346,9 +1346,9 @@ class Plug(Object):
     def isSettable(self):
         """今、値を設定できるか判定する。
 
-        Mayaの settable の判定と同じ基準で、``maya.cmds.getAttr(settable=True)`` と同じ値を
+        Mayaのsettableの判定と同じ基準で、``maya.cmds.getAttr(settable=True)`` と同じ値を
         ``MPlug.isFreeToChange()`` で求める。自身・親・子のロックと、入力の接続を反映する。
-        定義の writable は判定に含めない(cmds と同じく、``worldMatrix`` などの出力のアトリビュートも True になる)。
+        定義のwritableは判定に含めない(cmdsと同じく、``worldMatrix`` などの出力のアトリビュートもTrueになる)。
         値の型や範囲、実行時のエラーまで含めて、set()が成功することを保証するものではない。
 
         Returns:
@@ -1358,7 +1358,7 @@ class Plug(Object):
             RuntimeError: ノードまたはアトリビュートが無効な場合。
         """
         self._require_valid()
-        # isFreeToChange は enum(kFreeToChange == 0)を返すため、bool 評価でなく比較で判定する。
+        # isFreeToChangeはenum(kFreeToChange == 0)を返すため、bool評価でなく比較で判定する。
         return self._mplug.isFreeToChange() == om2.MPlug.kFreeToChange
 
     def getRange(self, *, soft=False, unit=None, timeUnit=None, uiUnits=False):
@@ -1403,7 +1403,7 @@ class Plug(Object):
         """動的アトリビュートの定義の最小値・最大値を設定する。
 
         ``cmds.addAttr(edit=True, minValue=..., maxValue=...)`` と同じ。現在の値そのものは変えない。
-        **省略した側は変えず、None を渡した側は制限を外す** (もともと制限が無い側へのNoneは何も変えない)
+        **省略した側は変えず、Noneを渡した側は制限を外す** (もともと制限が無い側へのNoneは何も変えない)
         (``setRange(0)`` は最小値だけを0にし、``setRange(0, None)`` は最小値を0にして最大値の制限を外す。
         最大値だけなら ``setRange(maximum=10)``)。
         値の単位は :meth:`Node.addAttr` の ``minValue`` と同じ。
@@ -1416,7 +1416,7 @@ class Plug(Object):
         アトリビュートの定義を変えるので、マルチアトリビュートの要素では全要素に効く。
         1回の ``cmds.addAttr`` で更新し、Undoが有効なら1回のUndoで戻せる
         (Noneで制限を外した側だけは、MayaのUndoでは制限が戻らない)。
-        fast引数は無い(addAttr -e は1回が十数µsで、OpenMayaにしても差が小さいため)。
+        fast引数は無い(addAttr -eは1回が十数µsで、OpenMayaにしても差が小さいため)。
 
         Args:
             minimum (float | om2.MAngle | om2.MDistance | om2.MTime | None): 最小値。Noneは制限を外す。省略すると変えない。
@@ -1463,7 +1463,7 @@ class Plug(Object):
             if value is _UNSET:
                 continue
             if value is None:
-                # 制限の無い側へ hasMinValue=False を渡すと、Mayaは逆に0の制限を作るので、制限のある側だけ外す。
+                # 制限の無い側へhasMinValue=Falseを渡すと、Mayaは逆に0の制限を作るので、制限のある側だけ外す。
                 if fn.hasMin() if side == "Min" else fn.hasMax():
                     options["has" + side + "Value"] = False
                 continue
@@ -1486,7 +1486,7 @@ class Plug(Object):
         """アトリビュートの既定値を取得する。数値は :meth:`get` と同じ決まりで返す。
 
         角度は度(``unit="rad"`` でラジアン)、距離はcm、時間は現在のUIの時間単位でのフレーム(``timeUnit="sec"`` で秒)、
-        数値は ``float``/``bool``/``int``、enum は ``int`` を返す。
+        数値は ``float``/``bool``/``int``、enumは ``int`` を返す。
         scale・double3・float3のような数値のコンパウンドアトリビュートは、子の既定値の ``tuple``
         (例 ``(1.0, 1.0, 1.0)``)を返す。
 
@@ -1610,7 +1610,7 @@ class Plug(Object):
         """今の値が、アトリビュートの定義の既定値と同じか判定する(``MPlug.isDefaultValue``)。
 
         値を評価して比べる。入力の接続があるアトリビュートは、接続元から評価した値で判定する。
-        コンパウンドアトリビュートは、子がすべて既定値なら True。
+        コンパウンドアトリビュートは、子がすべて既定値ならTrue。
 
         Returns:
             bool: 既定値なら ``True``。
@@ -1676,8 +1676,8 @@ class Plug(Object):
                 角度以外のアトリビュートでは使わない。uiUnits=Trueとは同時に指定できない。
             timeUnit (str | None): ``time`` / ``t`` と、時間のアトリビュートのvalueの単位。None(既定)と ``"frame"`` は
                 現在のUIの時間単位でのフレーム(setKeyframeと同じ)、``"sec"`` / ``"second"`` / ``"seconds"`` は秒。
-                ``"sec"`` では、time に数値か数値の並びだけを受け付け、setKeyframeへ渡す前にフレームへ換算する。
-            uiUnits (bool): Trueなら、value を現在のUIの単位(UIの角度・距離の単位)の数値で受け取る。既定はFalse。
+                ``"sec"`` では、timeに数値か数値の並びだけを受け付け、setKeyframeへ渡す前にフレームへ換算する。
+            uiUnits (bool): Trueなら、valueを現在のUIの単位(UIの角度・距離の単位)の数値で受け取る。既定はFalse。
             **kwargs: MayaのsetKeyframeのフラグ(``time``・``value``・``inTangentType`` など)。
 
         Returns:
@@ -1802,7 +1802,7 @@ class Plug(Object):
         return Nodes._wrap([Node._from_name(name) for name in self._anim_layer_names(selected, exact)])
 
     def getEnumNames(self, *, value=None, name=None, current=False):
-        """enum アトリビュートのフィールドを取得する。名前と値を相互に変換する指定もここにある。
+        """enumアトリビュートのフィールドを取得する。名前と値を相互に変換する指定もここにある。
 
         - 引数なし: すべてのフィールドを ``(名前, 値)`` の組で返す。値の小さい順に並べ、``a=1:b=5`` のように
           値が飛んでいる定義では、フィールドのある値だけを含む。
@@ -1811,19 +1811,19 @@ class Plug(Object):
         - ``name="b"``: その名前のフィールドの値を返す(大文字・小文字を区別して、完全に一致するものを探す)。
 
         Args:
-            value (int | None): 名前を調べる enum の値。bool は受け付けない。既定はNone。
+            value (int | None): 名前を調べるenumの値。boolは受け付けない。既定はNone。
             name (str | None): 値を調べるフィールド名。既定はNone。
             current (bool): Trueなら、今の値のフィールド名を返す。既定はFalse。
 
         Returns:
-            list[tuple[str, int]] | str | int: 引数なしは ``(フィールド名, enum の値)`` の新しい list。
-                ``current=True``・``value`` はフィールド名、``name`` は enum の値。
+            list[tuple[str, int]] | str | int: 引数なしは ``(フィールド名, enumの値)`` の新しいlist。
+                ``current=True``・``value`` はフィールド名、``name`` はenumの値。
 
         Raises:
-            TypeError: enum アトリビュートでない場合、value が整数でない場合、current が bool でない場合、
-                または value・name・current のうち2つ以上を同時に指定した場合。
+            TypeError: enumアトリビュートでない場合、valueが整数でない場合、currentがboolでない場合、
+                またはvalue・name・currentのうち2つ以上を同時に指定した場合。
             ValueError: 値に対応するフィールドが無い場合(``a=1:b=5`` で3を指定した場合など、欠けている値)、
-                または name に一致するフィールドが無い場合(文言には、使えるフィールド名を並べる)。
+                またはnameに一致するフィールドが無い場合(文言には、使えるフィールド名を並べる)。
             RuntimeError: ノードかアトリビュートが削除されている場合。
         """
         _require_bool(current, "current")
@@ -1957,13 +1957,13 @@ class Plug(Object):
     def delete(self, *, unlock=False, fast=False):
         """このアトリビュートをノードから削除する。
 
-        使えるのは、あとから足したアトリビュート(addAttr で足したカスタムアトリビュート)だけ。
-        ノードの型に組み込みの静的なアトリビュートを削除しようとすると、Maya が拒否する。
-        接続があれば、unlock にかかわらず、Maya が自動で接続を切ってから削除する。
+        使えるのは、あとから足したアトリビュート(addAttrで足したカスタムアトリビュート)だけ。
+        ノードの型に組み込みの静的なアトリビュートを削除しようとすると、Mayaが拒否する。
+        接続があれば、unlockにかかわらず、Mayaが自動で接続を切ってから削除する。
 
         Args:
-            unlock (bool): True なら、ロックされていても一時的に解除してから削除する。既定はFalse。
-                False のときにロックされたアトリビュートを削除しようとすると、RuntimeError になる。
+            unlock (bool): Trueなら、ロックされていても一時的に解除してから削除する。既定はFalse。
+                Falseのときにロックされたアトリビュートを削除しようとすると、RuntimeErrorになる。
             fast (bool): TrueはUndoなしのOpenMaya更新。既定False。対応していない操作は、更新する前に拒否する。
 
         Returns:
@@ -1971,8 +1971,8 @@ class Plug(Object):
 
         Raises:
             TypeError: unlock・fastがboolでない場合。
-            RuntimeError: ノードかアトリビュートが削除されている場合。または、unlock=False でロックされている場合や、
-                静的なアトリビュートを削除しようとした場合など、Maya が削除を拒否した場合。
+            RuntimeError: ノードかアトリビュートが削除されている場合。または、unlock=Falseでロックされている場合や、
+                静的なアトリビュートを削除しようとした場合など、Mayaが削除を拒否した場合。
         """
         _require_bool(unlock, "unlock")
         _require_bool(fast, "fast")
@@ -2358,41 +2358,41 @@ class Plug(Object):
         return self._connection_results(pairs, type, exactType, asPair, asNode, index)
 
     def getAnimCurve(self, layer=None, *, indirect=False, suitableType=False, timeInput=None):
-        """このPlugのアニメーションカーブ(animCurve ノード)を取得する。
+        """このPlugのアニメーションカーブ(animCurveノード)を取得する。
 
-        - ``layer`` を指定しなければ、直接つながっている animCurve だけを探す。pairBlend や
-          アニメーションレイヤーを通した、間接的な animCurve は探さない。
-        - ``indirect=True`` なら、直接つながっている animCurve が無いときに、``cmds.setKeyframe`` がキーを打つ先の
-          カーブ(選んでいる・優先するアニメーションレイヤーのカーブや、pairBlend の先のカーブ)を
+        - ``layer`` を指定しなければ、直接つながっているanimCurveだけを探す。pairBlendや
+          アニメーションレイヤーを通した、間接的なanimCurveは探さない。
+        - ``indirect=True`` なら、直接つながっているanimCurveが無いときに、``cmds.setKeyframe`` がキーを打つ先の
+          カーブ(選んでいる・優先するアニメーションレイヤーのカーブや、pairBlendの先のカーブ)を
           ``cmds.keyframe(plug, q=True, name=True)`` の先頭で取得する。
         - ``layer`` を指定すると、そのアニメーションレイヤーでこのPlugの値を持つカーブを、
           ``cmds.animLayer(layer, q=True, findCurveForPlug=...)`` で取得する。
         - ベースレイヤー(``cmds.animLayer(q=True, root=True)``)を指定し、Plugがどのレイヤーにも
-          入っていない場合は、直接つながっている animCurve を返す。
+          入っていない場合は、直接つながっているanimCurveを返す。
         - ``suitableType=True`` なら、カーブではなく、**このPlugの値の型に合うアニメーションカーブのノード型の名前**
           (``animCurveTA`` など)を返す。**つながっているカーブの型ではない**。カーブがつながっていなくても答え、
           カーブや接続は作らない(これからカーブを作るときに、どの型で作るかを調べるためのもの)。
           つながっているカーブの型は ``plug.getAnimCurve().getType()`` で取得する。
 
         Args:
-            layer (Node | str | None): アニメーションレイヤー(animLayer ノード)か、その名前。既定は None。
-            indirect (bool): Trueなら、直接のカーブが無いときに、レイヤーや pairBlend の先のカーブも探す。
-                layer とは同時に指定できない。既定は False。
-            suitableType (bool): Trueなら、このPlugに合うアニメーションカーブのノード型の名前を返す。既定は False。
-                layer・indirect とは同時に指定できない。
+            layer (Node | str | None): アニメーションレイヤー(animLayerノード)か、その名前。既定はNone。
+            indirect (bool): Trueなら、直接のカーブが無いときに、レイヤーやpairBlendの先のカーブも探す。
+                layerとは同時に指定できない。既定はFalse。
+            suitableType (bool): Trueなら、このPlugに合うアニメーションカーブのノード型の名前を返す。既定はFalse。
+                layer・indirectとは同時に指定できない。
             timeInput (bool | None): ``suitableType=True`` のときだけ指定できる。True(省略したときも同じ)なら
                 時間入力のカーブ(``animCurveT*``)、Falseなら単位なし入力のカーブ(``animCurveU*``。ドリブンキー用)の型。
 
         Returns:
-            Node | str | None: animCurve ノード。無ければ ``None``。
+            Node | str | None: animCurveノード。無ければ ``None``。
                 ``suitableType=True`` では ``animCurveTA`` などの型名。Mayaが適切な型を決められない場合は ``None``。
 
         Raises:
-            TypeError: layer が animLayer ノード・名前・None のどれでもない場合、indirect・suitableType が bool でない場合、
-                timeInput が bool でも None でもない場合。suitableType=True と layer・indirect=True を同時に指定した場合、
-                または suitableType=False で timeInput を指定した場合。
-            ValueError: layer と indirect=True を同時に指定した場合。
-            RuntimeError: ノードかアトリビュートが削除されている場合、layer の名前に当たる
+            TypeError: layerがanimLayerノード・名前・Noneのどれでもない場合、indirect・suitableTypeがboolでない場合、
+                timeInputがboolでもNoneでもない場合。suitableType=Trueとlayer・indirect=Trueを同時に指定した場合、
+                またはsuitableType=FalseでtimeInputを指定した場合。
+            ValueError: layerとindirect=Trueを同時に指定した場合。
+            RuntimeError: ノードかアトリビュートが削除されている場合、layerの名前に当たる
                 レイヤーが見つからない場合、またはMayaが型の照会を拒否した場合。
         """
         _require_bool(indirect, "indirect")
@@ -2428,11 +2428,11 @@ class Plug(Object):
             return self._node_from_mplug(sources[0])
         if not indirect or not sources:
             return None
-        # レイヤー・pairBlend の先のどのカーブへキーを打つかは、Mayaのkeyframeの照会と同じ決まりにする。
+        # レイヤー・pairBlendの先のどのカーブへキーを打つかは、Mayaのkeyframeの照会と同じ決まりにする。
         names = cmds.keyframe(self._full_name(), query=True, name=True) or []
         if not names:
             return None
-        # nodes.node が ..plugs.plug を逆方向 import するため、循環回避のためここで遅延 import する。
+        # nodes.nodeが ..plugs.plugを逆方向importするため、循環回避のためここで遅延importする。
         from ..nodes.node import Node
 
         return Node(names[0])
@@ -2441,11 +2441,11 @@ class Plug(Object):
         """アニメーションレイヤーで、このPlugの値を受け持つ入力のPlugを取得する。
 
         返すのは、レイヤーごとのブレンドノード(``animBlendNodeAdditive`` など)の入力(``inputB``)。
-        ここにそのレイヤーのキーの animCurve がつながる(キーを打つときや、カーブを調べるときの対象)。
-        :meth:`getAnimLayers` と同じく、プロキシ・mute・pairBlend を通ってブレンドのつながりをたどる。
+        ここにそのレイヤーのキーのanimCurveがつながる(キーを打つときや、カーブを調べるときの対象)。
+        :meth:`getAnimLayers` と同じく、プロキシ・mute・pairBlendを通ってブレンドのつながりをたどる。
 
         Args:
-            layer (Node | str | None): アニメーションレイヤー(animLayer ノード)か、その名前。既定はNone。
+            layer (Node | str | None): アニメーションレイヤー(animLayerノード)か、その名前。既定はNone。
 
                 - None(既定)なら、Plugが入っているいちばん上のレイヤー(どのレイヤーにも入っていなければ自身)。
                 - ベースレイヤー(``cmds.animLayer(q=True, root=True)``)なら、ブレンドのつながりのいちばん手前の入力
@@ -2455,8 +2455,8 @@ class Plug(Object):
             Plug | None: レイヤーの入力のPlug。指定したレイヤーにPlugが入っていなければ ``None``。
 
         Raises:
-            TypeError: layer が animLayer ノード・名前・None のどれでもない場合。
-            RuntimeError: ノードかアトリビュートが削除されている場合、または layer の名前に当たる
+            TypeError: layerがanimLayerノード・名前・Noneのどれでもない場合。
+            RuntimeError: ノードかアトリビュートが削除されている場合、またはlayerの名前に当たる
                 レイヤーが見つからない場合。
         """
         self._require_valid()
@@ -2481,7 +2481,7 @@ class Plug(Object):
 
         Args:
             source (Plug | om2.MPlug | str): 接続元。
-            force (bool): Trueなら、すでにある入力を置き換える。ロックは外さない(ロックされた接続先へは unlock=True も指定する)。既定はFalse。
+            force (bool): Trueなら、すでにある入力を置き換える。ロックは外さない(ロックされた接続先へはunlock=Trueも指定する)。既定はFalse。
             f (bool): forceの短縮名。forceとは同時に指定できない。
             lock (bool): Trueなら、接続したあとにロックする。Falseでも、もとのロックは戻す。既定はFalse。
             l (bool): lockの短縮名。lockとは同時に指定できない。
@@ -2522,7 +2522,7 @@ class Plug(Object):
                 # 削除済みの接続元をMayaへ渡すと名前が空になり、どれが原因か分からない。
                 raise RuntimeError(f"接続元が無効です(ノードかアトリビュートが削除されています): {source._label()} -> {self._full_name()}")
             if source.mplug() == self.mplug():
-                # cmds.connectAttr は自己接続を拒否するが、MDGModifier は通すため fast でも揃えて拒否する。
+                # cmds.connectAttrは自己接続を拒否するが、MDGModifierは通すためfastでも揃えて拒否する。
                 raise RuntimeError(f"アトリビュートを自分自身へは接続できません: {self._full_name()}")
             if skipExisting:
                 existing = self._existing_connection_target(source, nextAvailable)
@@ -2714,7 +2714,7 @@ class Plug(Object):
 
         ``入力元 → node.inputAttribute`` と ``node.outputAttribute → 自身`` の2つの接続にする。
 
-        - 入力元は、unitConversion 系を飛ばした先のPlug(``getConnections(input=True, skipConversionNodes=True)``)。
+        - 入力元は、unitConversion系を飛ばした先のPlug(``getConnections(input=True, skipConversionNodes=True)``)。
           挟んだあとに変換ノードが要るかどうかは、Mayaが決める。
         - 入力の接続が無い場合は、``node.outputAttribute → 自身`` だけを接続する。
         - 自身がロックされていれば、:meth:`connect` と同じく一時的に外して接続する。
@@ -2723,18 +2723,18 @@ class Plug(Object):
 
         Args:
             node (Node | str): 挟むノード。
-            inputAttribute (str): もとの入力元をつなぐ、node のアトリビュート名。
-            outputAttribute (str): 自身へつなぐ、node のアトリビュート名。
+            inputAttribute (str): もとの入力元をつなぐ、nodeのアトリビュート名。
+            outputAttribute (str): 自身へつなぐ、nodeのアトリビュート名。
 
         Returns:
             None: 値を返さない。
 
         Raises:
-            TypeError: node が対応していない型の場合、または inputAttribute・outputAttribute が文字列でない場合。
-            ValueError: inputAttribute・outputAttribute が空文字列の場合。
-            AttributeError: node にその名前のアトリビュートが無い場合(``MissingAttributeError``)。
-            RuntimeError: 自身か node が無効な場合、
-                node の入力側にすでに入力の接続がある場合、または Maya が接続を拒否した場合。
+            TypeError: nodeが対応していない型の場合、またはinputAttribute・outputAttributeが文字列でない場合。
+            ValueError: inputAttribute・outputAttributeが空文字列の場合。
+            AttributeError: nodeにその名前のアトリビュートが無い場合(``MissingAttributeError``)。
+            RuntimeError: 自身かnodeが無効な場合、
+                nodeの入力側にすでに入力の接続がある場合、またはMayaが接続を拒否した場合。
         """
         for label, value in (("inputAttribute", inputAttribute), ("outputAttribute", outputAttribute)):
             if not isinstance(value, str):
@@ -2742,7 +2742,7 @@ class Plug(Object):
             if not value:
                 raise ValueError(f"{label}は空でない文字列で指定してください")
         with undoChunk("mlibPlugInsertInput"):
-            # nodes.node が ..plugs.plug を逆方向 import するため、使う時点で読み込む。
+            # nodes.nodeが ..plugs.plugを逆方向importするため、使う時点で読み込む。
             from ..nodes.node import Node
 
             self._require_valid()
@@ -2773,20 +2773,20 @@ class Plug(Object):
         if fn is None:
             fn = node._dependency_fn()
         if not self._static_attribute and (not self._attribute_handle.isValid() or fn.attributeClass(self._attribute) == _INVALID_ATTRIBUTE):
-            return ""  # _attribute_exists() と同じ判定(str() のたびに呼ばれるため直接書く)。
+            return ""  # _attribute_exists()と同じ判定(str()のたびに呼ばれるため直接書く)。
         dag_path = node._dag_path
         if dag_path is None:
-            # DG ノードの名前はシーン内で一意(Maya は DAG ノードとの重複も許さない)。
+            # DGノードの名前はシーン内で一意(MayaはDAGノードとの重複も許さない)。
             return self._mplug.name()
         # インスタンス化されたノードとアンダーワールドのノード(``shape->node``)は、
-        # Node.name() がパスを含むため、同じ表記になるよう下の経路で求める。
+        # Node.name()がパスを含むため、同じ表記になるよう下の経路で求める。
         if dag_path.isValid() and not dag_path.isInstanced() and dag_path.pathCount() == 1 and fn.hasUniqueName():
             return self._mplug.name()
-        # plug_path() と同じ引数。頻繁に呼ばれるため関数呼び出しを省いて直接問い合わせる。
+        # plug_path()と同じ引数。頻繁に呼ばれるため関数呼び出しを省いて直接問い合わせる。
         return node.getName() + "." + self._mplug.partialName(False, True, True, True, False, True)
 
-    #: ``str(plug)`` は ``getName(full=True)`` と同じ(maya.cmds は文字列以外の引数に ``str()`` を
-    #: 適用するため、Plug をそのまま ``cmds.getAttr(plug)`` のように渡せる)。頻繁に呼ばれるため、
+    #: ``str(plug)`` は ``getName(full=True)`` と同じ(maya.cmdsは文字列以外の引数に ``str()`` を
+    #: 適用するため、Plugをそのまま ``cmds.getAttr(plug)`` のように渡せる)。頻繁に呼ばれるため、
     #: 呼び出しを1段省けるよう同じ関数を割り当てる。
     __str__ = _full_name
 
@@ -2832,35 +2832,35 @@ class Plug(Object):
                 driver = mode if mode in (1, 2) else node.getPlug("currentDriver").get()
                 current = node.getPlug("i" + suffix + ("2" if driver == 2 else "1"))
                 continue
-            # listConnections(type="animLayer") と同じく、message の出力先の animLayer を接続順に集める。
+            # listConnections(type="animLayer")と同じく、messageの出力先のanimLayerを接続順に集める。
             targets = (om2.MFnDependencyNode(target.node()) for target in node._dependency_fn().findPlug("message", False).destinations())
             layers = [target.name() for target in targets if target.typeName == "animLayer"]
             if not layers or not node.hasAttr("inputA"):
                 break
             layer = layers[0]
-            if layer not in result and (not selected or cmds.animLayer(layer, q=True, selected=True)):
+            if layer not in result and (not selected or cmds.animLayer(layer, query=True, selected=True)):
                 result.append(layer)
             suffix = axis if kind == "animBlendNodeAdditiveRotation" else ""
             current = node.getPlug("inputA" + suffix)
-        base = cmds.animLayer(q=True, root=True)
-        if base and base not in result and (not (selected and exact) or cmds.animLayer(base, q=True, selected=True)):
+        base = cmds.animLayer(query=True, root=True)
+        if base and base not in result and (not (selected and exact) or cmds.animLayer(base, query=True, selected=True)):
             result.append(base)
         return result
 
     def _anim_layer_name(self, layer):
-        """animLayer ノードまたはその名前を検証し、一意な名前を返す。
+        """animLayerノードまたはその名前を検証し、一意な名前を返す。
 
         Args:
-            layer (Node | str): animLayer ノードまたはその名前。
+            layer (Node | str): animLayerノードまたはその名前。
 
         Returns:
-            str: animLayer ノードの名前。
+            str: animLayerノードの名前。
 
         Raises:
-            TypeError: layer が animLayer ノード・名前以外の場合。
-            RuntimeError: layer の名前を解決できない場合。
+            TypeError: layerがanimLayerノード・名前以外の場合。
+            RuntimeError: layerの名前を解決できない場合。
         """
-        # nodes.node が ..plugs.plug を逆方向 import するため、使う時点で読み込む。
+        # nodes.nodeが ..plugs.plugを逆方向importするため、使う時点で読み込む。
         from ..nodes.node import Node
 
         if isinstance(layer, bool) or not isinstance(layer, (str, Node)):
@@ -2873,11 +2873,11 @@ class Plug(Object):
     def _layer_inputs(self):
         """アニメーションレイヤーのブレンドのつながりを上からたどり、各レイヤーの入力を集める。
 
-        :meth:`getAnimLayers` と同じ決まり(プロキシの元・mute の input・pairBlend で使っている入力)でたどる。
+        :meth:`getAnimLayers` と同じ決まり(プロキシの元・muteのinput・pairBlendで使っている入力)でたどる。
 
         Returns:
-            tuple[list[tuple[str, Plug]], Plug]: 上から順の (レイヤー名, ブレンドノードの inputB) の組と、
-                つながりのいちばん手前の入力(最後のブレンドノードの inputA。レイヤーが無ければ自身)。
+            tuple[list[tuple[str, Plug]], Plug]: 上から順の(レイヤー名, ブレンドノードのinputB)の組と、
+                つながりのいちばん手前の入力(最後のブレンドノードのinputA。レイヤーが無ければ自身)。
         """
         current = self
         visited = set()
@@ -2909,7 +2909,7 @@ class Plug(Object):
                 driver = mode if mode in (1, 2) else node.getPlug("currentDriver").get()
                 current = node.getPlug("i" + suffix + ("2" if driver == 2 else "1"))
                 continue
-            # listConnections(type="animLayer") と同じく、message の出力先の animLayer を接続順に集める。
+            # listConnections(type="animLayer")と同じく、messageの出力先のanimLayerを接続順に集める。
             targets = (om2.MFnDependencyNode(target.node()) for target in node._dependency_fn().findPlug("message", False).destinations())
             layers = [target.name() for target in targets if target.typeName == "animLayer"]
             if not layers or not node.hasAttr("inputA"):
@@ -2941,21 +2941,21 @@ class Plug(Object):
         return None
 
     def _layer_anim_curve(self, layer):
-        """アニメーションレイヤーで、このPlugの値を持つ animCurve を取得する。
+        """アニメーションレイヤーで、このPlugの値を持つanimCurveを取得する。
 
-        getAnimCurve で layer を指定したときに使う。
+        getAnimCurveでlayerを指定したときに使う。
 
         Args:
-            layer (Node | str): animLayer ノードか、その名前。
+            layer (Node | str): animLayerノードか、その名前。
 
         Returns:
-            Node | None: animCurve ノード。無ければ None。
+            Node | None: animCurveノード。無ければNone。
 
         Raises:
-            TypeError: layer が animLayer ノードでも名前でもない場合。
-            RuntimeError: layer の名前に当たるレイヤーが見つからない場合。
+            TypeError: layerがanimLayerノードでも名前でもない場合。
+            RuntimeError: layerの名前に当たるレイヤーが見つからない場合。
         """
-        # nodes.node が ..plugs.plug を逆方向 import するため、使う時点で読み込む。
+        # nodes.nodeが ..plugs.plugを逆方向importするため、使う時点で読み込む。
         from ..nodes.node import Node
 
         name = self._anim_layer_name(layer)
@@ -2963,7 +2963,7 @@ class Plug(Object):
         if curves:
             return Node._from_name(curves[0])
         if name == cmds.animLayer(query=True, root=True) and self._anim_layer_names() == [name]:
-            # どのレイヤーにも属さないプラグのベースのカーブは直接接続されている(findCurveForPlug は返さない)。
+            # どのレイヤーにも属さないプラグのベースのカーブは直接接続されている(findCurveForPlugは返さない)。
             return self.getAnimCurve()
         return None
 
@@ -2976,7 +2976,7 @@ class Plug(Object):
             skipConversionNodes (bool): Trueなら、unitConversion系のノードを飛ばした先のPlugを返す。
 
         Returns:
-            Plug | None: 入力元の Plug。未接続ならNone。
+            Plug | None: 入力元のPlug。未接続ならNone。
         """
         sources = [self._mplug.source()] if skipConversionNodes else self._mplug.connectedTo(True, False)
         return Plug(self._node_from_mplug(sources[0]), sources[0]) if sources and not sources[0].isNull else None
@@ -2990,7 +2990,7 @@ class Plug(Object):
             skipConversionNodes (bool): Trueなら、unitConversion系のノードを飛ばした先のPlugを返す。
 
         Returns:
-            list[Plug]: 出力先の Plug。未接続なら空リスト。
+            list[Plug]: 出力先のPlug。未接続なら空リスト。
         """
         targets = self._mplug.destinations() if skipConversionNodes else self._mplug.connectedTo(False, True)
         return [Plug(self._node_from_mplug(plug), plug) for plug in targets]
@@ -3012,7 +3012,7 @@ class Plug(Object):
             timeUnit (str | None): 数値の時間の単位。Noneはフレーム。unitと同じく、ここで一度だけ秒へ換算する。
             uiUnits (bool): Trueなら、UIの単位の数値。unit・timeUnitとは同時に指定できない。
             _writer (callable | None): 内部専用。値の書き込みに使う関数(既定は自身の ``_set_value``)。
-                Transform が、Double3 の回転の変換を通さずに基底の書き込みを使うときに ``Plug._set_value`` を渡す。
+                Transformが、Double3の回転の変換を通さずに基底の書き込みを使うときに ``Plug._set_value`` を渡す。
             **options: ``_set_value`` と ``_set_children_safely`` へ渡す追加の指定。
 
         Returns:
@@ -3100,7 +3100,7 @@ class Plug(Object):
             from ..maths import Matrix
 
             if isinstance(value, om2.MTransformationMatrix):
-                # Matrix は MTransformationMatrix を直接受け付けないため、マトリクスへ変換してから渡す。
+                # MatrixはMTransformationMatrixを直接受け付けないため、マトリクスへ変換してから渡す。
                 self._set_generic_matrix(Matrix(value.asMatrix()), fast)
                 return
             if isinstance(value, om2.MMatrix) or (isinstance(value, (tuple, list)) and len(value) == 16):
@@ -3170,26 +3170,26 @@ class Plug(Object):
         最初に呼んだときに読み取り関数を選んで覚えておき、値そのものは毎回読み直す。
         generic/kAnyがマトリクスかどうかも値を読むときに調べ、Pythonのクラスは変えない。
 
-        - bool/int/float 系の数値、角度・距離・時間の単位付き、enum、文字列と、対応している型付きの並びは、
-          Maya API 2.0で直接読む。MEL コマンドを往復しないので速い。角度はrad、距離はcm、時間は秒(内部単位)で返す。
-        - message アトリビュートや、mesh・カーブなどの複雑な typed data アトリビュートのように、
+        - bool/int/float系の数値、角度・距離・時間の単位付き、enum、文字列と、対応している型付きの並びは、
+          Maya API 2.0で直接読む。MELコマンドを往復しないので速い。角度はrad、距離はcm、時間は秒(内部単位)で返す。
+        - messageアトリビュートや、mesh・カーブなどの複雑なtyped dataアトリビュートのように、
           対応する読み方が無いものは ``cmds.getAttr`` で読む。
 
         Returns:
-            object: アトリビュートの値。文字列・数値・並び・None など、実際のアトリビュートの型による。
+            object: アトリビュートの値。文字列・数値・並び・Noneなど、実際のアトリビュートの型による。
                 ``cmds.getAttr`` で読んだ結果が、tupleを1つだけ入れたリストなら、そのtupleを返す。
 
         Raises:
             RuntimeError: ノードかアトリビュートが削除されている場合
                 (:meth:`isValid` が ``False``。削除前の古い値は返さない)。
-                Maya 内部のデータ型(nurbsSurface の ``patchUVIds`` など)の、まだ無い
-                マルチアトリビュートの要素の場合も含む(値を読むと Maya が異常終了することがあるため。
+                Maya内部のデータ型(nurbsSurfaceの ``patchUVIds`` など)の、まだ無い
+                マルチアトリビュートの要素の場合も含む(値を読むとMayaが異常終了することがあるため。
                 :func:`mlib.core.attributeType.is_internal_data_type`)。
         """
         self._require_valid()
         reader = self._reader
         if reader is None:
-            # アトリビュートの型は変わらないため、読み方は Plug ごとに一度だけ選ぶ。
+            # アトリビュートの型は変わらないため、読み方はPlugごとに一度だけ選ぶ。
             reader = self._reader = value_reader(self._attribute)
         if reader is not False:
             return reader(self._mplug)
@@ -3549,7 +3549,7 @@ class Plug(Object):
 
     @staticmethod
     def _plug_path(mplug):
-        """ノード名を除いた、maya.cmds で解決できるアトリビュートパスを返す。
+        """ノード名を除いた、maya.cmdsで解決できるアトリビュートパスを返す。
 
         ロング名と、必要な論理番号(``worldMatrix[0]``、``pnts[2].pntx`` 等)・
         インスタンス番号を含み、エイリアスがあればエイリアス名を使う
@@ -3568,9 +3568,9 @@ class Plug(Object):
 
     @staticmethod
     def _mplug_attribute_exists(mplug, node=None):
-        """MPlug のアトリビュートが、持ち主のノードにあるか判定する(ノードは有効であること)。
+        """MPlugのアトリビュートが、持ち主のノードにあるか判定する(ノードは有効であること)。
 
-        ``deleteAttr`` で削除した動的アトリビュートの MPlug は、Undo のためにアトリビュートの MObject が
+        ``deleteAttr`` で削除した動的アトリビュートのMPlugは、UndoのためにアトリビュートのMObjectが
         残っている場合があり、``MObjectHandle.isValid()`` だけでは判定できない。そのため、ノードの
         ``MFnDependencyNode.attributeClass()`` で確かめる(ノードに無いアトリビュートは ``kInvalidAttr``)。
 
@@ -3579,7 +3579,7 @@ class Plug(Object):
             node (om2.MObject | None): 持ち主のノード。分かっているときに指定する。
 
         Returns:
-            bool: アトリビュートが存在する場合は True。
+            bool: アトリビュートが存在する場合はTrue。
         """
         attribute = mplug.attribute()
         if attribute.isNull():
@@ -3591,10 +3591,10 @@ class Plug(Object):
 
     @staticmethod
     def _mplug_name(mplug):
-        """MPlug を、``Plug._full_name()`` と同じ形の、1つに決まるPlugの名前にする。
+        """MPlugを、``Plug._full_name()`` と同じ形の、1つに決まるPlugの名前にする。
 
-        持ち主のノードが、Undo で戻せない形で削除された(``flushUndo`` のあと・Undo が無効・シーンの
-        切り替え)MPlug では、``MPlug.node()`` を呼んだ時点で Maya が異常終了し、API では見分けられない。
+        持ち主のノードが、Undoで戻せない形で削除された(``flushUndo`` のあと・Undoが無効・シーンの
+        切り替え)MPlugでは、``MPlug.node()`` を呼んだ時点でMayaが異常終了し、APIでは見分けられない。
         削除をまたいで持ち続けるなら、mlibのPlugを使う。
 
         Args:
@@ -3604,9 +3604,9 @@ class Plug(Object):
             str: ``<ノードの最短一意名>.<アトリビュートパス>``。
 
         Raises:
-            ValueError: 空の MPlug の場合、ノードが削除されている場合、またはアトリビュートが削除されている(``deleteAttr``)場合。
+            ValueError: 空のMPlugの場合、ノードが削除されている場合、またはアトリビュートが削除されている(``deleteAttr``)場合。
         """
-        # nodes → plugs の循環importを避けるため、使う時点で読み込む。
+        # nodes → plugsの循環importを避けるため、使う時点で読み込む。
         from ..nodes.node import Node
 
         if mplug.isNull:
@@ -3620,16 +3620,16 @@ class Plug(Object):
 
     @staticmethod
     def _deleted_attribute_error(plug):
-        """ノードは残っていてアトリビュートだけが削除された Plug なら、送出する例外を返す。
+        """ノードは残っていてアトリビュートだけが削除されたPlugなら、送出する例外を返す。
 
-        当てはまらなければ None を返す。
+        当てはまらなければNoneを返す。
 
         Args:
-            plug (Plug): 判定する mlib の Plug。
+            plug (Plug): 判定するmlibのPlug。
 
         Returns:
             DeletedAttributeError | None: アトリビュートが ``deleteAttr`` で削除されていれば、送出する例外。
-                ノードが削除されている場合(無効なノードとして扱う)と、有効な Plug では None。
+                ノードが削除されている場合(無効なノードとして扱う)と、有効なPlugではNone。
         """
         if plug.getNode().isValid() and not plug.isValid():
             return DeletedAttributeError("アトリビュートが削除されたPlugのノードは解決できません")
@@ -3637,7 +3637,7 @@ class Plug(Object):
 
     @staticmethod
     def _find_plug(mobject, name):
-        """ノードのアトリビュート名(ロング名・ショート名・エイリアス)から MPlug を求める。
+        """ノードのアトリビュート名(ロング名・ショート名・エイリアス)からMPlugを求める。
 
         ``MFnDependencyNode.findPlug()`` はエイリアスを扱わない。そのため、見つからなければ
         エイリアスの一覧(``bs.smile`` → ``weight[0]`` など)からアトリビュートのパスを求めて探す。
@@ -3647,7 +3647,7 @@ class Plug(Object):
             name (str): アトリビュート名。
 
         Returns:
-            om2.MPlug | None: 見つかったPlug。アトリビュートが無ければ None。
+            om2.MPlug | None: 見つかったPlug。アトリビュートが無ければNone。
         """
         fn = om2.MFnDependencyNode(mobject)
         try:
@@ -3667,7 +3667,7 @@ class Plug(Object):
             attribute_path (str): ノード名を含まないアトリビュートパス(``input1D[4294967296]`` など)。
 
         Returns:
-            bool: 範囲外の番号を含む場合は True。
+            bool: 範囲外の番号を含む場合はTrue。
         """
         return any(int(index) > MAX_LOGICAL_INDEX for index in _PLUG_PATH_INDEX.findall(attribute_path))
 
@@ -3676,13 +3676,13 @@ class Plug(Object):
         """論理番号が決まっていない(-1の)マルチアトリビュートの要素を途中に含むPlugか判定する。
 
         コンパウンドアトリビュートでもあるマルチアトリビュートの子を、``findPlug("input3Dx")`` のように
-        要素を指定せずに取得すると、``input3D[-1].input3Dx`` のようなPlugになり、maya.cmds では扱えない。
+        要素を指定せずに取得すると、``input3D[-1].input3Dx`` のようなPlugになり、maya.cmdsでは扱えない。
 
         Args:
             mplug (om2.MPlug): 判定するPlug。
 
         Returns:
-            bool: 決まっていない番号を含めば True。
+            bool: 決まっていない番号を含めばTrue。
         """
         current = mplug
         while True:
@@ -3697,7 +3697,7 @@ class Plug(Object):
 
     @staticmethod
     def _attribute_path_plug(mobject, attribute_path, first=None):
-        """ノードとアトリビュートのパス(``input1D[3]``、``pnts[2].pntx`` など)から MPlug を求める。
+        """ノードとアトリビュートのパス(``input1D[3]``、``pnts[2].pntx`` など)からMPlugを求める。
 
         ``.`` で区切った各部分のアトリビュート名(ロング名・ショート名。先頭はエイリアスも使える)と、
         ``[i]`` の論理番号を順にたどる。まだ無いマルチアトリビュートの要素もPlugとして返すが、
@@ -3707,10 +3707,10 @@ class Plug(Object):
             mobject (om2.MObject): 持ち主のノード。
             attribute_path (str): ノード名を含まないアトリビュートのパス。
             first (om2.MPlug | None): 先頭の部分のアトリビュート名に当たるPlugがすでに分かっているときに指定する
-                (transform からシェイプへ広げて探した場合など)。
+                (transformからシェイプへ広げて探した場合など)。
 
         Returns:
-            om2.MPlug | None: 見つかったPlug。アトリビュートとして扱えない場合は None。たとえば、無いアトリビュート、
+            om2.MPlug | None: 見つかったPlug。アトリビュートとして扱えない場合はNone。たとえば、無いアトリビュート、
                 範囲の指定、マルチアトリビュートでないアトリビュートへの番号、:data:`MAX_LOGICAL_INDEX` を超える番号、
                 マルチアトリビュートの要素の番号を指定していない子のアトリビュートなど。
         """
@@ -3738,33 +3738,33 @@ class Plug(Object):
             for digits in _PLUG_PATH_INDEX.findall(indices):
                 index = int(digits)
                 if not mplug.isArray or index > MAX_LOGICAL_INDEX:
-                    # 範囲外の番号は elementByLogicalIndex() が別の番号へ変換してしまう
-                    # (input1D[4294967296] が input1D[0] を指す)ため、解決できない名前として扱う。
+                    # 範囲外の番号はelementByLogicalIndex()が別の番号へ変換してしまう
+                    # (input1D[4294967296] がinput1D[0] を指す)ため、解決できない名前として扱う。
                     return None
                 mplug = mplug.elementByLogicalIndex(index)
         if mplug is None or Plug._has_unresolved_index(mplug):
-            # 子アトリビュート名だけを指定した場合などの未確定(-1)の番号は maya.cmds で解決できない。
+            # 子アトリビュート名だけを指定した場合などの未確定(-1)の番号はmaya.cmdsで解決できない。
             return None
         return mplug
 
     @staticmethod
     def _plug_from_path(text):
-        """``"node.attr[i].child"`` の形の文字列から、ノードの部分とアトリビュートのパスをたどって MPlug を求める。
+        """``"node.attr[i].child"`` の形の文字列から、ノードの部分とアトリビュートのパスをたどってMPlugを求める。
 
-        mesh の ``pnts[i]``、nurbsCurve・nurbsSurface・lattice の ``controlPoints[i]`` のように、
-        コンポーネントの名前としても読めるアトリビュートは、MSelectionList が頂点・CV として登録してしまい、
-        Plugとして取り出せない。そのため、Plug の入力を求めるときは、この関数で求め直す
-        (maya.cmds の ``connectAttr``/``setAttr`` などと同じく、アトリビュートとして扱う)。
-        transform の名前でシェイプのアトリビュートを指す場合(``pCube1.pnts[3]``)は、
+        meshの ``pnts[i]``、nurbsCurve・nurbsSurface・latticeの ``controlPoints[i]`` のように、
+        コンポーネントの名前としても読めるアトリビュートは、MSelectionListが頂点・CVとして登録してしまい、
+        Plugとして取り出せない。そのため、Plugの入力を求めるときは、この関数で求め直す
+        (maya.cmdsの ``connectAttr``/``setAttr`` などと同じく、アトリビュートとして扱う)。
+        transformの名前でシェイプのアトリビュートを指す場合(``pCube1.pnts[3]``)は、
         ただ1つのシェイプ(中間オブジェクトを除く)へ広げて探す。
 
         Args:
             text (str): アトリビュートを指す名前。
 
         Returns:
-            tuple[om2.MObject | om2.MDagPath, om2.MPlug] | None: 持ち主のノード(DAG ノードなら、
-                名前が指すインスタンスの MDagPath)とPlug。アトリビュートとして扱えない場合
-                (無いアトリビュート、範囲の指定、マルチアトリビュートでないアトリビュートへの番号など)は None。
+            tuple[om2.MObject | om2.MDagPath, om2.MPlug] | None: 持ち主のノード(DAGノードなら、
+                名前が指すインスタンスのMDagPath)とPlug。アトリビュートとして扱えない場合
+                (無いアトリビュート、範囲の指定、マルチアトリビュートでないアトリビュートへの番号など)はNone。
         """
         node_part, separator, attribute_path = text.partition(".")
         if not separator or not attribute_path:
@@ -3783,7 +3783,7 @@ class Plug(Object):
             return None
         first = Plug._find_plug(mobject, match.group(1))
         if first is None:
-            # transform の名前でシェイプのアトリビュートを指す場合は、唯一のシェイプで探す。
+            # transformの名前でシェイプのアトリビュートを指す場合は、唯一のシェイプで探す。
             if dag_path is None or not mobject.hasFn(om2.MFn.kTransform):
                 return None
             shape_path = om2.MDagPath(dag_path)
@@ -3822,31 +3822,31 @@ class Plug(Object):
 
     @staticmethod
     def _resolve_input(value):
-        """渡されたものを mlib の Plug にする。
+        """渡されたものをmlibのPlugにする。
 
-        文字列は、maya.cmds と同じ決まりで探す。``str(plug)``・``plug._full_name()`` が返す形
+        文字列は、maya.cmdsと同じ決まりで探す。``str(plug)``・``plug._full_name()`` が返す形
         (``grp1|dup.translateX``、``bs.weight[0]``、エイリアス名、``cubeShape.pnts[2].pntx`` など)も使える。
 
-        - インスタンス化された DAG ノードのアトリビュートでは、名前が指すインスタンスのノードを持ち主にする。
-        - コンポーネントの名前としても読めるアトリビュート(mesh の ``pnts[i]``、nurbsCurve・lattice の
+        - インスタンス化されたDAGノードのアトリビュートでは、名前が指すインスタンスのノードを持ち主にする。
+        - コンポーネントの名前としても読めるアトリビュート(meshの ``pnts[i]``、nurbsCurve・latticeの
           ``controlPoints[i]`` など)は、``connectAttr`` などと同じく、アトリビュートとして扱う。
 
         Args:
             value (Plug | om2.MPlug | str): Plug、MPlug、または ``"node.attribute"`` の形のアトリビュート名。
 
         Returns:
-            Plug: value が Plug ならそのまま返す(削除されていても例外にしない。``Plug.isValid()`` で
-                確かめる)。それ以外は、アトリビュートの型に合った Plug。
+            Plug: valueがPlugならそのまま返す(削除されていても例外にしない。``Plug.isValid()`` で
+                確かめる)。それ以外は、アトリビュートの型に合ったPlug。
 
         Raises:
             TypeError: 対応していない型の場合、または文字列がアトリビュートを指していない場合。
-            ValueError: 空文字列の場合、または空の MPlug の場合。
+            ValueError: 空文字列の場合、または空のMPlugの場合。
             MissingAttributeError: 文字列のアトリビュート(またはノード)が無い場合。
                 ``AttributeError`` の派生クラス。
             RuntimeError: 文字列が複数のものに一致する場合。
-                MPlug のノードが削除されている場合や、アトリビュートが ``deleteAttr`` で削除されている場合も含む
-                (``Node(...)``・``Plug(...)`` を作るときと同じ。Undo で戻せない形で削除された
-                ノードの MPlug は見分けられず、Maya が異常終了する)。
+                MPlugのノードが削除されている場合や、アトリビュートが ``deleteAttr`` で削除されている場合も含む
+                (``Node(...)``・``Plug(...)`` を作るときと同じ。Undoで戻せない形で削除された
+                ノードのMPlugは見分けられず、Mayaが異常終了する)。
         """
         # Nodeとの循環importを避け、所有ノードの解決に使うクラスをここで取得する。
         from ..nodes.node import Node, _not_unique_message
@@ -3874,14 +3874,14 @@ class Plug(Object):
         try:
             mplug = selection.getPlug(0)
         except TypeError as error:
-            # pnts[i]・controlPoints[i] などは頂点・CV として登録されるため、アトリビュートパスを辿る。
+            # pnts[i]・controlPoints[i] などは頂点・CVとして登録されるため、アトリビュートパスを辿る。
             resolved = Plug._plug_from_path(value)
             if resolved is None:
                 raise TypeError(f"名前がアトリビュートを指していません: {value}") from error
             owner, mplug = resolved
             return Plug(Node(owner), mplug)
         mobject, dag_path = Node._selection_owner(selection, 0, value, plug=True)
-        # 選択リストから取得したばかりの有効な所有ノードなので、Node(...) の入力解決を省いて同じ型で包む。
+        # 選択リストから取得したばかりの有効な所有ノードなので、Node(...)の入力解決を省いて同じ型で包む。
         return Plug._wrap_owned(Node._wrap_resolved(mobject, dag_path), mplug)
 
     def _enum_attribute(self, caller):
@@ -3941,7 +3941,7 @@ class Plug(Object):
         避けるため、同じ判定を直接書いている(変えるときは両方を揃えること)。
 
         Returns:
-            bool: 静的アトリビュート、または削除されていない動的アトリビュートの場合は True。
+            bool: 静的アトリビュート、または削除されていない動的アトリビュートの場合はTrue。
         """
         if self._static_attribute:
             return True
@@ -3952,9 +3952,9 @@ class Plug(Object):
     def _require_valid(self, action="使用"):
         """ノードとアトリビュートが有効か確かめる。
 
-        削除した動的アトリビュートの MPlug で値を読み書きすると、Maya が異常終了する。削除したノードの
-        MPlug は古い値を返す(Undo で戻せない形の削除では、問い合わせただけで異常終了することもある)。
-        そのため、MPlug やアトリビュートを扱う前に必ず確かめる。
+        削除した動的アトリビュートのMPlugで値を読み書きすると、Mayaが異常終了する。削除したノードの
+        MPlugは古い値を返す(Undoで戻せない形の削除では、問い合わせただけで異常終了することもある)。
+        そのため、MPlugやアトリビュートを扱う前に必ず確かめる。
 
         - 静的アトリビュートは、ノードが有効な間は必ずあるので、ノードを確かめるだけで済む。
         - 動的アトリビュートは、ノードの ``MFnDependencyNode.attributeClass()`` で、あるかどうかを確かめる
@@ -3975,7 +3975,7 @@ class Plug(Object):
             raise RuntimeError(f"無効なPlugのため、{action}はできません(ノードが削除されています)")
         if self._static_attribute:
             return
-        # _attribute_exists() と同じ判定。get()/set() のたびに呼ばれるため直接書く。
+        # _attribute_exists()と同じ判定。get()/set()のたびに呼ばれるため直接書く。
         fn = node._fn_cache
         if fn is None:
             fn = node._dependency_fn()
@@ -4010,7 +4010,7 @@ class Plug(Object):
         return convert(value)
 
     def _plain_range_value(self, value, angle_unit, ui_units, time_unit):
-        """定義から読んだ値を、get() と同じ規則の数値(角度・時間は指定の単位、距離はcm)へ換算する。
+        """定義から読んだ値を、get()と同じ規則の数値(角度・時間は指定の単位、距離はcm)へ換算する。
 
         Args:
             value (object): 定義から読んだ値(単位付きオブジェクト・数値・tuple)。
@@ -4025,7 +4025,7 @@ class Plug(Object):
             return self._range_value(value, angle_unit, True, time_unit)
 
         def convert(item):
-            """単位付きの値1つを、get() と同じ規則の数値へ換算する。"""
+            """単位付きの値1つを、get()と同じ規則の数値へ換算する。"""
             if isinstance(item, om2.MDistance):
                 return item.asCentimeters()
             return item
@@ -4056,7 +4056,7 @@ class Plug(Object):
         (規則は :meth:`__new__` の説明を参照)。
 
         Args:
-            mplug (om2.MPlug): 包む Maya API 2.0 のPlug。
+            mplug (om2.MPlug): 包むMaya API 2.0のPlug。
 
         Returns:
             type: Plug、またはその派生クラス。
@@ -4219,7 +4219,7 @@ class Plug(Object):
 
     @staticmethod
     def _node_from_mplug(mplug):
-        """MPlug の持ち主のノードから、登録した型に合った Node を作る。
+        """MPlugの持ち主のノードから、登録した型に合ったNodeを作る。
 
         Args:
             mplug (om2.MPlug): 持ち主のノードを取得するPlug。
@@ -4227,11 +4227,11 @@ class Plug(Object):
         Returns:
             Node: 持ち主のノードの型に合ったオブジェクト。
         """
-        # nodes.node が ..plugs.plug を逆方向 import するため、
-        # 循環回避のためここで遅延 import する(mlib で意図的な相互依存の一つ)。
+        # nodes.nodeが ..plugs.plugを逆方向importするため、
+        # 循環回避のためここで遅延importする(mlibで意図的な相互依存の一つ)。
         from ..nodes.node import Node, _resolve_node
 
-        # Node(mplug.node()) と同じ解決(DAGは最初のパス)・型選択を、生成の入口の再判定なしで行う。
+        # Node(mplug.node())と同じ解決(DAGは最初のパス)・型選択を、生成の入口の再判定なしで行う。
         return Node._wrap_resolved(*_resolve_node(mplug.node()))
 
 

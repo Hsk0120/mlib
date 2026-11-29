@@ -21,7 +21,7 @@ from mlib.maths import Matrix
 from mlib.nodes import Node
 
 
-class ConvenienceTests(unittest.TestCase):
+class ConvenienceTest(unittest.TestCase):
     """独立シーンで接続・Undo・DAGパスを確認する。"""
 
     def setUp(self):

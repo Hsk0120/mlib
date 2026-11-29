@@ -24,7 +24,7 @@ from ..util import _UNSET, _angle_unit, _color_value, _finite, _finite_vector, _
 from .dagNode import DagNode, _require_index
 from .node import Node, Nodes
 
-#: ターゲットの transform の値(位置・回転など)を使うコンストレイント。ターゲットは Transform に限る。
+#: ターゲットのtransformの値(位置・回転など)を使うコンストレイント。ターゲットはTransformに限る。
 _TRANSFORM_SOURCE_CONSTRAINTS = frozenset(
     ("parentConstraint", "pointConstraint", "orientConstraint", "scaleConstraint", "aimConstraint", "poleVectorConstraint")
 )
@@ -42,16 +42,16 @@ _LIMIT_TYPES = {
     for axis in "XYZ"
 }
 
-#: rotateOrder の番号順の名前(Maya・om2 の番号と同じ順)。
+#: rotateOrderの番号順の名前(Maya・om2の番号と同じ順)。
 _ROTATE_ORDER_NAMES = ("xyz", "yzx", "zxy", "xzy", "yxz", "zyx")
 
 #: 変換アトリビュート名の照会キャッシュ。
 _transform_attributes = {}
 
-#: getRotateでゼロとみなすスケール軸の長さ。Mayaは scale 0 を 1e-12 として評価する。
+#: getRotateでゼロとみなすスケール軸の長さ。Mayaはscale 0を1e-12として評価する。
 _NEAR_ZERO_AXIS = 1e-10
 
-#: _closest_euler で、今のチャンネルの値と同じ回転とみなすクォータニオンの成分の差。
+#: _closest_eulerで、今のチャンネルの値と同じ回転とみなすクォータニオンの成分の差。
 _SAME_ROTATION_TOLERANCE = 1e-10
 
 #: カーブ形状のJSONファイルの形式名と版。
@@ -116,7 +116,7 @@ def _match_scale_signs(quaternion, scale, shear, references):
     signs = tuple(-1.0 if flip else 1.0 for flip in flips)
     axis = [0.0, 0.0, 0.0]
     axis[flips.index(False)] = 1.0
-    # om2 のクォータニオンの積は左を先に適用する。D(残りの軸まわりの 180 度)の後に元の回転。
+    # om2のクォータニオンの積は左を先に適用する。D(残りの軸まわりの180度)の後に元の回転。
     half_turn = om2.MQuaternion(axis[0], axis[1], axis[2], 0.0)
     return (
         om2.MQuaternion.__mul__(half_turn, quaternion),
@@ -367,6 +367,84 @@ _TRANSFORM_READERS = {
 }
 
 
+def _vector_of_three(value):
+    """値が3つの成分の並びであることだけを確かめて、tupleにする。有限かどうかは調べない。
+
+    Args:
+        value (Iterable[float]): 確かめる値。
+
+    Returns:
+        tuple: 3つの成分。
+
+    Raises:
+        TypeError: 並びでない場合。
+        ValueError: 成分の数が3でない場合。
+    """
+    try:
+        items = tuple(value)
+    except TypeError:
+        raise TypeError("valueは3個の数値の並びで指定してください") from None
+    if len(items) != 3:
+        raise ValueError("valueは3個の成分で指定してください")
+    return items
+
+
+def _require_path(path):
+    """ファイルのパスの引数が、文字列かos.PathLikeかを確かめる。
+
+    Args:
+        path (object): 確かめる値。
+
+    Returns:
+        None: 値を返さない。
+
+    Raises:
+        TypeError: 文字列でもos.PathLikeでもない場合。
+    """
+    if not isinstance(path, (str, os.PathLike)):
+        raise TypeError(f"pathは文字列かos.PathLikeで指定してください: {path!r}")
+
+
+def _finite_matrix(matrix):
+    """マトリクスの引数を確かめて、Matrixにする。
+
+    マトリクスを分解・変換する計算の入力なので、有限かどうかはcheckに関係なく確かめる。
+
+    Args:
+        matrix (object): Matrix・om2.MMatrix・16個の数値の並び。
+
+    Returns:
+        Matrix: 確かめた値。Matrixを渡したときはそのもの。
+
+    Raises:
+        TypeError: マトリクスでも数値の並びでもない場合(Noneを含む)。
+        ValueError: 16個の値でない場合、または有限でない値がある場合。
+    """
+    if matrix is None or isinstance(matrix, (str, bytes)):
+        raise TypeError(f"matrixはマトリクスか16個の数値の並びで指定してください: {matrix!r}")
+    if not isinstance(matrix, Matrix):
+        matrix = Matrix(matrix)
+    if not all(math.isfinite(matrix[row, col]) for row in range(4) for col in range(4)):
+        raise ValueError("matrixに有限でない値があります")
+    return matrix
+
+
+def _require_at(at):
+    """getTranslation・setTranslationのatが、int(boolを除く)かを確かめる。
+
+    Args:
+        at (object): 確かめる値。
+
+    Returns:
+        None: 値を返さない。
+
+    Raises:
+        TypeError: intでない場合(有限でない数・小数を含む)。
+    """
+    if isinstance(at, bool) or not isinstance(at, int):
+        raise TypeError(f"atはintで指定してください: {at!r}")
+
+
 class Transform(DagNode):
     """Transformノードを扱うクラス。移動・回転・スケールなどの値を調べたり設定したりする。
 
@@ -380,7 +458,7 @@ class Transform(DagNode):
       全体を元に戻すことは保証しない。
     """
 
-    _transform_fn_cache = None  #: _transform_fn() が初回に作る MFnTransform(ノードごとに1つ)。
+    _transform_fn_cache = None  #: _transform_fn()が初回に作るMFnTransform(ノードごとに1つ)。
 
     def addConstraint(
         self,
@@ -540,11 +618,11 @@ class Transform(DagNode):
             # 循環参照の回避: 同じパッケージ内で相互に参照するため、使う時点で読み込む。
             from .constraint import Constraint
 
-            # 型登録を重複管理せず、Constraint 派生として明示登録された型名から判定する。
-            # 抽象型 "constraint" は cmds に同名コマンドが無いので除く(生成クラスは含まれない)。
+            # 型登録を重複管理せず、Constraint派生として明示登録された型名から判定する。
+            # 抽象型 "constraint" はcmdsに同名コマンドが無いので除く(生成クラスは含まれない)。
             supported = set(Node._registry._registered_types(base=Constraint)) - {"constraint"}
             if not isinstance(type, str):
-                # addConstraint("parent", ctrl) のように型名とターゲットを逆に渡した場合は順序を案内する。
+                # addConstraint("parent", ctrl)のように型名とターゲットを逆に渡した場合は順序を案内する。
                 if isinstance(sources, str) and (sources if sources.endswith("Constraint") else sources + "Constraint") in supported:
                     raise TypeError(
                         f"addConstraint()は最初にターゲット、コンストレイントの種類をtype=で受け取ります。addConstraint(target, type={sources!r})のように使います"
@@ -556,22 +634,22 @@ class Transform(DagNode):
             if command_name not in supported:
                 raise ValueError(f"対応していないコンストレイントの種類です: {type}")
             self._require_valid("コンストレイント")
-            # 循環参照の回避: components は nodes を参照するため、使う時点で読み込む。
+            # 循環参照の回避: componentsはnodesを参照するため、使う時点で読み込む。
             from ..components.component import Component, Components
             from ..plugs.plug import Plug
 
-            # Components は要素へ展開せず、所有シェイプを1つのターゲットとして扱う。
+            # Componentsは要素へ展開せず、所有シェイプを1つのターゲットとして扱う。
             if isinstance(sources, (Node, str, Plug, Component, Components, om2.MObject, om2.MDagPath, om2.MPlug)):
                 sources = [sources]
-            # ターゲットの transform の値を使う型。シェイプをターゲットにすると maya.cmds はターゲットの
-            # 無い(追従しない)コンストレイントを黙って作るため、Transform 以外は TypeError にする。
+            # ターゲットのtransformの値を使う型。シェイプをターゲットにするとmaya.cmdsはターゲットの
+            # 無い(追従しない)コンストレイントを黙って作るため、Transform以外はTypeErrorにする。
             requires_transform = command_name in _TRANSFORM_SOURCE_CONSTRAINTS
             names = []
             for item in Nodes._resolve_inputs(sources):
                 if item is None or (isinstance(item, str) and not item):
                     raise TypeError("コンストレイントのソースは空でない名前かNodeオブジェクトで指定してください")
                 # 文字列も含めて所有ノードへ解決する。Plug・MPlug・"node.attribute" は所有ノード、
-                # Component・"pCube1.vtx[0]" は所有シェイプをターゲットにする(maya.cmds へ
+                # Component・"pCube1.vtx[0]" は所有シェイプをターゲットにする(maya.cmdsへ
                 # プラグ名・コンポーネント名をそのまま渡すとターゲットとして扱われないため)。
                 source = Node._resolve_input(item)
                 if not source.isValid():
@@ -687,10 +765,10 @@ class Transform(DagNode):
         このオブジェクトが持つDAGパスから新しく作る。Jointなどの派生型も、このfunction setを使う。
 
         Returns:
-            om2.MFnTransform: この Transform の function set。
+            om2.MFnTransform: このTransformのfunction set。
 
         Raises:
-            RuntimeError: 保持していた DAG パスが無効な場合。
+            RuntimeError: 保持していたDAGパスが無効な場合。
         """
         return om2.MFnTransform(self.mpath())
 
@@ -1157,7 +1235,7 @@ class Transform(DagNode):
                 またはMayaが親の変更を拒否した場合。
             NotImplementedError: fastで、自身に同じ名前の子がある場合。
         """
-        # shape は transform を参照するため、循環importを避けて関数内で読み込む。
+        # shapeはtransformを参照するため、循環importを避けて関数内で読み込む。
         from .shape import Shape
 
         node = shape if isinstance(shape, Node) else Node._resolve_input(shape)
@@ -1209,7 +1287,7 @@ class Transform(DagNode):
             if source.isIntermediateObject():
                 raise ValueError("sourceに中間オブジェクトのシェイプは指定できません")
             holder = source.getParent()
-            # DAG 上の Shape は常に親 Transform を持つ。
+            # DAG上のShapeは常に親Transformを持つ。
             assert holder is not None
             shapes = [source]
         else:
@@ -1337,7 +1415,7 @@ class Transform(DagNode):
                 words.extend(repr(value) for value in entry["knots"])
                 words.append(len(entry["points"]))
                 words.extend(repr(value) for point in entry["points"] for value in point)
-                # フォームを指定してCVとノットをそのまま設定できるのは、MELの setAttr -type nurbsCurve だけ。
+                # フォームを指定してCVとノットをそのまま設定できるのは、MELのsetAttr -type nurbsCurveだけ。
                 # CV位置は現在のUI単位で解釈されるため、内部単位(cm)へ切り替えて渡す。
                 with nativeUnits():
                     mel.eval(f'setAttr "{path}.cached" -type "nurbsCurve" {" ".join(str(word) for word in words)};')
@@ -1363,7 +1441,7 @@ class Transform(DagNode):
             RuntimeError: 自身が無効な場合。
             OSError: 書き出しに失敗した場合。
         """
-        # 循環参照の回避: mlib.json はノードのクラスより後に読み込まれる。
+        # 循環参照の回避: mlib.jsonはノードのクラスより後に読み込まれる。
         from ..json.file import _dump
 
         _require_path(path)
@@ -1386,7 +1464,7 @@ class Transform(DagNode):
             RuntimeError: 自身が無効な場合、またはMayaが変更を拒否した場合。
             OSError: 読み込みに失敗した場合。
         """
-        # 循環参照の回避: mlib.json はノードのクラスより後に読み込まれる。
+        # 循環参照の回避: mlib.jsonはノードのクラスより後に読み込まれる。
         from ..json.file import _load
 
         _require_path(path)
@@ -1679,8 +1757,8 @@ class Transform(DagNode):
     def getTransformation(self):
         """ローカルのトランスフォームの値を、ピボットや回転順序も含めて取得する。
 
-        translate・rotate・scale・shear・回転順序・rotateAxis・ピボット4種を読む。Jointなら、jointOrient と、
-        segmentScaleCompensate が有効なときの inverseScale も入れる。offsetParentMatrix は含まない。
+        translate・rotate・scale・shear・回転順序・rotateAxis・ピボット4種を読む。Jointなら、jointOrientと、
+        segmentScaleCompensateが有効なときのinverseScaleも入れる。offsetParentMatrixは含まない。
 
         Returns:
             Transformation: 距離がcm、角度がラジアンの値。シーンとはつながっていない。
@@ -1703,8 +1781,8 @@ class Transform(DagNode):
     def setTransformation(self, value, *, fast=False, check=False):
         """トランスフォームの値を、ピボットや回転順序も含めてローカルのアトリビュートへ設定する。
 
-        回転順序・rotateAxis・ピボット4種・(Jointなら)jointOrient を書いてから、translate・rotate・scale・shear を書く。
-        今の値と同じアトリビュートには書き込まない。inverseScale と offsetParentMatrix は変えない。
+        回転順序・rotateAxis・ピボット4種・(Jointなら)jointOrientを書いてから、translate・rotate・scale・shearを書く。
+        今の値と同じアトリビュートには書き込まない。inverseScaleとoffsetParentMatrixは変えない。
         Undoが有効なら、1回のUndoで戻せる。
 
         Args:
@@ -1791,8 +1869,8 @@ class Transform(DagNode):
             if ws:
                 point *= self.mpath().exclusiveMatrix()
         elif at >= 2 and self._require_mnode().hasFn(om2.MFn.kJoint):
-            # Jointの回転ピボットは、Mayaではオブジェクト空間の原点(xform -os -rp は0)で、その位置はマトリクスの原点になる
-            # (rotatePivotのアトリビュートの値は、マトリクスの中のピボットのまわりの回転にだけ使われる)。cmds.xform -rp と同じ値。
+            # Jointの回転ピボットは、Mayaではオブジェクト空間の原点(xform -os -rpは0)で、その位置はマトリクスの原点になる
+            # (rotatePivotのアトリビュートの値は、マトリクスの中のピボットのまわりの回転にだけ使われる)。cmds.xform -rpと同じ値。
             return self.getMatrix(worldSpace=ws).translate
         else:
             value = om2.MVector(self._static_value("translate"))
@@ -1861,7 +1939,7 @@ class Transform(DagNode):
             if relative:
                 delta = om2.MVector(_finite_vector(value, 3, "value"))
                 self._require_valid("移動")
-                # at=1(translate の位置)を基準にすると、ワールド指定でも移動量だけを親の空間へ変換して足せる。
+                # at=1(translateの位置)を基準にすると、ワールド指定でも移動量だけを親の空間へ変換して足せる。
                 at = 1
                 value = om2.MVector(self.getTranslation(worldSpace=ws, at=1)) + delta
             elif not isinstance(value, (om2.MPoint, om2.MFloatPoint)):
@@ -1988,7 +2066,7 @@ class Transform(DagNode):
         with _edit_context("mlibTransformSetRotate", fast, single=True):
             ws = _world_space(worldSpace)
             angle_unit = _angle_unit(unit)
-            # 既定値 "deg" を持つため、unit=None でも None にならない。
+            # 既定値 "deg" を持つため、unit=NoneでもNoneにならない。
             assert angle_unit is not None
             if relative:
                 self._require_valid("回転")
@@ -2000,14 +2078,14 @@ class Transform(DagNode):
                     x, y, z = (_to_radians(component, angle_unit) for component in _finite_vector(value, 3, "value"))
                     delta = om2.MEulerRotation(x, y, z, self._rotate_order()).asQuaternion()
                 current = self.getRotate(worldSpace=ws).asQuaternion()
-                # om2 の積は左を先に適用する。ローカル軸の回転は自身の向きより先、ワールド軸の回転は後に掛ける。
+                # om2の積は左を先に適用する。ローカル軸の回転は自身の向きより先、ワールド軸の回転は後に掛ける。
                 value = current * delta if ws else delta * current
             if not isinstance(value, (om2.MEulerRotation, om2.MQuaternion)):
                 self._require_valid("値の設定")
                 # マトリクスを通して計算する入力なので、有限かどうかはcheckに関係なく確かめる(relative=Trueと同じ)。
                 x, y, z = _finite_vector(value, 3, "value")
                 x, y, z = _to_radians(x, angle_unit), _to_radians(y, angle_unit), _to_radians(z, angle_unit)
-                # cmds.xform と同じく、3成分はノードの rotateOrder の値として解釈する。
+                # cmds.xformと同じく、3成分はノードのrotateOrderの値として解釈する。
                 value = EulerRotate(x, y, z, self._rotate_order())
             matrix = self._replace_components(self.getMatrix(worldSpace=ws), rotate=value)
             rotation = self._matrix_channel_values(self._local_matrix(matrix, ws))["rotate"]
@@ -2038,7 +2116,7 @@ class Transform(DagNode):
 
         Args:
             order (str | int): ``"xyz"`` などの名前(大文字・小文字は問わない)、またはMayaの番号(0〜5)。
-            preserve (bool): Trueなら向きを保つ。Falseなら rotateOrder だけを書き換える。省けない(回転順序だけを変えるのか、向きを保つのかで結果が大きく違うため)。
+            preserve (bool): Trueなら向きを保つ。FalseならrotateOrderだけを書き換える。省けない(回転順序だけを変えるのか、向きを保つのかで結果が大きく違うため)。
             fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
@@ -2387,7 +2465,7 @@ class Transform(DagNode):
 
         Raises:
             TypeError: 長短フラグを同時指定した場合。
-            RuntimeError: ノードが無効、または Maya が拒否した場合。
+            RuntimeError: ノードが無効、またはMayaが拒否した場合。
         """
         _merge_flags(
             kwargs,
@@ -2499,11 +2577,11 @@ class Transform(DagNode):
         3本のカーブを1回の ``cmds.filterCurve(filter="euler")`` にまとめて渡す(Mayaのグラフエディターの
         Euler Filterと同じ)。既定では、入力に直接(単位変換のノードを飛ばして)つながっているanimCurveTAだけを対象にする。
         ``indirect=True`` なら、:meth:`Plug.getAnimCurve(indirect=True) <mlib.plugs.Plug.getAnimCurve>` と同じく、
-        アニメーションレイヤーや pairBlend の先の、キーを打つ先のカーブも対象にする。
+        アニメーションレイヤーやpairBlendの先の、キーを打つ先のカーブも対象にする。
         キーが無ければ何もしない。fast引数は持たない。Undoが有効なら1回で戻せる。
 
         Args:
-            indirect (bool): Trueなら、レイヤーや pairBlend の先のカーブも対象にする。既定はFalse。
+            indirect (bool): Trueなら、レイヤーやpairBlendの先のカーブも対象にする。既定はFalse。
 
         Returns:
             None: 値を返さない。
@@ -2604,7 +2682,7 @@ class Transform(DagNode):
                 if not fn.isLimited(limit):
                     sides.append(None)
                     continue
-                # limitValue は内部単位(距離cm・角度rad)の値を返す。
+                # limitValueは内部単位(距離cm・角度rad)の値を返す。
                 value = fn.limitValue(limit)
                 sides.append(_from_radians(value, angle_unit) if channel.startswith("rotate") else float(value))
             result[channel] = tuple(sides)
@@ -2877,7 +2955,7 @@ class Transform(DagNode):
         if world is not None:
             local = self._local_matrix(world, True)
             if not self._write_local_matrix_fast(local):
-                # ピボットがあるときは、setMatrix(world, worldSpace=True, fast=True) と同じ計算で書く。
+                # ピボットがあるときは、setMatrix(world, worldSpace=True, fast=True)と同じ計算で書く。
                 self._apply_channel_values(self._matrix_channel_values(local), fast=True, writable_checked=True)
         return
 
@@ -2912,7 +2990,7 @@ class Transform(DagNode):
             if pivot.x or pivot.y or pivot.z:
                 return False
         if self._require_mnode().hasFn(om2.MFn.kJoint) and any(self.getPlug("rotatePivot").get()):
-            # Jointでは MFnTransform.rotatePivot が0を返すが、アトリビュートの値があると、xform は回転ピボットを目標へ合わせない。
+            # JointではMFnTransform.rotatePivotが0を返すが、アトリビュートの値があると、xformは回転ピボットを目標へ合わせない。
             return False
         if self._dependency_fn().findPlug("translate", False).isFreeToChange() != om2.MPlug.kFreeToChange:
             return False
@@ -2960,13 +3038,13 @@ class Transform(DagNode):
         """親にしようとするノードが、自身または自身の子孫でないことを確かめる。
 
         Mayaはこの場合 ``Not enough objects or values.`` などの原因が分かりにくいエラーになるため、
-        変更の前に分かる文言で拒否する。インスタンスでも判定できるよう、target の全パスの祖先を調べる。
+        変更の前に分かる文言で拒否する。インスタンスでも判定できるよう、targetの全パスの祖先を調べる。
 
         Args:
             target (Transform): 新しい親。
 
         Raises:
-            RuntimeError: target が自身、または自身の子孫の場合。
+            RuntimeError: targetが自身、または自身の子孫の場合。
         """
         own = self._require_mnode()
         for path in om2.MDagPath.getAllPathsTo(target._require_mnode()):
@@ -2976,7 +3054,7 @@ class Transform(DagNode):
                 path.pop()
 
     def _transform_fn(self):
-        """保持するノードの MFnTransform を返す(作成は初回の1回だけ)。
+        """保持するノードのMFnTransformを返す(作成は初回の1回だけ)。
 
         ローカルの値を読むたびに関数セットを作り直さないために覚えておく。値は覚えない。
         ノードが有効(:meth:`isValid`)であることを呼び出し側で確かめてから使う。
@@ -3017,7 +3095,7 @@ class Transform(DagNode):
         values = []
         for target in targets:
             reader = value_reader(target.attribute())
-            # value_reader は読取関数か False(cmdsでの読取)を返す。
+            # value_readerは読取関数かFalse(cmdsでの読取)を返す。
             if not callable(reader):
                 value = self.getPlug(name).get(unit="rad")
                 return tuple(value) if plug.isCompound else value
@@ -3078,10 +3156,10 @@ class Transform(DagNode):
         return om2.MEulerRotation(*tuple(value), order).asQuaternion()
 
     def _rotate_order(self):
-        """ノードの rotateOrder を om2 の回転順序の番号として取得する。
+        """ノードのrotateOrderをom2の回転順序の番号として取得する。
 
         Returns:
-            int: 0(xyz)〜5(zyx)。om2.MEulerRotation.kXYZ〜kZYX と同じ番号。
+            int: 0(xyz)〜5(zyx)。om2.MEulerRotation.kXYZ〜kZYXと同じ番号。
         """
         return om2.MFnTransform(self.mnode()).rotation(om2.MSpace.kTransform).order
 
@@ -3109,45 +3187,45 @@ class Transform(DagNode):
                     require_writable(plug.child(index))
 
     def _channel_state(self):
-        """現在の scale チャンネル値と rotate チャンネル値を内部単位で取得する。
+        """現在のscaleチャンネル値とrotateチャンネル値を内部単位で取得する。
 
         分解の解を現在のチャンネル値に近づけるための基準に使う。
 
         Returns:
-            tuple: (scale の3成分の tuple, rotate の om2.MEulerRotation)。rotate は
-            ラジアンで、順序はノードの rotateOrder。ノードが無効なら
-            ((1.0, 1.0, 1.0), XYZ 順序の 0 回転)。
+            tuple: (scaleの3成分のtuple, rotateのom2.MEulerRotation)。rotateは
+            ラジアンで、順序はノードのrotateOrder。ノードが無効なら
+            ((1.0, 1.0, 1.0), XYZ順序の0回転)。
         """
         if not self.isValid():
             return (1.0, 1.0, 1.0), om2.MEulerRotation()
-        # MFnTransform の scale() / rotation() は scale・rotate アトリビュートそのもの(joint でも
-        # jointOrient を含まない)を返す。名前による findPlug より大幅に速い。
+        # MFnTransformのscale() / rotation()はscale・rotateアトリビュートそのもの(jointでも
+        # jointOrientを含まない)を返す。名前によるfindPlugより大幅に速い。
         fn = om2.MFnTransform(self.mnode())
         return tuple(fn.scale()), fn.rotation(om2.MSpace.kTransform)
 
     def _decompose_like_channels(self, matrix, scale_reference=None):
         """マトリクスを分解し、スケールの符号の組み合わせを基準のスケールへ揃える。
 
-        om2.MTransformationMatrix の規約(行列式が負なら Z が負)で分解してから、
-        :func:`_match_scale_signs` で符号を揃える。基準は scale_reference (指定時)、
-        次に現在の scale チャンネル値の順に、行列式の符号と合う最初のもの。これにより
-        scale が (-1, 1, 1) のようなミラーのノードでも、取得・設定の往復でチャンネル値の
+        om2.MTransformationMatrixの規約(行列式が負ならZが負)で分解してから、
+        :func:`_match_scale_signs` で符号を揃える。基準はscale_reference (指定時)、
+        次に現在のscaleチャンネル値の順に、行列式の符号と合う最初のもの。これにより
+        scaleが(-1, 1, 1)のようなミラーのノードでも、取得・設定の往復でチャンネル値の
         符号と回転が保たれ、``setScale`` では要求した符号がそのまま入る。
 
         Args:
             matrix (Matrix): 分解するマトリクス。
             scale_reference (Iterable[float] | None): 最優先で符号を合わせるスケール
-                (``setScale`` で要求した値)。None なら現在の scale チャンネル値だけ。
+                (``setScale`` で要求した値)。Noneなら現在のscaleチャンネル値だけ。
 
         Returns:
             tuple: (translate(Translate), quaternion(om2.MQuaternion),
-            scale(tuple), shear(tuple), reference(om2.MEulerRotation))。reference は
-            現在の rotate チャンネル値で、Euler の解を選ぶ基準に使う。
+            scale(tuple), shear(tuple), reference(om2.MEulerRotation))。referenceは
+            現在のrotateチャンネル値で、Eulerの解を選ぶ基準に使う。
 
         Raises:
             ValueError: マトリクスを分解できない場合(いずれかのスケール軸がゼロなど)。
         """
-        # Matrix.decompose() と同じ検査・分解だが、使わない Euler などの生成を省く。
+        # Matrix.decompose()と同じ検査・分解だが、使わないEulerなどの生成を省く。
         transformation = matrix._checked_transformation()
         reference_scale, reference_rotate = self._channel_state()
         references = (reference_scale,) if scale_reference is None else (tuple(scale_reference), reference_scale)
@@ -3165,9 +3243,9 @@ class Transform(DagNode):
         Args:
             matrix (Matrix): 元のマトリクス。
             rotate (Iterable[float] | EulerRotate | Quaternion | None): 新しい回転。
-                3成分は XYZ 順序のラジアン。None は現在の値。
-            scale (Iterable[float] | None): 新しいスケール。None は現在の値。
-            shear (Iterable[float] | None): 新しいシアー。None は現在の値。
+                3成分はXYZ順序のラジアン。Noneは現在の値。
+            scale (Iterable[float] | None): 新しいスケール。Noneは現在の値。
+            shear (Iterable[float] | None): 新しいシアー。Noneは現在の値。
 
         Returns:
             Matrix: 合成し直した新しいマトリクス。
@@ -3184,30 +3262,30 @@ class Transform(DagNode):
         )
 
     def _rotate_reference(self, reference):
-        """:meth:`getRotate` が Euler の解を選ぶ基準を返す。
+        """:meth:`getRotate` がEulerの解を選ぶ基準を返す。
 
-        transform ではマトリクスの回転と rotate チャンネルが同じ回転(rotateAxis が 0 の場合)
-        なので、現在の rotate チャンネル値をそのまま基準にする。
+        transformではマトリクスの回転とrotateチャンネルが同じ回転(rotateAxisが0の場合)
+        なので、現在のrotateチャンネル値をそのまま基準にする。
 
         Args:
-            reference (om2.MEulerRotation): 現在の rotate チャンネル値。
+            reference (om2.MEulerRotation): 現在のrotateチャンネル値。
 
         Returns:
-            om2.MEulerRotation: 基準の回転(順序はノードの rotateOrder)。
+            om2.MEulerRotation: 基準の回転(順序はノードのrotateOrder)。
         """
         return reference
 
     def _channel_rotate(self, quaternion, reference):
-        """ローカルマトリクスの回転を、rotate チャンネルへ書き込む値へ変換する。
+        """ローカルマトリクスの回転を、rotateチャンネルへ書き込む値へ変換する。
 
         transformではrotateAxisを除いてrotateチャンネルの回転を求める。
 
         Args:
             quaternion (om2.MQuaternion): ローカルマトリクスの回転。
-            reference (om2.MEulerRotation): 現在の rotate チャンネル値。
+            reference (om2.MEulerRotation): 現在のrotateチャンネル値。
 
         Returns:
-            om2.MEulerRotation: ノードの rotateOrder で表した、reference に最も近い解。
+            om2.MEulerRotation: ノードのrotateOrderで表した、referenceに最も近い解。
         """
         return _closest_euler(self._component_quaternion("rotateAxis").inverse() * quaternion, reference)
 
@@ -3277,12 +3355,12 @@ class Transform(DagNode):
 
         マトリクスを1回だけ分解し、平行移動・回転・スケール・シアーのうち現在値と
         異なるものを順に書き込む(:meth:`_apply_channel_values`)。
-        分解は om2.MTransformationMatrix の規約に、次の2点の選択を加えたもの。
+        分解はom2.MTransformationMatrixの規約に、次の2点の選択を加えたもの。
 
-        * スケールの符号の組み合わせは、行列式の符号が許す限り scale_reference
-          (``setScale`` で要求した値)、次に現在の scale チャンネルに揃える
+        * スケールの符号の組み合わせは、行列式の符号が許す限りscale_reference
+          (``setScale`` で要求した値)、次に現在のscaleチャンネルに揃える
           (:meth:`_decompose_like_channels`)。
-        * 回転はノードの rotateOrder で表し、等価な解のうち現在の rotate チャンネル値に
+        * 回転はノードのrotateOrderで表し、等価な解のうち現在のrotateチャンネル値に
           最も近いものを選ぶ(``om2.MEulerRotation.closestSolution``)。
 
         同じマトリクスの再適用で、不要なスケール符号や等価なEuler解の変化を避ける。
@@ -3292,7 +3370,7 @@ class Transform(DagNode):
         Args:
             matrix (Matrix): ローカル空間のマトリクス。
             scale_reference (Iterable[float] | None): 最優先で符号を合わせるスケール。
-                None なら現在の scale チャンネル値に合わせる。
+                Noneなら現在のscaleチャンネル値に合わせる。
             fast (bool): Trueなら各チャンネルをOpenMayaで更新する。
             check (bool): Trueなら、書き込む前に、書き込めるかを確かめる。
 
@@ -3301,7 +3379,7 @@ class Transform(DagNode):
 
         Raises:
             ValueError: マトリクスを分解できない場合。
-            RuntimeError: Maya がアトリビュートの書き込みを拒否した場合。
+            RuntimeError: Mayaがアトリビュートの書き込みを拒否した場合。
         """
         self._apply_channel_values(self._matrix_channel_values(matrix, scale_reference), safe=False, fast=fast, check=check)
 
@@ -3440,7 +3518,7 @@ class Transform(DagNode):
         """
         if not safe and not check and self._write_channel_directly(name, value, fast):
             return None
-        # Double3Plug._set_value の回転変換・単位処理を通さず、基底 Plug の書込みを骨格ごと使う。
+        # Double3Plug._set_valueの回転変換・単位処理を通さず、基底Plugの書込みを骨格ごと使う。
         plug = self.getPlug(name)
         try:
             return Plug._set_template(plug, tuple(value), safe, fast=fast, check=check, unit="rad", _writer=Plug._set_value)
@@ -3460,7 +3538,7 @@ class Transform(DagNode):
         source = Matrix(matrix)
         inv_scale = self._inverse_scale_values()
         corrected = source * Matrix(scale=inv_scale)
-        # Matrix 同士の積は常に Matrix。
+        # Matrix同士の積は常にMatrix。
         assert isinstance(corrected, Matrix)
         corrected.translate = source.translate
         _, q, scale, shear, reference = self._decompose_like_channels(corrected, scale_reference)
@@ -3493,81 +3571,3 @@ class Transform(DagNode):
         assert isinstance(base, Matrix)
         translate = source.translate - base.translate
         return {"translate": Translate(*translate), "rotate": EulerRotate._wrap(rotation), "scale": Scale(*scale), "shear": Shear(*shear)}
-
-
-def _vector_of_three(value):
-    """値が3つの成分の並びであることだけを確かめて、tupleにする。有限かどうかは調べない。
-
-    Args:
-        value (Iterable[float]): 確かめる値。
-
-    Returns:
-        tuple: 3つの成分。
-
-    Raises:
-        TypeError: 並びでない場合。
-        ValueError: 成分の数が3でない場合。
-    """
-    try:
-        items = tuple(value)
-    except TypeError:
-        raise TypeError("valueは3個の数値の並びで指定してください") from None
-    if len(items) != 3:
-        raise ValueError("valueは3個の成分で指定してください")
-    return items
-
-
-def _require_path(path):
-    """ファイルのパスの引数が、文字列かos.PathLikeかを確かめる。
-
-    Args:
-        path (object): 確かめる値。
-
-    Returns:
-        None: 値を返さない。
-
-    Raises:
-        TypeError: 文字列でもos.PathLikeでもない場合。
-    """
-    if not isinstance(path, (str, os.PathLike)):
-        raise TypeError(f"pathは文字列かos.PathLikeで指定してください: {path!r}")
-
-
-def _finite_matrix(matrix):
-    """マトリクスの引数を確かめて、Matrixにする。
-
-    マトリクスを分解・変換する計算の入力なので、有限かどうかはcheckに関係なく確かめる。
-
-    Args:
-        matrix (object): Matrix・om2.MMatrix・16個の数値の並び。
-
-    Returns:
-        Matrix: 確かめた値。Matrixを渡したときはそのもの。
-
-    Raises:
-        TypeError: マトリクスでも数値の並びでもない場合(Noneを含む)。
-        ValueError: 16個の値でない場合、または有限でない値がある場合。
-    """
-    if matrix is None or isinstance(matrix, (str, bytes)):
-        raise TypeError(f"matrixはマトリクスか16個の数値の並びで指定してください: {matrix!r}")
-    if not isinstance(matrix, Matrix):
-        matrix = Matrix(matrix)
-    if not all(math.isfinite(matrix[row, col]) for row in range(4) for col in range(4)):
-        raise ValueError("matrixに有限でない値があります")
-    return matrix
-
-
-def _require_at(at):
-    """getTranslation・setTranslationのatが、int(boolを除く)かを確かめる。
-
-    Args:
-        at (object): 確かめる値。
-
-    Returns:
-        None: 値を返さない。
-
-    Raises:
-        TypeError: intでない場合(有限でない数・小数を含む)。
-    """
-    if isinstance(at, bool) or not isinstance(at, int):
-        raise TypeError(f"atはintで指定してください: {at!r}")

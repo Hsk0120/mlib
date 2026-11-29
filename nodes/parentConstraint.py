@@ -1,4 +1,4 @@
-"""Maya の parentConstraint を扱う。"""
+"""MayaのparentConstraintを扱う。"""
 
 from .interpCacheConstraint import _InterpCacheConstraint
 

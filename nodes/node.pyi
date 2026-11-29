@@ -71,23 +71,23 @@ def _subclass_overrides(base: type, name: str) -> bool:
     ...
 
 def _node_type_name(mobject: om2.MObject) -> str:
-    """検証済みの依存ノードの MObject から nodeType 名を取得する。
+    """検証済みの依存ノードのMObjectからnodeType名を取得する。
 
     ``om2.MFnDependencyNode(mobject).typeName`` と同じ値を、使い回しの関数セットで読む。
 
     Args:
-        mobject (om2.MObject): 有効な依存ノードの MObject。
+        mobject (om2.MObject): 有効な依存ノードのMObject。
 
     Returns:
-        str: Maya の nodeType 名。
+        str: MayaのnodeType名。
     """
     ...
 
 def _resolve_node(node: str | Node | Plug | Component | Components | om2.MObject | om2.MDagPath | om2.MPlug) -> tuple[om2.MObject, om2.MDagPath | None]:
-    """ノードを表す入力を MObject と MDagPath へ解決する。
+    """ノードを表す入力をMObjectとMDagPathへ解決する。
 
     Node.__new__ (返すクラスの選択)を通じて、Nodeの入力の解決が使う下位の処理。
-    Node(...) の生成では __new__ で1回だけ呼び、結果を __init__ へ引き継ぐ。Plug・MPlug は
+    Node(...)の生成では__new__で1回だけ呼び、結果を__init__へ引き継ぐ。Plug・MPlugは
     所有ノード、コンポーネント(単体・複数形)は所有シェイプへ解決する。
 
     Args:
@@ -97,12 +97,12 @@ def _resolve_node(node: str | Node | Plug | Component | Components | om2.MObject
             (インスタンス化されたノードは、名前が指すインスタンスのパスを保持する)。
 
     Returns:
-        tuple[om2.MObject, om2.MDagPath | None]: 解決した MObject と、DAG ノードで
-            あれば対応する MDagPath(非DAGノードでは None)。
+        tuple[om2.MObject, om2.MDagPath | None]: 解決したMObjectと、DAGノードで
+            あれば対応するMDagPath(非DAGノードではNone)。
 
     Raises:
-        TypeError: 対応しない入力型、または依存ノード以外(アトリビュートなど)を指す MObject の場合。
-        ValueError: 所有ノードは有効で、アトリビュートが ``deleteAttr`` で削除済みの Plug・MPlug の場合
+        TypeError: 対応しない入力型、または依存ノード以外(アトリビュートなど)を指すMObjectの場合。
+        ValueError: 所有ノードは有効で、アトリビュートが ``deleteAttr`` で削除済みのPlug・MPlugの場合
             (:class:`mlib.plugs.plug.DeletedAttributeError`)。
         RuntimeError: 名前を解決できない(存在しない、または複数の対象に一致する)場合、
             または空・無効な(削除済みの)mlibのオブジェクトやom2のオブジェクトを指定した場合。
@@ -153,35 +153,35 @@ def _require_name_sequence(value: object, label: str) -> None:
     ...
 
 def _is_deleted_api_object(value: object) -> bool:
-    """om2 オブジェクトが削除済みのノードを指すか判定する(空のオブジェクトは False)。
+    """om2オブジェクトが削除済みのノードを指すか判定する(空のオブジェクトはFalse)。
 
     Args:
-        value (object): 判定する値。om2 の MObject・MDagPath・MPlug 以外は False。
+        value (object): 判定する値。om2のMObject・MDagPath・MPlug以外はFalse。
 
     Returns:
-        bool: 削除済みのノードを指す MObject・MDagPath・MPlug の場合は True。
-            無効な MDagPath は、空のパスも含めて True(``Node(...)`` も区別しない)。
+        bool: 削除済みのノードを指すMObject・MDagPath・MPlugの場合はTrue。
+            無効なMDagPathは、空のパスも含めてTrue(``Node(...)`` も区別しない)。
     """
     ...
 
 def _resolve_input_or_none(other: Node | str | Plug | Component | Components | om2.MObject | om2.MDagPath | om2.MPlug) -> Node | None:
     """判定メソッド(``isAncestorOf`` など)の対象をノードへ解決する。
 
-    ``mlib.Node._resolve_input`` と同じ規則で解決し、削除済みの対象(削除済みの Node、
-    所有ノードが削除済みの Plug・Component、アトリビュートが ``deleteAttr`` で削除済みの Plug・MPlug、
-    削除済みのノードを指す om2 オブジェクト)は例外にせず None を返す(判定は False)。
+    ``mlib.Node._resolve_input`` と同じ規則で解決し、削除済みの対象(削除済みのNode、
+    所有ノードが削除済みのPlug・Component、アトリビュートが ``deleteAttr`` で削除済みのPlug・MPlug、
+    削除済みのノードを指すom2オブジェクト)は例外にせずNoneを返す(判定はFalse)。
 
     Args:
         other (Node | str | Plug | Component | Components | om2.MObject | om2.MDagPath | om2.MPlug):
             判定対象。
 
     Returns:
-        Node | None: 解決した有効なノード。削除済みの対象は None。
+        Node | None: 解決した有効なノード。削除済みの対象はNone。
 
     Raises:
         TypeError: 対応しない型の場合。
         RuntimeError: 名前を解決できない(存在しない、または複数のノードに一致する)場合、
-            または空の MObject・MPlug の場合。
+            または空のMObject・MPlugの場合。
     """
     ...
 
@@ -195,7 +195,7 @@ def _dump_movable_attr(plug: Plug) -> dict:
         plug (Plug): ダンプ対象の動的アトリビュートプラグ。
 
     Returns:
-        dict: addAttr() での再作成と値・状態の復元に必要な情報。
+        dict: addAttr()での再作成と値・状態の復元に必要な情報。
 
     Raises:
         TypeError: コンパウンドアトリビュート・マルチアトリビュート、または対応しないアトリビュート型の場合。
@@ -232,12 +232,12 @@ def _enum_field_value(enum_name: str | None, field: str) -> int:
     ...
 
 def _enum_definition(plug: Plug) -> str:
-    """enum の全フィールドを ``cmds.attributeQuery(listEnum=True)`` と同じ書式の文字列にする。
+    """enumの全フィールドを ``cmds.attributeQuery(listEnum=True)`` と同じ書式の文字列にする。
 
     値の昇順に並べ、直前の値 + 1(先頭は0)と異なる値だけ ``名前=値`` と書く(例: ``a=1:b=5``)。
 
     Args:
-        plug (Plug): enum アトリビュートのプラグ。
+        plug (Plug): enumアトリビュートのプラグ。
 
     Returns:
         str: ``addAttr(enumName=...)`` へそのまま渡せるフィールド定義。
@@ -245,26 +245,26 @@ def _enum_definition(plug: Plug) -> str:
     ...
 
 def _scalar_attribute(attribute: om2.MObject) -> bool:
-    """``cmds.listAttr(scalar=True)`` が列挙する、単一成分の数値・単位・enum 型か判定する。
+    """``cmds.listAttr(scalar=True)`` が列挙する、単一成分の数値・単位・enum型か判定する。
 
-    マルチアトリビュートであっても、要素が単一成分なら対象に含める(listAttr と同じ)。
+    マルチアトリビュートであっても、要素が単一成分なら対象に含める(listAttrと同じ)。
 
     Args:
         attribute (om2.MObject): アトリビュート定義。
 
     Returns:
-        bool: scalar として列挙する場合は True。
+        bool: scalarとして列挙する場合はTrue。
     """
     ...
 
 def _writable_plug(plug: Plug) -> bool:
-    """Plug._require_writable() が通るか(ロック・入力接続・書込み禁止が無いか)を返す。
+    """Plug._require_writable()が通るか(ロック・入力接続・書込み禁止が無いか)を返す。
 
     Args:
         plug (Plug): 検査するプラグ。
 
     Returns:
-        bool: 書き込める場合は True。シーンは変更しない。
+        bool: 書き込める場合はTrue。シーンは変更しない。
     """
     ...
 
@@ -284,7 +284,7 @@ def _create_movable_attr(node: Node, info: dict) -> Plug:
 
     Args:
         node (Node): アトリビュートを追加する対象ノード。
-        info (dict): _dump_movable_attr() が返した情報。
+        info (dict): _dump_movable_attr()が返した情報。
 
     Returns:
         Plug: 再作成したアトリビュートプラグ。
@@ -562,7 +562,7 @@ class Node(Object):
         """ノードのMayaのオブジェクトが、メモリ上に残っているか調べる。
 
         Returns:
-            bool: MObjectHandle.isAlive() の結果。削除済みでも、Undoのために残っているノードはTrueになることがある。
+            bool: MObjectHandle.isAlive()の結果。削除済みでも、Undoのために残っているノードはTrueになることがある。
         """
         ...
     def mnode(self) -> om2.MObject:
@@ -645,7 +645,7 @@ class Node(Object):
         内部のキャッシュとは別のものなので、戻り値を持ち続けてもほかの取得に影響しない。
 
         Returns:
-            om2.MFnDependencyNode: このノードの function set。
+            om2.MFnDependencyNode: このノードのfunction set。
 
         Raises:
             RuntimeError: ノードが破棄されている(削除後にUndoの記録から消えた)場合。
@@ -1647,7 +1647,7 @@ class Node(Object):
         ...
     @staticmethod
     def _connect_joint_parent(node: Node, parent: str | None, *, fast: bool) -> Node:
-        """jointの下へ作ったjointの inverseScale へ、親の scale を接続する(``cmds.joint`` と同じ)。
+        """jointの下へ作ったjointのinverseScaleへ、親のscaleを接続する(``cmds.joint`` と同じ)。
 
         Args:
             node (Node): 作成したノード。
@@ -1667,11 +1667,11 @@ class Node(Object):
         ...
     @staticmethod
     def _selection_owner(selection: om2.MSelectionList, index: int, name: str | None = ..., plug: bool = ...) -> tuple[om2.MObject, om2.MDagPath | None]:
-        """MSelectionList の要素を所有するノードの MObject と DAG パスを返す。
+        """MSelectionListの要素を所有するノードのMObjectとDAGパスを返す。
 
-        ノード・コンポーネントの要素は選択されたインスタンスの DAG パスを返す。
+        ノード・コンポーネントの要素は選択されたインスタンスのDAGパスを返す。
         アトリビュート(プラグ)の要素は ``MSelectionList.getDagPath()`` を使えず、選択リスト自体も
-        インスタンスの情報を持たないため、インスタンス化された DAG ノードのアトリビュートは
+        インスタンスの情報を持たないため、インスタンス化されたDAGノードのアトリビュートは
         次の順にノード部分からインスタンスのパスを求める。
 
         1. name(要素を追加したときの文字列)。``|grpB|box1|boxShape.castsShadows`` は
@@ -1679,32 +1679,32 @@ class Node(Object):
         2. 選択文字列。``worldMatrix[1]`` のようなインスタンスごとのアトリビュートは、要素番号の
            インスタンスが選択文字列に現れる。
 
-        ``|box1.castsShadows`` のように transform の名前でシェイプのアトリビュートを指す文字列は、
-        ノード部分が指す transform のパスを所有シェイプまで伸ばす(``|box1|boxShape``)。
+        ``|box1.castsShadows`` のようにtransformの名前でシェイプのアトリビュートを指す文字列は、
+        ノード部分が指すtransformのパスを所有シェイプまで伸ばす(``|box1|boxShape``)。
         どちらからも求められない場合は最初のインスタンスのパスを返す。
 
         Args:
             selection (om2.MSelectionList): 対象を含む選択リスト。
             index (int): 要素の位置。
             name (str | None): 要素を追加したときの文字列。分かっている場合に指定する。
-            plug (bool): 要素がアトリビュート(``getPlug`` で取得できる要素)と分かっている場合は True。
-                インスタンス化されていない DAG ノードはパスが1つだけなので、失敗すると分かっている
-                ``getDagPath()`` の例外処理を省いてそのパスを返す(結果は False の場合と同じ)。
+            plug (bool): 要素がアトリビュート(``getPlug`` で取得できる要素)と分かっている場合はTrue。
+                インスタンス化されていないDAGノードはパスが1つだけなので、失敗すると分かっている
+                ``getDagPath()`` の例外処理を省いてそのパスを返す(結果はFalseの場合と同じ)。
 
         Returns:
-            tuple[om2.MObject, om2.MDagPath | None]: 所有ノードの MObject と、DAG ノードで
-                あれば DAG パス(DG ノードは None)。
+            tuple[om2.MObject, om2.MDagPath | None]: 所有ノードのMObjectと、DAGノードで
+                あればDAGパス(DGノードはNone)。
         """
         ...
     @staticmethod
     def _unique_node_name(mobject: om2.MObject) -> str:
-        """ノードの MObject から maya.cmds で一意に解決できる最短名を返す。
+        """ノードのMObjectからmaya.cmdsで一意に解決できる最短名を返す。
 
-        DAG ノードは最初のインスタンスの最短一意パス(``MDagPath.partialPathName()``)、
-        DG ノードはノード名を返す。``Node.getName()`` と同じ規則。
+        DAGノードは最初のインスタンスの最短一意パス(``MDagPath.partialPathName()``)、
+        DGノードはノード名を返す。``Node.getName()`` と同じ規則。
 
         Args:
-            mobject (om2.MObject): 依存ノードの MObject。
+            mobject (om2.MObject): 依存ノードのMObject。
 
         Returns:
             str: 最短一意名。
@@ -1712,86 +1712,86 @@ class Node(Object):
         ...
     @staticmethod
     def _mobject_name(mobject: om2.MObject) -> str:
-        """依存ノードの MObject を完全 DAG パスまたは DG ノード名へ変換する。
+        """依存ノードのMObjectを完全DAGパスまたはDGノード名へ変換する。
 
         Args:
             mobject (om2.MObject): 変換対象。
 
         Returns:
-            str: 完全 DAG パス(最初のインスタンス)、または DG ノード名。
+            str: 完全DAGパス(最初のインスタンス)、またはDGノード名。
 
         Raises:
             TypeError: アトリビュート・コンポーネント・データなど依存ノード以外を指す場合。
-            ValueError: 空、または削除済みノードの MObject の場合。
+            ValueError: 空、または削除済みノードのMObjectの場合。
         """
         ...
     @staticmethod
     def _resolve_input(value: Node | str | Plug | Component | Components | om2.MObject | om2.MDagPath | om2.MPlug) -> Node:
-        """対象を Node インスタンスへ変換する。
+        """対象をNodeインスタンスへ変換する。
 
-        Plug・MPlug は所有ノード、Component・Components は所有シェイプへ解決する。
+        Plug・MPlugは所有ノード、Component・Componentsは所有シェイプへ解決する。
 
         Args:
             value (Node | str | Plug | Component | Components | om2.MObject | om2.MDagPath | om2.MPlug):
                 変換対象。
 
         Returns:
-            Node: value が Node ならそのまま、Plug なら ``plug.getNode()``、コンポーネントなら
+            Node: valueがNodeならそのまま、Plugなら ``plug.getNode()``、コンポーネントなら
                 ``shape``。それ以外は ``Node(value)`` (Mayaで解決し、型に合ったクラスのオブジェクトを返す)。
-                削除済みの Node と、所有ノードが削除済みの Plug・Component は例外にせずそのまま
+                削除済みのNodeと、所有ノードが削除済みのPlug・Componentは例外にせずそのまま
                 返す(``Node.isValid()`` が ``False``。扱いは呼び出し側で決める)。
 
         Raises:
             TypeError: 対応しない型の場合。
-            ValueError: 所有ノードは有効で、アトリビュートが ``deleteAttr`` で削除済みの Plug・MPlug の場合
+            ValueError: 所有ノードは有効で、アトリビュートが ``deleteAttr`` で削除済みのPlug・MPlugの場合
                 (:class:`DeletedAttributeError`)。
             RuntimeError: 名前を解決できない(存在しない、または複数のノードに一致する)場合、
-                または空・削除済みのノードを指す om2 オブジェクトの場合(``Node(value)`` と同じ)。
+                または空・削除済みのノードを指すom2オブジェクトの場合(``Node(value)`` と同じ)。
         """
         ...
     @staticmethod
     def _input_name(value: str | Node | Plug | Component | om2.MObject | om2.MDagPath | om2.MPlug) -> str:
         """ノードが必要な単一の引数(``parent`` など)を、所有ノードの完全パスへ変換する。
 
-        Node._resolve_input と同じ規則で解決する(Plug・MPlug は所有ノード、Component は所有シェイプ)。
-        ``"node.attribute"`` 形式の文字列も所有ノードになるため、maya.cmds のように
+        Node._resolve_inputと同じ規則で解決する(Plug・MPlugは所有ノード、Componentは所有シェイプ)。
+        ``"node.attribute"`` 形式の文字列も所有ノードになるため、maya.cmdsのように
         プラグ名の ``parent`` が黙って無視されることはない。
 
         Args:
             value (str | Node | Plug | Component | om2.MObject | om2.MDagPath | om2.MPlug): 変換対象。
 
         Returns:
-            str: 所有ノードの完全 DAG パス(DG ノードはノード名)。
+            str: 所有ノードの完全DAGパス(DGノードはノード名)。
 
         Raises:
-            TypeError: 対応しない型、または Components などの複数の対象を渡した場合。
-            ValueError: 空文字列、または無効な(削除済みの。アトリビュートだけが削除された Plug・MPlug を
+            TypeError: 対応しない型、またはComponentsなどの複数の対象を渡した場合。
+            ValueError: 空文字列、または無効な(削除済みの。アトリビュートだけが削除されたPlug・MPlugを
                 含む)対象の場合。
             RuntimeError: 文字列を解決できない(存在しない、または複数のノードに一致する)場合。
         """
         ...
     def _resolve(self, node: str | Node | Plug | Component | om2.MObject | om2.MDagPath | om2.MPlug) -> None:
-        """ノードを表す入力を内部 API オブジェクトへ変換する。
+        """ノードを表す入力を内部APIオブジェクトへ変換する。
 
         Args:
             node (str | Node | Plug | Component | om2.MObject | om2.MDagPath | om2.MPlug):
-                対象ノードを表す入力(_resolve_node と同じ)。
+                対象ノードを表す入力(_resolve_nodeと同じ)。
 
         Returns:
             None: 値を返さない。
 
         Raises:
             TypeError: 対応しないノード入力型の場合。
-            ValueError: アトリビュートが ``deleteAttr`` で削除済みの Plug・MPlug の場合
+            ValueError: アトリビュートが ``deleteAttr`` で削除済みのPlug・MPlugの場合
                 (``DeletedAttributeError``)。
             RuntimeError: ノード名を解決できない場合。
         """
         ...
     def _alive_fn(self) -> om2.MFnDependencyNode:
-        """破棄されていないことを確かめて、保持するノードの MFnDependencyNode を返す。
+        """破棄されていないことを確かめて、保持するノードのMFnDependencyNodeを返す。
 
-        Undo の記録から消えて破棄されたノード(削除後の flushUndo 等)へ関数セットを作ると
-        Maya が異常終了するため、その前に RuntimeError にする。Undo で戻せる削除済みノード
+        Undoの記録から消えて破棄されたノード(削除後のflushUndo等)へ関数セットを作ると
+        Mayaが異常終了するため、その前にRuntimeErrorにする。Undoで戻せる削除済みノード
         (生存中)は従来どおり問い合わせる。
 
         Returns:
@@ -1805,7 +1805,7 @@ class Node(Object):
         """API 1.0専用の照会に渡すMObjectを、その都度名前から解決する。"""
         ...
     def _dependency_fn(self) -> om2.MFnDependencyNode:
-        """保持するノードの MFnDependencyNode を返す(作成は初回の1回だけ)。
+        """保持するノードのMFnDependencyNodeを返す(作成は初回の1回だけ)。
 
         名前・アトリビュートの問い合わせのたびに関数セットを作り直さないためのキャッシュ。
         ノードが有効(:meth:`isValid`)であることを呼び出し側で確かめてから使う。
@@ -1820,7 +1820,7 @@ class Node(Object):
 
         ``Node(dag_path)`` と同じ型選択(nodeTypeの登録、無ければMaya継承に沿って生成したクラス)と
         初期化を行い、入力の種類判定・MDagPathの複製だけを省く。パスが無効なら ``Node(dag_path)`` と
-        同じ例外を送出する。子・親の列挙のように、API で直前に取得・延長・短縮したパスにだけ使う。
+        同じ例外を送出する。子・親の列挙のように、APIで直前に取得・延長・短縮したパスにだけ使う。
 
         Args:
             dag_path (om2.MDagPath): 有効なDAGパス。作るオブジェクトがそのまま持つため、
@@ -1839,10 +1839,10 @@ class Node(Object):
         ``_resolve_node`` の戻り値や、``MSelectionList``・``MItDag`` 等から取得したばかりの値にだけ使う。
 
         Args:
-            mobject (om2.MObject): 有効な依存ノードの MObject。DAG ノードでは ``dag_path.node()`` と同じノード。
-            dag_path (om2.MDagPath | None): DAG ノードの有効なパス。DG ノードは None。
+            mobject (om2.MObject): 有効な依存ノードのMObject。DAGノードでは ``dag_path.node()`` と同じノード。
+            dag_path (om2.MDagPath | None): DAGノードの有効なパス。DGノードはNone。
                 作るオブジェクトがそのまま持つため、呼出し元は以後これらのオブジェクトを変更しない。
-            handle (om2.MObjectHandle | None): 呼出し元が mobject から作ったハンドル。指定すると
+            handle (om2.MObjectHandle | None): 呼出し元がmobjectから作ったハンドル。指定すると
                 作るオブジェクトが持つハンドルとして使い、作り直さない。
 
         Returns:
@@ -1854,7 +1854,7 @@ class Node(Object):
         """ノードを表す入力を解決し、``Node(value)`` と同じクラスの選び方でオブジェクトにする。
 
         ``Node._wrap_resolved(*_resolve_node(value))`` の短縮。生成の入口(``Node.__new__``)の
-        再判定を省くため、cmds・common のように解決済みの名前・MObject を多数ラップする側で使う。
+        再判定を省くため、cmds・commonのように解決済みの名前・MObjectを多数ラップする側で使う。
 
         Args:
             value (str | Node | Plug | Component | om2.MObject | om2.MDagPath | om2.MPlug):
@@ -1943,10 +1943,10 @@ class Node(Object):
         """
         ...
     def _listed_attributes(self, include_children: bool = ..., keyable: bool = ..., scalar: bool = ...) -> list[om2.MObject]:
-        """``cmds.listAttr`` と同じ順で、getPlugs() が返すアトリビュート定義を列挙する。
+        """``cmds.listAttr`` と同じ順で、getPlugs()が返すアトリビュート定義を列挙する。
 
         トップレベルの定義を定義順に辿り、マルチアトリビュートでないコンパウンドアトリビュートは子を親の直後へ深さ優先で並べる
-        (マルチアトリビュートであるコンパウンドアトリビュートの子は、番号の無い名前を Plug にできないため listAttr の結果からも除かれる)。
+        (マルチアトリビュートであるコンパウンドアトリビュートの子は、番号の無い名前をPlugにできないためlistAttrの結果からも除かれる)。
 
         Args:
             include_children (bool): Falseならトップレベルの定義だけを返す。

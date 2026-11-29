@@ -13,6 +13,55 @@ from mlib.nodes.reference import Reference
 
 _FILE_TYPES: dict
 
+def _require_discardable(force: bool):
+    """保存していない変更を破棄してよいかを確かめる。シーンは変えない。
+
+    Args:
+        force (bool): Trueなら、変更があっても破棄してよい。
+
+    Raises:
+        RuntimeError: 保存していない変更があり、forceがFalseの場合。
+    """
+    ...
+
+def _require_file_type(path: Path) -> str:
+    """拡張子から、保存・書き出しの形式を決める。
+
+    Args:
+        path (Path): 書き出すファイル。
+
+    Returns:
+        str: ``"mayaAscii"`` か ``"mayaBinary"``。
+
+    Raises:
+        ValueError: 拡張子が ``.ma`` でも ``.mb`` でもない場合。
+    """
+    ...
+
+def _require_writable(path: Path, force: bool):
+    """書き出し先のファイルを上書きしてよいかを確かめる。シーンは変えない。
+
+    Args:
+        path (Path): 書き出すファイル。
+        force (bool): Trueなら、ファイルがあっても上書きしてよい。
+
+    Raises:
+        OSError: ファイルがすでにあり、forceがFalseの場合(``FileExistsError``)。
+    """
+    ...
+
+def _same_file(first: Path, second: Path) -> bool:
+    """2つのパスが同じファイルを指すかを、OSの決まり(Windowsは大文字・小文字と区切り文字の違いを無視する)で比べる。
+
+    Args:
+        first (Path): 比べるパス。
+        second (Path): 比べるパス。
+
+    Returns:
+        bool: 同じファイルならTrue。
+    """
+    ...
+
 
 class Scene(type(Path())):
     """Mayaのシーンのファイル。``pathlib.Path`` を継承し、パスの操作はそのまま使える。
@@ -149,52 +198,3 @@ class Scene(type(Path())):
             RuntimeError: 今のシーンと同じファイルへ書き出そうとした場合。保存は :meth:`save` で行う。
         """
         ...
-
-def _require_discardable(force: bool):
-    """保存していない変更を破棄してよいかを確かめる。シーンは変えない。
-
-    Args:
-        force (bool): Trueなら、変更があっても破棄してよい。
-
-    Raises:
-        RuntimeError: 保存していない変更があり、forceがFalseの場合。
-    """
-    ...
-
-def _require_file_type(path: Path) -> str:
-    """拡張子から、保存・書き出しの形式を決める。
-
-    Args:
-        path (Path): 書き出すファイル。
-
-    Returns:
-        str: ``"mayaAscii"`` か ``"mayaBinary"``。
-
-    Raises:
-        ValueError: 拡張子が ``.ma`` でも ``.mb`` でもない場合。
-    """
-    ...
-
-def _require_writable(path: Path, force: bool):
-    """書き出し先のファイルを上書きしてよいかを確かめる。シーンは変えない。
-
-    Args:
-        path (Path): 書き出すファイル。
-        force (bool): Trueなら、ファイルがあっても上書きしてよい。
-
-    Raises:
-        OSError: ファイルがすでにあり、forceがFalseの場合(``FileExistsError``)。
-    """
-    ...
-
-def _same_file(first: Path, second: Path) -> bool:
-    """2つのパスが同じファイルを指すかを、OSの決まり(Windowsは大文字・小文字と区切り文字の違いを無視する)で比べる。
-
-    Args:
-        first (Path): 比べるパス。
-        second (Path): 比べるパス。
-
-    Returns:
-        bool: 同じファイルならTrue。
-    """
-    ...

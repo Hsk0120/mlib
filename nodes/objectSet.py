@@ -1,4 +1,4 @@
-"""Maya の objectSet(セット)を扱う。"""
+"""MayaのobjectSet(セット)を扱う。"""
 
 import maya.api.OpenMaya as om2
 import maya.cmds as cmds
@@ -180,8 +180,8 @@ class ObjectSet(Node):
             raise ValueError(f"名前に一致するものがありません: {name}") from None
         members = om2.MFnSet(self.mnode()).getMembers(False)
         for index in range(query.length()):
-            # getComponent は DG ノードやアトリビュートの要素で RuntimeError ではなく TypeError を出し、
-            # getPlug はノードの要素で空の MPlug を返す。両方を判定して要素の種類を選ぶ。
+            # getComponentはDGノードやアトリビュートの要素でRuntimeErrorではなくTypeErrorを出し、
+            # getPlugはノードの要素で空のMPlugを返す。両方を判定して要素の種類を選ぶ。
             try:
                 item = query.getPlug(index)
             except (RuntimeError, TypeError):

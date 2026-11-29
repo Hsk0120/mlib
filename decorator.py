@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 _chunk_active = ContextVar("mlib_undo_chunk_active", default=False)
 _CHUNK_SKIPPED = "skipped"
 
-#: worldSpaceの代わりに書かれやすいキーワード。``ws`` は worldSpace の短縮名として受ける。
+#: worldSpaceの代わりに書かれやすいキーワード。``ws`` はworldSpaceの短縮名として受ける。
 _SPACE_KEYWORDS = ("space",)
 
 # reloadしてもモジュールの辞書は残るので、廃止した公開名を取り除く。
@@ -50,94 +50,6 @@ for _obsolete_name in (
     "_maya_aliases",
 ):
     globals().pop(_obsolete_name, None)
-
-
-class _UndoChunk(contextlib.ContextDecorator):
-    """undoChunkの中身。withと関数のデコレーターの両方で使う。
-
-    ジェネレーターは使わない。Undoが無効なら、チャンクを開け閉めしない。
-    デコレーターとして使うときは、呼ぶたびに新しいインスタンスを作る。
-    そのため、再帰や入れ子で呼んでも状態を共有しない。
-    """
-
-    __slots__ = ("_name", "_opened", "_token")
-
-    def __init__(self, name):
-        """チャンク名を覚えておく。withが始まるまで、Undoキューは変えない。
-
-        Args:
-            name (str | None): Undoキューのチャンク名。
-        """
-        self._name = name
-        self._opened = False
-        self._token = None
-
-    def __enter__(self):
-        """チャンクを開く。外側にチャンクが無く、Undoが有効なときだけ開く。
-
-        Returns:
-            None: withの ``as`` で受け取る値。
-        """
-        if _chunk_active.get():
-            return
-        if not cmds.undoInfo(query=True, state=True):
-            # Undoが無効なら記録されないので、チャンクを開かない。内側での
-            # 問い合わせも省けるよう、外側のチャンクとして扱う。
-            self._token = _chunk_active.set(_CHUNK_SKIPPED)
-            return
-        if self._name:
-            cmds.undoInfo(openChunk=True, chunkName=str(self._name))
-        else:
-            cmds.undoInfo(openChunk=True)
-        self._opened = True
-        self._token = _chunk_active.set(True)
-        return
-
-    def __exit__(self, exc_type, exc_value, traceback):
-        """開いたチャンクを閉じる。
-
-        閉じられなかったときは警告を出す。ブロックの中で起きた例外は、握りつぶさずにそのまま伝える。
-
-        Returns:
-            bool: 常にFalse。
-        """
-        token = self._token
-        if token is not None:
-            self._token = None
-            _chunk_active.reset(token)
-        if self._opened:
-            self._opened = False
-            try:
-                cmds.undoInfo(closeChunk=True)
-            except Exception as exc:  # noqa: BLE001 後始末の失敗で、元の処理の結果や例外を隠さない
-                logger.warning("Undoチャンクを閉じられませんでした: %s", exc)
-        return False
-
-    def open(self):
-        """チャンクを開く。
-
-        別々のイベント(スライダーを押す・離すなど)で開け閉めするときに使う。
-        開いている間にもう一度呼んでも、何もしない(二重には開かない)。:meth:`close` で閉じる。
-
-        Returns:
-            _UndoChunk: 自身。
-        """
-        if self._token is None:
-            self.__enter__()
-        return self
-
-    def close(self):
-        """:meth:`open` で開いたチャンクを閉じる。開いていなければ何もしない。
-
-        Returns:
-            None: 値を返さない。
-        """
-        if self._token is not None:
-            self.__exit__(None, None, None)
-
-    def _recreate_cm(self):
-        """デコレーターとして呼ばれるたびに、別のインスタンスを返す。"""
-        return type(self)(self._name)
 
 
 def _undo_recording():
@@ -210,8 +122,8 @@ def _merge_flags(kwargs, pairs):
 
     Args:
         kwargs (dict): 入れる先。Mayaのコマンドへ ``**kwargs`` で渡す辞書。
-        pairs (Iterable[tuple[object, object, str, str | None]]): (長い名前の値, 短縮名の値, 長い名前, 短縮名) の並び。
-            短縮名が無いフラグは、短縮名を None にする。指定されていない値は ``_UNSET``。
+        pairs (Iterable[tuple[object, object, str, str | None]]): (長い名前の値, 短縮名の値, 長い名前, 短縮名)の並び。
+            短縮名が無いフラグは、短縮名をNoneにする。指定されていない値は ``_UNSET``。
 
     Returns:
         dict: 渡されたkwargsそのもの。指定されていないフラグは加えない。
@@ -315,6 +227,110 @@ def _transform_argument_hints(method):
     return wrapper
 
 
+def _require_chunk_name(name):
+    """Undoのチャンク名が文字列かNoneかを確かめる。
+
+    Args:
+        name (object): チャンク名。
+
+    Returns:
+        None: 値を返さない。
+
+    Raises:
+        TypeError: 文字列でもNoneでもない場合。
+    """
+    if name is not None and not isinstance(name, str):
+        raise TypeError(f"nameは文字列かNoneで指定してください: {type(name).__name__}")
+
+
+class _UndoChunk(contextlib.ContextDecorator):
+    """undoChunkの中身。withと関数のデコレーターの両方で使う。
+
+    ジェネレーターは使わない。Undoが無効なら、チャンクを開け閉めしない。
+    デコレーターとして使うときは、呼ぶたびに新しいインスタンスを作る。
+    そのため、再帰や入れ子で呼んでも状態を共有しない。
+    """
+
+    __slots__ = ("_name", "_opened", "_token")
+
+    def __init__(self, name):
+        """チャンク名を覚えておく。withが始まるまで、Undoキューは変えない。
+
+        Args:
+            name (str | None): Undoキューのチャンク名。
+        """
+        self._name = name
+        self._opened = False
+        self._token = None
+
+    def __enter__(self):
+        """チャンクを開く。外側にチャンクが無く、Undoが有効なときだけ開く。
+
+        Returns:
+            None: withの ``as`` で受け取る値。
+        """
+        if _chunk_active.get():
+            return
+        if not cmds.undoInfo(query=True, state=True):
+            # Undoが無効なら記録されないので、チャンクを開かない。内側での
+            # 問い合わせも省けるよう、外側のチャンクとして扱う。
+            self._token = _chunk_active.set(_CHUNK_SKIPPED)
+            return
+        if self._name:
+            cmds.undoInfo(openChunk=True, chunkName=str(self._name))
+        else:
+            cmds.undoInfo(openChunk=True)
+        self._opened = True
+        self._token = _chunk_active.set(True)
+        return
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        """開いたチャンクを閉じる。
+
+        閉じられなかったときは警告を出す。ブロックの中で起きた例外は、握りつぶさずにそのまま伝える。
+
+        Returns:
+            bool: 常にFalse。
+        """
+        token = self._token
+        if token is not None:
+            self._token = None
+            _chunk_active.reset(token)
+        if self._opened:
+            self._opened = False
+            try:
+                cmds.undoInfo(closeChunk=True)
+            except Exception as exc:  # noqa: BLE001 後始末の失敗で、元の処理の結果や例外を隠さない
+                logger.warning("Undoチャンクを閉じられませんでした: %s", exc)
+        return False
+
+    def open(self):
+        """チャンクを開く。
+
+        別々のイベント(スライダーを押す・離すなど)で開け閉めするときに使う。
+        開いている間にもう一度呼んでも、何もしない(二重には開かない)。:meth:`close` で閉じる。
+
+        Returns:
+            _UndoChunk: 自身。
+        """
+        if self._token is None:
+            self.__enter__()
+        return self
+
+    def close(self):
+        """:meth:`open` で開いたチャンクを閉じる。開いていなければ何もしない。
+
+        Returns:
+            None: 値を返さない。
+        """
+        if self._token is not None:
+            self.__exit__(None, None, None)
+
+    def _recreate_cm(self):
+        """デコレーターとして呼ばれるたびに、別のインスタンスを返す。"""
+        return type(self)(self._name)
+
+
 def undoChunk(name=None):
     """Undoできる操作を、1つのチャンクにまとめる。
 
@@ -345,22 +361,6 @@ def undoChunk(name=None):
     """
     _require_chunk_name(name)
     return _UndoChunk(name)
-
-
-def _require_chunk_name(name):
-    """Undoのチャンク名が文字列かNoneかを確かめる。
-
-    Args:
-        name (object): チャンク名。
-
-    Returns:
-        None: 値を返さない。
-
-    Raises:
-        TypeError: 文字列でもNoneでもない場合。
-    """
-    if name is not None and not isinstance(name, str):
-        raise TypeError(f"nameは文字列かNoneで指定してください: {type(name).__name__}")
 
 
 @contextlib.contextmanager
@@ -498,7 +498,7 @@ def preservedSkinShape(joints):
         TypeError: jointsに対応していない型の値か、Jointでないノードを含む場合。
         RuntimeError: jointsの名前のノードが見つからない場合。
     """
-    # 循環参照の回避: nodes は decorator を参照するので、使うときに読み込む。
+    # 循環参照の回避: nodesはdecoratorを参照するので、使うときに読み込む。
     from .nodes.joint import Joints
     from .nodes.skinCluster import _get_move_joints_mode, _set_move_joints_mode
 

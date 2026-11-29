@@ -75,7 +75,7 @@ class MatrixPlug(Plug):
         self._require_valid()
         if self.getAttributeName() in ("worldMatrix", "wm"):
             raise TypeError("worldMatrixは計算される出力なので設定できません")
-        # Matrix は MTransformationMatrix を直接受け付けないため、genericの型と同じくマトリクスへ変換する。
+        # MatrixはMTransformationMatrixを直接受け付けないため、genericの型と同じくマトリクスへ変換する。
         matrix = Matrix(value.asMatrix() if isinstance(value, om2.MTransformationMatrix) else value)
         if check:
             self._require_writable()

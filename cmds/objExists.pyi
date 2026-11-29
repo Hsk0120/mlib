@@ -12,7 +12,7 @@ def objExists(target: str | Node | Plug | Component) -> bool:
     """名前やオブジェクトが指すものが、シーンに存在するかを返す。
 
     文字列は ``cmds.objExists`` と同じく、ノード名・``"node.attr"``・コンポーネントを調べる。
-    Node・Plug・Component は、指す先がまだ有効か(``isValid()``)で判定する。
+    Node・Plug・Componentは、指す先がまだ有効か(``isValid()``)で判定する。
 
     Args:
         target (str | Node | Plug | Component): 調べる名前、またはオブジェクト。並びは受け付けない。

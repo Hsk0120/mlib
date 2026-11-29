@@ -1,11 +1,11 @@
 # _tools/generate_mlib_stubs.py が mlib の docstring から生成した型スタブ。直接編集しない。
-"""mlib の数学型と、変換の計算。
+"""mlibの数学型と、変換の計算。
 
-Vector 系・Quaternion・EulerRotate・Matrix・Transformation は、OpenMaya API 2.0
-(``maya.api.OpenMaya``)の MVector / MQuaternion / MEulerRotation / MMatrix / MTransformationMatrix を
-継承した、値を書き換えられる型。そのまま om2 の関数へ渡せる。計算の意味は om2 と同じ。
+Vector系・Quaternion・EulerRotate・Matrix・Transformationは、OpenMaya API 2.0
+(``maya.api.OpenMaya``)のMVector / MQuaternion / MEulerRotation / MMatrix / MTransformationMatrixを
+継承した、値を書き換えられる型。そのままom2の関数へ渡せる。計算の意味はom2と同じ。
 
-easing だけは、標準ライブラリの math だけを使う関数の集まり(シーンには触れない)。
+easingだけは、標準ライブラリのmathだけを使う関数の集まり(シーンには触れない)。
 ``MSpace`` は ``maya.api.OpenMaya.MSpace`` (空間の指定)を、そのままここからも使えるようにしたもの。
 """
 

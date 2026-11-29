@@ -1,5 +1,5 @@
 # _tools/generate_mlib_stubs.py が mlib の docstring から生成した型スタブ。直接編集しない。
-"""Maya の reference ノードを扱う。"""
+"""Mayaのreferenceノードを扱う。"""
 
 import os
 import re
@@ -26,7 +26,7 @@ class Reference(Node):
         呼び出すたびに新しく作る。
 
         Returns:
-            om2.MFnReference: この reference ノードの function set。
+            om2.MFnReference: このreferenceノードのfunction set。
         """
         ...
     def isReferenceLocked(self) -> bool:
@@ -107,7 +107,7 @@ class Reference(Node):
         :meth:`getFilename` に ``withCopyNumber=True`` を指定したとき、末尾に付く ``{N}`` の番号になる。
 
         Returns:
-            int: コピー番号。番号の付かない最初のリファレンスでは 0。
+            int: コピー番号。番号の付かない最初のリファレンスでは0。
         """
         ...
     def getCopyNumbers(self) -> list[int]:
@@ -144,7 +144,7 @@ class Reference(Node):
         """リファレンスが今ロードされているかを判定する。
 
         Returns:
-            bool: ロード済みなら True。
+            bool: ロード済みならTrue。
         """
         ...
     def setLoaded(self, state: bool = ...) -> None:

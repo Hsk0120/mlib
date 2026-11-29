@@ -12,22 +12,6 @@ from mlib.nodes.node import Node
 _SOLVERS: tuple
 _REJECTED_FLAGS: frozenset
 
-def _record_chain_angles(start: str, end: str) -> None:
-    """IKチェーンのjointの角度アトリビュートを、Undoで戻せるようにする。
-
-    ``cmds.ikHandle`` はpreferredAngleなどを、Undoに記録せずに書き換える。そのため作成の前に、
-    今と同じ値をcmds.setAttrで書き込み、元の値をUndoへ記録しておく。
-    ロックされたアトリビュートと、入力の接続があるアトリビュートは対象にしない。
-
-    Args:
-        start (str): 開始jointの完全パス。
-        end (str): 末端jointの完全パス。
-
-    Returns:
-        None: 値を返さない。
-    """
-    ...
-
 def createIkHandle(startJoint: str | Node = ..., endJoint: str | Node = ..., *, solver: str = ..., sol: str = ..., name: str | None = ..., n: str | None = ..., curve: str | Node | None = ..., c: str | Node | None = ..., sj: str | Node = ..., ee: str | Node = ..., **kwargs: object) -> IkHandle:
     """開始のjointから末端のjointまでのIKハンドルとエフェクターを作る。
 
@@ -84,5 +68,21 @@ def createIkHandle(startJoint: str | Node = ..., endJoint: str | Node = ..., *, 
         >>> effector = handle.getEffector()
         >>> # cmds.ikHandle と同じ短縮名でも指定できる。
         >>> handle = mlib.createIkHandle(sj=shoulder, ee=wrist, sol="ikSCsolver", n="arm_sc_ikh")
+    """
+    ...
+
+def _record_chain_angles(start: str, end: str) -> None:
+    """IKチェーンのjointの角度アトリビュートを、Undoで戻せるようにする。
+
+    ``cmds.ikHandle`` はpreferredAngleなどを、Undoに記録せずに書き換える。そのため作成の前に、
+    今と同じ値をcmds.setAttrで書き込み、元の値をUndoへ記録しておく。
+    ロックされたアトリビュートと、入力の接続があるアトリビュートは対象にしない。
+
+    Args:
+        start (str): 開始jointの完全パス。
+        end (str): 末端jointの完全パス。
+
+    Returns:
+        None: 値を返さない。
     """
     ...

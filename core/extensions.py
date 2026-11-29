@@ -320,7 +320,7 @@ def _initialize():
     global _loading, _states
     if _loading:
         return
-    # 循環参照の回避: nodes は core を参照するため、使う時点で読み込む。
+    # 循環参照の回避: nodesはcoreを参照するため、使う時点で読み込む。
     from ..nodes import Node
     from ..plugs import Plug
 

@@ -59,30 +59,6 @@ def geometry(shape, indices, edit=False, check=False):
     return _Geometry(path, fn, mesh)
 
 
-def _require_points_writable(target, indices):
-    """指定した点のpnts・controlPointsとその子へ書き込めるかを確かめる。シーンは変えない。
-
-    上の階層を含むロックと入力接続、それぞれのアトリビュートへ書き込めるかどうかを調べる。
-    周期カーブでは、指定した独立CVに重なる末尾の重複CVも調べる。
-
-    Args:
-        target (_Geometry): :func:`geometry` の戻り値。
-        indices (Iterable[int]): 範囲を確かめてあるAPIの点番号。
-
-    Returns:
-        None: 値を返さない。
-
-    Raises:
-        RuntimeError: ロック・入力接続・書き込み禁止がある場合。
-    """
-    points, indices = _point_plugs(target, indices)
-    for index in indices:
-        point = points.elementByLogicalIndex(index)
-        require_writable(point)
-        for child in range(point.numChildren()):
-            require_writable(point.child(child))
-
-
 def require_points_unlocked(shape, indices):
     """指定した点のpnts・controlPointsとその子が、ロックされていないかを確かめる。シーンは変えない。
 
@@ -109,49 +85,6 @@ def require_points_unlocked(shape, indices):
             raise RuntimeError(f"アトリビュートがロックされています: {point.name()}")
 
 
-def _point_plugs(target, indices):
-    """点のアトリビュート(pnts・controlPoints)と、調べる点番号を返す。
-
-    周期カーブでは、指定した独立CVに重なる末尾の重複CVの番号も足す。
-
-    Args:
-        target (_Geometry): :func:`geometry` の戻り値。
-        indices (Iterable[int]): 範囲を確かめてあるAPIの点番号。
-
-    Returns:
-        tuple[om2.MPlug, list[int]]: 点のマルチアトリビュートと、調べる点番号。
-    """
-    path, fn, mesh = target
-    indices = list(indices)
-    if not mesh and fn.form == om2.MFnNurbsCurve.kPeriodic:
-        # 周期カーブは末尾の重複CVも先頭の独立CVと同じ位置に書くので、重複側も調べる。
-        independent = fn.numCVs - fn.degree
-        indices += [index % independent + independent for index in indices if index % independent < fn.degree]
-    return om2.MFnDependencyNode(path.node()).findPlug("pnts" if mesh else "controlPoints", False), indices
-
-
-def _require_control_points_writable(shape):
-    """すでにあるすべての制御点(controlPoints)とその子へ書き込めるかを確かめる。シーンは変えない。
-
-    NURBS曲面・ラティスのように、点を複数の番号で表すシェイプで使う。
-
-    Args:
-        shape (Shape): controlPointsを持つシェイプ。
-
-    Returns:
-        None: 値を返さない。
-
-    Raises:
-        RuntimeError: 制御点のアトリビュートにロックか入力の接続がある場合。
-    """
-    points = om2.MFnDependencyNode(shape.mnode()).findPlug("controlPoints", False)
-    for index in points.getExistingArrayAttributeIndices():
-        point = points.elementByLogicalIndex(index)
-        require_writable(point)
-        for child in range(point.numChildren()):
-            require_writable(point.child(child))
-
-
 def require_control_points_unlocked(shape, indices):
     """指定した制御点(controlPoints)とその子が、ロックされていないかを確かめる。シーンは変えない。
 
@@ -176,29 +109,6 @@ def require_control_points_unlocked(shape, indices):
         point = points.elementByLogicalIndex(index)
         if point.isLocked or any(point.child(child).isLocked for child in range(point.numChildren())):
             raise RuntimeError(f"アトリビュートがロックされています: {point.name()}")
-
-
-def _points(shape, indices, ws=False):
-    """指定した点をom2.MPointで取得する。
-
-    点は指定した順に並ぶ。1点だけのときは、すべての点を取得しない。
-
-    Args:
-        shape (Shape): 有効なMeshまたはNurbsCurve。
-        indices (Sequence[int]): 確かめてある点番号。
-        ws (bool): Trueならワールド空間へ変換する。
-
-    Returns:
-        Iterable[om2.MPoint]: 指定順の点。距離はcm。
-    """
-    _path, fn, mesh = geometry(shape, indices)
-    space = om2.MSpace.kWorld if ws else om2.MSpace.kObject
-    if len(indices) == 1:
-        if mesh:
-            return [fn.getPoint(indices[0], space)]
-        return [fn.cvPosition(indices[0], space)]
-    all_points = fn.getPoints(space) if mesh else fn.cvPositions(space)
-    return (all_points[i] for i in indices)
 
 
 def positions(shape, indices, ws=False):
@@ -295,53 +205,6 @@ def set_positions(shape, indices, values, ws=False, *, fast=False, check=False):
         cmds.xform(f"{name}.{token}[{index}]", absolute=True, translation=coordinates, worldSpace=ws, objectSpace=not ws)
 
 
-def _set_positions_fast(shape, indices, values, ws=False, check=False):
-    """点の座標をOpenMayaでまとめて設定する。
-
-    座標はcmで、確かめてあるものを渡す。CVのwは変えない。
-
-    Args:
-        shape (Shape): ヒストリの無いMeshまたはNurbsCurve。
-        indices (Sequence[int]): 確かめてある番号。
-        values (Sequence[Sequence[float]]): 設定するXYZ。
-        ws (bool): TrueならAPIのワールド座標、Falseならローカル座標として扱う。
-        check (bool): Trueなら、書き込む前に、書き込めるかを確かめる。
-
-    Returns:
-        None: 値を返さない。
-
-    Raises:
-        ValueError: ワールド空間で、変換マトリクスが特異な(逆マトリクスを持たない)場合。
-        RuntimeError: ロック・入力接続・書き込み禁止がある場合。
-        NotImplementedError: 入力ヒストリのある形状の場合。
-    """
-    if not indices:
-        return
-    path, fn, mesh = geometry(shape, indices, edit=True, check=check)
-    points = fn.getPoints() if mesh else fn.cvPositions()
-    transform = path.inclusiveMatrix()
-    if ws and abs(transform.det4x4()) < 1e-12:
-        raise ValueError("トランスフォームが特異なため、ワールド空間では編集できません")
-    inverse = transform.inverse() if ws else om2.MMatrix()
-    independent = len(points) if mesh or fn.form != om2.MFnNurbsCurve.kPeriodic else fn.numCVs - fn.degree
-    for number, value in zip(indices, values):
-        # 周期カーブの重複CVの番号は、対応する先頭の独立CVへ写して書く。
-        index = number % independent
-        # cvPositions(kWorld)はCVのwもマトリクスの積に使う。同じwで逆変換して往復を保つ。
-        point = om2.MPoint(value[0], value[1], value[2], points[index].w) * inverse
-        point.w = points[index].w
-        points[index] = point
-    # 周期カーブの末尾の重複CVを、先頭の独立CVと同じ位置に揃える(cmds.xformのcv指定と同じ結果)。
-    for index in range(independent, len(points)):
-        points[index] = om2.MPoint(points[index - independent])
-    if mesh:
-        fn.setPoints(points)
-        fn.updateSurface()
-    else:
-        fn.setCVPositions(points)
-        fn.updateCurve()
-
-
 def object_positions(shape, indices, values):
     """APIのワールド座標を、ローカルのXYZへ変換する。
 
@@ -404,3 +267,140 @@ def point_list(points):
             raise TypeError("各点は3つの数値の並びで指定してください")
         result.append(_finite_vector(item, 3, "point"))
     return result
+
+
+def _require_points_writable(target, indices):
+    """指定した点のpnts・controlPointsとその子へ書き込めるかを確かめる。シーンは変えない。
+
+    上の階層を含むロックと入力接続、それぞれのアトリビュートへ書き込めるかどうかを調べる。
+    周期カーブでは、指定した独立CVに重なる末尾の重複CVも調べる。
+
+    Args:
+        target (_Geometry): :func:`geometry` の戻り値。
+        indices (Iterable[int]): 範囲を確かめてあるAPIの点番号。
+
+    Returns:
+        None: 値を返さない。
+
+    Raises:
+        RuntimeError: ロック・入力接続・書き込み禁止がある場合。
+    """
+    points, indices = _point_plugs(target, indices)
+    for index in indices:
+        point = points.elementByLogicalIndex(index)
+        require_writable(point)
+        for child in range(point.numChildren()):
+            require_writable(point.child(child))
+
+
+def _point_plugs(target, indices):
+    """点のアトリビュート(pnts・controlPoints)と、調べる点番号を返す。
+
+    周期カーブでは、指定した独立CVに重なる末尾の重複CVの番号も足す。
+
+    Args:
+        target (_Geometry): :func:`geometry` の戻り値。
+        indices (Iterable[int]): 範囲を確かめてあるAPIの点番号。
+
+    Returns:
+        tuple[om2.MPlug, list[int]]: 点のマルチアトリビュートと、調べる点番号。
+    """
+    path, fn, mesh = target
+    indices = list(indices)
+    if not mesh and fn.form == om2.MFnNurbsCurve.kPeriodic:
+        # 周期カーブは末尾の重複CVも先頭の独立CVと同じ位置に書くので、重複側も調べる。
+        independent = fn.numCVs - fn.degree
+        indices += [index % independent + independent for index in indices if index % independent < fn.degree]
+    return om2.MFnDependencyNode(path.node()).findPlug("pnts" if mesh else "controlPoints", False), indices
+
+
+def _require_control_points_writable(shape):
+    """すでにあるすべての制御点(controlPoints)とその子へ書き込めるかを確かめる。シーンは変えない。
+
+    NURBS曲面・ラティスのように、点を複数の番号で表すシェイプで使う。
+
+    Args:
+        shape (Shape): controlPointsを持つシェイプ。
+
+    Returns:
+        None: 値を返さない。
+
+    Raises:
+        RuntimeError: 制御点のアトリビュートにロックか入力の接続がある場合。
+    """
+    points = om2.MFnDependencyNode(shape.mnode()).findPlug("controlPoints", False)
+    for index in points.getExistingArrayAttributeIndices():
+        point = points.elementByLogicalIndex(index)
+        require_writable(point)
+        for child in range(point.numChildren()):
+            require_writable(point.child(child))
+
+
+def _points(shape, indices, ws=False):
+    """指定した点をom2.MPointで取得する。
+
+    点は指定した順に並ぶ。1点だけのときは、すべての点を取得しない。
+
+    Args:
+        shape (Shape): 有効なMeshまたはNurbsCurve。
+        indices (Sequence[int]): 確かめてある点番号。
+        ws (bool): Trueならワールド空間へ変換する。
+
+    Returns:
+        Iterable[om2.MPoint]: 指定順の点。距離はcm。
+    """
+    _path, fn, mesh = geometry(shape, indices)
+    space = om2.MSpace.kWorld if ws else om2.MSpace.kObject
+    if len(indices) == 1:
+        if mesh:
+            return [fn.getPoint(indices[0], space)]
+        return [fn.cvPosition(indices[0], space)]
+    all_points = fn.getPoints(space) if mesh else fn.cvPositions(space)
+    return (all_points[i] for i in indices)
+
+
+def _set_positions_fast(shape, indices, values, ws=False, check=False):
+    """点の座標をOpenMayaでまとめて設定する。
+
+    座標はcmで、確かめてあるものを渡す。CVのwは変えない。
+
+    Args:
+        shape (Shape): ヒストリの無いMeshまたはNurbsCurve。
+        indices (Sequence[int]): 確かめてある番号。
+        values (Sequence[Sequence[float]]): 設定するXYZ。
+        ws (bool): TrueならAPIのワールド座標、Falseならローカル座標として扱う。
+        check (bool): Trueなら、書き込む前に、書き込めるかを確かめる。
+
+    Returns:
+        None: 値を返さない。
+
+    Raises:
+        ValueError: ワールド空間で、変換マトリクスが特異な(逆マトリクスを持たない)場合。
+        RuntimeError: ロック・入力接続・書き込み禁止がある場合。
+        NotImplementedError: 入力ヒストリのある形状の場合。
+    """
+    if not indices:
+        return
+    path, fn, mesh = geometry(shape, indices, edit=True, check=check)
+    points = fn.getPoints() if mesh else fn.cvPositions()
+    transform = path.inclusiveMatrix()
+    if ws and abs(transform.det4x4()) < 1e-12:
+        raise ValueError("トランスフォームが特異なため、ワールド空間では編集できません")
+    inverse = transform.inverse() if ws else om2.MMatrix()
+    independent = len(points) if mesh or fn.form != om2.MFnNurbsCurve.kPeriodic else fn.numCVs - fn.degree
+    for number, value in zip(indices, values):
+        # 周期カーブの重複CVの番号は、対応する先頭の独立CVへ写して書く。
+        index = number % independent
+        # cvPositions(kWorld)はCVのwもマトリクスの積に使う。同じwで逆変換して往復を保つ。
+        point = om2.MPoint(value[0], value[1], value[2], points[index].w) * inverse
+        point.w = points[index].w
+        points[index] = point
+    # 周期カーブの末尾の重複CVを、先頭の独立CVと同じ位置に揃える(cmds.xformのcv指定と同じ結果)。
+    for index in range(independent, len(points)):
+        points[index] = om2.MPoint(points[index - independent])
+    if mesh:
+        fn.setPoints(points)
+        fn.updateSurface()
+    else:
+        fn.setCVPositions(points)
+        fn.updateCurve()

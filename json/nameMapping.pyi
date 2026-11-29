@@ -19,6 +19,32 @@ def _replace_pairs(replace: Iterable[tuple[str, str]] | None) -> tuple[tuple[str
     """
     ...
 
+def _strip(namespace: str) -> str:
+    """名前空間の先頭と末尾の ``":"`` を除く。
+
+    Args:
+        namespace (str): 名前空間。
+
+    Returns:
+        str: ``":"`` を除いた名前空間。
+    """
+    ...
+
+def _string_dict(value: dict[str, str] | None, name: str) -> dict[str, str]:
+    """キーと値が文字列の辞書かを確かめ、コピーを返す。
+
+    Args:
+        value (dict[str, str] | None): 確かめる辞書。
+        name (str): エラーメッセージに使う引数名。
+
+    Returns:
+        dict[str, str]: 新しい辞書。Noneなら空の辞書。
+
+    Raises:
+        TypeError: 辞書でない場合、またはキー・値が文字列でない場合。
+    """
+    ...
+
 
 class NameMapping:
     """名前の対応表・文字列の置き換え・名前空間の入れ替えをまとめ、ノード名を変換する。
@@ -88,29 +114,3 @@ class NameMapping:
             str: 入れ替えた名前空間。対応が無ければそのまま。
         """
         ...
-
-def _strip(namespace: str) -> str:
-    """名前空間の先頭と末尾の ``":"`` を除く。
-
-    Args:
-        namespace (str): 名前空間。
-
-    Returns:
-        str: ``":"`` を除いた名前空間。
-    """
-    ...
-
-def _string_dict(value: dict[str, str] | None, name: str) -> dict[str, str]:
-    """キーと値が文字列の辞書かを確かめ、コピーを返す。
-
-    Args:
-        value (dict[str, str] | None): 確かめる辞書。
-        name (str): エラーメッセージに使う引数名。
-
-    Returns:
-        dict[str, str]: 新しい辞書。Noneなら空の辞書。
-
-    Raises:
-        TypeError: 辞書でない場合、またはキー・値が文字列でない場合。
-    """
-    ...

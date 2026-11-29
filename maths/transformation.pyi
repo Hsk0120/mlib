@@ -36,7 +36,7 @@ def _three(value: Iterable[float] | om2.MVector | om2.MPoint, label: str) -> tup
     ...
 
 def _resolve_quaternion(value: om2.MQuaternion | om2.MEulerRotation | Iterable[float], label: str) -> om2.MQuaternion:
-    """回転の指定を om2.MQuaternion にする。
+    """回転の指定をom2.MQuaternionにする。
 
     Args:
         value (om2.MQuaternion | om2.MEulerRotation | Iterable[float]): クォータニオン、オイラー回転、
@@ -60,7 +60,7 @@ class Transformation(om2.MTransformationMatrix):
 
     - translate・rotate(回転順序つき)・scale・shear
     - rotateAxis、回転ピボット・スケールピボットと、それぞれの補正の移動
-    - jointOrient と inverseScale(Jointのための値。om2.MTransformationMatrixには無いので、このクラスが持つ)
+    - jointOrientとinverseScale(Jointのための値。om2.MTransformationMatrixには無いので、このクラスが持つ)
 
     値の単位は、距離がcm、角度がラジアン。シーンには触れない。値は後から書き換えられる。
     プロパティで取得した値は複製なので、書き換えても自身は変わらない。書き換えるときはプロパティへ代入する。
@@ -69,8 +69,8 @@ class Transformation(om2.MTransformationMatrix):
 
     ``[-sp] * S * Sh * [sp] * [spt] * [-rp] * (rotateAxis * rotate * jointOrient) * [rp] * [rpt] * [1/inverseScale] * T``
 
-    継承した ``asMatrix()`` は om2 の計算のままで、jointOrient と inverseScale を含まない。
-    基底クラスの ``scale(space)``・``shear(space)``・``rotatePivot(space)``・``scalePivot(space)`` は om2 のメソッドのまま使える。
+    継承した ``asMatrix()`` はom2の計算のままで、jointOrientとinverseScaleを含まない。
+    基底クラスの ``scale(space)``・``shear(space)``・``rotatePivot(space)``・``scalePivot(space)`` はom2のメソッドのまま使える。
     同じ値をmlibの型で読み書きするプロパティは :attr:`scaleValue`・:attr:`shearValue`・:attr:`rotatePivotValue`・
     :attr:`scalePivotValue` (生成のキーワード引数は ``scale``・``shear``・``rotatePivot``・``scalePivot``)。
 

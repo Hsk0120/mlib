@@ -13,6 +13,7 @@ pathlib への置換は ruff(``ruff.toml``・``_tools/format_mlib.bat``)が担�
 - 例外の文言とUndoチャンク名・fastの受け取り(L060〜L064)
 - docstringの見出し・Raisesの並び・固定文・用語・定数の説明、Args:と引数名の一致、残ったTODO(L070〜L077)
 - Python 3.7(Maya 2022)で動く書き方と、propertyのgetter(L080・L081)
+- docstring・コメントの文章の書き方、cmdsの長いフラグ名、モジュール直下の関数の並び(L100〜L106。``check_mlib_text.py``)
 - 上書きと同じ名前のメソッド(L090・L094〜L096。mlib全体を対象にしたときだけ): 上書きは基底と同じ引数
   (キーワード専用で既定値つきの引数を足すだけは許す)、親子でないクラスの同じ名前の公開メソッドは同じ引数名、
   同じ名前の引数は同じ種類の型(L095は情報)、もう違いが無いのに残っている許可(L096)。意図して違うものは
@@ -22,6 +23,7 @@ ast と tokenize だけを使うため通常の Python で実行でき、mlib �
 
 --check     規則違反を一覧表示する(違反があれば終了コード1)。
 --fix       クラス内メンバーの並び替えを書き込む(並べ替えた後の空行は ruff format が直す)。
+--format    文章の書き方とモジュール直下の関数の並び(L100〜L102・L104〜L106)を直してから、--check と同じ検査をする。
 --snapshot  各ファイルの関数本文・import束縛・モジュール文・コメントを JSON に保存する。
 --compare   保存した JSON と現在のソースを比較し、差分があれば一覧表示して終了コード1。
 --outline   クラスのメンバー構成(分類・行範囲)を表示する。
@@ -43,6 +45,8 @@ import re
 import sys
 import tokenize
 from pathlib import Path
+
+import check_mlib_text as text_rules
 
 PACKAGE_ROOT = Path(__file__).resolve().parents[1]
 ROOT = PACKAGE_ROOT.parent
@@ -1632,6 +1636,7 @@ def check_source(src):
     check_module_constants(src, violations)
     check_python_version(src, violations)
     check_property_getters(src, violations)
+    violations.extend(Violation(src.path, line, code, message) for line, code, message in text_rules.check(src))
     violations.sort(key=lambda v: v.line)
     return violations
 
@@ -2205,12 +2210,59 @@ def package_of(path):
     return parts[0]
 
 
+def _fix_wording(src):
+    """文章の書き方を直したテキストを返す。"""
+    return "\n".join(text_rules.fix_lines(src)) + "\n"
+
+
+def format_text(path, text):
+    """文章の書き方(L100〜L102・L104)と、モジュール直下の関数の並び(L105・L106)を直したテキストを返す。
+
+    Args:
+        path (Path): 対象のファイル。
+        text (str): 元のテキスト。
+
+    Returns:
+        str: 直した後のテキスト。構文が壊れる変更は捨てて、その手前までを返す。
+    """
+    for step in (_fix_wording, text_rules.fix_function_order):
+        fixed = step(Source(path, text))
+        if fixed is None or fixed == text:
+            continue
+        try:
+            ast.parse(fixed, filename=str(path))
+        except SyntaxError:
+            continue
+        text = fixed
+    return text
+
+
+def format_files(files):
+    """ファイルを :func:`format_text` で直して書き込む。
+
+    Args:
+        files (Iterable[Path]): 対象のファイル。
+
+    Returns:
+        list[Path]: 書き換えたファイル。
+    """
+    changed = []
+    for path in files:
+        text, eol, bom = read_source(path)
+        fixed = format_text(path, text)
+        if fixed != text:
+            write_source(path, fixed, eol, bom)
+            changed.append(path)
+    return changed
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("paths", nargs="*", help="対象のファイル・ディレクトリ(既定: このテストを含むmlib)")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--check", action="store_true", help="規則違反を一覧表示する")
     mode.add_argument("--fix", action="store_true", help="クラス内メンバーの並び替えを書き込む")
+    mode.add_argument("--format", action="store_true", help="文章の書き方と関数の並びを直してから検査する")
     mode.add_argument("--snapshot", metavar="JSON", help="構造の要約を保存する")
     mode.add_argument("--compare", metavar="JSON", help="保存した要約と比較する")
     mode.add_argument("--outline", action="store_true", help="クラスのメンバー構成を表示する")
@@ -2250,7 +2302,11 @@ def main(argv=None):
         return 0
     targets = [Path(p).resolve() for p in args.paths] if args.paths else [PACKAGE_ROOT]
     files = list(iter_files(targets))
-    if args.check:
+    if args.format:
+        changed = format_files(files)
+        for path in changed:
+            print(f"formatted: {relative(path)}")
+    if args.check or args.format:
         violations = []
         for path in files:
             violations.extend(check_source(load(path)[0]))

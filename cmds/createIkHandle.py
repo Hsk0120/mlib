@@ -15,32 +15,6 @@ _SOLVERS = ("ikRPsolver", "ikSCsolver", "ikSplineSolver", "ikSpringSolver")
 _REJECTED_FLAGS = frozenset(("endEffector", "createCurve", "ccv", "query", "q", "edit", "e"))
 
 
-def _record_chain_angles(start, end):
-    """IKチェーンのjointの角度アトリビュートを、Undoで戻せるようにする。
-
-    ``cmds.ikHandle`` はpreferredAngleなどを、Undoに記録せずに書き換える。そのため作成の前に、
-    今と同じ値をcmds.setAttrで書き込み、元の値をUndoへ記録しておく。
-    ロックされたアトリビュートと、入力の接続があるアトリビュートは対象にしない。
-
-    Args:
-        start (str): 開始jointの完全パス。
-        end (str): 末端jointの完全パス。
-
-    Returns:
-        None: 値を返さない。
-    """
-    joint = end
-    while joint:
-        for attribute in ("preferredAngle", "fkRotate", "ikRotate"):
-            plug = joint + "." + attribute
-            if cmds.getAttr(plug, settable=True):
-                cmds.setAttr(plug, *cmds.getAttr(plug)[0])
-        if joint == start:
-            break
-        parents = cmds.listRelatives(joint, parent=True, fullPath=True)
-        joint = parents[0] if parents else None
-
-
 def createIkHandle(
     startJoint=_UNSET, endJoint=_UNSET, *, solver=_UNSET, sol=_UNSET, name=_UNSET, n=_UNSET, curve=_UNSET, c=_UNSET, sj=_UNSET, ee=_UNSET, **kwargs
 ):
@@ -100,7 +74,7 @@ def createIkHandle(
         >>> # cmds.ikHandle と同じ短縮名でも指定できる。
         >>> handle = mlib.createIkHandle(sj=shoulder, ee=wrist, sol="ikSCsolver", n="arm_sc_ikh")
     """
-    # nodes はcmdsを参照するため、循環importを避けて関数内で読み込む。
+    # nodesはcmdsを参照するため、循環importを避けて関数内で読み込む。
     from ..nodes.joint import Joint
     from ..nodes.node import Node
 
@@ -138,3 +112,29 @@ def createIkHandle(
         _record_chain_angles(start._full_name(), end._full_name())
         result = cmds.ikHandle(**flags)
         return Node(result[0])
+
+
+def _record_chain_angles(start, end):
+    """IKチェーンのjointの角度アトリビュートを、Undoで戻せるようにする。
+
+    ``cmds.ikHandle`` はpreferredAngleなどを、Undoに記録せずに書き換える。そのため作成の前に、
+    今と同じ値をcmds.setAttrで書き込み、元の値をUndoへ記録しておく。
+    ロックされたアトリビュートと、入力の接続があるアトリビュートは対象にしない。
+
+    Args:
+        start (str): 開始jointの完全パス。
+        end (str): 末端jointの完全パス。
+
+    Returns:
+        None: 値を返さない。
+    """
+    joint = end
+    while joint:
+        for attribute in ("preferredAngle", "fkRotate", "ikRotate"):
+            plug = joint + "." + attribute
+            if cmds.getAttr(plug, settable=True):
+                cmds.setAttr(plug, *cmds.getAttr(plug)[0])
+        if joint == start:
+            break
+        parents = cmds.listRelatives(joint, parent=True, fullPath=True)
+        joint = parents[0] if parents else None

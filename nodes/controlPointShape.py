@@ -125,7 +125,7 @@ class _ControlPointShape(Shape):
         _write_points([_mirror_plan(self._point_components(indices), axis, ws, pivot, fast, check)], fast, self._mirror_chunk, check)
 
     def _raw_points(self, worldSpace):
-        """すべての点の位置を om2 の点列で返す(派生クラスが実装する)。
+        """すべての点の位置をom2の点列で返す(派生クラスが実装する)。
 
         Args:
             worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間で扱う。

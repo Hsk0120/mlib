@@ -116,10 +116,10 @@ def _reload_order(module_names):
 def _module_dependencies(module, module_names):
     """モジュールが依存しているmlibのモジュール名を取り出す。
 
-    モジュールの globals を調べる。import の循環を避けるため関数の中で import している参照
-    (例: nodes.node と plugs.plug がお互いを参照する場合)は globals に出てこないので、
+    モジュールのglobalsを調べる。importの循環を避けるため関数の中でimportしている参照
+    (例: nodes.nodeとplugs.plugがお互いを参照する場合)はglobalsに出てこないので、
     ここでは見つけられない。これらは読み直す順番に関係しない。実行時には、呼ぶたびにその時点の
-    sys.modules から取り出すので、読み直し忘れにはならない。
+    sys.modulesから取り出すので、読み直し忘れにはならない。
 
     Args:
         module (types.ModuleType): 依存を調べるモジュール。
@@ -134,8 +134,8 @@ def _module_dependencies(module, module_names):
         if owner in module_names and owner != module.__name__:
             dependencies.add(owner)
             # `from ..maths import Matrix` のようにパッケージ経由で取り込んだ名前は、
-            # 定義 module だけでなくその親パッケージ(__init__)も先に読み直す必要がある。
-            assert isinstance(owner, str)  # module_names は文字列の集まり。
+            # 定義moduleだけでなくその親パッケージ(__init__)も先に読み直す必要がある。
+            assert isinstance(owner, str)  # module_namesは文字列の集まり。
             package = owner.rpartition(".")[0]
             while package and package in module_names:
                 if package != module.__name__ and not module.__name__.startswith(package + "."):

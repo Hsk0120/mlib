@@ -48,7 +48,7 @@ def createGroup(nodes=None, *, name=_UNSET, n=_UNSET, parent=None, world=_UNSET,
         >>> offset.getChildren()[0] == ctrl
         True
     """
-    # nodes はcmdsを参照するため、循環importを避けて関数内で読み込む。
+    # nodesはcmdsを参照するため、循環importを避けて関数内で読み込む。
     from ..nodes.node import Node
     from ..nodes.transform import Transform
 
@@ -82,6 +82,6 @@ def createGroup(nodes=None, *, name=_UNSET, n=_UNSET, parent=None, world=_UNSET,
         flags["world"] = True
     with undoTransaction("mlibCreateGroup"), preservedSelection():
         group = cmds.group(paths, **flags) if paths else cmds.group(empty=True, **flags)
-        # cmds.group は短い名前を返すため、選択(作成直後のグループ)から一意な名前を得る。
+        # cmds.groupは短い名前を返すため、選択(作成直後のグループ)から一意な名前を得る。
         selected = cmds.ls(selection=True, long=True)
         return Node(selected[0] if selected else group)

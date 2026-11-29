@@ -36,7 +36,7 @@ class DetailedNotificationTest(unittest.TestCase):
         self.assertIn("CUSTOM ERROR operation A <failed>", details)
         self.assertIn("Traceback", details)
         self.assertIn("ValueError: exception detail", details)
-        summary = viewport.call_args[1]["amg"]
+        summary = viewport.call_args[1]["assistMessage"]
         self.assertIn("operation A &lt;failed&gt;", summary)
         self.assertNotIn("exception detail", summary)
         self.assertNotIn("CUSTOM", summary)
@@ -63,7 +63,7 @@ class DetailedNotificationTest(unittest.TestCase):
         self.assertIn("operation failed", details)
         self.assertIn("ValueError: original detail", details)
         self.assertIn("ログ書式の適用に失敗", details)
-        self.assertNotIn("original detail", viewport.call_args[1]["amg"])
+        self.assertNotIn("original detail", viewport.call_args[1]["assistMessage"])
 
 
 class HandlerFallbackTest(unittest.TestCase):

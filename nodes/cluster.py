@@ -1,4 +1,4 @@
-"""Maya の cluster デフォーマを扱う。"""
+"""Mayaのclusterデフォーマを扱う。"""
 
 from .geometryFilter import GeometryFilter
 

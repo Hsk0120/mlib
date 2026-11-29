@@ -94,8 +94,8 @@ def select(
 
     Raises:
         TypeError: 長い名前と短い名前を同時に指定した場合、またはnodesの要素が対応していない型の場合。
-        ValueError: nodes の要素に空文字列、または削除済みの対象が含まれる場合。
-        RuntimeError: Maya が選択を拒否した場合。
+        ValueError: nodesの要素に空文字列、または削除済みの対象が含まれる場合。
+        RuntimeError: Mayaが選択を拒否した場合。
 
     Examples:
         >>> import mlib
@@ -125,7 +125,7 @@ def select(
         ),
     )
     with undoChunk("mlibSelect"):
-        # 循環参照の回避: core は cmds を参照するため、使う時点で読み込む。
+        # 循環参照の回避: coreはcmdsを参照するため、使う時点で読み込む。
         from ..core.object import Object
 
         if nodes is None:

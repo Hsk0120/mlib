@@ -8,7 +8,7 @@ import maya.cmds as cmds
 import mlib
 
 
-class ConsolidatedDagTests(unittest.TestCase):
+class ConsolidatedDagTest(unittest.TestCase):
     """隔離シーンで検索条件、UndoとOpenMaya更新の差を確認する。"""
 
     def setUp(self):

@@ -21,18 +21,18 @@ def getNode(value: str | Node | Plug | Component | Components | om2.MObject | om
 
     Args:
         value (str | Node | Plug | Component | Components | om2.MObject | om2.MDagPath | om2.MPlug):
-            ノード名、mlib のオブジェクト、または Maya API 2.0 のオブジェクト。Plug・MPlug は
-            持ち主のノード、Component・Components は持ち主のシェイプとして扱う。
+            ノード名、mlibのオブジェクト、またはMaya API 2.0のオブジェクト。Plug・MPlugは
+            持ち主のノード、Component・Componentsは持ち主のシェイプとして扱う。
 
     Returns:
         Node: 実際のノード型に合ったオブジェクト。
 
     Raises:
-        TypeError: 対応していない型を渡した場合、または依存ノード以外(アトリビュートなど)を指す MObject の場合。
-        ValueError: 持ち主のノードは有効だが、アトリビュートが ``deleteAttr`` で削除済みの Plug・MPlug の場合
+        TypeError: 対応していない型を渡した場合、または依存ノード以外(アトリビュートなど)を指すMObjectの場合。
+        ValueError: 持ち主のノードは有効だが、アトリビュートが ``deleteAttr`` で削除済みのPlug・MPlugの場合
             (``mlib.plugs.plug.DeletedAttributeError``)。
         RuntimeError: ノードが1つに決まらない場合(存在しない場合や、``"bulk*"`` のようなパターンを
-            含めて複数の対象に一致する場合)、または空か削除済みのオブジェクトや om2 のオブジェクトを
+            含めて複数の対象に一致する場合)、または空か削除済みのオブジェクトやom2のオブジェクトを
             渡した場合。
 
     Examples:

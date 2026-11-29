@@ -11,7 +11,7 @@ for _name in ("collection_export", "discover_node_package", "get", "node_wrapper
     globals().pop(_name, None)
 
 
-#: node_type -> 継承チェーン(自身を先頭、基底型へ向かう順)の tuple。
+#: node_type -> 継承チェーン(自身を先頭、基底型へ向かう順)のtuple。
 _inherited_types_cache = {}
 
 #: クラスを自動で作る登録表。型の継承のキャッシュを消すときに、作ったクラスも捨てる。
@@ -78,16 +78,16 @@ def _inherited_node_types(node_type):
 
     ``cmds.nodeType(node_type, isTypeName=True, inherited=True)`` を使う。
     これはノードが無くても、型名だけで継承を調べられる。
-    ただし毎回 Maya に問い合わせると少し遅いので、Maya が認識した型名だけ結果を保存しておく。
+    ただし毎回Mayaに問い合わせると少し遅いので、Mayaが認識した型名だけ結果を保存しておく。
     知らない型名は、後からプラグインで追加されるかもしれないので、結果を保存しない。
-    Maya API 2.0 には同じことを調べる方法が無いため、cmds を使う。
+    Maya API 2.0には同じことを調べる方法が無いため、cmdsを使う。
 
     Args:
-        node_type (str): Maya の nodeType 名。
+        node_type (str): MayaのnodeType名。
 
     Returns:
-        tuple[str, ...]: 継承チェーン。node_type 自身が先頭で、直接の親から基底の型へ向かって並ぶ。
-            Maya が認識しない型名なら、node_type 自身だけの1要素の tuple。
+        tuple[str, ...]: 継承チェーン。node_type自身が先頭で、直接の親から基底の型へ向かって並ぶ。
+            Mayaが認識しない型名なら、node_type自身だけの1要素のtuple。
     """
     cached = _inherited_types_cache.get(node_type)
     if cached is not None:
@@ -108,14 +108,14 @@ def _node_type_exists(node_type):
 
     :func:`_inherited_node_types` と同じ問い合わせと保存を使う。保存するのは認識できた型だけにする。
     知らない型名は、後からプラグインで追加されるかもしれないので、毎回問い合わせる。
-    ``om2.MNodeClass(知らない型)`` は例外にならず、typeId 0 を返すだけ。そのため、型があるかどうかの判定は
-    この cmds の問い合わせだけで行う。
+    ``om2.MNodeClass(知らない型)`` は例外にならず、typeId 0を返すだけ。そのため、型があるかどうかの判定は
+    このcmdsの問い合わせだけで行う。
 
     Args:
-        node_type (str): Maya の nodeType 名。
+        node_type (str): MayaのnodeType名。
 
     Returns:
-        bool: ``cmds.nodeType(node_type, isTypeName=True)`` が型名として認識すれば True。
+        bool: ``cmds.nodeType(node_type, isTypeName=True)`` が型名として認識すればTrue。
     """
     if node_type in _inherited_types_cache:
         return True
@@ -213,13 +213,13 @@ def _clear_type_hierarchy_cache():
 
 
 def _generated_class_name(node_type):
-    """Maya の nodeType 名から、自動で作るクラスの名前を決める。
+    """MayaのnodeType名から、自動で作るクラスの名前を決める。
 
     先頭の1文字を大文字にする(``pointLight`` → ``PointLight``)。
     先頭がもともと大文字の型名(``AISEnvFacade`` など)は、そのまま使う。
 
     Args:
-        node_type (str): Maya の nodeType 名。
+        node_type (str): MayaのnodeType名。
 
     Returns:
         str: 自動で作るクラスの名前。
@@ -230,28 +230,28 @@ def _generated_class_name(node_type):
 class NodeRegistry:
     """ノード型・アトリビュート型などの名前と、クラスを対応づける登録表。
 
-    ``generate_classes=True`` の表は、Maya が認識するが登録されていない nodeType に対して、
-    クラスを自動で作って返す。自動で作るクラスの親は、Maya の継承チェーン
+    ``generate_classes=True`` の表は、Mayaが認識するが登録されていないnodeTypeに対して、
+    クラスを自動で作って返す。自動で作るクラスの親は、Mayaの継承チェーン
     (``cmds.nodeType(inherited=True)``)の上で最も近い登録済みのクラスになる。
 
     登録済みのクラスと、作る対象の間にある抽象型(weightGeometryFilter・containerBase・
-    entity など)のクラスは作らない。そのため、自動で作ったクラスどうしの ``isinstance`` は
-    Maya の継承を表さない。継承を判定するときは ``Node.isType()`` を使う。
+    entityなど)のクラスは作らない。そのため、自動で作ったクラスどうしの ``isinstance`` は
+    Mayaの継承を表さない。継承を判定するときは ``Node.isType()`` を使う。
     """
 
     def __init__(self, fallback_class, resolve_inherited_types=False, generate_classes=False):
         """登録表を作る。最初は何も登録されていない。
 
         Args:
-            fallback_class (type): 登録されていない名前に使うクラス。Maya が認識しない
+            fallback_class (type): 登録されていない名前に使うクラス。Mayaが認識しない
                 型名では、クラスを自動で作らずにこのクラスを返す。
             resolve_inherited_types (bool): ``True`` なら、そのままの名前で登録が無いとき、
-                Maya のノードタイプの継承チェーンをたどり、最も近い登録済みの祖先の型のクラスを返す
-                (Plug のアトリビュート型のように、Mayaのノードタイプの継承と関係ない名前の表では使わない)。
+                Mayaのノードタイプの継承チェーンをたどり、最も近い登録済みの祖先の型のクラスを返す
+                (Plugのアトリビュート型のように、Mayaのノードタイプの継承と関係ない名前の表では使わない)。
                 ``generate_classes=True`` では、この設定に関わらず継承チェーンを使う。
-            generate_classes (bool): ``True`` なら、そのままの名前で登録が無く Maya が認識する型に
+            generate_classes (bool): ``True`` なら、そのままの名前で登録が無くMayaが認識する型に
                 対して、クラスを自動で作って保存する。親は最も近い登録済みの祖先の型
-                (無ければ fallback_class)。祖先の型のクラスをそのまま返すことはしない。
+                (無ければfallback_class)。祖先の型のクラスをそのまま返すことはしない。
 
         Returns:
             None: 値を返さない。
@@ -330,7 +330,7 @@ class NodeRegistry:
         4. 最も近い登録済みの祖先の型(resolve_inherited_types=True)
         5. fallback_class
 
-        Maya が認識しない型名ではクラスを作らず、fallback_classを返す(知らない型名は、後からプラグインで
+        Mayaが認識しない型名ではクラスを作らず、fallback_classを返す(知らない型名は、後からプラグインで
         追加されるかもしれないので、見つからなかった結果は保存しない)。
 
         Args:
@@ -360,10 +360,10 @@ class NodeRegistry:
         """登録したクラスを返す。登録が無ければ ``None``。
 
         fallback_classを使わず、「その名前そのままの登録があるか」だけを知りたいときに使う
-        (例: Plug のアトリビュート型で処理を振り分けるとき)。自動で作ったクラスは登録ではないので返さない。
+        (例: Plugのアトリビュート型で処理を振り分けるとき)。自動で作ったクラスは登録ではないので返さない。
 
         Args:
-            key (str | None): 登録した名前(nodeType やアトリビュート型など)。None は登録が無いものとして扱う。
+            key (str | None): 登録した名前(nodeTypeやアトリビュート型など)。Noneは登録が無いものとして扱う。
 
         Returns:
             type | None: 登録済みクラス。
@@ -373,15 +373,15 @@ class NodeRegistry:
     def _generate_class(self, node_type):
         """登録されていない型のクラスを自動で作る。
 
-        Maya が認識する型が対象。作ったクラスは保存してから返す。
+        Mayaが認識する型が対象。作ったクラスは保存してから返す。
         親は、継承チェーンの上で最も近い登録済みのクラスにする。チェーンに登録が無ければ
         fallback_classを親にする。間にある抽象型のクラスは作らない。
 
         Args:
-            node_type (str): Maya が認識する nodeType 名。
+            node_type (str): Mayaが認識するnodeType名。
 
         Returns:
-            type: 作ったクラス。``_generated_node_type`` に型名、``_generated`` に True を持つ。
+            type: 作ったクラス。``_generated_node_type`` に型名、``_generated`` にTrueを持つ。
         """
         parent = self._fallback_class
         parent_type = None
