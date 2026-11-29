@@ -1,6 +1,6 @@
 """``mlib.json.nodeRef`` のテスト。
 
-- mlib.json の基盤(codec・file・名前の対応付け・参照・Snapshot 基底)を確かめる。
+- mlib.json の基盤(codec・file・名前の対応付け・参照)を確かめる。
 """
 
 import json as std_json
@@ -15,12 +15,12 @@ mlib.reload()
 
 from support.namespaceCase import NamespaceCase
 
-from mlib.json import ComponentRef, NameMapping, NodeRef, PlugRef, Snapshot
+from mlib.json import NameMapping, NodeRef, PlugRef
 from mlib.plugs.plug import MissingAttributeError
 
 
 class ReferenceTest(NamespaceCase):
-    """ノード・Plug・コンポーネントの参照。"""
+    """ノード・Plugの参照。"""
 
     PREFIX = "mlibSpecJsonRef_"
 
@@ -66,34 +66,17 @@ class ReferenceTest(NamespaceCase):
         self.assertEqual(plug.getAttributeName(kind="short"), "tx")
         self.assertIsNone(PlugRef(ref.node, "noSuchAttr").resolve())
 
-    def test_component_ref(self):
-        cube = cmds.polyCube(name=self.name("cube"), constructionHistory=False)[0]
-        shape = mlib.getNode(cube).getShape()
-        ref = ComponentRef.capture(shape.getVertices([5, 1, 3]))
-        self.assertEqual(ref.type, "vtx")
-        self.assertEqual(ref.indices, (5, 1, 3))
-        self.assertEqual(ComponentRef._from_data(ref._to_data()), ref)
-        resolved = ref.resolve()
-        self.assertEqual(resolved.indices, (5, 1, 3))
-        self.assertEqual(ComponentRef.capture(shape.getVertices([2])[0]).indices, (2,))
-        self.assertIsNone(ComponentRef(ref.node, "vtx", [100]).resolve())
-        with self.assertRaises(ValueError):
-            ComponentRef(ref.node, "pt", [1])
-
     def test_repr_and_equality(self):
         """3つの参照の表記と、ほかの型との比較を確かめる。"""
         node = NodeRef("chrA:arm", dagPath="|chrA:arm", type="joint")
         plug = PlugRef(node, "translateX")
-        component = ComponentRef(node, "vtx", [1, 2, 3])
         self.assertEqual(repr(node), "NodeRef('chrA:arm', type='joint')")
         self.assertEqual(repr(plug), "PlugRef('chrA:arm.translateX')")
-        self.assertEqual(repr(component), "ComponentRef('chrA:arm', 'vtx', 3 indices)")
-        for ref in (node, plug, component):
+        for ref in (node, plug):
             with self.subTest(ref=repr(ref)):
                 self.assertNotEqual(ref, "chrA:arm")
                 self.assertIs(ref.__eq__(1), NotImplemented)
         self.assertNotEqual(plug, PlugRef(node, "translateY"))
-        self.assertNotEqual(component, ComponentRef(node, "vtx", [1, 2]))
         self.assertEqual(NodeRef("a", dagPath="", type="").dagPath, None)
         self.assertEqual(plug._mapped_name(NameMapping(namespaceMap={"chrA": "chrB"})), "chrB:arm.translateX")
 
@@ -109,17 +92,12 @@ class ReferenceTest(NamespaceCase):
             (lambda: PlugRef("a", "tx"), TypeError),
             (lambda: PlugRef(node, 1), TypeError),
             (lambda: PlugRef(node, ""), ValueError),
-            (lambda: ComponentRef("a", "vtx", [0]), TypeError),
-            (lambda: ComponentRef(node, "vtx", [1.0]), TypeError),
-            (lambda: ComponentRef(node, "vtx", [True]), TypeError),
-            (lambda: ComponentRef(node, "vtx", [-1]), ValueError),
-            (lambda: ComponentRef.capture(self.joint), TypeError),
         ):
             with self.subTest(error=error), self.assertRaises(error):
                 factory()
-        for ref_type in (NodeRef, PlugRef, ComponentRef):
+        for ref_type in (NodeRef, PlugRef):
             with self.subTest(ref_type=ref_type.__name__), self.assertRaises(TypeError):
-                ref_type._from_data({"name": "a", "node": {"name": "a"}, "attr": "tx", "type": "vtx", "indices": [0]}).resolve("a")
+                ref_type._from_data({"name": "a", "node": {"name": "a"}, "attr": "tx"}).resolve("a")
 
     def test_capture_missing(self):
         """無いノードはRuntimeError、無いアトリビュート・無いノードのPlugはMissingAttributeErrorになることを確かめる。"""
@@ -140,17 +118,12 @@ class ReferenceTest(NamespaceCase):
             (PlugRef._from_data, {"node": node}),
             (PlugRef._from_data, {"node": node, "attr": 1}),
             (PlugRef._from_data, {"node": {"name": 1}, "attr": "tx"}),
-            (ComponentRef._from_data, []),
-            (ComponentRef._from_data, {"node": node, "type": "vtx"}),
-            (ComponentRef._from_data, {"node": node, "type": "vtx", "indices": [0.5]}),
-            (ComponentRef._from_data, {"node": node, "type": "vtx", "indices": [-1]}),
-            (ComponentRef._from_data, {"node": node, "type": "bogus", "indices": [0]}),
         ):
             with self.subTest(data=data), self.assertRaises(ValueError):
                 factory(data)
 
     def test_capture_deleted_and_resolve_missing(self):
-        """削除したノード・Plugの記録をRuntimeErrorにし、シェイプが無いコンポーネントはNoneを返すことを確かめる。"""
+        """削除したノード・Plugの記録をRuntimeErrorにすることを確かめる。"""
         node = mlib.getNode(self.joint)
         plug = node.getPlug("tx")
         cmds.delete(self.joint)
@@ -158,40 +131,6 @@ class ReferenceTest(NamespaceCase):
             NodeRef.capture(node)
         with self.assertRaises(RuntimeError):
             PlugRef.capture(plug)
-        cube = cmds.polyCube(name=self.name("cube"), constructionHistory=False)[0]
-        ref = ComponentRef.capture(mlib.getNode(cube).getShape().getVertices([0]))
-        self.assertEqual(ref.resolve(NameMapping(namespaceMap={self.ns: self.other})), None)
-        self.assertEqual(ref._mapped_name(NameMapping(namespaceMap={self.ns: self.other})), self.other + ":cubeShape.vtx[...]")
-
-
-class _OffsetSnapshot(Snapshot):
-    """テスト用: ノードの translateX を書く最小の種類。"""
-
-    FORMAT = "mlib.test.offset"
-    VERSION = 1
-
-    @classmethod
-    def capture(cls, nodes):
-        return cls({"items": [{"node": NodeRef.capture(node)._to_data(), "value": cmds.getAttr(str(node) + ".tx")} for node in nodes]})
-
-    def apply(self, *, nameMap=None, replace=None, namespaceMap=None, fail=False):
-        return self._run_apply({"nameMap": nameMap, "replace": replace, "namespaceMap": namespaceMap}, {"fail": fail})
-
-    def _validate(self, mapping, report, options):
-        for item in self._data["items"]:
-            ref = NodeRef._from_data(item["node"])
-            if ref.resolve(mapping) is None:
-                report._add_missing(ref._mapped_name(mapping))
-            if item["value"] < 0:
-                report._add_error("negative value")
-
-    def _apply(self, mapping, report, options, fast):
-        for item in self._data["items"]:
-            node = NodeRef._from_data(item["node"]).resolve(mapping)
-            if node is not None:
-                cmds.setAttr(node.getName(full=True) + ".tx", item["value"])
-        if options["fail"]:
-            raise RuntimeError("fail on purpose")
 
 
 if __name__ == "__main__":

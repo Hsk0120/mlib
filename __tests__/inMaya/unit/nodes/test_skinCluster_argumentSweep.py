@@ -25,7 +25,7 @@ mlib.reload()
 from support.argumentSweep import ArgumentSweepCase
 from support.argumentTable import DELETED_NODE, MISSING_NAME, Lazy, Method, RoundTrip
 
-from mlib.json.snapshot import ValidationReport
+from mlib.json.validationReport import ValidationReport
 from mlib.maths import easing
 
 #: 平面の頂点の数。

@@ -19,14 +19,12 @@ from .codec import _decode, _encode
 _LINEAR_UNIT = "cm"
 _ANGLE_UNIT = "deg"
 _TIME_UNIT = "frame"
-#: 読み込むときのfpsの扱い。"frame" はフレーム番号を保ち、"sec" は秒を保つ。
-_TIMINGS = ("frame", "sec")
 
 
 class Header:
     """JSONファイルのヘッダー(形式名・版・書き出した環境・単位)を持つ。
 
-    ``_load`` が返し、時間の換算(``_convert_time``)に使う。書き出すときは ``_dump`` が
+    ``_load`` が返す。書き出すときは ``_dump`` が
     今のシーンから作るので、自分で作る必要はない。
     """
 
@@ -146,28 +144,6 @@ class Header:
         except (KeyError, TypeError) as error:
             raise ValueError(f"JSONのヘッダーが不正です: {error}") from error
 
-    def _convert_time(self, frame, timing="frame"):
-        """保存したときのフレームを、今のシーンのフレームへ換算する。
-
-        ``timing="frame"`` は、フレーム番号をそのまま返す(何コマ目かを保つ)。
-        ``"sec"`` は、保存したときのfpsで秒にしてから、今のfpsのフレームへ直す(実際の時間を保つ)。
-        fpsが同じなら、どちらも同じ値になる。
-
-        Args:
-            frame (float): 保存したときのフレーム。
-            timing (str): ``"frame"`` か ``"sec"``。既定は ``"frame"``。
-
-        Returns:
-            float: 今のシーンのフレーム。
-
-        Raises:
-            ValueError: timingが ``"frame"``・``"sec"`` 以外の場合。
-        """
-        _require_timing(timing)
-        if timing == "frame":
-            return frame
-        return frame / self._fps * _current_fps()
-
     def _to_data(self):
         """ファイルに書くヘッダーの辞書を返す。
 
@@ -284,16 +260,3 @@ def _load(path, format, version):
     if header.version != version:
         raise ValueError(f"{os.fspath(path)}は{format}のバージョン{header.version}です。バージョン{version}が必要です")
     return header, _decode(payload["data"])
-
-
-def _require_timing(timing):
-    """時間の扱いの指定を確かめる。
-
-    Args:
-        timing (str): ``"frame"`` または ``"sec"``。
-
-    Raises:
-        ValueError: それ以外の場合。
-    """
-    if timing not in _TIMINGS:
-        raise ValueError(f"timingは'frame'か'sec'で指定してください: {timing!r}")

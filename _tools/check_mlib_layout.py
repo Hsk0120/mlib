@@ -136,13 +136,7 @@ PREFIX_PAIRS = (("disconnect", "connect"), ("unlock", "lock"), ("hide", "show"),
 INFORMATIONAL = {"L023", "L041", "L077", "L095"}
 #: 上書きで引数を変えてよいもの(L090)。キーは ``"クラス.メソッド"``、値は理由。
 #: 基底の引数をすべて同じ形で持ち、キーワード専用で既定値つきの引数を足すだけの上書きは、表に書かなくてよい。
-OVERRIDE_ALLOWED = {
-    "AnimationSnapshot.capture": "作り方のクラスメソッド。基底は *args, **kwargs の抽象で、何から取るかは種類ごと",
-    "AttributesSnapshot.capture": "作り方のクラスメソッド。基底は *args, **kwargs の抽象で、何から取るかは種類ごと",
-    "DrivenKeysSnapshot.capture": "作り方のクラスメソッド。基底は *args, **kwargs の抽象で、何から取るかは種類ごと",
-    "PoseSnapshot.capture": "作り方のクラスメソッド。基底は *args, **kwargs の抽象で、何から取るかは種類ごと",
-    "SelectionSnapshot.capture": "作り方のクラスメソッド。基底は *args, **kwargs の抽象で、何から取るかは種類ごと",
-}
+OVERRIDE_ALLOWED = {}
 #: 親子でないクラスで、同じ名前の公開メソッドの引数名が違ってよいもの(L094)。キーはメソッド名、値は ``{クラス名: 理由}``。
 #: 表に無いクラスどうしは、引数名の集まりが同じでなければならない。``"*"`` はその名前のメソッドすべて(名前だけが共通のもの)。
 SIBLING_ALLOWED = {
@@ -199,7 +193,6 @@ SIBLING_ALLOWED = {
     "getVertices": {"Mesh": "メッシュ全体から番号で選んで取る。コンポーネントは隣の要素を取るので番号が無い"},
     "getWeights": {"SkinCluster": "頂点ごとのスキンウェイト(形状・頂点・インフルエンスで絞る)。コンストレイントのウェイトとは別の物"},
     "isValid": {"Plug": "elements はマルチアトリビュートの要素があるかまで確かめる(アトリビュートだけの指定)"},
-    "load": {"Snapshot": "ファイルから読む(プラグインの読み込みとは別の物)"},
     "mirror": {
         "EulerRotate": "回転は位置を持たないので pivot が無い",
         "Joint": "ジョイントの複製によるミラー(mirrorJoint)。面・振る舞い・名前の置き換えを持つ",
@@ -219,7 +212,6 @@ SIBLING_ALLOWED = {
     "replace": {"*": "名前だけが共通(登録表の置き換えと、版の値の置き換え)"},
     "reset": {"DagPose": "メンバーを保存した姿勢へ戻す(Plug は既定値へ戻す)"},
     "round": {"EulerRotate": "角度を丸める単位(unit)を選ぶ"},
-    "save": {"Snapshot": "ファイルへ書く(シーンの保存とは別の物)"},
     "select": {
         "Keyframe": "キーの選択(selectKey)。add は今の選択に加える",
         "Keyframes": "キーの選択(selectKey)。add は今の選択に加える",

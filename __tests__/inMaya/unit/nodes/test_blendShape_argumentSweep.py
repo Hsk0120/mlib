@@ -22,7 +22,7 @@ mlib.reload()
 from support.argumentSweep import ArgumentSweepCase
 from support.argumentTable import DELETED_NODE, DELETED_PLUG, MISSING_NAME, Lazy, Method, RoundTrip
 
-from mlib.json.snapshot import ValidationReport
+from mlib.json.validationReport import ValidationReport
 
 #: 平面の頂点の数。
 VERTEX_COUNT = 10

@@ -7,10 +7,7 @@
 
 import functools
 import math
-import os
-import shutil
 import sys
-import tempfile
 import unittest
 from unittest import mock
 
@@ -25,7 +22,7 @@ from mlib.common import DrivenKey, Plugin, ScalarGraph, Time
 from mlib.common.callbacks import Callbacks
 from mlib.common.environment import Environment
 from mlib.components import UV, CVs, Edges, UVs, Vertex, Vertices
-from mlib.json import ComponentRef, NameMapping, NodeRef, PlugRef, PoseSnapshot
+from mlib.json import NameMapping, NodeRef, PlugRef
 from mlib.maths import EulerRotate, Quaternion
 
 _MISSING_PLUGIN = "mlibSpecNoSuchPlugin_errorPaths"
@@ -794,13 +791,12 @@ class UVSetterErrorTest(_ErrorCase):
 
 
 class JsonRefErrorTest(_ErrorCase):
-    """NodeRef・PlugRef・ComponentRef.resolve の mapping の型の拒否と、見つからない場合の None。"""
+    """NodeRef・PlugRef.resolve の mapping の型の拒否と、見つからない場合の None。"""
 
     def test_resolve_mapping_type(self):
         """mapping が NameMapping・None 以外なら TypeError。"""
         node = self.transform()
-        mesh = self.plane()[1]
-        refs = (("NodeRef", NodeRef.capture(node)), ("PlugRef", PlugRef.capture(node + ".tx")), ("ComponentRef", ComponentRef.capture(Vertices(mesh, [0, 1]))))
+        refs = (("NodeRef", NodeRef.capture(node)), ("PlugRef", PlugRef.capture(node + ".tx")))
         for name, ref in refs:
             for mapping in ({}, "a", 5):
                 with self.subTest(ref=name, mapping=mapping):
@@ -811,39 +807,11 @@ class JsonRefErrorTest(_ErrorCase):
                 self.assertIsNotNone(ref.resolve())
 
     def test_resolve_missing(self):
-        """対象が無い・範囲外なら例外にせず None。"""
+        """対象が無ければ例外にせず None。"""
         missing = NodeRef(self.name("noSuchNode"))
         self.assertIsNone(missing.resolve())
         self.assertIsNone(PlugRef(missing, "tx").resolve())
         self.assertIsNone(PlugRef(NodeRef.capture(self.transform()), "noSuchAttr").resolve())
-        mesh = self.plane()[1]
-        self.assertIsNone(ComponentRef(NodeRef.capture(mesh), "vtx", [100]).resolve())
-
-
-class SnapshotSaveErrorTest(_ErrorCase):
-    """Snapshot.save は書き出せない場合 OSError で、ファイルを残さない。"""
-
-    def setUp(self):
-        super().setUp()
-        self.folder = tempfile.mkdtemp(prefix="mlibSpecErrSave")
-
-    def tearDown(self):
-        shutil.rmtree(self.folder, ignore_errors=True)
-        super().tearDown()
-
-    def test_unwritable_destination(self):
-        """存在しないフォルダ・既存のフォルダへの書き出し。"""
-        snapshot = PoseSnapshot.capture([self.transform()])
-        existing_dir = os.path.join(self.folder, "dir")
-        os.mkdir(existing_dir)
-        for label, path in (("missing folder", os.path.join(self.folder, "missing", "pose.json")), ("directory", existing_dir)):
-            with self.subTest(case=label):
-                with self.assertRaises(OSError):
-                    snapshot.save(path)
-                self.assertEqual(sorted(os.listdir(self.folder)), ["dir"])
-                self.assertEqual(os.listdir(existing_dir), [])
-        path = snapshot.save(os.path.join(self.folder, "pose.json"))
-        self.assertTrue(path.is_file())
 
 
 class MathsErrorTest(unittest.TestCase):

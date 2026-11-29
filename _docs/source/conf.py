@@ -26,6 +26,11 @@ version = release
 
 # 2. APIページの自動生成
 # AutoAPIはPythonソースを静的解析する。Mayaもmlibもimportしない。
+# 解析(astroid)が別のファイルにある基底クラスを探せるように、mlibの親フォルダーを検索先の最後へ足す。
+# これが無いと、基底のファイルを派生より先に読んだときだけ継承が解決され、ファイルを読む順(OSで違う)で
+# 非公開の基底から受け継いだメソッドが載ったり載らなかったりする。最後に足すので標準ライブラリは隠さない。
+if str(_MLIB_ROOT.parent) not in sys.path:
+    sys.path.append(str(_MLIB_ROOT.parent))
 extensions = ["autoapi.extension", "sphinx.ext.napoleon", "mlibDocs", "mlibMarkdown"]
 autoapi_dirs = [str(_MLIB_ROOT)]
 autoapi_ignore = ["*/__tests__/*", "*/_docs/*", "*/_tools/*"]

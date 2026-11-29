@@ -18,13 +18,12 @@ import pathlib
 _LINEAR_UNIT: str
 _ANGLE_UNIT: str
 _TIME_UNIT: str
-_TIMINGS: tuple
 
 
 class Header:
     """JSONファイルのヘッダー(形式名・版・書き出した環境・単位)を持つ。
 
-    ``_load`` が返し、時間の換算(``_convert_time``)に使う。書き出すときは ``_dump`` が
+    ``_load`` が返す。書き出すときは ``_dump`` が
     今のシーンから作るので、自分で作る必要はない。
     """
     def __init__(self, format: str, version: int, *, mlib: str | None = ..., maya: str | None = ..., fps: float | None = ...) -> None:
@@ -104,24 +103,6 @@ class Header:
             ValueError: 必要なキーが無い場合、または単位に対応していない場合。
         """
         ...
-    def _convert_time(self, frame: float, timing: str = ...) -> float:
-        """保存したときのフレームを、今のシーンのフレームへ換算する。
-
-        ``timing="frame"`` は、フレーム番号をそのまま返す(何コマ目かを保つ)。
-        ``"sec"`` は、保存したときのfpsで秒にしてから、今のfpsのフレームへ直す(実際の時間を保つ)。
-        fpsが同じなら、どちらも同じ値になる。
-
-        Args:
-            frame (float): 保存したときのフレーム。
-            timing (str): ``"frame"`` か ``"sec"``。既定は ``"frame"``。
-
-        Returns:
-            float: 今のシーンのフレーム。
-
-        Raises:
-            ValueError: timingが ``"frame"``・``"sec"`` 以外の場合。
-        """
-        ...
     def _to_data(self) -> dict:
         """ファイルに書くヘッダーの辞書を返す。
 
@@ -193,16 +174,5 @@ def _load(path: str | os.PathLike, format: str, version: int) -> tuple[Header, d
         ValueError: JSONとして読めない場合、ファイルの形が違う場合、形式名・版が期待と違う場合、
             または単位に対応していない場合。
         OSError: 読み込みに失敗した場合。
-    """
-    ...
-
-def _require_timing(timing: str):
-    """時間の扱いの指定を確かめる。
-
-    Args:
-        timing (str): ``"frame"`` または ``"sec"``。
-
-    Raises:
-        ValueError: それ以外の場合。
     """
     ...

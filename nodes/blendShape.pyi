@@ -20,7 +20,7 @@ from .geometryFilter import GeometryFilter
 from .node import Node, Nodes
 from typing import Any, Iterable, Sequence
 from mlib.json.nameMapping import NameMapping
-from mlib.json.snapshot import ValidationReport
+from mlib.json.validationReport import ValidationReport
 from mlib.nodes.mesh import Mesh
 import os
 import pathlib

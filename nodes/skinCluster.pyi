@@ -29,7 +29,7 @@ from mlib.components.component import Components
 from mlib.components.vertex import Vertex
 from mlib.components.vertex import Vertices
 from mlib.json.nameMapping import NameMapping
-from mlib.json.snapshot import ValidationReport
+from mlib.json.validationReport import ValidationReport
 from mlib.nodes.container import Container
 from mlib.nodes.dagPose import DagPose
 from mlib.nodes.mesh import Mesh

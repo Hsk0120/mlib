@@ -1,19 +1,16 @@
 """``mlib.json.codec`` のテスト。
 
-- mlib.json の基盤(codec・file・名前の対応付け・参照・Snapshot 基底)を確かめる。
+- mlib.json の基盤(codec・file・名前の対応付け・参照)を確かめる。
 """
 
 import json as std_json
 import sys
 import unittest
 
-import maya.cmds as cmds
-
 import mlib
 
 mlib.reload()
 
-from mlib.json import NodeRef, Snapshot
 from mlib.json.codec import _decode, _encode
 from mlib.maths import EulerRotate, Matrix, Quaternion, Scale, Translate, Vector
 
@@ -95,36 +92,6 @@ class CodecTest(unittest.TestCase):
         for value in (Vector(float("inf"), 0, 0), Translate(0, float("nan"), 0), Quaternion(0, 0, 0, float("inf"))):
             with self.subTest(value=type(value).__name__), self.assertRaisesRegex(ValueError, "有限でない"):
                 _encode({"value": [value]})
-
-
-class _OffsetSnapshot(Snapshot):
-    """テスト用: ノードの translateX を書く最小の種類。"""
-
-    FORMAT = "mlib.test.offset"
-    VERSION = 1
-
-    @classmethod
-    def capture(cls, nodes):
-        return cls({"items": [{"node": NodeRef.capture(node)._to_data(), "value": cmds.getAttr(str(node) + ".tx")} for node in nodes]})
-
-    def apply(self, *, nameMap=None, replace=None, namespaceMap=None, fail=False):
-        return self._run_apply({"nameMap": nameMap, "replace": replace, "namespaceMap": namespaceMap}, {"fail": fail})
-
-    def _validate(self, mapping, report, options):
-        for item in self._data["items"]:
-            ref = NodeRef._from_data(item["node"])
-            if ref.resolve(mapping) is None:
-                report._add_missing(ref._mapped_name(mapping))
-            if item["value"] < 0:
-                report._add_error("negative value")
-
-    def _apply(self, mapping, report, options, fast):
-        for item in self._data["items"]:
-            node = NodeRef._from_data(item["node"]).resolve(mapping)
-            if node is not None:
-                cmds.setAttr(node.getName(full=True) + ".tx", item["value"])
-        if options["fail"]:
-            raise RuntimeError("fail on purpose")
 
 
 if __name__ == "__main__":

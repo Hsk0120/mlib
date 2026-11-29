@@ -27,7 +27,6 @@ EXCLUDED = {
     "nodes/blendShape.py:_Directories.*": "ターゲットのフォルダーを読み書きする内部のクラス。BlendShape のフォルダーのメソッドの行が確かめる",
     "components/edge.py:_Topology.*": "エッジのループをたどる内部のクラス。Edge・Edges のメソッドの行が確かめる",
     "decorator.py:_UndoChunk.*": "undoChunk が返す内部のクラス。undoChunk の行が確かめる",
-    "json/animationSnapshot.py:_LayerResolver.*": "アニメーションレイヤーを解決する内部のクラス。AnimationSnapshot.apply の行が確かめる",
     "util.py:_PointGrid.*": "近い点を探す内部のクラス。Mesh.getMirrorVertexMap などの行が確かめる",
 }
 

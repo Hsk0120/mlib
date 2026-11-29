@@ -1,6 +1,6 @@
 """``mlib.json.file`` のテスト。
 
-- mlib.json の基盤(codec・file・名前の対応付け・参照・Snapshot 基底)を確かめる。
+- mlib.json の基盤(codec・file・名前の対応付け・参照)を確かめる。
 """
 
 import json as std_json
@@ -16,7 +16,7 @@ import mlib
 
 mlib.reload()
 
-from mlib.json import Header, NodeRef, Snapshot
+from mlib.json import Header
 from mlib.json.file import _dump, _load
 from mlib.maths import Translate
 
@@ -76,17 +76,6 @@ class FileTest(unittest.TestCase):
             _dump({"a": 1}, target, "mlib.test", 1)
         self.assertEqual(os.listdir(self.folder), ["dir.json"])
 
-    def test_convert_time(self):
-        cmds.currentUnit(time="ntsc")
-        _dump({}, self.path, "mlib.test", 1)
-        header, _data = _load(self.path, "mlib.test", 1)
-        self.assertAlmostEqual(header.fps, 30.0)
-        cmds.currentUnit(time="film")
-        self.assertEqual(header._convert_time(30.0), 30.0)
-        self.assertAlmostEqual(header._convert_time(30.0, timing="sec"), 24.0)
-        with self.assertRaises(ValueError):
-            header._convert_time(1.0, timing="seconds")
-
     def test_header_properties_and_invalid_arguments(self):
         """Headerの値・表記と、不正な引数の例外の型を確かめる。"""
         header = Header("mlib.test", 3, mlib="1.2.3", maya="2027", fps=30)
@@ -135,36 +124,6 @@ class FileTest(unittest.TestCase):
                 std_json.dump(payload, stream)
             with self.subTest(label=label), self.assertRaises(ValueError):
                 _load(self.path, "mlib.test", 1)
-
-
-class _OffsetSnapshot(Snapshot):
-    """テスト用: ノードの translateX を書く最小の種類。"""
-
-    FORMAT = "mlib.test.offset"
-    VERSION = 1
-
-    @classmethod
-    def capture(cls, nodes):
-        return cls({"items": [{"node": NodeRef.capture(node)._to_data(), "value": cmds.getAttr(str(node) + ".tx")} for node in nodes]})
-
-    def apply(self, *, nameMap=None, replace=None, namespaceMap=None, fail=False):
-        return self._run_apply({"nameMap": nameMap, "replace": replace, "namespaceMap": namespaceMap}, {"fail": fail})
-
-    def _validate(self, mapping, report, options):
-        for item in self._data["items"]:
-            ref = NodeRef._from_data(item["node"])
-            if ref.resolve(mapping) is None:
-                report._add_missing(ref._mapped_name(mapping))
-            if item["value"] < 0:
-                report._add_error("negative value")
-
-    def _apply(self, mapping, report, options, fast):
-        for item in self._data["items"]:
-            node = NodeRef._from_data(item["node"]).resolve(mapping)
-            if node is not None:
-                cmds.setAttr(node.getName(full=True) + ".tx", item["value"])
-        if options["fail"]:
-            raise RuntimeError("fail on purpose")
 
 
 if __name__ == "__main__":

@@ -4,8 +4,7 @@
   引数の型・名前の値・見つからないノード・読めないファイルの拒否。例外の後はノードが増減しない。
   createDeformer の wire は形状の無い transform を ValueError にし、Mayaが失敗したときは作りかけのノードを消す。
 - common.references.createReference: 無いファイルは OSError で、リファレンスを作らない。
-- json: _dump・_load・Snapshot.load の OSError、Snapshot(data)・NameMapping._apply_path の TypeError、
-  AttributesSnapshot.capture の MissingAttributeError。
+- json: _dump・_load の OSError、NameMapping._apply_path の TypeError。
 - maths: tolerance の型の TypeError、Quaternion.fromRollBend・asRollBend の引数の拒否、Vector.cotan の ValueError。
 - logger.raiseWithNotify: fromException が例外でも None でもなければ TypeError。
 """
@@ -26,10 +25,9 @@ from support.namespaceCase import NamespaceCase
 
 from mlib import logger
 from mlib.common.references import createReference
-from mlib.json import AttributesSnapshot, NameMapping, PoseSnapshot
+from mlib.json import NameMapping
 from mlib.json.file import _dump, _load
 from mlib.maths import EulerRotate, Matrix, Quaternion, Vector
-from mlib.plugs.plug import MissingAttributeError
 
 
 class _ErrorCase(NamespaceCase):
@@ -257,7 +255,7 @@ class SkinFileErrorTest(_ErrorCase):
 
 
 class JsonErrorTest(_ErrorCase):
-    """json の file・Snapshot・NameMapping・AttributesSnapshot の拒否。"""
+    """json の file・NameMapping の拒否。"""
 
     def setUp(self):
         super().setUp()
@@ -283,16 +281,6 @@ class JsonErrorTest(_ErrorCase):
             with self.subTest(function="load", path=label):
                 with self.assertRaises(OSError):
                     _load(path, "mlib.spec", 1)
-            with self.subTest(function="PoseSnapshot.load", path=label):
-                with self.assertRaises(OSError):
-                    PoseSnapshot.load(path)
-
-    def test_from_data_type(self):
-        """Snapshot へ辞書以外を渡すと TypeError。"""
-        for data in ("data", 5, None, [("a", 1)]):
-            with self.subTest(data=data):
-                with self.assertRaises(TypeError):
-                    PoseSnapshot(data)
 
     def test_apply_path_type(self):
         """NameMapping._apply_path へ文字列以外を渡すと TypeError。"""
@@ -302,16 +290,6 @@ class JsonErrorTest(_ErrorCase):
             with self.subTest(path=path):
                 with self.assertRaises(TypeError):
                     mapping._apply_path(path)
-
-    def test_capture_missing_plug(self):
-        """無い Plug を指定すると MissingAttributeError(AttributeError の派生。RuntimeError の派生ではない)。"""
-        node = self.make("transform", "node")
-        for target in (node + ".noSuchAttr", [node + ".translateX", node + ".noSuchAttr"]):
-            with self.subTest(target=target):
-                with self.assertRaises(MissingAttributeError) as context:
-                    AttributesSnapshot.capture(target)
-                self.assertIsInstance(context.exception, AttributeError)
-                self.assertNotIsInstance(context.exception, RuntimeError)
 
 
 class MathsErrorTest(unittest.TestCase):

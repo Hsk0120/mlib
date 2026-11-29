@@ -55,7 +55,7 @@ NurbsSurface.clearUVDataは同じShapeへの形状データ書き戻しで明示
 | `maths/` | om2 を継承した数学型と `easing`(標準 `math` のみ) |
 | `common/` | 選択・名前空間・参照関係・単位・プラグイン導入状態・イベント・遅延実行・汎用計算の型 |
 | `core/` | 共通基底 `Object`・型登録 `NodeRegistry`・reload・拡張管理・編集基盤(`fastWrite`・`nodeEdit`・`geometryEdit`・`attributeEdit` 等) |
-| `json/` | シーンのデータの JSON 保存・復元(codec・file・参照・`Snapshot`) |
+| `json/` | シーンのデータの JSON 保存・復元の部品(codec・file・参照・名前の対応付け・`ValidationReport`) |
 | `logger.py` | 横断的な診断ログ・通知 |
 | `decorator.py` | デコレーター・コンテキストマネージャーと、fast/safe・フラグ正規化・Undo 文脈の内部補助 |
 | `util.py` | クラスに属さない小さな汎用関数と中立な値処理(標準ライブラリだけを import) |
@@ -333,7 +333,7 @@ def getFoo(self, worldSpace=_UNSET, *, ws=_UNSET):
     親の変更は `setParent`(`Namespace.setParent`)。
   - mlib 独自のメソッドに短縮名を置かない(`getMatrix` の `p`・`inv`、`getQuaternion` の `ra`・`r`・`jo` は消した)。短縮名は Maya のフラグを受ける入口と `ws` だけ。
 - 上書き(オーバーライド)で引数・意味・戻り値を変えない(2026-11-26)。基底の引数をすべて同じ形で持ち、その種類だけの引数をキーワード専用・既定値つきで
-  足すだけは許す(`AnimationSnapshot.apply`・`Mesh.getShadingEngines(perFace=)`)。派生クラスだけで要る引数は、基底へ上げて揃える
+  足すだけは許す(`Mesh.getShadingEngines(perFace=)`)。派生クラスだけで要る引数は、基底へ上げて揃える
   (`Node.delete(removeInfluence=, transferToParent=, repair=)` は Joint 以外では型の確認だけ)。対象を切り替える上書きは、基底の引数で選ぶ形にする
   (`DagNode.getSkinClusters(influence=True)`)。
 - 引数の表(2026-11-27): 2か所以上で使う引数名の決まり(働き・受け方・既定値・docstring の型・説明の決まり文句)は `_tools/check_mlib_arguments.py` の
@@ -555,21 +555,18 @@ def getFoo(self, worldSpace=_UNSET, *, ws=_UNSET):
 ## JSON 保存・復元(json)
 
 - 下の層: `codec`(数学型を `{"type": ..., "value": [...]}` で書く。EulerRotate は度と回転順の名前)、`file`(`{"header", "data"}`。
-  ヘッダーは形式名・版・mlib/Maya の版・単位(cm・度・保存時の UI フレームと fps))、`NodeRef`・`PlugRef`・`ComponentRef`(名前・完全パス・型で記録。UUID は持たない)、`NameMapping`。
+  ヘッダーは形式名・版・mlib/Maya の版・単位(cm・度・保存時の UI フレームと fps))、`NodeRef`・`PlugRef`(名前・完全パス・型で記録。UUID は持たない)、`NameMapping`。
 - `Transformation` は `{"type": "Transformation", "value": {成分名: [x, y, z], "rotateOrder": "xyz"}}` で書く。角度は度。
   既定値のままの rotateAxis・ピボット・jointOrient・inverseScale は書かず、読むときに既定値で補う。
-- 中の層: `Snapshot` 基底と `ValidationReport`。
+- 適用の結果は `ValidationReport`(`validationReport.py`。見つからないもの・飛ばしたもの・適用できない問題)。
 - mlib の中だけが使う部品は先頭に `_` を付ける(参照クラスの `_from_data`・`_to_data`・`_mapped_name`、`ValidationReport._add_missing` など、
-  `Header._from_data`・`_to_data`・`_convert_time`、`codec._encode`・`_decode`、`file._dump`・`_load`・`_current_fps`、`NameMapping._apply_path`)。
-  公開するのは、利用者が使う `capture`・`validate`・`apply`・`save`・`load`・`toData` と、結果・ヘッダーを読むプロパティ。
+  `Header._from_data`・`_to_data`、`codec._encode`・`_decode`、`file._dump`・`_load`・`_current_fps`、`NameMapping._apply_path`)。
+  公開するのは、参照クラスの `capture`・`resolve`、`NameMapping.convert` と、結果・ヘッダーを読むプロパティ。
 - 1つのノードが持つデータはノードクラスのメソッドに直接書く(`SkinCluster.exportWeights`・`Transform.exportCurveShapes`・
   `BlendShape.exportTargets` と、それぞれの `get…Data`・`set…Data`・`import…`)。`exportData` のような汎用名にしない。
   json 側に中間の内部クラスを置かず、nodes からはメソッド内で `mlib.json` を import する(循環参照の回避)。
-- 複数ノードのデータは `mlib.json` の `Snapshot` 派生(`PoseSnapshot`・`AnimationSnapshot`・`AttributesSnapshot`・
-  `DrivenKeysSnapshot`・`SelectionSnapshot`)。流れは `capture` → `save`/`load` → `validate`/`apply`。
-  各種類は `capture`・`_validate`・`_apply` を書く。`apply`(名前の対応付けの3引数)と `toData` は基底が持ち、種類ごとの指定を足す種類だけが
-  `apply` を上書きして、引数を明示して基底の `_run_apply` に渡す
-  (検査 → errors があれば何も変えず ValueError → 1回の Undo で適用・失敗時は巻き戻し → 警告)。
+- 複数ノードにまたがるデータ(ポーズ・アニメーション・アトリビュート・ドリブンキー・選択)を保存・復元するクラスは mlib に置かない
+  (2026-11-29。Maya のオブジェクトから離れた処理は mlib の範囲の外。使う側のツールが持つ)。`mlib.json` に残すのは、ノードのメソッドが使う部品だけ。
 - 形式名・版が期待と違うファイルは ValueError で読まない(版の変換は持たない)。書き出しは UTF-8 で一時ファイル経由、失敗しても既存のファイルを壊さない。
 - 名前の対応付けは `nameMap`(名前空間を除いた名前)→ `replace`(順に置換)→ `namespaceMap` の順。見つからないノードは飛ばして最後にまとめて警告する。
   型が違うノード・1つに絞れない名前は対応させない。

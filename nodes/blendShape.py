@@ -868,7 +868,7 @@ class BlendShape(GeometryFilter):
         """
         # 循環参照の回避: mlib.jsonはノード・Plugのクラスを使う。
         from ..json.nameMapping import NameMapping
-        from ..json.snapshot import ValidationReport
+        from ..json.validationReport import ValidationReport
 
         if not isinstance(mode, str):
             raise TypeError("modeは文字列で指定してください")

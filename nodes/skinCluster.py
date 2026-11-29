@@ -2077,7 +2077,7 @@ class SkinCluster(GeometryFilter):
                 保存したinfluenceが1つもシーンに無い場合。
         """
         # 循環参照の回避: mlib.json はnodesを読み込むため、使う時点で読み込む。
-        from ..json.snapshot import ValidationReport
+        from ..json.validationReport import ValidationReport
 
         saved = self._parse_weights_data(data)
         report = ValidationReport()

@@ -35,7 +35,6 @@ from mlib.components.cv import CV
 from mlib.components.surfaceCV import SurfaceCVs
 from mlib.json import ValidationReport
 from mlib.json import file as json_file
-from mlib.json._animCurveData import _transform_keys
 from mlib.maths import matrix as matrix_module
 from mlib.nodes import Nodes
 from mlib.nodes.blendShape import _weight_item
@@ -354,14 +353,6 @@ class ConvertedInputTest(_Case):
         finally:
             cmds.keyTangent(g=True, inTangentType=saved[0], outTangentType=saved[1])
 
-    def test_transform_keys_does_not_change_the_input(self):
-        keys = [{"input": 2.0, "value": 3.0, "inAngle": 0.0, "inWeight": 1.0, "outAngle": 0.0, "outWeight": 1.0}]
-        saved = copy.deepcopy(keys)
-        result = _transform_keys(keys, scale=2.0, offset=1.0, value_scale=0.5)
-        self.assertEqual(keys, saved)
-        self.assertIsNot(result[0], keys[0])
-        self.assertEqual((result[0]["input"], result[0]["value"]), (5.0, 1.5))
-
     def test_blend_shape_item_index_is_int(self):
         for weight, expected in ((1.0, 6000), (0.5, 5500), (-5, 0), (0.001, 5001)):
             with self.subTest(weight=weight):
@@ -656,14 +647,14 @@ class JsonHelpersTest(_Case):
         report._add_skipped("pCube1.tx", "locked")
         report._add_skipped("pCube1.ty", "connected")
         with mock.patch.object(logger, "warning") as warning:
-            report.warn("PoseSnapshot")
+            report.warn("importWeights")
         self.assertEqual(warning.call_count, 1)
         message = warning.call_args[0][0] % warning.call_args[0][1:]
-        self.assertTrue(message.startswith("PoseSnapshot: 1件が見つかりません("), message)
+        self.assertTrue(message.startswith("importWeights: 1件が見つかりません("), message)
         self.assertIn("2件を飛ばしました(", message)
         self.assertNotIn("skipped", message.split("(")[0])
         with mock.patch.object(logger, "warning") as warning:
-            ValidationReport().warn("PoseSnapshot")
+            ValidationReport().warn("importWeights")
         warning.assert_not_called()
 
 

@@ -1,26 +1,18 @@
 # _tools/generate_mlib_stubs.py が mlib の docstring から生成した型スタブ。直接編集しない。
-"""シーンのデータをJSONへ保存・復元するための部品と、複数のノードのスナップショット。
+"""シーンのデータをJSONへ保存・復元するための部品。
 
-部品は2つの層に分かれる。
-
-- 下の層: 数学型の変換(:mod:`.codec`)、ヘッダー付きのファイル(:mod:`.file`)、
-  ノード・Plug・コンポーネントの参照、名前の対応づけ。
-- 中の層: :class:`Snapshot` の基底クラス。
+数学型の変換(:mod:`.codec`)、ヘッダー付きのファイル(:mod:`.file`)、ノード・Plugの参照、
+名前の対応づけ、適用の結果(:class:`ValidationReport`)を持つ。
 
 1つのノードが持つデータ(スキンウェイトなど)は、それぞれのノードのクラスのメソッドで保存する。
+複数のノードにまたがるデータ(ポーズ・アニメーションなど)の保存は、ここには置かない(使う側のツールが持つ)。
 """
 
 from . import codec, file
-from .animationSnapshot import AnimationSnapshot
-from .attributesSnapshot import AttributesSnapshot
-from .componentRef import ComponentRef
-from .drivenKeysSnapshot import DrivenKeysSnapshot
 from .file import Header
 from .nameMapping import NameMapping
 from .nodeRef import NodeRef
 from .plugRef import PlugRef
-from .poseSnapshot import PoseSnapshot
-from .selectionSnapshot import SelectionSnapshot
-from .snapshot import Snapshot, ValidationReport
+from .validationReport import ValidationReport
 
-__all__ = ['AnimationSnapshot', 'AttributesSnapshot', 'ComponentRef', 'DrivenKeysSnapshot', 'Header', 'NameMapping', 'NodeRef', 'PlugRef', 'PoseSnapshot', 'SelectionSnapshot', 'Snapshot', 'ValidationReport', 'codec', 'file']
+__all__ = ['Header', 'NameMapping', 'NodeRef', 'PlugRef', 'ValidationReport', 'codec', 'file']
