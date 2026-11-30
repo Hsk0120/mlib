@@ -76,7 +76,7 @@ FIXABLE = """
             ws (bool): worldSpaceの別名。
             check (bool): 古い文。
             worldSpace (bool): Trueならワールド空間。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
         \"\"\"
 """
 FIXED = """
@@ -88,7 +88,7 @@ FIXED = """
             worldSpace (bool): Trueならワールド空間。既定はFalse。
             ws (bool): worldSpaceの短縮名。
             name (str | None): 名前。Noneなら付けない。既定はNone。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): 新しい文。既定はFalse。
         \"\"\"
 """
@@ -139,7 +139,7 @@ UNION_ORDER = """
 """
 #: ``--fix`` の確認に使う表。
 FIX_TABLE = {
-    "fast": Argument("fast", kind="keyword", default="False", text="TrueはUndoなしのOpenMaya更新。既定False。"),
+    "fast": Argument("fast", kind="keyword", default="False", text="TrueならUndoなしのOpenMaya更新。既定はFalse。"),
     "check": Argument("check", kind="keyword", default="False", text="新しい文。既定はFalse。", variants={"古い文。": "新しい文。既定はFalse。"}),
     "ws": Argument("ws", kind="keyword", text="worldSpaceの短縮名。", whole=True),
     "worldSpace": Argument("worldSpace", kind="positional", default="False"),

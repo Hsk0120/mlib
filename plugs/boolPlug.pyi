@@ -11,7 +11,7 @@ class BoolPlug(Plug):
         """真偽値を反転する。
 
         Args:
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。:meth:`set` へそのまま渡す。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。:meth:`set` へそのまま渡す。
 
         Returns:
             None: 値を返さない。

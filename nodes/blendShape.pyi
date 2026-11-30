@@ -238,7 +238,7 @@ class BlendShape(GeometryFilter):
     - このノードの ``weight`` の要素のPlug
 
     ベース(変形される形状)が複数あるときは、ベースごとの操作で ``base`` に対象の形状(かそのTransform)を渡す。
-    省略すると、論理番号がいちばん小さいベースを使う。
+    省略したときは、論理番号がいちばん小さいベースを使う。
 
     デルタは、ベースのオブジェクト空間での変位(cm)で、頂点番号と組にして扱う。
     本体とin-betweenの項目は ``fullWeight`` (項目が完全に効くウェイト)で選ぶ。
@@ -340,7 +340,7 @@ class BlendShape(GeometryFilter):
 
         ターゲットの追加(既定):
 
-        - 省略時はgetBaseGeometryの先頭へ、空いている次の番号・fullWeight=1.0で追加する。
+        - 省略したときはgetBaseGeometryの先頭へ、空いている次の番号・fullWeight=1.0で追加する。
         - 別のベースで使用中のindexを指定すると、同じweight要素とエイリアスを共有する。同じベースの既存番号への追加は拒否する。
 
         in-betweenの追加(``inBetween=ターゲット``):
@@ -510,7 +510,7 @@ class BlendShape(GeometryFilter):
                 Noneならベースのウェイト。
             weights (Sequence[float] | dict[int, float]): 頂点数と同じ数の値、または頂点番号から値への辞書。
             base (str | Node | None): ベースの形状、またはそのTransform。Noneなら論理番号がいちばん小さいベースを使う。既定はNone。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。ベースのウェイトでは、有限な値かも確かめる。
 
         Returns:
@@ -533,7 +533,7 @@ class BlendShape(GeometryFilter):
         Args:
             target (str | int | Plug): ターゲット名・論理番号、またはこのノードの ``weight`` の要素のPlug。
             base (str | Node | None): ベースの形状、またはそのTransform。Noneなら論理番号がいちばん小さいベースを使う。既定はNone。
-            fullWeight (float): 項目のウェイト。既定1.0。addTargetで別のfullWeightを指定した本体にも、その値を指定する。
+            fullWeight (float): 項目のウェイト。既定は1.0。addTargetで別のfullWeightを指定した本体にも、その値を指定する。
 
         Returns:
             dict[int, Vector]: 頂点番号から変位への辞書。
@@ -554,9 +554,9 @@ class BlendShape(GeometryFilter):
             target (str | int | Plug): ターゲット名・論理番号、またはこのノードの ``weight`` の要素のPlug。
             deltas (dict[int, Sequence[float]]): 頂点番号から変位(xyz、cm)への辞書。
             base (str | Node | None): ベースの形状、またはそのTransform。Noneなら論理番号がいちばん小さいベースを使う。既定はNone。
-            fullWeight (float): 項目のウェイト。既定1.0。addTargetで別のfullWeightを指定した本体にも、その値を指定する。
+            fullWeight (float): 項目のウェイト。既定は1.0。addTargetで別のfullWeightを指定した本体にも、その値を指定する。
             disconnect (bool): Trueなら、ターゲット形状の接続を外してから書き込む。既定はFalse。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -577,7 +577,7 @@ class BlendShape(GeometryFilter):
         Args:
             target (str | int | Plug): ターゲット名・論理番号、またはこのノードの ``weight`` の要素のPlug。
             base (str | Node | None): ベースの形状、またはそのTransform。Noneなら論理番号がいちばん小さいベースを使う。既定はNone。
-            fullWeight (float): 項目のウェイト。既定1.0。addTargetで別のfullWeightを指定した本体にも、その値を指定する。
+            fullWeight (float): 項目のウェイト。既定は1.0。addTargetで別のfullWeightを指定した本体にも、その値を指定する。
             tolerance (float): この長さ(cm)以下の変位の頂点を除く。0以上の有限な数値。既定は0で、変位0の頂点だけを除く。
 
         Returns:
@@ -603,10 +603,10 @@ class BlendShape(GeometryFilter):
             target (str | int | Plug): ターゲット名・論理番号、またはこのノードの ``weight`` の要素のPlug。
             vertices (int | Vertex | Vertices | Iterable[int | Vertex] | None): ベースの頂点、または頂点番号。既定はNone。
             base (str | Node | None): ベースの形状、またはそのTransform。Noneなら論理番号がいちばん小さいベースを使う。既定はNone。
-            fullWeight (float): 項目のウェイト。既定1.0。addTargetで別のfullWeightを指定した本体にも、その値を指定する。
+            fullWeight (float): 項目のウェイト。既定は1.0。addTargetで別のfullWeightを指定した本体にも、その値を指定する。
             disconnect (bool): Trueなら、ターゲット形状の接続を外してから書き込む。既定はFalse。
             tolerance (float | None): この長さ(cm)以下の変位を取り除く。0以上の有限な数値。既定はNone。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -660,7 +660,7 @@ class BlendShape(GeometryFilter):
             target (str | int | Plug): ターゲット名・論理番号、またはこのノードの ``weight`` の要素のPlug。
             geometry (str | Node): 新しいターゲット形状。ベースと頂点数が同じメッシュ(かそのTransform)。
             base (str | Node | None): ベースの形状、またはそのTransform。Noneなら論理番号がいちばん小さいベースを使う。既定はNone。
-            fullWeight (float): 項目のウェイト。既定1.0。addTargetで別のfullWeightを指定した本体にも、その値を指定する。
+            fullWeight (float): 項目のウェイト。既定は1.0。addTargetで別のfullWeightを指定した本体にも、その値を指定する。
 
         Returns:
             None: 値を返さない。
@@ -685,7 +685,7 @@ class BlendShape(GeometryFilter):
 
         Args:
             target (str | int | Plug): ターゲット名・論理番号、またはこのノードのweightの要素。
-            fullWeight (float): 再生成する項目のウェイト。0.001刻み、既定1.0。全対象ベースに同じ項目が必要。
+            fullWeight (float): 再生成する項目のウェイト。0.001刻み、既定は1.0。全対象ベースに同じ項目が必要。
 
         Returns:
             Nodes[Mesh]: ベースの論理番号順のメッシュ。新規生成と接続済みの両方を含む。
@@ -711,7 +711,7 @@ class BlendShape(GeometryFilter):
             target (str | int | Plug | None): 編集を始めるターゲット。始めるときは必ず指定する。
                 終えるときは使わない(渡したときは、型とターゲットがあるかだけを確かめる)。既定はNone。
             state (bool): Trueなら編集を始め、FalseならこのblendShapeの編集モードを終える。既定はTrue。
-            fullWeight (float): 編集する項目のウェイト。既定1.0。addTargetで別のfullWeightを指定した本体にも、その値を指定する。
+            fullWeight (float): 編集する項目のウェイト。既定は1.0。addTargetで別のfullWeightを指定した本体にも、その値を指定する。
                 終えるときは使わない(値は確かめる)。
 
         Returns:
@@ -1087,7 +1087,7 @@ class BlendShape(GeometryFilter):
             path (str): 項目のパス。
             indices (list[int]): 頂点番号(重複なし)。
             offsets (list[Sequence[float]]): 頂点番号と同じ数の変位。
-            fast (bool): TrueはUndoなしのOpenMaya更新。
+            fast (bool): TrueならUndoなしのOpenMaya更新。
             check (bool): Trueなら、書き込む前に、書き込めるかを確かめる。
         """
         ...
@@ -1097,7 +1097,7 @@ class BlendShape(GeometryFilter):
         Args:
             path (str): 項目のパス。
             disconnect (bool): 接続を切るか。
-            fast (bool): TrueはUndoなしのOpenMaya更新。
+            fast (bool): TrueならUndoなしのOpenMaya更新。
 
         Raises:
             RuntimeError: 接続中でdisconnect=Falseの場合。
@@ -1110,7 +1110,7 @@ class BlendShape(GeometryFilter):
             path (str): 項目のパス。
             remove (set[int]): 取り除く頂点番号。
             disconnect (bool): 接続中のターゲット形状を切るか。
-            fast (bool): TrueはUndoなしのOpenMaya更新。
+            fast (bool): TrueならUndoなしのOpenMaya更新。
             check (bool): Trueなら、書き込む前に、書き込めるかを確かめる。
         """
         ...
@@ -1147,7 +1147,7 @@ class BlendShape(GeometryFilter):
         Args:
             path (str): マルチアトリビュートのパス。
             values (dict[int, float]): 検証済みの頂点番号と値。
-            fast (bool): TrueはUndoなしのOpenMaya更新。
+            fast (bool): TrueならUndoなしのOpenMaya更新。
             check (bool): Trueなら、書き込む前に、書き込めるかを確かめる。
         """
         ...

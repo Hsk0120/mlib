@@ -57,20 +57,20 @@ def _resolve_mvector(value, name="other"):
     if isinstance(value, _OM2_POINT_TYPES):
         return _MVector(value)
     if isinstance(value, (str, bytes)):
-        raise TypeError(f"{name}は3個の数値の並びで指定してください: {value!r}")
+        raise TypeError(f"{name}は3個の数値の並びで指定してください: {value}")
     try:
         x, y, z = value
     except TypeError:
-        raise TypeError(f"{name}は3個の数値の並びで指定してください: {value!r}") from None
+        raise TypeError(f"{name}は3個の数値の並びで指定してください: {value}") from None
     except ValueError:
-        raise ValueError(f"{name}は3個の成分で指定してください: {value!r}") from None
+        raise ValueError(f"{name}は3個の成分で指定してください: {value}") from None
     result = _MVector()
     try:
         result.x = x
         result.y = y
         result.z = z
     except TypeError:
-        raise TypeError(f"{name}の成分は数値で指定してください: {value!r}") from None
+        raise TypeError(f"{name}の成分は数値で指定してください: {value}") from None
     return result
 
 
@@ -294,7 +294,7 @@ def _axis_name(axis, name):
         raise TypeError(f"{name}は'x'や'-y'のようなstrで指定してください")
     result = _AXIS_NAMES.get(axis.lower())
     if result is None:
-        raise ValueError(f"{name}は'x'・'y'・'z'・'-x'・'-y'・'-z'のどれかで指定してください: {axis!r}")
+        raise ValueError(f"{name}は'x'・'y'・'z'・'-x'・'-y'・'-z'のどれかで指定してください: {axis}")
     return result
 
 
@@ -1319,7 +1319,7 @@ class Vector(om2.MVector):
             value = self[index]
             candidates = [(name, value)]
             if includeNegative:
-                candidates.append(("-" + name, -value))
+                candidates.append((f"-{name}", -value))
             for candidate, dot in candidates:
                 if best_value is None or dot > best_value:
                     best_name, best_value = candidate, dot

@@ -292,7 +292,7 @@ class DagPose(Node):
             if index in removing:
                 continue
             for ancestor in ancestors:
-                if path.startswith(ancestor + "|"):
+                if path.startswith(f"{ancestor}|"):
                     raise ValueError(f"残るメンバーの祖先は外せません: {ancestor}(子孫のメンバー: {path})")
         # Mayaは1回のコマンドでは、外す子より先に親を外さないため、深いものから1つずつ外す。
         ordered = sorted(removing, key=lambda index: paths[index].count("|"), reverse=True)
@@ -355,7 +355,7 @@ class DagPose(Node):
             if temp is not None:
                 cmds.delete(temp._full_name())
             for skin in skins.values():
-                cmds.connectAttr(name + ".message", skin._full_name() + ".bindPose", force=True)
+                cmds.connectAttr(f"{name}.message", f"{skin._full_name()}.bindPose", force=True)
             if deleteSources:
                 cmds.delete([pose._full_name() for pose in others])
 
@@ -482,7 +482,7 @@ class DagPose(Node):
         for member, row in rows.items():
             index = indices[member]
             if member not in target_rows:
-                cmds.connectAttr(member + ".message", f"{name}.members[{index}]")
+                cmds.connectAttr(f"{member}.message", f"{name}.members[{index}]")
             if not current_pose and member in target_rows:
                 continue
             for attr in ("worldMatrix", "xformMatrix"):
@@ -496,9 +496,9 @@ class DagPose(Node):
                 cmds.disconnectAttr(dest.source().name(), dest.name())
             parent = row["parent"]
             if parent is None:
-                src = name + ".world"
+                src = f"{name}.world"
             elif row["externalParent"]:
-                src = parent + ".message"
+                src = f"{parent}.message"
             else:
                 src = f"{name}.members[{indices[parent]}]"
             cmds.connectAttr(src, dest.name())

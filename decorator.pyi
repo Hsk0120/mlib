@@ -33,7 +33,7 @@ def _undo_recording() -> bool:
     ``cmds.undoInfo`` の問い合わせを省く。それ以外では毎回問い合わせる。
 
     ブロックの中でUndoを無効にした場合でもTrueを返すことがある。そのため、
-    「FalseならUndoのためだけの処理を省く」という判定にだけ使う。Falseは毎回問い合わせた結果なので正確。
+    「FalseならUndoのためだけの処理を省く」という判定にだけ使う。Falseなら毎回問い合わせた結果なので正確。
 
     Returns:
         bool: Undoへ記録される状態ならTrue。
@@ -119,7 +119,7 @@ def _edit_context(name: str, fast: bool, *, transaction: bool = ..., single: boo
 
     Args:
         name (str): 通常の経路のUndoチャンク名(``mlib<Class><Method>``)。
-        fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+        fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
         single (bool): Trueなら、通常の経路でもチャンクを開かない。Mayaのコマンドを1回だけ呼ぶメソッドで使う
             (1回のコマンドは、チャンクが無くても1回のUndoで戻る。複数のコマンドになる場所は、その場所で開く)。
         transaction (bool): Trueなら、通常の経路で ``undoTransaction`` を使う
@@ -236,7 +236,7 @@ def undoChunk(name: str | None = ...) -> ContextDecorator:
     二重に開く呼び出しや、開かずに閉じる呼び出しは何もしない。
 
     Args:
-        name (str | None): Undoキューのチャンク名。省略するとMayaの既定の表示になる。
+        name (str | None): Undoキューのチャンク名。既定はNoneで、Mayaの既定の表示になる。
 
     Returns:
         contextlib.ContextDecorator: withかデコレーターとして使うコンテキスト。
@@ -267,7 +267,7 @@ def undoTransaction(name: str | None = ...) -> GeneratorContextManager[Any]:
     名前を省略した場合は、最初の内側のチャンク名が表示名になるので、これまでどおり開く。
 
     Args:
-        name (str | None): Undoキューのチャンク名。省略するとMayaの既定の表示になる。
+        name (str | None): Undoキューのチャンク名。既定はNoneで、Mayaの既定の表示になる。
 
     Raises:
         TypeError: nameが文字列でもNoneでもない場合(ブロックに入るとき)。

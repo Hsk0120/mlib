@@ -279,7 +279,7 @@ class DrivenKey:
                 (``"degree"`` / ``"radians"`` などの別名でもよい)。角度以外のアトリビュートでは使わない。
             timeUnit (str): 時間のアトリビュートの値の単位。既定の ``"frame"`` は現在のUI時間単位のフレーム、
                 ``"sec"`` は秒(``"seconds"`` などの別名でもよい)。時間以外のアトリビュートでは使わない。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -359,13 +359,13 @@ class DrivenKey:
             blend = node._full_name()
         else:
             blend = cmds.createNode("blendWeighted", skipSelect=True)
-            cmds.connectAttr(blend + ".output", driven._full_name(), force=True)
-            cmds.connectAttr(source._full_name(), blend + ".input[0]")
-        indices = cmds.getAttr(blend + ".input", multiIndices=True) or []
+            cmds.connectAttr(f"{blend}.output", driven._full_name(), force=True)
+            cmds.connectAttr(source._full_name(), f"{blend}.input[0]")
+        indices = cmds.getAttr(f"{blend}.input", multiIndices=True) or []
         kind = _CURVE_TYPES.get(attributeType(driven.mplug()), "animCurveUU")
         curve = cmds.createNode(kind, skipSelect=True)
-        cmds.connectAttr(driver._full_name(), curve + ".input")
-        cmds.connectAttr(curve + ".output", f"{blend}.input[{max(indices) + 1 if indices else 0}]")
+        cmds.connectAttr(driver._full_name(), f"{curve}.input")
+        cmds.connectAttr(f"{curve}.output", f"{blend}.input[{max(indices) + 1 if indices else 0}]")
 
     def _set_key_fast(self, curves, input, value, inTangentType, outTangentType, unit, timeUnit, check=False):
         """:meth:`setKey` のfastの処理。必要ならカーブを作ってつなぎ、OpenMayaでキーを書き込む。
@@ -399,7 +399,7 @@ class DrivenKey:
             kind = _CURVE_TYPES.get(attributeType(driven.mplug()), "animCurveUU")
             # setDrivenKeyframeと同じく、名前空間を除いたノード名とエイリアス(無ければロング名)を使う。
             attribute = driven.mplug().partialName(useAlias=True, useLongNames=True)
-            name = driven.getNode().getName().rpartition("|")[2].rpartition(":")[2] + "_" + attribute
+            name = f"{driven.getNode().getName().rpartition('|')[2].rpartition(':')[2]}_{attribute}"
             for character in "[].":
                 name = name.replace(character, "_")
             curve = Node._create_node(kind, {"name": name.rstrip("_"), "skipSelect": True}, fast=True)

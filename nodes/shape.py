@@ -32,7 +32,7 @@ class Shape(DagNode):
             relative (bool): Transform.setParentと同じ引数。シェイプは常にローカルの形のまま移るため、値によって動きは変わらない。
                 既定はFalse。
             add (bool): Trueなら、今の親はそのままにして、新しい親の下にもインスタンスを加える。既定はFalse。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。``MDagModifier.reparentNode`` を使う。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。``MDagModifier.reparentNode`` を使う。
                 add=Trueには対応していない(NotImplementedError)。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、シェイプ・元の親・新しい親がロック・リファレンスで編集できないものでないか(fastでは常に確かめる)。
 
@@ -97,7 +97,7 @@ class Shape(DagNode):
             indices (Iterable[int | tuple[int, int]] | None): 対象の頂点またはCVの番号。サーフェスでは(U, V)の組。
                 Noneならすべてが対象。空なら何も書き込まない。ただし、Shapeの種類の確認と、
                 fastでサーフェスを拒否する確認は、その前に行う。既定はNone。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。Trueで使えるのは、ヒストリの無いメッシュとカーブだけ。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。Trueで使えるのは、ヒストリの無いメッシュとカーブだけ。
                 Falseなら、Maya標準のコマンドで書き込み、Undoが有効なら1回にまとめる。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
@@ -205,7 +205,7 @@ class Shape(DagNode):
             for u, v in components:
                 point = surface.cvPosition(u, v, space)
                 positions.append([om2.MDistance(point[i]).asUnits(ui_unit) for i in range(3)])
-            name = self._full_name() + "." + token
+            name = f"{self._full_name()}.{token}"
             for (u, v), position in zip(components, positions):
                 values = [center[i] + (position[i] - center[i]) * factors[i] for i in range(3)]
                 cmds.xform(f"{name}[{u}][{v}]", translation=values, worldSpace=ws, objectSpace=not ws)

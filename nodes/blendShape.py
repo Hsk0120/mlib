@@ -76,7 +76,7 @@ def _data_weight_item(weight):
     try:
         return _weight_item(weight)
     except TypeError as error:
-        raise ValueError(f"データのweightは数値で指定してください: {weight!r}") from error
+        raise ValueError(f"データのweightは数値で指定してください: {weight}") from error
 
 
 def _mesh_shape(value):
@@ -213,9 +213,9 @@ def _delta_values(deltas, count):
         except TypeError:
             raise TypeError(f"deltaは3つの数値で指定してください: {type(delta).__name__}") from None
         if len(offset) != 3 or any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in offset):
-            raise ValueError(f"deltaは3つの数値で指定してください: {delta!r}")
+            raise ValueError(f"deltaは3つの数値で指定してください: {delta}")
         if not all(math.isfinite(v) for v in offset):
-            raise ValueError(f"deltaは有限な数値で指定してください: {delta!r}")
+            raise ValueError(f"deltaは有限な数値で指定してください: {delta}")
         rows.append((index, tuple(float(v) for v in offset)))
     return rows
 
@@ -283,7 +283,7 @@ def _data_index(value, label):
         ValueError: 0以上の論理番号でない場合。
     """
     if type(value) is not int or not 0 <= value <= _MAX_INDEX:
-        raise ValueError(f"blendShapeのターゲットのデータの{label}が不正です: {value!r}")
+        raise ValueError(f"blendShapeのターゲットのデータの{label}が不正です: {value}")
     return value
 
 
@@ -306,9 +306,9 @@ def _require_sparse(value, count):
         raise ValueError("blendShapeのターゲットのデータの頂点ウェイトには、'indices'と'values'のリストが必要です")
     for index, weight in zip(value["indices"], value["values"]):
         if type(index) is not int or not 0 <= index < count:
-            raise ValueError(f"blendShapeのターゲットのデータの頂点番号が範囲外です: {index!r}")
+            raise ValueError(f"blendShapeのターゲットのデータの頂点番号が範囲外です: {index}")
         if isinstance(weight, bool) or not isinstance(weight, (int, float)) or not math.isfinite(weight):
-            raise ValueError(f"blendShapeのターゲットのデータの頂点ウェイトが不正です: {weight!r}")
+            raise ValueError(f"blendShapeのターゲットのデータの頂点ウェイトが不正です: {weight}")
 
 
 def _validated_target(target, counts, report):
@@ -328,14 +328,14 @@ def _validated_target(target, counts, report):
         ValueError: データの形が違う場合。
     """
     if not isinstance(target, dict):
-        raise ValueError(f"blendShapeのターゲットのデータのターゲットが不正です: {target!r}")
+        raise ValueError(f"blendShapeのターゲットのデータのターゲットが不正です: {target}")
     name = target.get("name")
     if name is not None and (not isinstance(name, str) or not name):
-        raise ValueError(f"blendShapeのターゲットのデータのターゲット名が不正です: {name!r}")
+        raise ValueError(f"blendShapeのターゲットのデータのターゲット名が不正です: {name}")
     _data_index(target.get("index"), "ターゲットの番号")
     value = target.get("weight")
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
-        raise ValueError(f"ターゲット{name!r}のウェイトの値が不正です: {value!r}")
+        raise ValueError(f"ターゲット{name!r}のウェイトの値が不正です: {value}")
     if target.get("driver") is not None and not isinstance(target["driver"], dict):
         raise ValueError(f"ターゲット{name!r}のドライバーが不正です")
     inbetweens = target.get("inBetweens")
@@ -350,7 +350,7 @@ def _validated_target(target, counts, report):
             or type(entry.get("visibility")) is not bool
             or not isinstance(entry.get("curve"), list)
         ):
-            raise ValueError(f"ターゲット{name!r}のインビトウィーンが不正です: {entry!r}")
+            raise ValueError(f"ターゲット{name!r}のインビトウィーンが不正です: {entry}")
         _data_weight_item(entry.get("weight"))
     bases = target.get("bases")
     if not isinstance(bases, list) or not bases:
@@ -393,7 +393,7 @@ class BlendShape(GeometryFilter):
     - このノードの ``weight`` の要素のPlug
 
     ベース(変形される形状)が複数あるときは、ベースごとの操作で ``base`` に対象の形状(かそのTransform)を渡す。
-    省略すると、論理番号がいちばん小さいベースを使う。
+    省略したときは、論理番号がいちばん小さいベースを使う。
 
     デルタは、ベースのオブジェクト空間での変位(cm)で、頂点番号と組にして扱う。
     本体とin-betweenの項目は ``fullWeight`` (項目が完全に効くウェイト)で選ぶ。
@@ -519,7 +519,7 @@ class BlendShape(GeometryFilter):
 
         ターゲットの追加(既定):
 
-        - 省略時はgetBaseGeometryの先頭へ、空いている次の番号・fullWeight=1.0で追加する。
+        - 省略したときはgetBaseGeometryの先頭へ、空いている次の番号・fullWeight=1.0で追加する。
         - 別のベースで使用中のindexを指定すると、同じweight要素とエイリアスを共有する。同じベースの既存番号への追加は拒否する。
 
         in-betweenの追加(``inBetween=ターゲット``):
@@ -584,7 +584,7 @@ class BlendShape(GeometryFilter):
         if name == "":
             raise ValueError("nameは空でない文字列かNoneで指定してください")
         if name is not None and not _ATTRIBUTE_NAME.match(name):
-            raise ValueError(f"nameはアトリビュートの名前に使える文字(英数字と_。先頭は数字以外)で指定してください: {name!r}")
+            raise ValueError(f"nameはアトリビュートの名前に使える文字(英数字と_。先頭は数字以外)で指定してください: {name}")
         self._require_valid("ターゲットの追加")
         _target_shape(mesh)
         mesh_name = Node._input_name(mesh)
@@ -612,7 +612,7 @@ class BlendShape(GeometryFilter):
             if found is not None and found != index:
                 raise ValueError(f"blendShapeのターゲット{name!r}は{self.getName()}にすでに存在します")
             if found is None and cmds.attributeQuery(name, node=self._full_name(), exists=True):
-                raise ValueError(f"nameは{self.getName()}のアトリビュートの名前と重なります: {name!r}")
+                raise ValueError(f"nameは{self.getName()}のアトリビュートの名前と重なります: {name}")
         with undoChunk("mlibBlendShapeAddTarget"):
             cmds.blendShape(self._full_name(), edit=True, target=(base_node._full_name(), index, mesh_name, fullWeight))
             alias = old_alias if old_alias is not None else name
@@ -729,7 +729,7 @@ class BlendShape(GeometryFilter):
         bi, index = self._resolve_group(target, base)
         result = {}
         for item in self._item_indices(bi, index):
-            source = self.getPlug(self._item_path(bi, index, item) + ".inputGeomTarget").getConnections(input=True)
+            source = self.getPlug(f"{self._item_path(bi, index, item)}.inputGeomTarget").getConnections(input=True)
             result[item] = source.getNode() if source is not None else None
         return result
 
@@ -761,7 +761,7 @@ class BlendShape(GeometryFilter):
             bi = self._base_index(base)
             return self._read_vertex_weights(f"inputTarget[{bi}].baseWeights", self._vertex_count(bi))
         bi, index = self._resolve_group(target, base)
-        return self._read_vertex_weights(self._group_path(bi, index) + ".targetWeights", self._vertex_count(bi))
+        return self._read_vertex_weights(f"{self._group_path(bi, index)}.targetWeights", self._vertex_count(bi))
 
     def setTargetWeights(self, target, weights, *, base=None, fast=False, check=False):
         """ターゲットの頂点マスクを設定する。``target`` にNoneを渡すと、ベースのbaseWeightsを設定する。
@@ -781,7 +781,7 @@ class BlendShape(GeometryFilter):
                 Noneならベースのウェイト。
             weights (Sequence[float] | dict[int, float]): 頂点数と同じ数の値、または頂点番号から値への辞書。
             base (str | Node | None): ベースの形状、またはそのTransform。Noneなら論理番号がいちばん小さいベースを使う。既定はNone。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。ベースのウェイトでは、有限な値かも確かめる。
 
         Returns:
@@ -815,7 +815,7 @@ class BlendShape(GeometryFilter):
         with _edit_context("mlibBlendShapeSetTargetWeights", fast):
             bi, index = self._resolve_group(target, base)
             values = _vertex_values(weights, self._vertex_count(bi))
-            self._write_vertex_weights(self._group_path(bi, index) + ".targetWeights", values, fast=fast, check=check)
+            self._write_vertex_weights(f"{self._group_path(bi, index)}.targetWeights", values, fast=fast, check=check)
 
     def getTargetDeltas(self, target, *, base=None, fullWeight=1.0):
         """ターゲット(またはin-between)の項目に保存されたデルタを取得する。
@@ -826,7 +826,7 @@ class BlendShape(GeometryFilter):
         Args:
             target (str | int | Plug): ターゲット名・論理番号、またはこのノードの ``weight`` の要素のPlug。
             base (str | Node | None): ベースの形状、またはそのTransform。Noneなら論理番号がいちばん小さいベースを使う。既定はNone。
-            fullWeight (float): 項目のウェイト。既定1.0。addTargetで別のfullWeightを指定した本体にも、その値を指定する。
+            fullWeight (float): 項目のウェイト。既定は1.0。addTargetで別のfullWeightを指定した本体にも、その値を指定する。
 
         Returns:
             dict[int, Vector]: 頂点番号から変位への辞書。
@@ -850,9 +850,9 @@ class BlendShape(GeometryFilter):
             target (str | int | Plug): ターゲット名・論理番号、またはこのノードの ``weight`` の要素のPlug。
             deltas (dict[int, Sequence[float]]): 頂点番号から変位(xyz、cm)への辞書。
             base (str | Node | None): ベースの形状、またはそのTransform。Noneなら論理番号がいちばん小さいベースを使う。既定はNone。
-            fullWeight (float): 項目のウェイト。既定1.0。addTargetで別のfullWeightを指定した本体にも、その値を指定する。
+            fullWeight (float): 項目のウェイト。既定は1.0。addTargetで別のfullWeightを指定した本体にも、その値を指定する。
             disconnect (bool): Trueなら、ターゲット形状の接続を外してから書き込む。既定はFalse。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -881,7 +881,7 @@ class BlendShape(GeometryFilter):
         Args:
             target (str | int | Plug): ターゲット名・論理番号、またはこのノードの ``weight`` の要素のPlug。
             base (str | Node | None): ベースの形状、またはそのTransform。Noneなら論理番号がいちばん小さいベースを使う。既定はNone。
-            fullWeight (float): 項目のウェイト。既定1.0。addTargetで別のfullWeightを指定した本体にも、その値を指定する。
+            fullWeight (float): 項目のウェイト。既定は1.0。addTargetで別のfullWeightを指定した本体にも、その値を指定する。
             tolerance (float): この長さ(cm)以下の変位の頂点を除く。0以上の有限な数値。既定は0で、変位0の頂点だけを除く。
 
         Returns:
@@ -911,10 +911,10 @@ class BlendShape(GeometryFilter):
             target (str | int | Plug): ターゲット名・論理番号、またはこのノードの ``weight`` の要素のPlug。
             vertices (int | Vertex | Vertices | Iterable[int | Vertex] | None): ベースの頂点、または頂点番号。既定はNone。
             base (str | Node | None): ベースの形状、またはそのTransform。Noneなら論理番号がいちばん小さいベースを使う。既定はNone。
-            fullWeight (float): 項目のウェイト。既定1.0。addTargetで別のfullWeightを指定した本体にも、その値を指定する。
+            fullWeight (float): 項目のウェイト。既定は1.0。addTargetで別のfullWeightを指定した本体にも、その値を指定する。
             disconnect (bool): Trueなら、ターゲット形状の接続を外してから書き込む。既定はFalse。
             tolerance (float | None): この長さ(cm)以下の変位を取り除く。0以上の有限な数値。既定はNone。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -1021,7 +1021,7 @@ class BlendShape(GeometryFilter):
             target (str | int | Plug): ターゲット名・論理番号、またはこのノードの ``weight`` の要素のPlug。
             geometry (str | Node): 新しいターゲット形状。ベースと頂点数が同じメッシュ(かそのTransform)。
             base (str | Node | None): ベースの形状、またはそのTransform。Noneなら論理番号がいちばん小さいベースを使う。既定はNone。
-            fullWeight (float): 項目のウェイト。既定1.0。addTargetで別のfullWeightを指定した本体にも、その値を指定する。
+            fullWeight (float): 項目のウェイト。既定は1.0。addTargetで別のfullWeightを指定した本体にも、その値を指定する。
 
         Returns:
             None: 値を返さない。
@@ -1037,11 +1037,11 @@ class BlendShape(GeometryFilter):
         source = f"{shape._full_name()}.worldMesh[{shape.mpath().instanceNumber()}]"
         path = self._item_path(bi, index, item)
         with undoChunk("mlibBlendShapeReplaceTarget"):
-            if not self._mplug(path + ".inputGeomTarget").isDestination:
+            if not self._mplug(f"{path}.inputGeomTarget").isDestination:
                 # 接続のUndoは保存済みのデルタを戻さないため、今のデルタを書き直してUndoに記録する。
                 indices, offsets = self._read_deltas(path)
                 self._write_deltas(path, indices, offsets)
-            cmds.connectAttr(source, self._attr(path + ".inputGeomTarget"), force=True)
+            cmds.connectAttr(source, self._attr(f"{path}.inputGeomTarget"), force=True)
 
     def regenerateTarget(self, target, *, fullWeight=1.0):
         """保存済みターゲットから、全ベースの編集用メッシュを再生成する。
@@ -1057,7 +1057,7 @@ class BlendShape(GeometryFilter):
 
         Args:
             target (str | int | Plug): ターゲット名・論理番号、またはこのノードのweightの要素。
-            fullWeight (float): 再生成する項目のウェイト。0.001刻み、既定1.0。全対象ベースに同じ項目が必要。
+            fullWeight (float): 再生成する項目のウェイト。0.001刻み、既定は1.0。全対象ベースに同じ項目が必要。
 
         Returns:
             Nodes[Mesh]: ベースの論理番号順のメッシュ。新規生成と接続済みの両方を含む。
@@ -1087,9 +1087,9 @@ class BlendShape(GeometryFilter):
             if item not in items:
                 raise ValueError(f"ターゲット{index}には、ベース{bi}にウェイト{fullWeight}の項目がありません")
             require_editable(self._base_shape(bi).mnode())
-            if self._mplug(self._group_path(bi, index) + ".postDeformersMode").asInt() != 0:
+            if self._mplug(f"{self._group_path(bi, index)}.postDeformersMode").asInt() != 0:
                 raise NotImplementedError("regenerateTargetはポストデフォーメーションターゲットに対応していません")
-            path = self._item_path(bi, index, item) + ".inputGeomTarget"
+            path = f"{self._item_path(bi, index, item)}.inputGeomTarget"
             plug = self._mplug(path)
             if plug.isDestination:
                 if not plug.source().node().hasFn(om2.MFn.kMesh):
@@ -1117,7 +1117,7 @@ class BlendShape(GeometryFilter):
             target (str | int | Plug | None): 編集を始めるターゲット。始めるときは必ず指定する。
                 終えるときは使わない(渡したときは、型とターゲットがあるかだけを確かめる)。既定はNone。
             state (bool): Trueなら編集を始め、FalseならこのblendShapeの編集モードを終える。既定はTrue。
-            fullWeight (float): 編集する項目のウェイト。既定1.0。addTargetで別のfullWeightを指定した本体にも、その値を指定する。
+            fullWeight (float): 編集する項目のウェイト。既定は1.0。addTargetで別のfullWeightを指定した本体にも、その値を指定する。
                 終えるときは使わない(値は確かめる)。
 
         Returns:
@@ -1217,7 +1217,7 @@ class BlendShape(GeometryFilter):
         if not isinstance(mode, str):
             raise TypeError("modeは文字列で指定してください")
         if mode not in _TARGETS_MODES:
-            raise ValueError(f"modeは{_TARGETS_MODES}のどれかで指定してください: {mode!r}")
+            raise ValueError(f"modeは{_TARGETS_MODES}のどれかで指定してください: {mode}")
         if not isinstance(data, dict):
             raise TypeError("dataはdictで指定してください")
         mapping = NameMapping(nameMap, replace=replace, namespaceMap=namespaceMap)
@@ -1348,7 +1348,7 @@ class BlendShape(GeometryFilter):
         indices = {index for index, _alias in self._target_items()}
         for bi in self._base_indices():
             for index in self._existing(f"inputTarget[{bi}].inputTargetGroup"):
-                if self._existing(self._group_path(bi, index) + ".inputTargetItem"):
+                if self._existing(f"{self._group_path(bi, index)}.inputTargetItem"):
                     indices.add(index)
         return sorted(indices)
 
@@ -1569,7 +1569,7 @@ class BlendShape(GeometryFilter):
         if "|" in shape_name:
             raise NotImplementedError("topology対称編集は階層を除いた名前が一意なベースだけに対応しています")
         # symmetryEdgeは完全DAGパスを受け付けても登録しないため、一意なShape名を渡す。
-        return 0, shape_name + ".e[" + str(edge.index) + "]"
+        return 0, f"{shape_name}.e[{edge.index}]"
 
     def _mirror_axis_name(self, bi, index, axis):
         """ミラー・反転の条件を確かめ、Mayaのsymmetryの軸名を返す。
@@ -1590,7 +1590,7 @@ class BlendShape(GeometryFilter):
         self._base_shape(bi)
         name = "xyz"[_mirror_axis(axis)]
         for item in self._item_indices(bi, index):
-            if self._mplug(self._item_path(bi, index, item) + ".inputGeomTarget").isDestination:
+            if self._mplug(f"{self._item_path(bi, index, item)}.inputGeomTarget").isDestination:
                 raise RuntimeError(f"ターゲット{index}はシェイプに接続されています。ミラーする前にベイクしてください")
         return name
 
@@ -1654,7 +1654,7 @@ class BlendShape(GeometryFilter):
         Returns:
             str: ``inputTarget[bi].inputTargetGroup[index].inputTargetItem[item]``。
         """
-        return cls._group_path(bi, index) + f".inputTargetItem[{item}]"
+        return f"{cls._group_path(bi, index)}.inputTargetItem[{item}]"
 
     def _item_indices(self, bi, index):
         """ターゲットのそのベースの項目の論理番号を昇順で返す。
@@ -1668,7 +1668,7 @@ class BlendShape(GeometryFilter):
         """
         if index not in self._existing(f"inputTarget[{bi}].inputTargetGroup"):
             return []
-        return self._existing(self._group_path(bi, index) + ".inputTargetItem")
+        return self._existing(f"{self._group_path(bi, index)}.inputTargetItem")
 
     def _read_deltas(self, path):
         """項目のデルタを読む。接続中ならMayaが評価した値。
@@ -1682,9 +1682,9 @@ class BlendShape(GeometryFilter):
         Raises:
             RuntimeError: Mayaが返した頂点と変位の数が合わない場合。
         """
-        points_object = typed_data(self._mplug(path + ".inputPointsTarget"))
+        points_object = typed_data(self._mplug(f"{path}.inputPointsTarget"))
         points = [] if points_object.isNull() else om2.MFnPointArrayData(points_object).array()
-        components_object = typed_data(self._mplug(path + ".inputComponentsTarget"))
+        components_object = typed_data(self._mplug(f"{path}.inputComponentsTarget"))
         indices = []
         if not components_object.isNull():
             components = om2.MFnComponentListData(components_object)
@@ -1704,15 +1704,15 @@ class BlendShape(GeometryFilter):
             path (str): 項目のパス。
             indices (list[int]): 頂点番号(重複なし)。
             offsets (list[Sequence[float]]): 頂点番号と同じ数の変位。
-            fast (bool): TrueはUndoなしのOpenMaya更新。
+            fast (bool): TrueならUndoなしのOpenMaya更新。
             check (bool): Trueなら、書き込む前に、書き込めるかを確かめる。
         """
         points = [(x, y, z, 1.0) for x, y, z in offsets]
-        relative = self._mplug(path + ".inputRelativePointsTarget")
+        relative = self._mplug(f"{path}.inputRelativePointsTarget")
         clear_relative = not typed_data(relative).isNull()
         if fast:
-            points_plug = self._mplug(path + ".inputPointsTarget")
-            components_plug = self._mplug(path + ".inputComponentsTarget")
+            points_plug = self._mplug(f"{path}.inputPointsTarget")
+            components_plug = self._mplug(f"{path}.inputComponentsTarget")
             if check:
                 require_writable(points_plug)
                 require_writable(components_plug)
@@ -1727,14 +1727,14 @@ class BlendShape(GeometryFilter):
             components_plug.setMObject(components)
             if clear_relative:
                 relative.setMObject(om2.MFnPointArrayData().create())
-                self._mplug(path + ".inputRelativeComponentsTarget").setMObject(om2.MFnComponentListData().create())
+                self._mplug(f"{path}.inputRelativeComponentsTarget").setMObject(om2.MFnComponentListData().create())
             return
         ranges = [f"vtx[{first}:{last}]" if first != last else f"vtx[{first}]" for first, last in _runs(indices)]
-        cmds.setAttr(self._attr(path + ".inputPointsTarget"), len(points), *points, type="pointArray")
-        cmds.setAttr(self._attr(path + ".inputComponentsTarget"), len(ranges), *ranges, type="componentList")
+        cmds.setAttr(self._attr(f"{path}.inputPointsTarget"), len(points), *points, type="pointArray")
+        cmds.setAttr(self._attr(f"{path}.inputComponentsTarget"), len(ranges), *ranges, type="componentList")
         if clear_relative:
-            cmds.setAttr(self._attr(path + ".inputRelativePointsTarget"), 0, type="pointArray")
-            cmds.setAttr(self._attr(path + ".inputRelativeComponentsTarget"), 0, type="componentList")
+            cmds.setAttr(self._attr(f"{path}.inputRelativePointsTarget"), 0, type="pointArray")
+            cmds.setAttr(self._attr(f"{path}.inputRelativeComponentsTarget"), 0, type="componentList")
 
     def _release_input(self, path, disconnect, *, fast=False):
         """項目のターゲット形状の接続を、disconnect=Trueなら切り、Falseなら拒否する。
@@ -1742,12 +1742,12 @@ class BlendShape(GeometryFilter):
         Args:
             path (str): 項目のパス。
             disconnect (bool): 接続を切るか。
-            fast (bool): TrueはUndoなしのOpenMaya更新。
+            fast (bool): TrueならUndoなしのOpenMaya更新。
 
         Raises:
             RuntimeError: 接続中でdisconnect=Falseの場合。
         """
-        destination = self._mplug(path + ".inputGeomTarget")
+        destination = self._mplug(f"{path}.inputGeomTarget")
         sources = destination.connectedTo(True, False)
         if not sources:
             return
@@ -1758,7 +1758,7 @@ class BlendShape(GeometryFilter):
             modifier.disconnect(sources[0], destination)
             modifier.doIt()
         else:
-            cmds.disconnectAttr(sources[0].name(), self._attr(path + ".inputGeomTarget"))
+            cmds.disconnectAttr(sources[0].name(), self._attr(f"{path}.inputGeomTarget"))
 
     def _remove_vertices(self, path, remove, disconnect, *, fast=False, check=False):
         """項目のデータから指定した頂点を取り除く。該当が無ければ何も変えない。
@@ -1767,7 +1767,7 @@ class BlendShape(GeometryFilter):
             path (str): 項目のパス。
             remove (set[int]): 取り除く頂点番号。
             disconnect (bool): 接続中のターゲット形状を切るか。
-            fast (bool): TrueはUndoなしのOpenMaya更新。
+            fast (bool): TrueならUndoなしのOpenMaya更新。
             check (bool): Trueなら、書き込む前に、書き込めるかを確かめる。
         """
         indices, offsets = self._read_deltas(path)
@@ -1839,7 +1839,7 @@ class BlendShape(GeometryFilter):
         Args:
             path (str): マルチアトリビュートのパス。
             values (dict[int, float]): 検証済みの頂点番号と値。
-            fast (bool): TrueはUndoなしのOpenMaya更新。
+            fast (bool): TrueならUndoなしのOpenMaya更新。
             check (bool): Trueなら、書き込む前に、書き込めるかを確かめる。
         """
         if not values:
@@ -1895,7 +1895,7 @@ class BlendShape(GeometryFilter):
                 entries.append(
                     {"weight": (item - _ITEM_OFFSET) / 1000.0, "indices": indices, "offsets": [component for offset in offsets for component in offset]}
                 )
-            weights = self._read_vertex_weights(self._group_path(bi, index) + ".targetWeights", self._vertex_count(bi))
+            weights = self._read_vertex_weights(f"{self._group_path(bi, index)}.targetWeights", self._vertex_count(bi))
             bases.append({"base": bi, "targetWeights": _sparse(weights), "items": entries})
         return {"name": self._alias_of(index), "index": index, "weight": value, "driver": source, "inBetweens": self._capture_inbetweens(index), "bases": bases}
 
@@ -1915,16 +1915,16 @@ class BlendShape(GeometryFilter):
         for item in self._existing(root):
             path = f"{root}[{item}]"
             curve = []
-            for point in self._existing(path + ".interpolationCurve"):
+            for point in self._existing(f"{path}.interpolationCurve"):
                 element = self._mplug(f"{path}.interpolationCurve[{point}]")
                 curve.append([element.child(0).asFloat(), element.child(1).asFloat()])
             result.append(
                 {
                     "weight": (item - _ITEM_OFFSET) / 1000.0,
-                    "relative": self._mplug(path + ".inbetweenTargetType").asInt() == 1,
-                    "name": self._mplug(path + ".inbetweenTargetName").asString(),
-                    "interpolation": self._mplug(path + ".interpolation").asInt(),
-                    "visibility": self._mplug(path + ".inbetweenVisibility").asBool(),
+                    "relative": self._mplug(f"{path}.inbetweenTargetType").asInt() == 1,
+                    "name": self._mplug(f"{path}.inbetweenTargetName").asString(),
+                    "interpolation": self._mplug(f"{path}.interpolation").asInt(),
+                    "visibility": self._mplug(f"{path}.inbetweenVisibility").asBool(),
                     "curve": curve,
                 }
             )
@@ -1975,7 +1975,7 @@ class BlendShape(GeometryFilter):
                 offsets = payload["offsets"]
                 self._write_deltas(path, payload["indices"], [offsets[i : i + 3] for i in range(0, len(offsets), 3)])
             weights = _dense(entry["targetWeights"], self._vertex_count(bi))
-            self._write_vertex_weights(self._group_path(bi, index) + ".targetWeights", dict(enumerate(weights)))
+            self._write_vertex_weights(f"{self._group_path(bi, index)}.targetWeights", dict(enumerate(weights)))
         self._write_inbetweens(index, record["inBetweens"])
         current = self._alias_of(index)
         if current != name:
@@ -1999,10 +1999,10 @@ class BlendShape(GeometryFilter):
                     cmds.removeMultiInstance(self._attr(f"{root}[{item}]"), b=True)
         for item, entry in saved.items():
             path = self._attr(f"{root}[{item}]")
-            cmds.setAttr(path + ".inbetweenTargetType", 1 if entry["relative"] else 0)
-            cmds.setAttr(path + ".inbetweenTargetName", entry["name"], type="string")
-            cmds.setAttr(path + ".interpolation", entry["interpolation"])
-            cmds.setAttr(path + ".inbetweenVisibility", entry["visibility"])
+            cmds.setAttr(f"{path}.inbetweenTargetType", 1 if entry["relative"] else 0)
+            cmds.setAttr(f"{path}.inbetweenTargetName", entry["name"], type="string")
+            cmds.setAttr(f"{path}.interpolation", entry["interpolation"])
+            cmds.setAttr(f"{path}.inbetweenVisibility", entry["visibility"])
             for number, (position, value) in enumerate(entry["curve"]):
                 cmds.setAttr(f"{path}.interpolationCurve[{number}]", position, value)
 
@@ -2048,7 +2048,7 @@ class BlendShape(GeometryFilter):
             index = None
             if name is not None:
                 if name in names:
-                    raise ValueError(f"データのターゲット名が重複しています: {name!r}")
+                    raise ValueError(f"データのターゲット名が重複しています: {name}")
                 names[name] = True
                 index = self._target_lookup(name)
                 if index is None and self.hasAttr(name):
@@ -2132,14 +2132,14 @@ class _Directories:
         folders = {}
         for d in node._existing("targetDirectory"):
             path = f"targetDirectory[{d}]"
-            data = typed_data(node._mplug(path + ".childIndices"))
+            data = typed_data(node._mplug(f"{path}.childIndices"))
             children = [] if data.isNull() else list(om2.MFnIntArrayData(data).array())
             folders[d] = {
-                "name": node._mplug(path + ".directoryName").asString(),
-                "parent": node._mplug(path + ".parentIndex").asInt(),
+                "name": node._mplug(f"{path}.directoryName").asString(),
+                "parent": node._mplug(f"{path}.parentIndex").asInt(),
                 "children": children,
-                "weight": node._mplug(path + ".directoryWeight").asDouble(),
-                "visibility": node._mplug(path + ".directoryVisibility").asBool(),
+                "weight": node._mplug(f"{path}.directoryWeight").asDouble(),
+                "visibility": node._mplug(f"{path}.directoryVisibility").asBool(),
             }
         parents = {index: node._mplug(f"parentDirectory[{index}]").asInt() for index in node._existing("parentDirectory")}
         return cls(folders, parents)
@@ -2224,15 +2224,15 @@ class _Directories:
             before = folders.get(d)
             path = node._attr(f"targetDirectory[{d}]")
             if before is None or before["children"] != value["children"]:
-                cmds.setAttr(path + ".childIndices", value["children"], type="Int32Array")
+                cmds.setAttr(f"{path}.childIndices", value["children"], type="Int32Array")
             if before is None or before["name"] != value["name"]:
-                cmds.setAttr(path + ".directoryName", value["name"], type="string")
+                cmds.setAttr(f"{path}.directoryName", value["name"], type="string")
             if before is None or before["parent"] != value["parent"]:
-                cmds.setAttr(path + ".parentIndex", value["parent"])
+                cmds.setAttr(f"{path}.parentIndex", value["parent"])
             if before is None or before["weight"] != value["weight"]:
-                cmds.setAttr(path + ".directoryWeight", value["weight"])
+                cmds.setAttr(f"{path}.directoryWeight", value["weight"])
             if before is None or before["visibility"] != value["visibility"]:
-                cmds.setAttr(path + ".directoryVisibility", value["visibility"])
+                cmds.setAttr(f"{path}.directoryVisibility", value["visibility"])
         for index, parent in sorted(self._parents.items()):
             if parents.get(index) != parent:
                 cmds.setAttr(node._attr(f"parentDirectory[{index}]"), parent)

@@ -49,7 +49,7 @@ def _internal_file(filename):
         return False
     parts = path[len(root) + 1 :].split(os.sep)
     base = os.path.basename(_PACKAGE_DIR)
-    return len(parts) > 1 and (parts[0] == base or parts[0].startswith(base + "_")) and "__tests__" not in parts
+    return len(parts) > 1 and (parts[0] == base or parts[0].startswith(f"{base}_")) and "__tests__" not in parts
 
 
 def _transparent_file(filename):
@@ -215,7 +215,7 @@ def getLogger():
     logger.propagate = False
     for handler in tuple(logger.handlers):
         if (
-            type(handler).__module__ in {__name__, LOGGER_NAME + ".utils.logger"}
+            type(handler).__module__ in {__name__, f"{LOGGER_NAME}.utils.logger"}
             and type(handler).__name__ == "MayaHandler"
             and not isinstance(handler, MayaHandler)
         ):
@@ -319,7 +319,7 @@ def raiseWithNotify(exceptionType, message, *args, fromException=_NO_CAUSE, **kw
         message (str): 知らせる内容。例外の最初の引数にも使う。
         fromException (BaseException | None): 指定すると ``raise ... from fromException`` として、
             例外のつながりをはっきり示す(``None`` を渡すと、つながりを示さないようにする)。
-            省略すると、通常の ``raise`` と同じく、except節の中なら自動のつながりを保つ。
+            省略したときは、通常の ``raise`` と同じく、except節の中なら自動のつながりを保つ。
         *args (object): 例外のコンストラクタへ渡す、追加の位置引数。ログには渡さない。
         **kwargs (object): 例外のコンストラクタへ渡すキーワード引数。ログには渡さない。
 

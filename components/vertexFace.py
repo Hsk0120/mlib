@@ -112,10 +112,10 @@ class VertexFace(Component):
 
         Args:
             normal (Sequence[float] | Vector | None): 長さが0でないXYZ。正規化して設定する。Noneなら値は書かない。既定はNone。
-            worldSpace (bool): Trueはワールド空間、Falseはオブジェクト空間。既定False。``normal`` を渡したときだけ指定できる。
+            worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間。既定はFalse。``normal`` を渡したときだけ指定できる。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
-            locked (bool | None): Trueはロック、Falseは解除。Noneは ``normal`` を渡したときのロック(Trueと同じ)。既定はNone。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            locked (bool | None): Trueならロック、Falseなら解除。Noneは ``normal`` を渡したときのロック(Trueと同じ)。既定はNone。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、有限な数値か。``normal`` を渡したときだけ指定できる。
 
         Returns:
@@ -145,16 +145,16 @@ class VertexFace(Component):
         try:
             count = len(normal)
         except TypeError:
-            raise TypeError(f"normalはXYZの3成分で指定してください: {normal!r}") from None
+            raise TypeError(f"normalはXYZの3成分で指定してください: {normal}") from None
         if count != 3:
-            raise ValueError(f"normalはXYZの3成分で指定してください: {normal!r}")
+            raise ValueError(f"normalはXYZの3成分で指定してください: {normal}")
         self.shape.setFaceVertexNormals([normal], worldSpace, fast=fast, check=check, faceVertices=self)
 
     def getTangent(self, worldSpace=_UNSET, *, binormal=False, uvSet=None, ws=_UNSET):
         """この面頂点の、UVのU方向に沿う接線を取得する。``binormal=True`` なら、UVに基づく従法線を取得する。
 
         Args:
-            worldSpace (bool): Trueはワールド空間、Falseはオブジェクト空間。既定False。
+            worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             binormal (bool): Trueなら、接線でなく従法線を返す。既定はFalse。
             uvSet (str | None): UVセット。Noneは現在のセット。既定はNone。
@@ -196,7 +196,7 @@ class VertexFace(Component):
         Args:
             color (Sequence[float] | om2.MColor): RGBまたはRGBAの有限値。RGBのAは1。
             colorSet (str | None): 既存のカラーセット。Noneは現在のセット(無ければcolorSet1を作る)。既定はNone。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -219,7 +219,7 @@ class VertexFace(Component):
 
         Args:
             colorSet (str | None): 既存のカラーセット。Noneは現在のセット。既定はNone。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
 
         Returns:
             None: 値を返さない。

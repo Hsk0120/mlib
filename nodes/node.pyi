@@ -611,7 +611,7 @@ class Node(Object):
         fast引数は持たない(シーンの値の編集ではないため)。
 
         Args:
-            state (bool): Trueで開始、Falseで停止。過去の結果は消さない。既定はTrue。
+            state (bool): Trueなら開始、Falseなら停止。過去の結果は消さない。既定はTrue。
 
         Returns:
             None: 値を返さない。
@@ -755,7 +755,7 @@ class Node(Object):
 
         Args:
             state (bool): Trueならロック、Falseなら解除する。既定はTrue。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、リファレンスから読み込んだノードでないか(Mayaはリファレンスのノードのロックも変えるが、fastの変更はリファレンスの編集に残らない)。
 
         Returns:
@@ -885,7 +885,7 @@ class Node(Object):
 
         Args:
             namespace (str | Namespace): 移す先のネームスペースの名前。末尾の ``":"`` は付けても付けなくてもよい。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
 
         Returns:
             None: 値を返さない。ネームスペース付きの名前は ``getName(short=True)`` で取得する。
@@ -918,7 +918,7 @@ class Node(Object):
             removeInfluence (bool): Jointでは、Falseならインフルエンスから外さない。Joint以外では働きは無い。既定はTrue。
             transferToParent (bool): Jointでは、Falseならウェイトを祖先へ移さない。Joint以外では働きは無い。既定はTrue。
             repair (bool): Jointでは、Trueなら不正なウェイトを直してから外す。Joint以外では働きは無い。既定はFalse。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
 
         Returns:
             None: 値を返さない。
@@ -938,7 +938,7 @@ class Node(Object):
             name (str): 新しいノード名。DAGパスの区切りの ``|`` は含められない
                 (Mayaが黙って別の文字へ置き換えるため、受け付けない)。
             ignoreShape (bool): ``True`` なら、Shapeの名前は変えない。既定はFalse。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
 
         Returns:
             None: 値を返さない。
@@ -1198,15 +1198,15 @@ class Node(Object):
         """アトリビュートを既定値へ戻す。
 
         指定したアトリビュートを戻す。省略したときは、書き込めてキーを設定できるアトリビュートを戻す。
-        Transformでも同じ決まりで、省略時はtranslate・rotate・scale・shearに限らず、キーを設定できるもの
-        すべて(visibilityなども含む)を戻す。Jointは、省略時にjointOrientも戻す。
+        Transformでも同じ決まりで、省略したときはtranslate・rotate・scale・shearに限らず、キーを設定できるもの
+        すべて(visibilityなども含む)を戻す。Jointは、省略したときにjointOrientも戻す。
 
         Args:
             attributes (str | Plug | Iterable[str | Plug] | None): アトリビュート名か、このノードのPlug
                 (名前と混ぜてもよい)。Noneなら、キーを設定できる数値・単位付き・enumのアトリビュートを対象にする。
                 そのうち、マルチアトリビュート・ロック・入力の接続・書込み禁止・対応していない型のものは除く
                 (通常とfastで同じものを選ぶ)。明示したアトリビュートのエラーは、除かずにそのまま例外にする。既定はNone。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -1234,7 +1234,7 @@ class Node(Object):
             children (bool): Trueなら、コンパウンドアトリビュート(``t`` など)の子(``tx`` など)にも同じ状態を設定する。
                 既定はFalseで、指定したアトリビュートだけを変える(Mayaの ``setAttr`` と同じく、親のkeyableと
                 チャンネルボックスの表示は子へ及ばない。ロックは親から子へ受け継がれる)。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、Mayaが拒否する変更(リファレンスのノードのアトリビュートのkeyable・チャンネルボックスの表示)が無いか。確かめないときは、途中でMayaが拒否すると、それまでのアトリビュートは変わったままになる。
 
         Returns:
@@ -1371,7 +1371,7 @@ class Node(Object):
             dv (object): defaultValueの別名。
             disconnectBehaviour (int): MayaのdisconnectBehaviourフラグ。
             dcb (int): disconnectBehaviourの別名。
-            edit (bool): Trueは受け付けない(作るためだけのメソッドのため)。
+            edit (bool): Trueなら受け付けない(作るためだけのメソッドのため)。
             e (bool): editの別名。
             enforcingUniqueName (bool): MayaのenforcingUniqueNameフラグ。
             eun (bool): enforcingUniqueNameの別名。
@@ -1408,7 +1408,7 @@ class Node(Object):
             nc (int): numberOfChildrenの別名。
             parent (str): 親にする既存のコンパウンドアトリビュートの名前。ノードの親を指定するものではない。
             p (str): parentの別名。
-            query (bool): Trueは受け付けない(作るためだけのメソッドのため)。
+            query (bool): Trueなら受け付けない(作るためだけのメソッドのため)。
             q (bool): queryの別名。
             readable (bool): Mayaのreadableフラグ。
             r (bool): readableの別名。
@@ -1430,7 +1430,7 @@ class Node(Object):
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             writable (bool): Mayaのwritableフラグ。
             w (bool): writableの別名。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             **kwargs: Mayaへ渡すほかのフラグ。Pythonの予約語と同じ短縮名のisは、辞書を展開して渡す。
                 internalSetとは同時に指定できない。
 
@@ -1627,7 +1627,7 @@ class Node(Object):
         Args:
             node_type (str): Maya nodeType名。
             flags (dict): createNodeへ渡す正規化済みのフラグ。parent/pを所有ノード名へ変換する。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             classification (str | None): ``"asShader"`` など、``cmds.shadingNode`` で作るときの分類のフラグ名。
                 Noneなら ``cmds.createNode`` で作る。fastとは組み合わせない(呼出し側で拒否する)。
 
@@ -1652,7 +1652,7 @@ class Node(Object):
         Args:
             node (Node): 作成したノード。
             parent (str | None): 作成時に指定した親の完全パス。
-            fast (bool): TrueはUndoなしのOpenMaya更新。
+            fast (bool): TrueならUndoなしのOpenMaya更新。
 
         Returns:
             Node: node。jointでない、または親がjointでない場合は何もしない。
@@ -2114,7 +2114,7 @@ class Nodes(_ListMethods, Generic[_NodeT]):
 
         Args:
             attributes (str | Iterable[str] | None): :meth:`Node.resetAttrs` と同じ。既定はNone。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -2130,8 +2130,8 @@ class Nodes(_ListMethods, Generic[_NodeT]):
         """各DAGノードの :meth:`~mlib.nodes.dagNode.DagNode.getColor` を、要素の順に取得する。
 
         Args:
-            outliner (bool): :meth:`~mlib.nodes.dagNode.DagNode.getColor` と同じ。既定False。
-            toShape (bool): :meth:`~mlib.nodes.dagNode.DagNode.getColor` と同じ。既定False。
+            outliner (bool): :meth:`~mlib.nodes.dagNode.DagNode.getColor` と同じ。既定はFalse。
+            toShape (bool): :meth:`~mlib.nodes.dagNode.DagNode.getColor` と同じ。既定はFalse。
 
         Returns:
             list[int | tuple[float, float, float] | None]: 各ノードの表示色。
@@ -2146,9 +2146,9 @@ class Nodes(_ListMethods, Generic[_NodeT]):
 
         Args:
             color (object): :meth:`~mlib.nodes.dagNode.DagNode.setColor` と同じ。
-            outliner (bool): :meth:`~mlib.nodes.dagNode.DagNode.setColor` と同じ。既定False。
-            toShape (bool): :meth:`~mlib.nodes.dagNode.DagNode.setColor` と同じ。既定False。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            outliner (bool): :meth:`~mlib.nodes.dagNode.DagNode.setColor` と同じ。既定はFalse。
+            toShape (bool): :meth:`~mlib.nodes.dagNode.DagNode.setColor` と同じ。既定はFalse。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -2165,9 +2165,9 @@ class Nodes(_ListMethods, Generic[_NodeT]):
 
         Args:
             colors (Iterable[object]): ノードと同じ数の色。要素の順に1色ずつ使う。書き込む前に、すべての色を確かめる。
-            outliner (bool): :meth:`~mlib.nodes.dagNode.DagNode.setColor` と同じ。既定False。
-            toShape (bool): :meth:`~mlib.nodes.dagNode.DagNode.setColor` と同じ。既定False。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            outliner (bool): :meth:`~mlib.nodes.dagNode.DagNode.setColor` と同じ。既定はFalse。
+            toShape (bool): :meth:`~mlib.nodes.dagNode.DagNode.setColor` と同じ。既定はFalse。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -2184,7 +2184,7 @@ class Nodes(_ListMethods, Generic[_NodeT]):
 
         Args:
             state (bool): Trueなら表示、Falseなら非表示にする。既定はTrue。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -2202,7 +2202,7 @@ class Nodes(_ListMethods, Generic[_NodeT]):
             parent (object | None): 親。Noneならワールド。既定はNone。
             relative (bool): :meth:`~mlib.nodes.transform.Transform.setParent` と同じ。既定はFalse。
             add (bool): :meth:`~mlib.nodes.transform.Transform.setParent` と同じ。既定はFalse。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:

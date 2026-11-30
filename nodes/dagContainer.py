@@ -103,7 +103,7 @@ class DagContainer(Transform):
 
         Args:
             type (str): Mayaのノード型。
-            name (str | None): 付けたい名前。省略すると、container名の後ろに ``_`` と型名を付けた名前になる。
+            name (str | None): 付けたい名前。既定はNoneで、container名の後ろに ``_`` と型名を付けた名前になる。
 
         Returns:
             Node: 作ったノード。実際のノード型に合ったクラスのオブジェクトになる。

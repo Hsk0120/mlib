@@ -132,7 +132,7 @@ class NurbsSurface(_ControlPointShape):
         Args:
             parameter (float): 削除する内側のノットのパラメーター値。
             direction (str): "u"または"v"。既定"u"。
-            all (bool): Trueなら同じ値のノットをすべて、Falseなら1つ削除する。既定False。
+            all (bool): Trueなら同じ値のノットをすべて、Falseなら1つ削除する。既定はFalse。
 
         Returns:
             None: 値を返さない。
@@ -157,7 +157,7 @@ class NurbsSurface(_ControlPointShape):
     def getUVData(self) -> tuple[list[tuple[float, float]], list[int], list[int]]:
         """明示的に設定されたテクスチャUVと、パッチへの割り当てを取得する。
 
-        曲面のパラメーター(u, v)とは別の値。Mayaが既定で使うUVから、明示UVを生成する処理は行わない。
+        曲面のパラメーター(u, v)とは別の値。Mayaが既定として使うUVから、明示UVを生成する処理は行わない。
 
         Returns:
             tuple[list[tuple[float, float]], list[int], list[int]]: UV番号順の(U, V)、パッチ番号順のUV数、
@@ -178,7 +178,7 @@ class NurbsSurface(_ControlPointShape):
             uvs (Iterable[Iterable[float]]): UV番号順の(U, V)。空の表と既存UV表の縮小は未対応。
             counts (Iterable[int]): パッチ番号順の割当数。各値は0または4。
             indices (Iterable[int]): コーナー順のUV番号。長さはcountsの合計。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
 
         Returns:
             None: 値を返さない。
@@ -231,7 +231,7 @@ class NurbsSurface(_ControlPointShape):
             region (int): トリム領域番号。
             boundary (int): 領域内の境界番号。
             edge (int): 境界内のエッジ番号。
-            parametric (bool): Trueなら曲面パラメーター上の2Dカーブ、Falseなら3Dカーブ。既定False。
+            parametric (bool): Trueなら曲面パラメーター上の2Dカーブ、Falseなら3Dカーブ。既定はFalse。
 
         Returns:
             list[dict]: 各カーブのdegree(int)、form(MFnNurbsCurveの定数)、knots(list[float])、
@@ -268,9 +268,9 @@ class NurbsSurface(_ControlPointShape):
         Args:
             origin (Sequence[float]): レイの始点(cm)。worldSpaceと同じ空間。
             direction (Sequence[float]): レイの方向。ゼロ以外のベクトル。
-            worldSpace (bool): Trueはワールド空間、Falseはオブジェクト空間。既定False。
+            worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
-            tolerance (float): 正の距離許容誤差(cm)。既定1e-6。
+            tolerance (float): 正の距離許容誤差(cm)。既定は1e-6。
 
         Returns:
             tuple[Vector, float, float] | None: (交点(cm), u, v)。交差しなければNone。
@@ -311,7 +311,7 @@ class NurbsSurface(_ControlPointShape):
 
         Args:
             point (Sequence[float] | om2.MPoint | om2.MVector): 指定空間での位置(cm)。
-            worldSpace (bool): Trueはワールド空間、Falseはオブジェクト空間。既定False。
+            worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             tolerance (float): 距離の許容誤差(cm)。0以上の有限値。既定は1e-07。
 
@@ -332,7 +332,7 @@ class NurbsSurface(_ControlPointShape):
 
         Args:
             point (Sequence[float] | om2.MPoint | om2.MVector): 位置(cm)。worldSpaceと同じ空間で指定する。
-            worldSpace (bool): Trueはワールド空間、Falseはローカル(オブジェクト)空間。既定はFalse。
+            worldSpace (bool): Trueならワールド空間、Falseならローカル(オブジェクト)空間。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
 
         Returns:
@@ -374,10 +374,10 @@ class NurbsSurface(_ControlPointShape):
         Args:
             u (float): :meth:`getParamRange` のUの範囲内のパラメーター。
             v (float): :meth:`getParamRange` のVの範囲内のパラメーター。
-            worldSpace (bool): Trueはワールド空間、Falseはローカル(オブジェクト)空間。既定False。
+            worldSpace (bool): Trueならワールド空間、Falseならローカル(オブジェクト)空間。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             what (str): 取得するもの。``"point"``・``"normal"``・``"tangents"``・``"matrix"``・``"derivatives"``。既定は ``"point"``。
-            secondOrder (bool): Trueなら二次微分も返す。既定False。``what="derivatives"`` のときだけ指定できる。
+            secondOrder (bool): Trueなら二次微分も返す。既定はFalse。``what="derivatives"`` のときだけ指定できる。
             aimAxis (str): U方向の接線へ向ける軸。"x"・"y"・"z"・"-x"・"-y"・"-z"。既定は"x"。``what="matrix"`` のときだけ指定できる。
             upAxis (str): 法線へ向ける軸。aimAxisとは別の軸を指定する。既定は"y"。``what="matrix"`` のときだけ指定できる。
 
@@ -403,7 +403,7 @@ class NurbsSurface(_ControlPointShape):
         計算用のノードをシーンに作らない。
 
         Args:
-            worldSpace (bool): Trueはワールド空間(親のスケールを含む)、Falseはローカル(オブジェクト)空間。既定はFalse。
+            worldSpace (bool): Trueならワールド空間(親のスケールを含む)、Falseならローカル(オブジェクト)空間。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
 
         Returns:
@@ -430,7 +430,7 @@ class NurbsSurface(_ControlPointShape):
         Args:
             values (list[tuple[float, float, float]]): ``u * numCVsInV + v`` の順のXYZ(cm)。
             ws (bool): Trueならワールド空間。
-            fast (bool): TrueはUndoなしのOpenMaya更新。
+            fast (bool): TrueならUndoなしのOpenMaya更新。
             check (bool): Trueなら、書き込む前に、書き込めるかを確かめる。
 
         Returns:

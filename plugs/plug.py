@@ -86,7 +86,7 @@ def _require_finite_value(value):
     """
     if isinstance(value, float):
         if not math.isfinite(value):
-            raise ValueError(f"valueは有限な数値で指定してください: {value!r}")
+            raise ValueError(f"valueは有限な数値で指定してください: {value}")
         return
     if isinstance(value, (om2.MAngle, om2.MDistance, om2.MTime)):
         _require_finite_value(float(value.value))
@@ -107,7 +107,7 @@ def _require_finite_value(value):
         if type(item) is float:
             # 数値だけの並び(よくある場合)は、要素ごとの呼び出しを省く。
             if not math.isfinite(item):
-                raise ValueError(f"valueは有限な数値で指定してください: {item!r}")
+                raise ValueError(f"valueは有限な数値で指定してください: {item}")
         else:
             _require_finite_value(item)
 
@@ -185,7 +185,7 @@ def _key_flags_to_ui(mplug, kwargs, unit, time_unit, ui_units):
         kwargs (dict): setKeyframeのフラグ。
         unit (str | None): 角度の値の単位。
         time_unit (str | None): 時刻と時間の値の単位。
-        ui_units (bool): Trueは値をUI単位のまま渡す。
+        ui_units (bool): Trueなら値をUI単位のまま渡す。
 
     Returns:
         dict: 換算したフラグ(新しい辞書)。
@@ -291,7 +291,7 @@ def _cut_key_flags(time, time_unit):
         return {}
     values = tuple(time) if isinstance(time, (tuple, list)) else (time, time)
     if len(values) != 2 or any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in values):
-        raise TypeError(f"timeは数値か(start, end)の数値の組で指定してください: {time!r}")
+        raise TypeError(f"timeは数値か(start, end)の数値の組で指定してください: {time}")
     if not all(math.isfinite(v) for v in values):
         raise ValueError("timeは有限な数値で指定してください")
     if values[0] > values[1]:
@@ -322,7 +322,7 @@ def _key_tangent_flags(in_tangent_type, out_tangent_type):
         if value is None:
             continue
         if not isinstance(value, str) or value.lower() not in _TANGENT_TYPES or value.lower() == "fixed":
-            raise ValueError(f"{key}は対応している接線の型(fixed以外)で指定してください: {value!r}")
+            raise ValueError(f"{key}は対応している接線の型(fixed以外)で指定してください: {value}")
         flags[key] = value.lower()
     if not flags:
         raise ValueError("inTangentTypeかoutTangentTypeを指定してください")
@@ -345,7 +345,7 @@ def _frames_from_seconds(value):
     def convert(item):
         """秒の数値1つをフレームへ換算する。"""
         if isinstance(item, bool) or not isinstance(item, (int, float)):
-            raise TypeError(f"timeUnit='sec'のtimeは数値か数値の並びで指定してください: {value!r}")
+            raise TypeError(f"timeUnit='sec'のtimeは数値か数値の並びで指定してください: {value}")
         return om2.MTime(item, om2.MTime.kSeconds).asUnits(om2.MTime.uiUnit())
 
     if isinstance(value, (tuple, list)):
@@ -516,7 +516,7 @@ class Plug(Object):
         """
         self._node = node
         self._mplug = om2.MPlug(mplug)
-        self._identity_path = "." + mplug.partialName(includeNonMandatoryIndices=True, includeInstancedIndices=True)
+        self._identity_path = f".{mplug.partialName(includeNonMandatoryIndices=True, includeInstancedIndices=True)}"
         self._identity_hash = hash((hash(node), self._identity_path))
         # 静的アトリビュートは削除されない(ノードが有効な間は常に存在する)ため、判定は一度だけ行う。
         pending = vars(self).pop("_pending_static_attribute", None)
@@ -745,7 +745,7 @@ class Plug(Object):
 
         Args:
             valueSelector (str): all(全値)、nonDefault(非既定値)、changed(Mayaが変更ありと判定した値)。既定all。
-            useLongNames (bool): Trueならアトリビュートの長名を使う。既定False。
+            useLongNames (bool): Trueならアトリビュートの長名を使う。既定はFalse。
 
         Returns:
             list[str]: Mayaが生成したMEL文。出力対象がなければ空リスト。
@@ -832,11 +832,8 @@ class Plug(Object):
                 return self._full_name()
         if not self.isValid():
             return ""
-        name = (
-            self.getNode().getName()
-            + "."
-            + self._mplug.partialName(includeNodeName=False, includeNonMandatoryIndices=True, includeInstancedIndices=True, useLongNames=False)
-        )
+        partial = self._mplug.partialName(includeNodeName=False, includeNonMandatoryIndices=True, includeInstancedIndices=True, useLongNames=False)
+        name = f"{self.getNode().getName()}.{partial}"
         return _remove_namespaces(name) if removeNamespace else name
 
     def getAttributeName(self, *, kind="long"):
@@ -859,7 +856,7 @@ class Plug(Object):
             RuntimeError: ノードかアトリビュートが削除されている場合。
         """
         if kind not in ("long", "short", "nice"):
-            raise ValueError(f"kindはlong・short・niceのいずれかで指定してください: {kind!r}")
+            raise ValueError(f"kindはlong・short・niceのいずれかで指定してください: {kind}")
         self._require_valid()
         if kind == "nice":
             return cmds.attributeName(self._full_name(), nice=True)
@@ -894,7 +891,7 @@ class Plug(Object):
         if self.isLocked():
             raise RuntimeError("ロックされたアトリビュートの表示名は変更できません")
         with _edit_context("mlibPlugSetNiceName", False, single=True):
-            cmds.addAttr(self._node._full_name() + "." + self.getAttributeName(), edit=True, niceName=name)
+            cmds.addAttr(f"{self._node._full_name()}.{self.getAttributeName()}", edit=True, niceName=name)
 
     def getCategories(self):
         """アトリビュート定義に登録されたカテゴリ名を取得する。
@@ -1060,7 +1057,7 @@ class Plug(Object):
         Args:
             levels (int | None): たどる深さ。1は直接の子と要素、0は空。Noneは制限なし。既定はNone。
             leaves (bool): Trueなら子も要素も持たない定義のPlugだけを返す。
-                深さの上限で打ち切った親は含めない。既定False。
+                深さの上限で打ち切った親は含めない。既定はFalse。
 
         Returns:
             Plugs: 保持順の新しい参照。値は読み取らない。
@@ -1209,7 +1206,7 @@ class Plug(Object):
                 既定はFalseで、自身だけを変える。leavesとは同時に指定できない。
             leaves (bool): Trueなら、コンパウンドアトリビュートの末端の子だけを設定し、自身(親)は変えない。
                 コンパウンドアトリビュートでなければ自身を変える。既定はFalse。childrenとは同時に指定できない。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
 
         Returns:
             None: 値を返さない。
@@ -1419,8 +1416,8 @@ class Plug(Object):
         fast引数は無い(addAttr -eは1回が十数µsで、OpenMayaにしても差が小さいため)。
 
         Args:
-            minimum (float | om2.MAngle | om2.MDistance | om2.MTime | None): 最小値。Noneは制限を外す。省略すると変えない。
-            maximum (float | om2.MAngle | om2.MDistance | om2.MTime | None): 最大値。Noneは制限を外す。省略すると変えない。
+            minimum (float | om2.MAngle | om2.MDistance | om2.MTime | None): 最小値。Noneは制限を外す。省略した側は変えない。
+            maximum (float | om2.MAngle | om2.MDistance | om2.MTime | None): 最大値。Noneは制限を外す。省略した側は変えない。
             soft (bool): Trueなら、ソフト最小値・ソフト最大値(UIスライダーの下限・上限)を設定する。既定はFalse。
                 Mayaにはソフトリミットを消す手段が無いので、Noneは渡せない。
             unit (str): 角度の数値の単位。既定は ``"deg"`` で度、``"rad"`` はラジアン。
@@ -1465,12 +1462,13 @@ class Plug(Object):
             if value is None:
                 # 制限の無い側へhasMinValue=Falseを渡すと、Mayaは逆に0の制限を作るので、制限のある側だけ外す。
                 if fn.hasMin() if side == "Min" else fn.hasMax():
-                    options["has" + side + "Value"] = False
+                    options[f"has{side}Value"] = False
                 continue
             number = self._range_input(fn, value, angle_unit, "setRange", time_unit)
             _finite(number, "minimum" if side == "Min" else "maximum")
             numbers[side] = number
-            options[("soft" + side if soft else side.lower()) + "Value"] = number
+            flag = f"soft{side}" if soft else side.lower()
+            options[f"{flag}Value"] = number
         if both:
             if len(numbers) == 2 and numbers["Min"] > numbers["Max"]:
                 raise ValueError("minimumはmaximum以下で指定してください")
@@ -1479,7 +1477,7 @@ class Plug(Object):
         if not options:
             # 制限の無い側へNoneを渡しただけなら、変えるものが無い。
             return
-        name = self._node._full_name() + "." + om2.MFnAttribute(self._attribute).name
+        name = f"{self._node._full_name()}.{om2.MFnAttribute(self._attribute).name}"
         cmds.addAttr(name, edit=True, **options)
 
     def getDefault(self, *, unit=None, timeUnit=None, uiUnits=False):
@@ -1496,7 +1494,7 @@ class Plug(Object):
             timeUnit (str | None): 時間の単位。None(既定)と ``"frame"`` は現在のUIの時間単位でのフレーム、
                 ``"sec"`` は秒(``"frames"`` / ``"seconds"`` などの別名も使える)。時間以外では使わない。
                 uiUnits=Trueとは同時に指定できない。
-            uiUnits (bool): Trueは現在のUI単位(UIの角度・距離の単位)の数値で返す
+            uiUnits (bool): Trueなら現在のUI単位(UIの角度・距離の単位)の数値で返す
                 (コンパウンドアトリビュートは子ごとに換算したtuple)。既定はFalse。
 
         Returns:
@@ -1529,7 +1527,7 @@ class Plug(Object):
                 角度は度、距離はcm。単位付きの値は自身の単位を使う。
             unit (str | None): 角度の数値の単位(deg/rad)。None(既定)は度。uiUnits=Trueとは同時に指定できない。
             uiUnits (bool): Trueなら角度・距離の数値を現在のUI単位(``currentUnit -angle``・``-linear``)として扱う。既定はFalse。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。Undo設定は変更しない。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。Undo設定は変更しない。
 
         Returns:
             None: 値を返さない。
@@ -1639,7 +1637,7 @@ class Plug(Object):
         Args:
             name (str | None): エイリアス名。Noneか空文字列なら解除する。既定はNone。
             skipExisting (bool): Trueなら、すでに目的の状態のときは何もしない。既定はFalse。自身がすでに同じエイリアスを持っていれば、何も変えずに自身を返す(何度実行してもよい)。ほかのアトリビュートが使っているエイリアスは、既定と同じく例外にする。Falseでは、同じエイリアスを設定し直してもMayaのエラー(RuntimeError)になる。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。対応していない操作は、更新する前に拒否する。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。対応していない操作は、更新する前に拒否する。
 
         Returns:
             None: 値を返さない。
@@ -1835,7 +1833,7 @@ class Plug(Object):
             return self._enum_field_name(attr, int(self.get()))
         if value is not None:
             if isinstance(value, bool) or not isinstance(value, int):
-                raise TypeError(f"enumの値はintで指定してください: {value!r}")
+                raise TypeError(f"enumの値はintで指定してください: {value}")
             return self._enum_field_name(attr, value)
         enum_fn = om2.MFnEnumAttribute(attr)
         result = []
@@ -1898,7 +1896,7 @@ class Plug(Object):
             state (bool): Trueならロックする。既定はTrue。
             leaves (bool): Trueなら、コンパウンドアトリビュートの末端の子だけを設定し、自身(親)は変えない。
                 自身と、その下の子の両方へ設定するには、:meth:`setFlags` の ``children=True`` を使う。既定はFalse。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。対応していない操作は、更新する前に拒否する。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。対応していない操作は、更新する前に拒否する。
 
         Returns:
             None: 値を返さない。
@@ -1964,7 +1962,7 @@ class Plug(Object):
         Args:
             unlock (bool): Trueなら、ロックされていても一時的に解除してから削除する。既定はFalse。
                 Falseのときにロックされたアトリビュートを削除しようとすると、RuntimeErrorになる。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。対応していない操作は、更新する前に拒否する。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。対応していない操作は、更新する前に拒否する。
 
         Returns:
             None: 値を返さない。
@@ -2000,9 +1998,9 @@ class Plug(Object):
 
         値はキャッシュしない。単位は次のとおり。
 
-        - 角度のアトリビュート(doubleAngleなど。rotateX・jointOrientの子など)の数値は、既定で度。
+        - 角度のアトリビュート(doubleAngleなど。rotateX・jointOrientの子など)の数値は、既定では度。
         - 距離はcm。
-        - 時間のアトリビュート(``time1.outTime`` など)は、既定で現在のUIの時間単位でのフレーム。
+        - 時間のアトリビュート(``time1.outTime`` など)は、既定では現在のUIの時間単位でのフレーム。
 
         角度・時間のコンパウンドアトリビュートは、子ごとに換算する。
         rotateのEulerRotateのように、自分の単位を持つ値は換算しない(中身はrad)。
@@ -2077,8 +2075,8 @@ class Plug(Object):
         コンパウンドアトリビュートの値で失敗したときは、子ごとにやり直す。成功した子の変更は残る。
 
         Args:
-            value (object): 設定する値。角度の数値は既定で度(unitで変えられる)、距離はcm、
-                時間は既定で現在のUIの時間単位でのフレーム(timeUnitで変えられる)。
+            value (object): 設定する値。角度の数値は既定では度(unitで変えられる)、距離はcm、
+                時間は既定では現在のUIの時間単位でのフレーム(timeUnitで変えられる)。
                 EulerRotate・Quaternion・MAngle・MTimeのように、自分の単位を持つ値は換算しない。
             unit (str | None): 数値の角度の単位。None(既定)と ``"deg"`` / ``"degree"`` /
                 ``"degrees"`` は度、``"rad"`` / ``"radian"`` / ``"radians"`` はラジアン。
@@ -2088,7 +2086,7 @@ class Plug(Object):
                 時間以外のアトリビュートでは使わない。uiUnits=Trueとは同時に指定できない。
             uiUnits (bool): Trueなら、現在のUIの単位の数値として受け取る。既定はFalseで、
                 角度は度(unitの指定に従う)、距離はcm、時間はフレーム(timeUnitの指定に従う)。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。対応している型だけを直接更新し、Undoの設定は変えない。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。対応している型だけを直接更新し、Undoの設定は変えない。
                 値の意味と確かめ方は通常と同じ(整数型・enum・boolへの小数は四捨五入する。
                 数値型への文字列や、文字列型への数値はRuntimeError)。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、値が有限か(NaN・無限大でないか)と、書き込めるか(ロック・入力の接続・書き込めない定義が無いか)。
@@ -2128,7 +2126,7 @@ class Plug(Object):
                 単位は :meth:`get` / :meth:`set` の既定(角度は度、距離はcm、時間は現在のUIの時間単位でのフレーム)。
             unlock (bool): Trueなら、このアトリビュート自身のロックを一時的に外す。書き込みが成功しても
                 失敗しても、あとでロックし直す。親のロックや入力の接続は外さない。既定はFalse。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。中で呼ぶsetや状態の更新にも同じ値を渡す。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。中で呼ぶsetや状態の更新にも同じ値を渡す。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -2172,7 +2170,7 @@ class Plug(Object):
         接続の切断やロックの解除はしない。
 
         Args:
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -2492,7 +2490,7 @@ class Plug(Object):
             unlock (bool): Trueなら、接続先と、その上のコンパウンドアトリビュート・マルチアトリビュートのロックを一時的に外し、
                 逆の順にロックし直す。接続元のロックは変えない。既定はFalse。
             skipExisting (bool): Trueなら、すでに目的の状態のときは何もしない。既定はFalse。接続元から接続先への同じ接続(unitConversionなどの変換ノードを通したものを含む)がすでにあれば、何も変えず(ロックもlockの指定も変えない)、成功したときと同じく接続先を返す(何度実行してもよい)。nextAvailableでは、接続元がすでにつながっている要素があれば、その要素を返す。ほかの入力がある・ロックされているなどの失敗は、既定と同じく例外にする。Falseでは、同じ接続があってもRuntimeErrorになる。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
 
         Returns:
             Plug: 実際の接続先。nextAvailableでは選んだ要素。取得し直すことがあるので、selfと同じオブジェクトとは限らない。
@@ -2580,7 +2578,7 @@ class Plug(Object):
                 otherを指定したときだけ効く。``cmds.disconnectAttr(nextAvailable=True)`` は最初に見つかった1つだけを切るが、
                 mlibではつながっている要素をすべて切る(Mayaとの違い)。既定はFalse。
             na (bool): nextAvailableの短縮名。nextAvailableとは同時に指定できない。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
 
         Returns:
             Plug | list[Plug]: 1つだけ切ったときは、切った入力元のPlug(自身ではない)。
@@ -2658,7 +2656,7 @@ class Plug(Object):
         Args:
             source (bool): Trueなら入力の接続を切る。既定はTrue。
             destination (bool): Trueなら出力の接続をすべて切る。既定はTrue。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
 
         Returns:
             None: 値を返さない。接続が無い場合や、両方Falseの場合は何も変えない。
@@ -2693,7 +2691,7 @@ class Plug(Object):
         Args:
             destination (Plug | om2.MPlug | str): 接続先。
             skipExisting (bool): Trueなら、すでに目的の状態のときは何もしない。既定はFalse。同じ接続がすでにあれば何もせず接続先を返す(:meth:`connect` のskipExisting)。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。対応していない操作は、更新する前に拒否する。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。対応していない操作は、更新する前に拒否する。
             **kwargs: connectのforce・f・lock・l・nextAvailable・na・unlock。
 
         Returns:
@@ -2783,7 +2781,7 @@ class Plug(Object):
         if dag_path.isValid() and not dag_path.isInstanced() and dag_path.pathCount() == 1 and fn.hasUniqueName():
             return self._mplug.name()
         # plug_path()と同じ引数。頻繁に呼ばれるため関数呼び出しを省いて直接問い合わせる。
-        return node.getName() + "." + self._mplug.partialName(False, True, True, True, False, True)
+        return f"{node.getName()}.{self._mplug.partialName(False, True, True, True, False, True)}"
 
     #: ``str(plug)`` は ``getName(full=True)`` と同じ(maya.cmdsは文字列以外の引数に ``str()`` を
     #: 適用するため、Plugをそのまま ``cmds.getAttr(plug)`` のように渡せる)。頻繁に呼ばれるため、
@@ -2828,9 +2826,9 @@ class Plug(Object):
                 continue
             if kind == "pairBlend":
                 suffix = source.getAttributeName(kind="short")[-2:]
-                mode = node.getPlug("rm" if suffix.startswith("r") else suffix + "m").get()
+                mode = node.getPlug("rm" if suffix.startswith("r") else f"{suffix}m").get()
                 driver = mode if mode in (1, 2) else node.getPlug("currentDriver").get()
-                current = node.getPlug("i" + suffix + ("2" if driver == 2 else "1"))
+                current = node.getPlug(f"i{suffix}{'2' if driver == 2 else '1'}")
                 continue
             # listConnections(type="animLayer")と同じく、messageの出力先のanimLayerを接続順に集める。
             targets = (om2.MFnDependencyNode(target.node()) for target in node._dependency_fn().findPlug("message", False).destinations())
@@ -2841,7 +2839,7 @@ class Plug(Object):
             if layer not in result and (not selected or cmds.animLayer(layer, query=True, selected=True)):
                 result.append(layer)
             suffix = axis if kind == "animBlendNodeAdditiveRotation" else ""
-            current = node.getPlug("inputA" + suffix)
+            current = node.getPlug(f"inputA{suffix}")
         base = cmds.animLayer(query=True, root=True)
         if base and base not in result and (not (selected and exact) or cmds.animLayer(base, query=True, selected=True)):
             result.append(base)
@@ -2905,9 +2903,9 @@ class Plug(Object):
                 continue
             if kind == "pairBlend":
                 suffix = source.getAttributeName(kind="short")[-2:]
-                mode = node.getPlug("rm" if suffix.startswith("r") else suffix + "m").get()
+                mode = node.getPlug("rm" if suffix.startswith("r") else f"{suffix}m").get()
                 driver = mode if mode in (1, 2) else node.getPlug("currentDriver").get()
-                current = node.getPlug("i" + suffix + ("2" if driver == 2 else "1"))
+                current = node.getPlug(f"i{suffix}{'2' if driver == 2 else '1'}")
                 continue
             # listConnections(type="animLayer")と同じく、messageの出力先のanimLayerを接続順に集める。
             targets = (om2.MFnDependencyNode(target.node()) for target in node._dependency_fn().findPlug("message", False).destinations())
@@ -2915,8 +2913,8 @@ class Plug(Object):
             if not layers or not node.hasAttr("inputA"):
                 break
             suffix = axis if kind == "animBlendNodeAdditiveRotation" else ""
-            inputs.append((layers[0], node.getPlug("inputB" + suffix)))
-            current = base = node.getPlug("inputA" + suffix)
+            inputs.append((layers[0], node.getPlug(f"inputB{suffix}")))
+            current = base = node.getPlug(f"inputA{suffix}")
         return inputs, base
 
     def _raw_default(self):
@@ -3005,7 +3003,7 @@ class Plug(Object):
         Args:
             value (object): 書き込む値。
             safe (bool): Trueなら、失敗を例外にせず数える。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら、書き込む前に値が有限かを確かめ、書き込めるかの確認を書き込み側へ指示する。
             unit (str | None): 数値の角度の単位。Noneは度。ここで一度だけラジアンへ換算し、
                 書き込みとsafeのやり直しには内部単位の値を渡す。
@@ -3366,9 +3364,9 @@ class Plug(Object):
         """
         for kind, number in numbers.items():
             opposite = "Max" if kind == "Min" else "Min"
-            if not getattr(fn, "has" + opposite)():
+            if not getattr(fn, f"has{opposite}")():
                 continue
-            limit = getattr(fn, "get" + opposite)()
+            limit = getattr(fn, f"get{opposite}")()
             if isinstance(limit, tuple):
                 continue
             limit = self._range_input(fn, limit, angle_unit, "setRange", time_unit)
@@ -3410,10 +3408,10 @@ class Plug(Object):
                 else:
                     quantity = cls(value, internal)
             else:
-                raise TypeError(f"{method}には数値か{cls.__name__}を指定してください: {value!r}")
+                raise TypeError(f"{method}には数値か{cls.__name__}を指定してください: {value}")
             return quantity.asUnits(om2.MTime.uiUnit() if cls is om2.MTime else internal)
         if isinstance(value, bool) or not isinstance(value, (int, float)):
-            raise TypeError(f"{method}には数値を指定してください: {value!r}")
+            raise TypeError(f"{method}には数値を指定してください: {value}")
         return float(value)
 
     def _set_generic_matrix(self, matrix, fast):
@@ -3443,7 +3441,7 @@ class Plug(Object):
                 raise
             return
         accepted = (
-            None if self._static_attribute else cmds.addAttr(self._node._full_name() + "." + om2.MFnAttribute(self._attribute).name, query=True, dataType=True)
+            None if self._static_attribute else cmds.addAttr(f"{self._node._full_name()}.{om2.MFnAttribute(self._attribute).name}", query=True, dataType=True)
         )
         if not accepted or "matrix" not in accepted:
             raise TypeError(message)
@@ -3616,7 +3614,7 @@ class Plug(Object):
             raise ValueError("削除されたノードのMPlugは指定できません")
         if not Plug._mplug_attribute_exists(mplug, node):
             raise ValueError("削除されたアトリビュートを指すMPlugは指定できません")
-        return Node._unique_node_name(node) + "." + Plug._plug_path(mplug)
+        return f"{Node._unique_node_name(node)}.{Plug._plug_path(mplug)}"
 
     @staticmethod
     def _deleted_attribute_error(plug):
@@ -3988,7 +3986,7 @@ class Plug(Object):
         Args:
             value (object): 定義から読んだ値(単位付きオブジェクト・数値・tuple)。
             angle_unit (str | None): ``"deg"`` / ``"rad"``。Noneは角度を換算しない。
-            ui_units (bool): Trueは現在のUI単位の数値へ換算する。
+            ui_units (bool): Trueなら現在のUI単位の数値へ換算する。
             time_unit (str | None): ``"frame"`` / ``"sec"``。Noneは時間を換算しない。
 
         Returns:
@@ -4015,7 +4013,7 @@ class Plug(Object):
         Args:
             value (object): 定義から読んだ値(単位付きオブジェクト・数値・tuple)。
             angle_unit (str): ``"deg"`` / ``"rad"``。
-            ui_units (bool): Trueは現在のUI単位の数値へ換算する。
+            ui_units (bool): Trueなら現在のUI単位の数値へ換算する。
             time_unit (str): ``"frame"`` / ``"sec"``。
 
         Returns:
@@ -4112,7 +4110,7 @@ class Plug(Object):
         instance = object.__new__(Plug._target_class(mplug))
         instance._node = node
         instance._mplug = om2.MPlug(mplug)
-        identity_path = instance._identity_path = "." + mplug.partialName(includeNonMandatoryIndices=True, includeInstancedIndices=True)
+        identity_path = instance._identity_path = f".{mplug.partialName(includeNonMandatoryIndices=True, includeInstancedIndices=True)}"
         instance._identity_hash = hash((hash(node), identity_path))
         instance._attribute = attribute
         instance._attribute_handle = attribute_handle

@@ -105,13 +105,13 @@ def _xyz(value, name="value"):
     if isinstance(value, _POINT_TYPES):
         return value.x, value.y, value.z
     if isinstance(value, (str, bytes, bytearray)):
-        raise TypeError(f"{name}は3つの数値の並びで指定してください: {value!r}")
+        raise TypeError(f"{name}は3つの数値の並びで指定してください: {value}")
     try:
         x, y, z = value
     except TypeError:
-        raise TypeError(f"{name}は3つの数値の並びで指定してください: {value!r}") from None
+        raise TypeError(f"{name}は3つの数値の並びで指定してください: {value}") from None
     except ValueError:
-        raise ValueError(f"{name}は3つの成分で指定してください: {value!r}") from None
+        raise ValueError(f"{name}は3つの成分で指定してください: {value}") from None
     return x, y, z
 
 
@@ -132,7 +132,7 @@ def _matrix_operand(value, name="other"):
     if isinstance(value, _MMatrix):
         return value
     if value is None or isinstance(value, (str, bytes, bytearray)) or not hasattr(value, "__iter__"):
-        raise TypeError(f"{name}はマトリクス(16個の数値か4行4列の並び)で指定してください: {value!r}")
+        raise TypeError(f"{name}はマトリクス(16個の数値か4行4列の並び)で指定してください: {value}")
     return Matrix(value)
 
 
@@ -1122,7 +1122,7 @@ class Matrix(om2.MMatrix):
         elif 0 <= axis <= 2:
             index, sign = axis, 1.0
         else:
-            raise ValueError(f"axisは0・1・2のどれかで指定してください: {axis!r}")
+            raise ValueError(f"axisは0・1・2のどれかで指定してください: {axis}")
         result = _zero(Vector)
         result.x = _GET(self, index * 4) * sign
         result.y = _GET(self, index * 4 + 1) * sign

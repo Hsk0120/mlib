@@ -216,7 +216,7 @@ class Face(Component):
             return Edges(self.shape, sorted(set(self._iterator().getConnectedEdges())))
         if type == "vertex":
             return Vertices(self.shape, sorted(set(self._iterator().getConnectedVertices())))
-        raise ValueError(f'typeは"face"・"edge"・"vertex"のどれかで指定してください: {type!r}')
+        raise ValueError(f'typeは"face"・"edge"・"vertex"のどれかで指定してください: {type}')
 
     def getVertexFaces(self):
         """このフェースの頂点フェースを、フェースの頂点の順に取得する。
@@ -272,10 +272,10 @@ class Face(Component):
         Args:
             u (float): 有限なU座標。
             v (float): 有限なV座標。
-            worldSpace (bool): Trueはワールド空間、Falseはオブジェクト空間。既定False。
+            worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             uvSet (str | None): UVセット。Noneは現在のセット。既定はNone。
-            tolerance (float): UV判定の許容誤差。0以上。既定0。
+            tolerance (float): UV判定の許容誤差。0以上。既定は0。
 
         Returns:
             Vector: 対応する位置(cm)の新しい値。
@@ -301,7 +301,7 @@ class Face(Component):
 
         Args:
             point (Sequence[float] | om2.MPoint | om2.MVector): 入力位置(cm)。worldSpaceと同じ空間。
-            worldSpace (bool): Trueはワールド空間、Falseはオブジェクト空間。既定False。
+            worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             uvSet (str | None): UVセット。Noneは現在のセット。既定はNone。
 
@@ -374,11 +374,11 @@ class Face(Component):
         uses_tolerance = kind in ("zeroArea", "zeroUVArea")
         if not (kind in _FACE_KIND_QUERIES or uses_uv_set or uses_tolerance):
             names = "・".join(f'"{name}"' for name in (*_FACE_KIND_QUERIES, "zeroArea", "zeroUVArea", "uvReversed"))
-            raise ValueError(f"kindは{names}のどれかで指定してください: {kind!r}")
+            raise ValueError(f"kindは{names}のどれかで指定してください: {kind}")
         if uvSet is not None and not uses_uv_set:
-            raise TypeError(f'uvSetはkindが"zeroUVArea"・"uvReversed"のときだけ指定できます: {kind!r}')
+            raise TypeError(f'uvSetはkindが"zeroUVArea"・"uvReversed"のときだけ指定できます: {kind}')
         if tolerance is not None and not uses_tolerance:
-            raise TypeError(f'toleranceはkindが"zeroArea"・"zeroUVArea"のときだけ指定できます: {kind!r}')
+            raise TypeError(f'toleranceはkindが"zeroArea"・"zeroUVArea"のときだけ指定できます: {kind}')
         if uses_tolerance:
             limit = _checked_tolerance(1e-10 if tolerance is None else tolerance)
             if kind == "zeroUVArea":

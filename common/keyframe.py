@@ -184,7 +184,7 @@ class Keyframe:
             value (float): 新しい値(:meth:`getValue` と同じ単位)。
             unit (str): 出力が角度(A型)のときの単位。``"deg"`` / ``"rad"``。既定は ``"deg"``。
             timeUnit (str): 出力が時間のときの単位。``"frame"`` / ``"sec"``。既定は ``"frame"``。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -226,7 +226,7 @@ class Keyframe:
 
         Args:
             unit (str): 角度の単位。``"deg"`` / ``"rad"``。既定は ``"deg"``。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
             **kwargs: :meth:`getTangent` の辞書と同じ9種類のフラグ(長い名前)。角度はunitの単位、接線のウェイトはAPIの値。
 
@@ -306,7 +306,7 @@ class Keyframe:
 
         Args:
             keepCurve (bool): Trueなら、最後のキーを消してもカーブを残す。既定はTrue。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -476,7 +476,7 @@ class Keyframes:
             value (float): 新しい値。
             unit (str): 出力が角度のときの単位。既定は ``"deg"``。
             timeUnit (str): 出力が時間のときの単位。既定は ``"frame"``。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -500,7 +500,7 @@ class Keyframes:
 
         Args:
             unit (str): 角度の単位。``"deg"`` / ``"rad"``。既定は ``"deg"``。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
             **kwargs: :meth:`Keyframe.setTangent` と同じフラグ。
 
@@ -586,7 +586,7 @@ class Keyframes:
 
         Args:
             keepCurve (bool): Trueなら、すべてのキーを消してもカーブを残す。既定はTrue。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、すべてのカーブが書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:

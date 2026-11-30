@@ -85,7 +85,7 @@ def __getattr__(name):
     if name not in _exports:
         raise AttributeError(f"モジュール{__name__!r}にアトリビュート{name!r}はありません")
     module_name, attribute_name = _exports[name]
-    module = import_module("." + module_name, __name__)
+    module = import_module(f".{module_name}", __name__)
     return module if attribute_name is None else getattr(module, attribute_name)
 
 

@@ -50,7 +50,7 @@ class Camera(Shape):
             fieldOfView (float): 水平画角。0より大きく180度未満。
             aspectRatio (float): 正の横幅/高さ比。
             unit (str): 画角の単位。既定deg。radも指定できる。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、カメラと親Transformのアトリビュートが書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -88,7 +88,7 @@ class Camera(Shape):
 
         Args:
             camera (str | Camera): コピー元のカメラShape。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、コピー先のカメラと親Transformのアトリビュートが書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -137,7 +137,7 @@ class Camera(Shape):
         fast引数は持たない(1回のcmdsで設定するため)。
 
         Args:
-            state (bool): Trueなら垂直フィルム開口を維持する。既定True。
+            state (bool): Trueなら垂直フィルム開口を維持する。既定はTrue。
 
         Returns:
             None: 値を返さない。
@@ -201,7 +201,7 @@ class Camera(Shape):
 
         Args:
             angle (float): 0より大きく180度未満の画角。
-            vertical (bool): Trueなら垂直、Falseなら水平の画角。既定False。
+            vertical (bool): Trueなら垂直、Falseなら水平の画角。既定はFalse。
             unit (str): angleの単位。"deg"または"rad"。既定"deg"。
 
         Returns:
@@ -287,10 +287,10 @@ class Camera(Shape):
 
         Args:
             point (Iterable[float]): XYZ座標(cm)。注視点は、視点と異なる位置。
-            worldSpace (bool): Trueはワールド空間、Falseはカメラ空間。省けない(worldSpaceかwsのどちらかを指定する)。
+            worldSpace (bool): Trueならワールド空間、Falseならカメラ空間。省けない(worldSpaceかwsのどちらかを指定する)。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             kind (str): 変更する点。``"eye"`` はカメラの位置、``"centerOfInterest"`` は注視点。既定は ``"eye"``。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、カメラと親Transformのアトリビュートが書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -440,7 +440,7 @@ class Camera(Shape):
 
         Args:
             distance (float): カメラからの距離(cm)。正の有限値。
-            applyPanZoom (bool): Trueなら有効な2D pan/zoomを反映する。既定False。
+            applyPanZoom (bool): Trueなら有効な2D pan/zoomを反映する。既定はFalse。
 
         Returns:
             tuple[float, float, float, float]: (幅cm, 高さcm, 横オフセットinch, 縦オフセットinch)。
@@ -468,9 +468,9 @@ class Camera(Shape):
         Args:
             aspectRatio (float): 横幅/高さ。正の有限値。
             kind (str): 範囲の種類。``"viewing"``・``"rendering"``。既定は ``"viewing"``。
-            applyOverscan (bool): overscanを反映する。既定False。
-            applySqueeze (bool): lensSqueezeRatioを反映する。既定False。
-            applyPanZoom (bool): 2D pan/zoomを反映する。既定False。
+            applyOverscan (bool): overscanを反映する。既定はFalse。
+            applySqueeze (bool): lensSqueezeRatioを反映する。既定はFalse。
+            applyPanZoom (bool): 2D pan/zoomを反映する。既定はFalse。
 
         Returns:
             tuple[float, float, float, float]: (左, 右, 下, 上)。カメラ空間の距離(cm)。
@@ -501,9 +501,9 @@ class Camera(Shape):
 
         Args:
             aspectRatio (float): 表示の横幅/高さ。正の有限値。
-            applyOverscan (bool): overscanを反映する。既定False。
-            applySqueeze (bool): lensSqueezeRatioを反映する。既定False。
-            applyPanZoom (bool): 2D pan/zoomを反映する。既定False。
+            applyOverscan (bool): overscanを反映する。既定はFalse。
+            applySqueeze (bool): lensSqueezeRatioを反映する。既定はFalse。
+            applyPanZoom (bool): 2D pan/zoomを反映する。既定はFalse。
 
         Returns:
             tuple[float, float, float, float]: (水平開口, 垂直開口, 水平オフセット, 垂直オフセット)。
@@ -577,7 +577,7 @@ class Camera(Shape):
         """worldSpaceを検証し、om2の空間を返す。
 
         Args:
-            worldSpace (bool): Trueはワールド空間。
+            worldSpace (bool): Trueならワールド空間。
 
         Returns:
             int: ``om2.MSpace.kWorld`` または ``om2.MSpace.kObject``。

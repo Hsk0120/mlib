@@ -51,7 +51,7 @@ class Environment:
         text = cmds.about(version=True)
         version = Version.parse(text)
         if version is None:
-            raise RuntimeError(f"Mayaのバージョンを読み取れません: {text!r}")
+            raise RuntimeError(f"Mayaのバージョンを読み取れません: {text}")
         return version
 
     @classmethod

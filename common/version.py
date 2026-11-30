@@ -39,7 +39,7 @@ class Version:
         elif isinstance(value, str):
             match = re.fullmatch(r"([0-9]+(?:\.[0-9]+)*)(.*)", value.strip())
             if match is None:
-                raise ValueError(f"バージョンは数字のリリース番号で始めてください: {value!r}")
+                raise ValueError(f"バージョンは数字のリリース番号で始めてください: {value}")
             parts = tuple(int(part) for part in match.group(1).split("."))
             suffix = match.group(2)
         elif isinstance(value, (int, tuple, list)):
@@ -199,7 +199,7 @@ class Version:
         """
         required = type(self).parse(minimum)
         if required is None:
-            raise ValueError(f"最小バージョンが不正です: {minimum!r}")
+            raise ValueError(f"最小バージョンが不正です: {minimum}")
         return self >= required
 
     @staticmethod

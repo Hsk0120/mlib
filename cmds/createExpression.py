@@ -22,9 +22,9 @@ def createExpression(string, *, name=_UNSET, n=_UNSET, alwaysEvaluate=_UNSET, ae
         string (str): 式(MELのエクスプレッションの文)。空でない文字列。
         name (str | None): 付けたい名前。NoneならMayaの既定の名前(``expression1`` など)。既定はNone。
         n (str | None): nameの短縮名。nameと同時には指定できない。
-        alwaysEvaluate (bool | None): Trueなら、入力が変わらなくても毎回評価する。省略するとMayaの既定(True)。
+        alwaysEvaluate (bool | None): Trueなら、入力が変わらなくても毎回評価する。既定はMayaに任せる(True)。
         ae (bool): alwaysEvaluateの短縮名。alwaysEvaluateと同時には指定できない。
-        unitConversion (str | None): 単位の換算。``"all"``・``"none"``・``"angularOnly"`` のどれか。省略するとMayaの既定(``"all"``)。
+        unitConversion (str | None): 単位の換算。``"all"``・``"none"``・``"angularOnly"`` のどれか。既定はMayaに任せる(``"all"``)。
         uc (str): unitConversionの短縮名。unitConversionと同時には指定できない。
 
     Returns:
@@ -56,7 +56,7 @@ def createExpression(string, *, name=_UNSET, n=_UNSET, alwaysEvaluate=_UNSET, ae
     conversion = _pick_alias(unitConversion, uc, "unitConversion", "uc", default=None)
     if conversion is not None:
         if conversion not in _UNIT_CONVERSIONS:
-            raise ValueError(f"unitConversionは{'・'.join(_UNIT_CONVERSIONS)}のどれかで指定してください: {conversion!r}")
+            raise ValueError(f"unitConversionは{'・'.join(_UNIT_CONVERSIONS)}のどれかで指定してください: {conversion}")
         flags["unitConversion"] = conversion
     # 名前を付けるときは作成と改名の2回になるので、1回のUndoにまとめる。
     with _edit_context("mlibCreateExpression", False, single=not name):

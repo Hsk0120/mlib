@@ -60,7 +60,7 @@ class MatrixPlug(Plug):
             value (Matrix | om2.MMatrix | om2.MTransformationMatrix | sequence): マトリクスの値。Matrix(value)で変換する。
                 MTransformationMatrix(``Transformation`` を含む)は ``asMatrix()`` のマトリクスにする(genericの型と同じ)。
             uiUnits (bool): Plug共通のフラグとして受け付けるが、マトリクスの成分は換算しない。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら、書き込む前に、書き込めるかを確かめる。
 
         Returns:

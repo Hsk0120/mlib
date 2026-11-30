@@ -197,7 +197,7 @@ def raiseWithNotify(exceptionType: type[Exception], message: str, *args: object,
         message (str): 知らせる内容。例外の最初の引数にも使う。
         fromException (BaseException | None): 指定すると ``raise ... from fromException`` として、
             例外のつながりをはっきり示す(``None`` を渡すと、つながりを示さないようにする)。
-            省略すると、通常の ``raise`` と同じく、except節の中なら自動のつながりを保つ。
+            省略したときは、通常の ``raise`` と同じく、except節の中なら自動のつながりを保つ。
         *args (object): 例外のコンストラクタへ渡す、追加の位置引数。ログには渡さない。
         **kwargs (object): 例外のコンストラクタへ渡すキーワード引数。ログには渡さない。
 

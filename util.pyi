@@ -262,7 +262,7 @@ def _world_space(value: bool) -> bool:
     """boolの空間指定を検証する。
 
     Args:
-        value (bool): Trueはワールド空間、Falseはローカル空間。
+        value (bool): Trueならワールド空間、Falseならローカル空間。
 
     Returns:
         bool: 検証済みの指定。

@@ -33,7 +33,7 @@ def geometry(shape, indices, edit=False, check=False):
     Args:
         shape (Mesh | NurbsCurve): 型が決まっているShapeのオブジェクト。
         indices (Iterable[int]): 範囲を確かめてあるAPIの点番号。UVの番号ではない。
-        edit (bool): Trueなら直接書き込むときの制限を調べる。Falseは取得だけに使う。
+        edit (bool): Trueなら直接書き込むときの制限を調べる。Falseなら取得だけに使う。
         check (bool): Trueなら、edit=Trueのとき、対象のポイントへ書き込めるか(ロック・入力の接続)も確かめる。
 
     Returns:
@@ -171,7 +171,7 @@ def set_positions(shape, indices, values, ws=False, *, fast=False, check=False):
         indices (Sequence[int]): 確かめてあるAPIの番号。同じ番号が重なれば、後の値が残る。
         values (Sequence[Sequence[float]]): 番号と同じ数の、有限なXYZ。
         ws (bool): Trueならワールド座標として扱う。
-        fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+        fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
         check (bool): Trueなら、書き込む前に、すべての点へ書き込めるか(pnts・controlPointsのロック・入力の接続)を確かめる。
 
     Returns:

@@ -51,7 +51,7 @@ class Reference(Node):
         fast引数は持たない(ファイル参照の状態操作のため)。
 
         Args:
-            state (bool): Trueでロック、Falseで解除する。既定はTrue。
+            state (bool): Trueならロック、Falseなら解除する。既定はTrue。
 
         Returns:
             None: 値を返さない。
@@ -116,7 +116,7 @@ class Reference(Node):
                 Falseなら、シーンに保存されている展開前のパスを返す。既定はTrue。
             withCopyNumber (bool): Trueなら、同じファイルを複数回リファレンスしたときに付く
                 コピー番号(``{1}`` など)をパスの末尾に含める。最初のリファレンスには番号が付かない。
-                Trueのときは ``cmds.referenceQuery(ref, filename=True)`` と同じ値になる。既定はFalse。
+                Trueなら ``cmds.referenceQuery(ref, filename=True)`` と同じ値になる。既定はFalse。
 
         Returns:
             str: リファレンスしているファイルのパス。常にフォルダーを含む。

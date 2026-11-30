@@ -21,9 +21,9 @@ def createExpression(string: str, *, name: str | None = ..., n: str | None = ...
         string (str): 式(MELのエクスプレッションの文)。空でない文字列。
         name (str | None): 付けたい名前。NoneならMayaの既定の名前(``expression1`` など)。既定はNone。
         n (str | None): nameの短縮名。nameと同時には指定できない。
-        alwaysEvaluate (bool | None): Trueなら、入力が変わらなくても毎回評価する。省略するとMayaの既定(True)。
+        alwaysEvaluate (bool | None): Trueなら、入力が変わらなくても毎回評価する。既定はMayaに任せる(True)。
         ae (bool): alwaysEvaluateの短縮名。alwaysEvaluateと同時には指定できない。
-        unitConversion (str | None): 単位の換算。``"all"``・``"none"``・``"angularOnly"`` のどれか。省略するとMayaの既定(``"all"``)。
+        unitConversion (str | None): 単位の換算。``"all"``・``"none"``・``"angularOnly"`` のどれか。既定はMayaに任せる(``"all"``)。
         uc (str): unitConversionの短縮名。unitConversionと同時には指定できない。
 
     Returns:

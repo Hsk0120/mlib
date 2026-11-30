@@ -117,7 +117,7 @@ def createJointChain(points, *, aimAxis="x", upAxis="y", up=(0, 1, 0), names=Non
                 flags["parent"] = parent_name
             joint = cmds.ls(cmds.createNode("joint", **flags), long=True)[0]
             if parent_name is not None and cmds.nodeType(parent_name) == "joint":
-                cmds.connectAttr(parent_name + ".scale", joint + ".inverseScale")
+                cmds.connectAttr(f"{parent_name}.scale", f"{joint}.inverseScale")
             world = om2.MMatrix(rotation)
             world.setElement(3, 0, position.x)
             world.setElement(3, 1, position.y)
@@ -126,8 +126,8 @@ def createJointChain(points, *, aimAxis="x", upAxis="y", up=(0, 1, 0), names=Non
             translation = local.translation(om2.MSpace.kTransform)
             orient = local.rotation()
             orient.reorderIt(om2.MEulerRotation.kXYZ)
-            cmds.setAttr(joint + ".translate", *(om2.MDistance(value).asUnits(unit) for value in translation))
-            cmds.setAttr(joint + ".jointOrient", *(om2.MAngle(value).asUnits(angle) for value in orient))
+            cmds.setAttr(f"{joint}.translate", *(om2.MDistance(value).asUnits(unit) for value in translation))
+            cmds.setAttr(f"{joint}.jointOrient", *(om2.MAngle(value).asUnits(angle) for value in orient))
             created.append(joint)
             parent_name = joint
             parent_matrix = world
@@ -151,5 +151,5 @@ def _axis(value, label):
     if not isinstance(value, str):
         raise TypeError(f"{label}は文字列で指定してください")
     if value.lower() not in _AXES:
-        raise ValueError(f"{label}は{', '.join(_AXES)}のどれかで指定してください: {value!r}")
+        raise ValueError(f"{label}は{', '.join(_AXES)}のどれかで指定してください: {value}")
     return _AXES[value.lower()]

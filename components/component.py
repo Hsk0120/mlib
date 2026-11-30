@@ -155,7 +155,7 @@ def _axis_index(axis, names):
     name = axis.lower()
     if len(name) != 1 or name not in names:
         choices = "・".join(f'"{item}"' for item in names)
-        raise ValueError(f"axisは{choices}のどれかで指定してください: {axis!r}")
+        raise ValueError(f"axisは{choices}のどれかで指定してください: {axis}")
     return names.index(name)
 
 
@@ -954,7 +954,7 @@ class Components:
     def sort(self, *, key=None, reverse=False):
         """番号の並びをその場で並べ替える。
 
-        ``key`` を省略すると、Mayaでの番号の順にする。
+        ``key`` を省略したときは、Mayaでの番号の順にする。
         ``key`` を渡すと、要素1つのコンポーネント(``__iter__`` と同じく新しく作ったもの)を引数にして呼ぶ。
         並べ替えるのはこの集まりの番号の並びだけで、スライスや ``+`` で作った別の集まりの順は変わらない
         (シェイプのオブジェクトは共有している)。
@@ -1042,7 +1042,7 @@ class Components:
             ValueError: その要素を持っていない場合。
         """
         if value not in self:
-            raise ValueError(f"{type(self).__name__}に無い要素は取り除けません: {value!r}")
+            raise ValueError(f"{type(self).__name__}に無い要素は取り除けません: {value}")
         (removed,) = self._matching_indices([value])
         self._indices = tuple(index for index in self._indices if index != removed)
 
@@ -1060,7 +1060,7 @@ class Components:
             IndexError: 要素が無い場合、または位置が範囲の外の場合。
         """
         if isinstance(index, bool) or not isinstance(index, int):
-            raise TypeError(f"indexはintで指定してください: {index!r}")
+            raise TypeError(f"indexはintで指定してください: {index}")
         item = self[index]
         del self[index]
         return item
@@ -1082,9 +1082,9 @@ class Components:
         """
         for number, name in ((start, "start"), (stop, "stop")):
             if (number is not None or name == "start") and (isinstance(number, bool) or not isinstance(number, int)):
-                raise TypeError(f"{name}はintで指定してください: {number!r}")
+                raise TypeError(f"{name}はintで指定してください: {number}")
         if value not in self:
-            raise ValueError(f"{type(self).__name__}に無い要素です: {value!r}")
+            raise ValueError(f"{type(self).__name__}に無い要素です: {value}")
         (found,) = self._matching_indices([value])
         return self._indices.index(found, start, len(self._indices) if stop is None else stop)
 

@@ -208,10 +208,10 @@ class Face(Component):
         Args:
             u (float): 有限なU座標。
             v (float): 有限なV座標。
-            worldSpace (bool): Trueはワールド空間、Falseはオブジェクト空間。既定False。
+            worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             uvSet (str | None): UVセット。Noneは現在のセット。既定はNone。
-            tolerance (float): UV判定の許容誤差。0以上。既定0。
+            tolerance (float): UV判定の許容誤差。0以上。既定は0。
 
         Returns:
             Vector: 対応する位置(cm)の新しい値。
@@ -230,7 +230,7 @@ class Face(Component):
 
         Args:
             point (Sequence[float] | om2.MPoint | om2.MVector): 入力位置(cm)。worldSpaceと同じ空間。
-            worldSpace (bool): Trueはワールド空間、Falseはオブジェクト空間。既定False。
+            worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             uvSet (str | None): UVセット。Noneは現在のセット。既定はNone。
 

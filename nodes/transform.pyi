@@ -300,35 +300,35 @@ class Transform(DagNode):
             mo (bool): maintainOffsetの別名。同時指定は不可。
             createCache (Sequence[float]): MayaのcreateCacheフラグ。開始・終了時刻の2値をUI時間単位で指定する。
             cc (Sequence[float]): createCacheの別名。同時指定は不可。
-            decompRotationToChild (bool): MayaのdecompRotationToChildフラグ。省略時はMayaの既定に従う。
+            decompRotationToChild (bool): MayaのdecompRotationToChildフラグ。既定はMayaに任せる。
             dr (bool): decompRotationToChildの別名。同時指定は不可。
-            deleteCache (bool): MayaのdeleteCacheフラグ。省略時はMayaの既定に従う。
+            deleteCache (bool): MayaのdeleteCacheフラグ。既定はMayaに任せる。
             dc (bool): deleteCacheの別名。同時指定は不可。
-            edit (bool): Trueは作成専用のこのメソッドでは拒否する。
+            edit (bool): Trueなら作成専用のこのメソッドでは拒否する。
             e (bool): editの別名。同時指定は不可。
-            layer (str): Mayaのlayerフラグ。省略時はMayaの既定に従う。
+            layer (str): Mayaのlayerフラグ。既定はMayaに任せる。
             l (str): layerの別名。同時指定は不可。
-            name (str): Mayaのnameフラグ。省略時はMayaの既定に従う。
+            name (str): Mayaのnameフラグ。既定はMayaに任せる。
             n (str): nameの別名。同時指定は不可。
-            query (bool): Trueは作成専用のこのメソッドでは拒否する。
+            query (bool): Trueなら作成専用のこのメソッドでは拒否する。
             q (bool): queryの別名。同時指定は不可。
-            remove (bool): Mayaのremoveフラグ。省略時はMayaの既定に従う。
+            remove (bool): Mayaのremoveフラグ。既定はMayaに任せる。
             rm (bool): removeの別名。同時指定は不可。
-            skipRotate (str | Sequence[str]): MayaのskipRotateフラグ。省略時はMayaの既定に従う。
+            skipRotate (str | Sequence[str]): MayaのskipRotateフラグ。既定はMayaに任せる。
             sr (str | Sequence[str]): skipRotateの別名。同時指定は不可。
-            skipTranslate (str | Sequence[str]): MayaのskipTranslateフラグ。省略時はMayaの既定に従う。
+            skipTranslate (str | Sequence[str]): MayaのskipTranslateフラグ。既定はMayaに任せる。
             st (str | Sequence[str]): skipTranslateの別名。同時指定は不可。
-            targetList (bool): MayaのtargetListフラグ。省略時はMayaの既定に従う。
+            targetList (bool): MayaのtargetListフラグ。既定はMayaに任せる。
             tl (bool): targetListの別名。同時指定は不可。
-            weight (float): Mayaのweightフラグ。省略時はMayaの既定に従う。
+            weight (float): Mayaのweightフラグ。既定はMayaに任せる。
             w (float): weightの別名。同時指定は不可。
-            weightAliasList (bool): MayaのweightAliasListフラグ。省略時はMayaの既定に従う。
+            weightAliasList (bool): MayaのweightAliasListフラグ。既定はMayaに任せる。
             wal (bool): weightAliasListの別名。同時指定は不可。
             offset (Sequence[float]): Mayaのoffsetフラグ。(x, y, z)の3値を指定する。
             o (Sequence[float]): offsetの別名。同時指定は不可。
-            skip (str | Sequence[str]): Mayaのskipフラグ。省略時はMayaの既定に従う。
+            skip (str | Sequence[str]): Mayaのskipフラグ。既定はMayaに任せる。
             sk (str | Sequence[str]): skipの別名。同時指定は不可。
-            scaleCompensate (bool): MayaのscaleCompensateフラグ。省略時はMayaの既定に従う。
+            scaleCompensate (bool): MayaのscaleCompensateフラグ。既定はMayaに任せる。
             sc (bool): scaleCompensateの別名。同時指定は不可。
             aimVector (Sequence[float]): MayaのaimVectorフラグ。(x, y, z)の3値を指定する。
             aim (Sequence[float]): aimVectorの別名。同時指定は不可。
@@ -337,7 +337,7 @@ class Transform(DagNode):
             worldUpObject (Node | Plug | Component | str | om2.MObject | om2.MDagPath | om2.MPlug): ワールドアップの基準にするノード。
                 Plug・Componentは、それを持つノードとして扱う。Componentsは指定できない。
             wuo (Node | Plug | Component | str | om2.MObject | om2.MDagPath | om2.MPlug): worldUpObjectの別名。同時指定は不可。
-            worldUpType (str): MayaのworldUpTypeフラグ。省略時はMayaの既定に従う。
+            worldUpType (str): MayaのworldUpTypeフラグ。既定はMayaに任せる。
             wut (str): worldUpTypeの別名。同時指定は不可。
             worldUpVector (Sequence[float]): MayaのworldUpVectorフラグ。(x, y, z)の3値を指定する。
             wu (Sequence[float]): worldUpVectorの別名。同時指定は不可。
@@ -368,7 +368,7 @@ class Transform(DagNode):
         - 削除しないものへも出力を共有していないか、削除するものがリファレンス・ロックされていないかを、先に確かめる。
 
         Args:
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。Trueなら入力を外してからOpenMayaで削除する。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。Trueなら入力を外してからOpenMayaで削除する。
                 Falseならcmds.deleteで削除し、Undoが有効なら1回にまとめる。設定は変えない。
                 後で失敗しても、接続を外したことや削除したことは自動では戻さない。
 
@@ -407,7 +407,7 @@ class Transform(DagNode):
             pivot (Iterable[float]): 拡大・縮小の中心。worldSpaceで選んだ空間での位置で、単位はcm。既定は原点。
             indices (Iterable[int | tuple[int, int]] | None): 対象の頂点またはCVの番号。どのShapeにも同じ番号を使う。
                 Noneならすべてが対象。サーフェスでは(U, V)の組で指定する。既定はNone。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。Trueで使えるのは、ヒストリの無いメッシュと周期的でないカーブだけ。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。Trueで使えるのは、ヒストリの無いメッシュと周期的でないカーブだけ。
                 Falseなら通常の方法で書き込み、Undoが有効なら1回にまとめる。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
@@ -442,7 +442,7 @@ class Transform(DagNode):
                 既定は原点で、Transformのピボットは使わない。
             indices (Iterable[int] | None): 対象の頂点またはCVの番号。どのShapeにも同じ番号を使う。
                 Noneならすべてが対象。空なら何も変えない。既定はNone。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -509,7 +509,7 @@ class Transform(DagNode):
             translation (bool): Trueなら、ピボットの補正値を書き換える。既定はFalse。preserve・fastとは同時に指定できない。
             preserve (bool): Trueなら、ピボットの補正値を調整してマトリクスを保つ。既定はTrue。
                 Falseなら補正しないので、姿勢が変わることがある。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -541,7 +541,7 @@ class Transform(DagNode):
         Args:
             components (str | PointComponents | Iterable[PointComponent] | None): 中心を求める頂点・CV、またはその範囲。
                 直下のShapeのものを指定する。既定のNoneなら、ノードのバウンディングボックスの中心を使う。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -647,7 +647,7 @@ class Transform(DagNode):
         通常の方法(fast=False)は、Undoが有効な状態で使う。
 
         Args:
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。TrueならShapeだけを直接削除する。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。TrueならShapeだけを直接削除する。
 
         Returns:
             None: 値を返さない。
@@ -665,7 +665,7 @@ class Transform(DagNode):
 
         Args:
             shape (Shape | str): 移すシェイプ。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
 
         Returns:
             None: 値を返さない。
@@ -829,7 +829,7 @@ class Transform(DagNode):
             relative (bool): Trueなら、親を変える前のローカルの変換をそのまま保つ。既定はFalseで、
                 Mayaの既定の動き(ワールドでの姿勢を保つ)になる。
             add (bool): Trueなら、今の親はそのままにして、親をもう1つ加える。parentがNoneのときは使わない。既定はFalse。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。ワールドでの位置を保つ既定の動きでは、
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。ワールドでの位置を保つ既定の動きでは、
                 ピボットのどれかが0でないと、cmds.parentより遅い。
                 ワールドでの姿勢は通常と同じになるが、ピボットの値は動かさず、translateで合わせる
                 (通常の方法では、Mayaがピボットの値を動かす)。ピボットがすべて0のときは、
@@ -891,7 +891,7 @@ class Transform(DagNode):
             worldSpace (bool): Trueならワールド空間、Falseならローカル空間で反転する。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             pivot (Iterable[float]): 反転の中心。worldSpaceで選んだ空間での位置で、内部の距離の単位のcm。既定は ``(0.0, 0.0, 0.0)``。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -956,7 +956,7 @@ class Transform(DagNode):
                 ローカルへ変換する。既定はFalseで、``matrix`` アトリビュートと同じ空間。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             get (bool): Trueなら書き込まずに、設定する予定のローカルの値を返す。既定はFalse。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
             safe (bool): Trueなら、失敗しても例外にしない。既定はFalse。書けない成分はそのままにして、書ける成分だけを変える。
 
@@ -1001,7 +1001,7 @@ class Transform(DagNode):
 
         Args:
             value (Transformation): 設定する値。距離はcm、角度はラジアン。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -1056,7 +1056,7 @@ class Transform(DagNode):
             at (int): どこを基準にするか。getTranslationと同じ。既定は2(回転ピボット)。relative=Trueとは同時に指定できない。
             relative (bool): Trueなら、今の位置にvalueを足す。既定はFalse。
             get (bool): Trueなら書き込まずに、設定する予定のローカルのtranslateの値だけを返す。既定はFalse。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
             safe (bool): Trueなら、失敗しても例外にしない。既定はFalse。書けない成分は無視して、書ける成分だけを変える。
 
@@ -1131,7 +1131,7 @@ class Transform(DagNode):
             unit (str): 3つの数値の角度の単位。既定の ``"deg"`` は度、``"rad"`` は
                 ラジアン(``"degree"``・``"radians"`` などの別名も使える)。EulerRotate・Quaternionは自分の
                 単位(rad)を持つので、unitに関係なく換算しない。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
             safe (bool): Trueなら、失敗しても例外にしない。既定はFalse。書けない成分はそのままにする。目標の回転と一致することは保証しない。
 
@@ -1176,7 +1176,7 @@ class Transform(DagNode):
         Args:
             order (str | int): ``"xyz"`` などの名前(大文字・小文字は問わない)、またはMayaの番号(0〜5)。
             preserve (bool): Trueなら向きを保つ。FalseならrotateOrderだけを書き換える。省けない(回転順序だけを変えるのか、向きを保つのかで結果が大きく違うため)。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -1220,7 +1220,7 @@ class Transform(DagNode):
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             relative (bool): Trueなら、今のscaleチャンネルにvalueを掛ける。既定はFalse。
             get (bool): Trueなら書き込まずに、チャンネルの値を返す。既定はFalse。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
             safe (bool): Trueなら、失敗しても例外にしない。既定はFalse。書けない成分は無視して、書ける成分だけを変える。
 
@@ -1272,7 +1272,7 @@ class Transform(DagNode):
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             relative (bool): Trueなら、今のshearチャンネルにvalueを掛ける。既定はFalse。
             get (bool): Trueなら書き込まずに、チャンネルの値を返す。既定はFalse。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
             safe (bool): Trueなら、失敗しても例外にしない。既定はFalse。書けない成分は無視して、書ける成分だけを変える。
 
@@ -1333,7 +1333,7 @@ class Transform(DagNode):
             preserve (bool): rotateAxisを設定するときだけ指定できる姿勢維持。既定はFalse。
                 safe=Trueでの部分更新には対応しない。get=Trueでは従来どおりrotateAxisの値だけ返す。
             get (bool): Trueなら書き込まずに、計算したオイラー角の値を返す。既定はFalse。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
             safe (bool): Trueなら、失敗しても例外にしない。既定はFalse。書けない成分は無視して、書ける成分だけを変える。
 
@@ -1357,23 +1357,23 @@ class Transform(DagNode):
         省略したフラグはMayaの既定に従う。通常更新をUndo有効時にまとめ、途中失敗の変更は戻さない。
 
         Args:
-            apply (bool): Mayaのapplyフラグ。省略時はMayaの既定に従う。
+            apply (bool): Mayaのapplyフラグ。既定はMayaに任せる。
             a (bool): applyの別名。同時指定は不可。
-            jointOrient (bool): MayaのjointOrientフラグ。省略時はMayaの既定に従う。
+            jointOrient (bool): MayaのjointOrientフラグ。既定はMayaに任せる。
             jo (bool): jointOrientの別名。同時指定は不可。
-            normal (int): Mayaのnormalフラグ。省略時はMayaの既定に従う。
+            normal (int): Mayaのnormalフラグ。既定はMayaに任せる。
             n (int): normalの別名。同時指定は不可。
-            preserveNormals (bool): MayaのpreserveNormalsフラグ。省略時はMayaの既定に従う。
+            preserveNormals (bool): MayaのpreserveNormalsフラグ。既定はMayaに任せる。
             pn (bool): preserveNormalsの別名。同時指定は不可。
-            rotate (bool): Mayaのrotateフラグ。省略時はMayaの既定に従う。
+            rotate (bool): Mayaのrotateフラグ。既定はMayaに任せる。
             r (bool): rotateの別名。同時指定は不可。
-            scale (bool): Mayaのscaleフラグ。省略時はMayaの既定に従う。
+            scale (bool): Mayaのscaleフラグ。既定はMayaに任せる。
             s (bool): scaleの別名。同時指定は不可。
-            translate (bool): Mayaのtranslateフラグ。省略時はMayaの既定に従う。
+            translate (bool): Mayaのtranslateフラグ。既定はMayaに任せる。
             t (bool): translateの別名。同時指定は不可。
-            query (bool): Mayaのqueryフラグ。省略時はMayaの既定に従う。
+            query (bool): Mayaのqueryフラグ。既定はMayaに任せる。
             q (bool): queryの別名。同時指定は不可。
-            edit (bool): Mayaのeditフラグ。省略時はMayaの既定に従う。
+            edit (bool): Mayaのeditフラグ。既定はMayaに任せる。
             e (bool): editの別名。同時指定は不可。
             **kwargs (object): MayaのmakeIdentityへ渡す追加フラグ。
 
@@ -1405,7 +1405,7 @@ class Transform(DagNode):
 
         Args:
             matrix (Matrix | om2.MMatrix | Sequence[float]): 設定するマトリクス。16個の数値でもよい。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -1717,7 +1717,7 @@ class Transform(DagNode):
 
         Args:
             value: 変換・設定する入力値。
-            ws: Trueはワールド空間、Falseはローカル空間。
+            ws: Trueならワールド空間、Falseならローカル空間。
             shear: XY/XZ/YZのシアー成分。
 
         Returns:
@@ -1748,7 +1748,7 @@ class Transform(DagNode):
 
         Args:
             kinds (Iterable[str]): 検査するピボットの種類(rotate/scale)。
-            preserve (bool): Trueは補償値(rotatePivotTranslate等)も検査する。
+            preserve (bool): Trueなら補償値(rotatePivotTranslate等)も検査する。
 
         Returns:
             None: 値を返さない。
@@ -1960,7 +1960,7 @@ class Transform(DagNode):
             name (str): 設定するチャンネル名。
             value (Iterable[float]): 数値列。距離cm、角度rad。
             safe (bool): Plug.setに対応する書込み失敗を数えるか。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら、書き込む前に、書き込めるかを確かめる。
 
         Returns:

@@ -243,7 +243,7 @@ class AnimCurve(Node):
                 ``"degree"`` などの別名も使える。ほかのカーブでは使わない。
             timeUnit (str): 入力が時間のカーブでのinputの単位と、出力が時間(TT・UT)のカーブでのvalueの単位。
                 ``"frame"`` は現在のUIの時間単位のフレーム、``"sec"`` は秒。既定は ``"frame"``。``"seconds"`` などの別名も使える。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -330,7 +330,7 @@ class AnimCurve(Node):
             keys (Iterable[dict[str, Any]]): 追加するキー。入力・値の単位はaddKeyと同じ。
             unit (str): キーの角度値と接線角度の単位。deg(既定)またはrad。
             timeUnit (str): 時間入力・時間出力の単位。frame(既定)またはsec。
-            replaceExisting (bool): Trueなら同じ入力の既存キーを更新する。既定Falseは拒否する。
+            replaceExisting (bool): Trueなら同じ入力の既存キーを更新する。既定はFalseは拒否する。
             weightedTangents (bool | None): カーブ全体のウェイト付き接線。Noneは変更しない。既定はNone。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、カーブへ書き込めるか。
 
@@ -478,7 +478,7 @@ class AnimCurve(Node):
             dict: キーが ``"pre"``・``"post"``、値が外挿の方法の名前の辞書。
         """
         names = {0: "constant", 1: "linear", 3: "cycle", 4: "cycleRelative", 5: "oscillate"}
-        return {key: names[self.getPlug(key + "Infinity").get()] for key in ("pre", "post")}
+        return {key: names[self.getPlug(f"{key}Infinity").get()] for key in ("pre", "post")}
 
     def setInfinity(self, *, pre=None, post=None, fast=False, check=False):
         """指定した側だけ、外挿の方法を変える。省略した側はそのまま。
@@ -487,7 +487,7 @@ class AnimCurve(Node):
             pre (str | None): 最初のキーより前の外挿。constant・linear・cycle・cycleRelative・oscillateのどれか。
                 Noneなら変えない。既定はNone。
             post (str | None): 最後のキーより後の外挿。preと同じ選択肢。Noneなら変えない。既定はNone。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -504,7 +504,7 @@ class AnimCurve(Node):
             values = {key: value for key, value in (("pre", pre), ("post", post)) if value is not None}
             if any(not isinstance(value, str) or value not in allowed for value in values.values()):
                 raise ValueError("対応していないインフィニティタイプです")
-            targets = [(self.getPlug(key + "Infinity"), allowed[value]) for key, value in values.items()]
+            targets = [(self.getPlug(f"{key}Infinity"), allowed[value]) for key, value in values.items()]
             if check:
                 # 片側を書いた後にもう片側のロック・接続で失敗しないよう先に確認する。
                 for plug, _value in targets:
@@ -515,7 +515,7 @@ class AnimCurve(Node):
     def scaleKey(self, inputScale=1, *, valueScale=1, inputPivot=0, valuePivot=0, index=None, time=None, unit="deg", timeUnit="frame"):
         """キーを、基準の値を中心に拡大・縮小する。
 
-        indexとtimeを両方省略すると、すべてのキーが対象になる。接線の扱いはMayaのscaleKeyに従う。
+        indexとtimeを両方省略したときは、すべてのキーが対象になる。接線の扱いはMayaのscaleKeyに従う。
         fast引数は持たない(範囲を1回で処理するcmds.scaleKeyの方が、キーごとにOpenMayaで書くより速い)。
 
         Args:
@@ -553,7 +553,7 @@ class AnimCurve(Node):
             if ranges:
                 prefix = "time" if self.isTimeInput() else "float"
                 # キーの移動と同じく、キーが1つだけのカーブも拡縮するようキーを番号で指定する。
-                cmds.scaleKey(self._full_name(), animation="objects", index=ranges, valueScale=y, valuePivot=py, **{prefix + "Scale": x, prefix + "Pivot": px})
+                cmds.scaleKey(self._full_name(), animation="objects", index=ranges, valueScale=y, valuePivot=py, **{f"{prefix}Scale": x, f"{prefix}Pivot": px})
 
     def eulerFilter(self):
         """回転のカーブへEulerフィルターをかけ、360度の飛びを取り除く。
@@ -722,7 +722,7 @@ class AnimCurve(Node):
                 範囲の中にキーが無ければ、何もしない。
             timeUnit (str): 入力が時間のカーブでのtimeの単位。``"frame"`` / ``"sec"``。
             keepCurve (bool): Trueなら、すべてのキーを消してもカーブを残す。Falseなら、Mayaと同じく空のカーブを削除する。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら、書き込む前に、書き込めるか(ロック・入力の接続が無いか)を確かめて、問題があれば何も書かずに例外にする。
                 既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。
 
@@ -856,7 +856,7 @@ class AnimCurve(Node):
             index (int): 0から始まる、すでにあるキーの番号。
             unit (str): inAngle・outAngleの単位。``"deg"`` は度、``"rad"`` はラジアン。既定は ``"deg"``。
                 ``"degree"`` などの別名も使える。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら、書き込む前に、書き込めるか(ロック・入力の接続が無いか)を確かめて、問題があれば何も書かずに例外にする。
                 既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。
             **kwargs: _get_tangent()の辞書と同じ9種類のフラグ(長い名前)。角度はunitの単位、接線のウェイトはAPIの値で指定する。
@@ -906,13 +906,13 @@ class AnimCurve(Node):
                 if "weightLock" in values:
                     fn.setWeightsLocked(index, bool(values["weightLock"]))
                 for side, incoming, setter in (("in", True, fn.setInTangentType), ("out", False, fn.setOutTangentType)):
-                    if side + "TangentType" in values:
-                        setter(index, values[side + "TangentType"])
-                    if side + "Angle" in values or side + "Weight" in values:
+                    if f"{side}TangentType" in values:
+                        setter(index, values[f"{side}TangentType"])
+                    if f"{side}Angle" in values or f"{side}Weight" in values:
                         angle, weight = fn.getTangentAngleWeight(index, incoming)
-                        if side + "Angle" in values:
-                            angle = om2.MAngle(_to_radians(values[side + "Angle"], angle_unit), om2.MAngle.kRadians)
-                        fn.setTangent(index, angle, values.get(side + "Weight", weight), incoming)
+                        if f"{side}Angle" in values:
+                            angle = om2.MAngle(_to_radians(values[f"{side}Angle"], angle_unit), om2.MAngle.kRadians)
+                        fn.setTangent(index, angle, values.get(f"{side}Weight", weight), incoming)
                 return
             if check:
                 self._require_curve_writable()
@@ -967,7 +967,7 @@ class AnimCurve(Node):
                 cmds.keyframe(self._full_name(), edit=True, animation="objects", index=ranges, breakdown=state)
 
     def _move_keys(self, *, index=None, time=None, timeOffset=0, valueOffset=0, unit="deg", timeUnit="frame"):
-        """キーの入力(時刻)と値をずらす。indexとtimeを両方省略すると、すべてのキーを動かす。
+        """キーの入力(時刻)と値をずらす。indexとtimeを両方省略したときは、すべてのキーを動かす。
 
         Mayaの ``keyframe -edit -relative`` と同じく、入力をずらしたキーは、動かさない隣のキーを越えない
         (越える分は、隣のキーの直前で止まる)。fast引数は持たない(範囲を1回で処理するcmds.keyframeの方が、
@@ -1014,7 +1014,7 @@ class AnimCurve(Node):
             value (float): 新しい値。単位は :meth:`addKey` と同じ。
             unit (str): 角度出力(A型)の値の単位。
             timeUnit (str): 時間出力の値の単位。
-            fast (bool): TrueはUndoなしのOpenMaya更新。
+            fast (bool): TrueならUndoなしのOpenMaya更新。
             check (bool): Trueなら、書き込む前に、書き込めるかを確かめる。
 
         Returns:
@@ -1217,7 +1217,7 @@ class AnimCurve(Node):
             key (bool): addKeyでキーを作成・更新するか。
         """
         if not isinstance(name, str) or name.lower() not in _TANGENT_TYPES:
-            raise ValueError(f"対応していないタンジェントタイプです: {name!r}")
+            raise ValueError(f"対応していないタンジェントタイプです: {name}")
         name = name.lower()
         if key and name == "fixed":
             raise ValueError("addKeyではfixedのタンジェントを使えません。Keyframe.setTangentを使います")
@@ -1250,8 +1250,8 @@ class AnimCurve(Node):
 
         Args:
             value (float): 変換する値。
-            output (bool): Trueはoutput、Falseはinputの定義を使う。
-            to_ui (bool): Trueは内部単位からUI単位、FalseはUI単位から内部単位へ変換する。
+            output (bool): Trueならoutput、Falseならinputの定義を使う。
+            to_ui (bool): Trueなら内部単位からUI単位、FalseならUI単位から内部単位へ変換する。
 
         Returns:
             float: 単位型に応じた値。無次元のアトリビュートでは値をそのまま使う。

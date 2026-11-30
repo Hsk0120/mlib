@@ -44,9 +44,9 @@ def _orient_flags(orientation, secondaryAxisOrient, children, zeroScaleOrient):
         if not isinstance(value, str):
             raise TypeError(f"{label}は文字列で指定してください")
     if orientation not in _ORIENTATIONS:
-        raise ValueError(f"orientationは{', '.join(_ORIENTATIONS)}のどれかで指定してください: {orientation!r}")
+        raise ValueError(f"orientationは{', '.join(_ORIENTATIONS)}のどれかで指定してください: {orientation}")
     if secondaryAxisOrient not in _SECONDARY_AXES:
-        raise ValueError(f"secondaryAxisOrientは{', '.join(_SECONDARY_AXES)}のどれかで指定してください: {secondaryAxisOrient!r}")
+        raise ValueError(f"secondaryAxisOrientは{', '.join(_SECONDARY_AXES)}のどれかで指定してください: {secondaryAxisOrient}")
     _require_bool(children, "children")
     _require_bool(zeroScaleOrient, "zeroScaleOrient")
     return {"edit": True, "orientJoint": orientation, "secondaryAxisOrient": secondaryAxisOrient, "children": children, "zeroScaleOrient": zeroScaleOrient}
@@ -58,7 +58,7 @@ def _unlocked_influences(skins, fast=False):
 
     Args:
         skins (Iterable[SkinCluster]): ロックを外すskinCluster。
-        fast (bool): Trueはロックの切替えをUndoへ記録しない。
+        fast (bool): Trueならロックの切替えをUndoへ記録しない。
 
     Yields:
         None: 値を渡さない。
@@ -107,8 +107,8 @@ def _remove_influences(groups, transfer_to_parent, repair, fast=False, deleting=
         groups (list[tuple[SkinCluster, list[Joint]]]): skinClusterと解除するjoint。
         transfer_to_parent (bool): 祖先influenceへウェイトを移すか。
         repair (bool): 不正ウェイトを修復してから解除するか。
-        fast (bool): Trueはウェイトの書込みをOpenMayaで行い、Undoへ記録しない。
-        deleting (bool): Trueは直後にjointを削除する。
+        fast (bool): Trueならウェイトの書込みをOpenMayaで行い、Undoへ記録しない。
+        deleting (bool): Trueなら直後にjointを削除する。
 
     Returns:
         None: 値を返さない。
@@ -124,8 +124,8 @@ def _delete_joints(joints, skip_connected, fast, remove_influence, transfer_to_p
 
     Args:
         joints (Sequence[Joint]): 削除するjoint。
-        skip_connected (bool): Trueは自身またはDAG子孫にDG接続があるjointを削除しない。
-        fast (bool): TrueはUndoなしのOpenMaya更新。
+        skip_connected (bool): Trueなら自身またはDAG子孫にDG接続があるjointを削除しない。
+        fast (bool): TrueならUndoなしのOpenMaya更新。
         remove_influence (bool): 削除の前にinfluenceを解除するか。
         transfer_to_parent (bool): 解除するウェイトを残る祖先influenceへ移すか。
         repair (bool): 不正ウェイトを修復してから解除するか。
@@ -190,7 +190,7 @@ class Joint(Transform):
 
         Args:
             state (bool): Trueなら補正をオン、Falseならオフにする。既定はTrue。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -230,7 +230,7 @@ class Joint(Transform):
                 受け付ける。EulerRotateは自分の単位(rad)を持つので、unitに関係なく換算しない。回転順がXYZで
                 ない場合は、同じ回転になるXYZの値へ直して書く。
             unit (str): 3つの数値の角度の単位。``"deg"`` は度、``"rad"`` はラジアン。既定は ``"deg"``。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、値が有限かと、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -266,7 +266,7 @@ class Joint(Transform):
         Args:
             attributes (str | Plug | Iterable[str | Plug] | None): :meth:`Node.resetAttrs` と同じ。Noneなら、
                 jointOrientのXYZのうち、ロック・入力の接続が無い成分も対象にする。既定はNone。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -443,8 +443,8 @@ class Joint(Transform):
         except TypeError:
             raise TypeError(f"planeはstrかintで指定してください: {type(plane).__name__}") from None
         except ValueError:
-            raise ValueError(f"planeは{_MIRROR_AXIS_CHOICES}で指定してください: {plane!r}") from None
-        flag = "mirror" + _MIRROR_PLANES[index]
+            raise ValueError(f"planeは{_MIRROR_AXIS_CHOICES}で指定してください: {plane}") from None
+        flag = f"mirror{_MIRROR_PLANES[index]}"
         _require_bool(behavior, "behavior")
         flags: Dict[str, Any] = {flag: True, "mirrorBehavior": behavior}
         if searchReplace is not None:
@@ -467,14 +467,14 @@ class Joint(Transform):
             if not result:
                 raise RuntimeError(f"Mayaが{self.getName()}のミラーしたジョイントを作成しませんでした")
             prefix = parent._full_name() if parent is not None else ""
-            root = Joint(prefix + "|" + result[0])
+            root = Joint(f"{prefix}|{result[0]}")
             if not behavior:
                 # behavior=Falseのmirrorは、Undoの後のredoでrotateを0にして作り直す(Mayaの動き)。
                 # 作った値をsetAttrで書き直してUndoに残し、redoでも同じ値になるようにする。
                 created = [root._full_name()] + (cmds.listRelatives(root._full_name(), allDescendents=True, type="joint", fullPath=True) or [])
                 for name in created:
-                    if cmds.getAttr(name + ".rotate", settable=True):
-                        cmds.setAttr(name + ".rotate", *cmds.getAttr(name + ".rotate")[0])
+                    if cmds.getAttr(f"{name}.rotate", settable=True):
+                        cmds.setAttr(f"{name}.rotate", *cmds.getAttr(f"{name}.rotate")[0])
             cmds.select(root._full_name(), replace=True)
             return root
 
@@ -489,7 +489,7 @@ class Joint(Transform):
                 親が無ければ何も変えない。既定はNone。
             force (bool): Trueなら、すでにある入力を置き換え、接続先のロックを一時的に外す。既定はFalse。
                 ロックを戻すやり方は :meth:`~mlib.plugs.plug.Plug.connect` と同じ。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
 
         Returns:
             None: 値を返さない。同じ接続がすでに直接あれば、何も変えない。
@@ -526,7 +526,7 @@ class Joint(Transform):
         外した後の値は、Mayaの動きに従う。
 
         Args:
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
 
         Returns:
             None: 値を返さない。Jointsからもまとめて実行できる。
@@ -560,7 +560,7 @@ class Joint(Transform):
 
         Args:
             value (float): 0以上の有限な数値。実際の表示の大きさは、Maya全体の表示倍率でも変わる。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -603,7 +603,7 @@ class Joint(Transform):
         """preferredAngleを設定する。
 
         preferredAngleは、IKがジョイントを曲げる向きの基準になる角度。
-        valueを省略すると、今のrotateをpreferredAngleにする。これはSkeleton > Set Preferred Angleや
+        valueを省略したときは、今のrotateをpreferredAngleにする。これはSkeleton > Set Preferred Angleや
         ``cmds.joint(edit=True, setPreferredAngles=True)`` と同じ。子孫のジョイントには反映しない。
 
         Args:
@@ -611,7 +611,7 @@ class Joint(Transform):
                 元になっているOpenMayaの型も受け付ける。EulerRotateは自分の単位(rad)を持つので、unitに関係なく
                 換算しない。回転順序がノードのrotateOrderと違う場合は、同じ回転になる値へ直して書く。既定はNone。
             unit (str): 3つの数値の角度の単位。``"deg"`` は度、``"rad"`` はラジアン。既定は ``"deg"``。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -679,7 +679,7 @@ class Joint(Transform):
             RuntimeError: ジョイントが無効な場合。
         """
         self._require_valid("自由度の取得")
-        return "".join(axis for axis in "xyz" if self.getPlug("jointType" + axis.upper()).get())
+        return "".join(axis for axis in "xyz" if self.getPlug(f"jointType{axis.upper()}").get())
 
     def setDegreesOfFreedom(self, axes, *, fast=False, check=False):
         """回転できる軸を設定する。
@@ -689,7 +689,7 @@ class Joint(Transform):
         Args:
             axes (str): ``"xyz"``・``"xz"`` などの軸名の並び。順番や大文字・小文字は問わない。
                 空文字列ならすべての軸を固定する。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -704,13 +704,13 @@ class Joint(Transform):
             Undoが有効なら、1回のUndoで戻せる。
         """
         if not isinstance(axes, str):
-            raise TypeError(f"axesは'xyz'のような文字列で指定してください: {axes!r}")
+            raise TypeError(f"axesは'xyz'のような文字列で指定してください: {axes}")
         _require_bool(check, "check")
         lowered = axes.lower()
         if set(lowered) - set("xyz") or len(set(lowered)) != len(lowered):
-            raise ValueError(f"axesは'x'・'y'・'z'を重複なく組み合わせて指定してください: {axes!r}")
+            raise ValueError(f"axesは'x'・'y'・'z'を重複なく組み合わせて指定してください: {axes}")
         self._require_valid("自由度の設定")
-        plugs = [self.getPlug("jointType" + axis.upper()) for axis in "XYZ"]
+        plugs = [self.getPlug(f"jointType{axis.upper()}") for axis in "XYZ"]
         with _edit_context("mlibJointSetDegreesOfFreedom", fast):
             if check:
                 # 一部の軸だけ書き換わるのを避けるため、3軸とも書き込めるか先に確かめる。
@@ -806,7 +806,7 @@ class Joint(Transform):
             removeInfluence (bool): Falseなら、インフルエンスから外さず、Maya標準の削除だけを行う。既定はTrue。
             transferToParent (bool): Falseなら、ウェイトを祖先へ移さず、Maya標準の配り直しに任せる。既定はTrue。
             repair (bool): Trueなら、不正なウェイトを直してから外す。直すときに正規化はしない。既定はFalse。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。ウェイトの書き込みと削除はOpenMayaで行う。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。ウェイトの書き込みと削除はOpenMayaで行う。
                 OpenMayaに無い、インフルエンスから外す処理だけは、Undoに記録しないcmdsで行う。結果は通常と同じ。
 
         Returns:
@@ -841,7 +841,7 @@ class Joint(Transform):
 
         Args:
             state (bool): Trueならロックし、Falseならロックを外す。既定はTrue。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -940,7 +940,7 @@ class Joint(Transform):
         Args:
             to (Joint | str | None): チェーンの終わりのジョイント。指定すると、自身からそのジョイントまでの道筋をたどる
                 (自身の子孫でなければならない)。
-                省略すると、子のジョイントがちょうど1つのあいだだけたどり、
+                省略したときは、子のジョイントがちょうど1つのあいだだけたどり、
                 枝分かれ(子が0個か2つ以上)に着いたところで止める。
 
         Returns:
@@ -1008,7 +1008,7 @@ class Joint(Transform):
         child = children[0]
         start = self.getTranslation(worldSpace=True)
         end = child.getTranslation(worldSpace=True)
-        base = self.getName().split("|")[-1] + "_insert#"
+        base = f"{self.getName().split('|')[-1]}_insert#"
         name = self._full_name()
         unit = om2.MDistance.uiUnit()
         with undoChunk("mlibJointInsertJoints"):
@@ -1018,8 +1018,8 @@ class Joint(Transform):
                 joint = cmds.createNode("joint", name=base, parent=parent, skipSelect=True)
                 joint = cmds.ls(joint, long=True)[0]
                 for attribute in ("rotateOrder", "radius", "segmentScaleCompensate"):
-                    cmds.setAttr(joint + "." + attribute, cmds.getAttr(name + "." + attribute))
-                cmds.connectAttr(parent + ".scale", joint + ".inverseScale")
+                    cmds.setAttr(f"{joint}.{attribute}", cmds.getAttr(f"{name}.{attribute}"))
+                cmds.connectAttr(f"{parent}.scale", f"{joint}.inverseScale")
                 ratio = number / (count + 1.0)
                 position = [om2.MDistance(a + (b - a) * ratio).asUnits(unit) for a, b in zip(start, end)]
                 cmds.xform(joint, worldSpace=True, translation=position)
@@ -1088,7 +1088,7 @@ class Joint(Transform):
             targets += cmds.listRelatives(name, allDescendents=True, type="joint", fullPath=True) or []
         for target in targets:
             if not cmds.listRelatives(target, children=True, type="joint"):
-                cmds.setAttr(target + ".jointOrient", 0.0, 0.0, 0.0)
+                cmds.setAttr(f"{target}.jointOrient", 0.0, 0.0, 0.0)
 
     def _joint_rotate_order(self):
         """MayaのrotateOrderをAPIの回転順序へ変換する。
@@ -1104,7 +1104,7 @@ class Joint(Transform):
         """書込み可否を検証し、合成後の回転を現在の角度単位で返す。
 
         Args:
-            to_orient (bool): TrueでjointOrient用XYZ、FalseでrotateOrderのrotate用。
+            to_orient (bool): TrueならjointOrient用XYZ、FalseならrotateOrderのrotate用。
 
         Returns:
             tuple[float, float, float] | None: 合成値。移送元が0ならNone。
@@ -1120,7 +1120,7 @@ class Joint(Transform):
         name = self._full_name()
         for attribute in ("rotate", "jointOrient"):
             for suffix in ("", "X", "Y", "Z"):
-                plug = name + "." + attribute + suffix
+                plug = f"{name}.{attribute}{suffix}"
                 try:
                     self.getPlug(attribute + suffix)._require_writable()
                 except RuntimeError as exc:
@@ -1145,8 +1145,8 @@ class Joint(Transform):
         """
         if values is None:
             return
-        set_attr(self._full_name() + ".jointOrient", *(values if to_orient else (0, 0, 0)))
-        set_attr(self._full_name() + ".rotate", *((0, 0, 0) if to_orient else values))
+        set_attr(f"{self._full_name()}.jointOrient", *(values if to_orient else (0, 0, 0)))
+        set_attr(f"{self._full_name()}.rotate", *((0, 0, 0) if to_orient else values))
 
     def _rotate_quaternion(self, attribute):
         """jointOrient / rotateAxisをAPI quaternionへ変換する。
@@ -1339,7 +1339,7 @@ class Joints(Nodes):
             removeInfluence (bool): :meth:`Joint.delete` と同じ。既定はTrue。
             transferToParent (bool): :meth:`Joint.delete` と同じ。既定はTrue。
             repair (bool): :meth:`Joint.delete` と同じ。既定はFalse。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。詳細は :meth:`Joint.delete` と同じ。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。詳細は :meth:`Joint.delete` と同じ。
 
         Returns:
             None: 値を返さない。コレクションが空なら何もしない。
@@ -1357,7 +1357,7 @@ class Joints(Nodes):
 
         Args:
             value (float): :meth:`Joint.setRadius` と同じ。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -1375,7 +1375,7 @@ class Joints(Nodes):
 
         Args:
             state (bool): :meth:`Joint.setSegmentScaleCompensate` と同じ。既定はTrue。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:

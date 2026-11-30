@@ -13,7 +13,7 @@ pathlib への置換は ruff(``ruff.toml``・``_tools/format_mlib.bat``)が担�
 - 例外の文言とUndoチャンク名・fastの受け取り(L060〜L064)
 - docstringの見出し・Raisesの並び・固定文・用語・定数の説明、Args:と引数名の一致、残ったTODO(L070〜L077)
 - Python 3.7(Maya 2022)で動く書き方と、propertyのgetter(L080・L081)
-- docstring・コメントの文章の書き方、cmdsの長いフラグ名、モジュール直下の関数の並び(L100〜L106。``check_mlib_text.py``)
+- docstring・コメントの文章の書き方、cmdsの長いフラグ名、例外の文言の最後の値・boolと既定値の説明の言い方・文字列の連結、モジュール直下の関数の並び(L100〜L110。``check_mlib_text.py``)
 - 上書きと同じ名前のメソッド(L090・L094〜L096。mlib全体を対象にしたときだけ): 上書きは基底と同じ引数
   (キーワード専用で既定値つきの引数を足すだけは許す)、親子でないクラスの同じ名前の公開メソッドは同じ引数名、
   同じ名前の引数は同じ種類の型(L095は情報)、もう違いが無いのに残っている許可(L096)。意図して違うものは
@@ -23,7 +23,7 @@ ast と tokenize だけを使うため通常の Python で実行でき、mlib �
 
 --check     規則違反を一覧表示する(違反があれば終了コード1)。
 --fix       クラス内メンバーの並び替えを書き込む(並べ替えた後の空行は ruff format が直す)。
---format    文章の書き方とモジュール直下の関数の並び(L100〜L102・L104〜L106)を直してから、--check と同じ検査をする。
+--format    文章の書き方とモジュール直下の関数の並び(L100〜L102・L104〜L110。L109は一部)を直してから、--check と同じ検査をする。
 --snapshot  各ファイルの関数本文・import束縛・モジュール文・コメントを JSON に保存する。
 --compare   保存した JSON と現在のソースを比較し、差分があれば一覧表示して終了コード1。
 --outline   クラスのメンバー構成(分類・行範囲)を表示する。
@@ -96,7 +96,7 @@ DOCSTRING_SECTIONS = ["Args:", "Returns:", "Yields:", "Raises:", "Note:", "Examp
 #: Raisesに並べる例外型の順序。ここに無い型は順序を見ない。
 RAISES_ORDER = ["TypeError", "ValueError", "IndexError", "RuntimeError", "NotImplementedError"]
 #: fastの説明の固定文。
-FIXED_FAST_TEXT = "fast (bool): TrueはUndoなしのOpenMaya更新。既定False。"
+FIXED_FAST_TEXT = "fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。"
 #: 値を返さない処理のReturnsの固定文。
 FIXED_NO_RETURN_TEXT = "None: 値を返さない。"
 #: 書き方が決まっている引数の説明。テンプレートではそのまま完成させる。
@@ -2216,7 +2216,7 @@ def _fix_wording(src):
 
 
 def format_text(path, text):
-    """文章の書き方(L100〜L102・L104)と、モジュール直下の関数の並び(L105・L106)を直したテキストを返す。
+    """文章の書き方(L100〜L102・L104・L107〜L110)と、モジュール直下の関数の並び(L105・L106)を直したテキストを返す。
 
     Args:
         path (Path): 対象のファイル。
@@ -2225,7 +2225,7 @@ def format_text(path, text):
     Returns:
         str: 直した後のテキスト。構文が壊れる変更は捨てて、その手前までを返す。
     """
-    for step in (_fix_wording, text_rules.fix_function_order):
+    for step in (_fix_wording, *[text_rules.fix_concatenations] * 3, text_rules.fix_function_order):
         fixed = step(Source(path, text))
         if fixed is None or fixed == text:
             continue

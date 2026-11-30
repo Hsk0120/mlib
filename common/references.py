@@ -34,7 +34,7 @@ def listReferences(*, topLevelOnly=False, sortBy="name"):
     if type(topLevelOnly) is not bool:
         raise TypeError("topLevelOnlyはboolで指定してください")
     if sortBy not in ("name", "load"):
-        raise ValueError(f"sortByはnameかloadで指定してください: {sortBy!r}")
+        raise ValueError(f"sortByはnameかloadで指定してください: {sortBy}")
     if sortBy == "load":
         references = [Reference(name) for name in _reference_nodes_in_load_order(None, topLevelOnly)]
         return Nodes._wrap(references)

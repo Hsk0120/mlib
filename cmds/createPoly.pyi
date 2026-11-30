@@ -66,7 +66,7 @@ def createPoly(kind: str, *, width: float = ..., w: float = ..., height: float =
             親のローカル空間に、単位マトリクスで置く。既定はNone。
         constructionHistory (bool): Trueなら、コンストラクションヒストリ(作成ノード)を残す。既定はFalse。
         ch (bool): constructionHistoryの短縮名。constructionHistoryと同時には指定できない。
-        createUVs (int): UVの作り方。Mayaのコマンドの ``createUVs`` と同じ番号(0はUVを作らない)。省略するとMayaの既定。
+        createUVs (int): UVの作り方。Mayaのコマンドの ``createUVs`` と同じ番号(0はUVを作らない)。既定はMayaに任せる。
         cuv (int): createUVsの短縮名。createUVsと同時には指定できない。
 
     Returns:

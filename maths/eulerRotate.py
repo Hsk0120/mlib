@@ -51,16 +51,16 @@ def orderIndex(order):
     if isinstance(order, str):
         index = _ORDER_INDEX.get(order.lower())
         if index is None:
-            raise ValueError(f"対応していない回転順序です: {order!r}")
+            raise ValueError(f"対応していない回転順序です: {order}")
         return index
     if isinstance(order, bool):
-        raise ValueError(f"対応していない回転順序です: {order!r}")
+        raise ValueError(f"対応していない回転順序です: {order}")
     try:
         index = operator.index(order)
     except TypeError:
-        raise ValueError(f"対応していない回転順序です: {order!r}") from None
+        raise ValueError(f"対応していない回転順序です: {order}") from None
     if not 0 <= index < 6:
-        raise ValueError(f"対応していない回転順序です: {order!r}")
+        raise ValueError(f"対応していない回転順序です: {order}")
     return index
 
 
@@ -768,10 +768,10 @@ class EulerRotate(om2.MEulerRotation):
         limit = _checked_tolerance(tolerance)
         if not isinstance(other, _MEuler):
             if other is None or isinstance(other, (str, bytes)) or not hasattr(other, "__iter__"):
-                raise TypeError(f"otherはEulerRotateか3個の数値の並びで指定してください: {other!r}")
+                raise TypeError(f"otherはEulerRotateか3個の数値の並びで指定してください: {other}")
             values = tuple(other)
             if len(values) != 3:
-                raise ValueError(f"otherは3個の成分で指定してください: {other!r}")
+                raise ValueError(f"otherは3個の成分で指定してください: {other}")
             other = EulerRotate(values)
         return _MEuler.isEquivalent(self, other, limit)
 

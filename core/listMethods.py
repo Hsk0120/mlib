@@ -142,7 +142,7 @@ class _ListMethods:
             ValueError: その要素を持っていない場合。
         """
         if value not in self:
-            raise ValueError(f"{type(self).__name__}に無い要素は取り除けません: {value!r}")
+            raise ValueError(f"{type(self).__name__}に無い要素は取り除けません: {value}")
         self._items.remove(self._resolve_item(value))
 
     def pop(self, index=-1):
@@ -174,7 +174,7 @@ class _ListMethods:
             ValueError: その範囲に要素が無い場合。
         """
         if value not in self:
-            raise ValueError(f"{type(self).__name__}に無い要素です: {value!r}")
+            raise ValueError(f"{type(self).__name__}に無い要素です: {value}")
         return self._items.index(self._resolve_item(value), start, len(self._items) if stop is None else stop)
 
     def count(self, value):

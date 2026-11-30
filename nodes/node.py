@@ -248,9 +248,9 @@ def _require_name_sequence(value, label):
     if value is None:
         return
     if isinstance(value, str) or not isinstance(value, Sequence):
-        raise TypeError(f"{label}は文字列の並びで指定してください: {value!r}")
+        raise TypeError(f"{label}は文字列の並びで指定してください: {value}")
     if not all(isinstance(item, str) for item in value):
-        raise TypeError(f"{label}の要素は文字列で指定してください: {value!r}")
+        raise TypeError(f"{label}の要素は文字列で指定してください: {value}")
 
 
 def _is_deleted_api_object(value):
@@ -950,7 +950,7 @@ class Node(Object):
         if not isinstance(kind, str):
             raise TypeError("kindは文字列で指定してください")
         if kind not in ("metric", "callbacks", "state"):
-            raise ValueError(f"kindは'metric'・'callbacks'・'state'のどれかで指定してください: {kind!r}")
+            raise ValueError(f"kindは'metric'・'callbacks'・'state'のどれかで指定してください: {kind}")
         if (metric is not None) != (kind == "metric"):
             raise TypeError("metricはkind='metric'のときだけ、必ず指定してください")
         if kind == "state":
@@ -978,7 +978,7 @@ class Node(Object):
         fast引数は持たない(シーンの値の編集ではないため)。
 
         Args:
-            state (bool): Trueで開始、Falseで停止。過去の結果は消さない。既定はTrue。
+            state (bool): Trueなら開始、Falseなら停止。過去の結果は消さない。既定はTrue。
 
         Returns:
             None: 値を返さない。
@@ -1123,7 +1123,7 @@ class Node(Object):
             ValueError: typeが空文字列の場合。
         """
         if not isinstance(type, str):
-            raise TypeError(f"typeは文字列で指定してください: {type!r}")
+            raise TypeError(f"typeは文字列で指定してください: {type}")
         if not type:
             raise ValueError("typeは空でない文字列で指定してください")
         if not self.isValid():
@@ -1152,7 +1152,7 @@ class Node(Object):
 
         Args:
             state (bool): Trueならロック、Falseなら解除する。既定はTrue。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、リファレンスから読み込んだノードでないか(Mayaはリファレンスのノードのロックも変えるが、fastの変更はリファレンスの編集に残らない)。
 
         Returns:
@@ -1318,7 +1318,7 @@ class Node(Object):
         if direct:
             parent_prefix, separator, _ = other_full.rpartition("|")
             return bool(separator) and parent_prefix == self_full
-        return other_full != self_full and other_full.startswith(self_full + "|")
+        return other_full != self_full and other_full.startswith(f"{self_full}|")
 
     def getNamespace(self):
         """ノードが入っているネームスペースを取得する。
@@ -1342,7 +1342,7 @@ class Node(Object):
 
         Args:
             namespace (str | Namespace): 移す先のネームスペースの名前。末尾の ``":"`` は付けても付けなくてもよい。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
 
         Returns:
             None: 値を返さない。ネームスペース付きの名前は ``getName(short=True)`` で取得する。
@@ -1395,7 +1395,7 @@ class Node(Object):
             removeInfluence (bool): Jointでは、Falseならインフルエンスから外さない。Joint以外では働きは無い。既定はTrue。
             transferToParent (bool): Jointでは、Falseならウェイトを祖先へ移さない。Joint以外では働きは無い。既定はTrue。
             repair (bool): Jointでは、Trueなら不正なウェイトを直してから外す。Joint以外では働きは無い。既定はFalse。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
 
         Returns:
             None: 値を返さない。
@@ -1427,7 +1427,7 @@ class Node(Object):
             name (str): 新しいノード名。DAGパスの区切りの ``|`` は含められない
                 (Mayaが黙って別の文字へ置き換えるため、受け付けない)。
             ignoreShape (bool): ``True`` なら、Shapeの名前は変えない。既定はFalse。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
 
         Returns:
             None: 値を返さない。
@@ -1441,7 +1441,7 @@ class Node(Object):
         """
         with _edit_context("mlibNodeRename", fast, single=True):
             if not isinstance(name, str):
-                raise TypeError(f"nameは文字列で指定してください: {name!r}")
+                raise TypeError(f"nameは文字列で指定してください: {name}")
             _require_bool(ignoreShape, "ignoreShape")
             _require_node_name(name)
             # cmds.renameへ空の名前を渡すと文言の無いRuntimeErrorになるため、先に判定する。
@@ -1482,7 +1482,7 @@ class Node(Object):
         from ..cmds.duplicate import duplicate
 
         if name is not None and not isinstance(name, str):
-            raise TypeError(f"nameは文字列かNoneで指定してください: {name!r}")
+            raise TypeError(f"nameは文字列かNoneで指定してください: {name}")
         self._require_valid("複製")
         if name is not None:
             kwargs["name"] = name
@@ -1923,15 +1923,15 @@ class Node(Object):
         """アトリビュートを既定値へ戻す。
 
         指定したアトリビュートを戻す。省略したときは、書き込めてキーを設定できるアトリビュートを戻す。
-        Transformでも同じ決まりで、省略時はtranslate・rotate・scale・shearに限らず、キーを設定できるもの
-        すべて(visibilityなども含む)を戻す。Jointは、省略時にjointOrientも戻す。
+        Transformでも同じ決まりで、省略したときはtranslate・rotate・scale・shearに限らず、キーを設定できるもの
+        すべて(visibilityなども含む)を戻す。Jointは、省略したときにjointOrientも戻す。
 
         Args:
             attributes (str | Plug | Iterable[str | Plug] | None): アトリビュート名か、このノードのPlug
                 (名前と混ぜてもよい)。Noneなら、キーを設定できる数値・単位付き・enumのアトリビュートを対象にする。
                 そのうち、マルチアトリビュート・ロック・入力の接続・書込み禁止・対応していない型のものは除く
                 (通常とfastで同じものを選ぶ)。明示したアトリビュートのエラーは、除かずにそのまま例外にする。既定はNone。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -1982,7 +1982,7 @@ class Node(Object):
             children (bool): Trueなら、コンパウンドアトリビュート(``t`` など)の子(``tx`` など)にも同じ状態を設定する。
                 既定はFalseで、指定したアトリビュートだけを変える(Mayaの ``setAttr`` と同じく、親のkeyableと
                 チャンネルボックスの表示は子へ及ばない。ロックは親から子へ受け継がれる)。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、Mayaが拒否する変更(リファレンスのノードのアトリビュートのkeyable・チャンネルボックスの表示)が無いか。確かめないときは、途中でMayaが拒否すると、それまでのアトリビュートは変わったままになる。
 
         Returns:
@@ -2245,7 +2245,7 @@ class Node(Object):
             dv (object): defaultValueの別名。
             disconnectBehaviour (int): MayaのdisconnectBehaviourフラグ。
             dcb (int): disconnectBehaviourの別名。
-            edit (bool): Trueは受け付けない(作るためだけのメソッドのため)。
+            edit (bool): Trueなら受け付けない(作るためだけのメソッドのため)。
             e (bool): editの別名。
             enforcingUniqueName (bool): MayaのenforcingUniqueNameフラグ。
             eun (bool): enforcingUniqueNameの別名。
@@ -2282,7 +2282,7 @@ class Node(Object):
             nc (int): numberOfChildrenの別名。
             parent (str): 親にする既存のコンパウンドアトリビュートの名前。ノードの親を指定するものではない。
             p (str): parentの別名。
-            query (bool): Trueは受け付けない(作るためだけのメソッドのため)。
+            query (bool): Trueなら受け付けない(作るためだけのメソッドのため)。
             q (bool): queryの別名。
             readable (bool): Mayaのreadableフラグ。
             r (bool): readableの別名。
@@ -2304,7 +2304,7 @@ class Node(Object):
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             writable (bool): Mayaのwritableフラグ。
             w (bool): writableの別名。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             **kwargs: Mayaへ渡すほかのフラグ。Pythonの予約語と同じ短縮名のisは、辞書を展開して渡す。
                 internalSetとは同時に指定できない。
 
@@ -2421,13 +2421,13 @@ class Node(Object):
         _require_bool(channelBox, "channelBox")
         for label, value in (("type", type), ("subType", subType)):
             if value is not None and not isinstance(value, str):
-                raise TypeError(f"{label}は文字列かNoneで指定してください: {value!r}")
+                raise TypeError(f"{label}は文字列かNoneで指定してください: {value}")
         for label, value in (("childNames", childNames), ("childShortNames", childShortNames), ("childSuffixes", childSuffixes)):
             _require_name_sequence(value, label)
         for flag in ("minValue", "maxValue", "softMinValue", "softMaxValue"):
             value = kwargs.get(flag)
             if isinstance(value, numbers.Real) and not isinstance(value, bool) and not math.isfinite(value):
-                raise ValueError(f"{flag}は有限の数で指定してください: {value!r}")
+                raise ValueError(f"{flag}は有限の数で指定してください: {value}")
         angle_unit = _angle_unit(unit)
         assert angle_unit is not None  # 既定値 "deg" を使うためNoneにならない。
         time_unit = _time_unit(timeUnit)
@@ -2539,7 +2539,7 @@ class Node(Object):
         # 途中のMayaエラーでは、この処理のチャンクだけをUndoして元の状態へ戻す。
         with undoTransaction("mlibNodeMoveAttrOrder"):
             for alias, _ in aliases:
-                cmds.aliasAttr(self._full_name() + "." + alias, remove=True)
+                cmds.aliasAttr(f"{self._full_name()}.{alias}", remove=True)
             for attr_name in to_remove:
                 self.getPlug(attr_name).delete(unlock=True)
             for info in infos:
@@ -2626,7 +2626,7 @@ class Node(Object):
             TypeError: nameが文字列でない場合。
         """
         if not isinstance(name, str):
-            raise TypeError(f"nameは文字列で指定してください: {name!r}")
+            raise TypeError(f"nameは文字列で指定してください: {name}")
         if name and "." not in name and "[" not in name and self.isValid():
             cache = self._plug_cache
             if cache is not None and name in cache:
@@ -2832,7 +2832,7 @@ class Node(Object):
         Args:
             node_type (str): Maya nodeType名。
             flags (dict): createNodeへ渡す正規化済みのフラグ。parent/pを所有ノード名へ変換する。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             classification (str | None): ``"asShader"`` など、``cmds.shadingNode`` で作るときの分類のフラグ名。
                 Noneなら ``cmds.createNode`` で作る。fastとは組み合わせない(呼出し側で拒否する)。
 
@@ -2910,7 +2910,7 @@ class Node(Object):
         Args:
             node (Node): 作成したノード。
             parent (str | None): 作成時に指定した親の完全パス。
-            fast (bool): TrueはUndoなしのOpenMaya更新。
+            fast (bool): TrueならUndoなしのOpenMaya更新。
 
         Returns:
             Node: node。jointでない、または親がjointでない場合は何もしない。
@@ -3383,7 +3383,7 @@ class Node(Object):
                     value = flags[flag]
                     if not isinstance(value, cls) and (isinstance(value, bool) or not isinstance(value, numbers.Real)):
                         # MAngleなどの作成でMayaの英語のエラーになる前に、型の誤りとして止める。
-                        raise TypeError(f"{flag}は数値か{cls.__name__}で指定してください: {value!r}")
+                        raise TypeError(f"{flag}は数値か{cls.__name__}で指定してください: {value}")
                     source = {om2.MAngle: angle_input, om2.MTime: time_input}.get(cls, internal)
                     quantity = value if isinstance(value, cls) else cls(value, source)
                     flags[flag] = quantity.asUnits(cls.uiUnit() if cls is om2.MTime else internal)
@@ -3768,7 +3768,7 @@ class Nodes(_ListMethods):
 
         Args:
             attributes (str | Iterable[str] | None): :meth:`Node.resetAttrs` と同じ。既定はNone。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -3796,8 +3796,8 @@ class Nodes(_ListMethods):
         """各DAGノードの :meth:`~mlib.nodes.dagNode.DagNode.getColor` を、要素の順に取得する。
 
         Args:
-            outliner (bool): :meth:`~mlib.nodes.dagNode.DagNode.getColor` と同じ。既定False。
-            toShape (bool): :meth:`~mlib.nodes.dagNode.DagNode.getColor` と同じ。既定False。
+            outliner (bool): :meth:`~mlib.nodes.dagNode.DagNode.getColor` と同じ。既定はFalse。
+            toShape (bool): :meth:`~mlib.nodes.dagNode.DagNode.getColor` と同じ。既定はFalse。
 
         Returns:
             list[int | tuple[float, float, float] | None]: 各ノードの表示色。
@@ -3814,9 +3814,9 @@ class Nodes(_ListMethods):
 
         Args:
             color (object): :meth:`~mlib.nodes.dagNode.DagNode.setColor` と同じ。
-            outliner (bool): :meth:`~mlib.nodes.dagNode.DagNode.setColor` と同じ。既定False。
-            toShape (bool): :meth:`~mlib.nodes.dagNode.DagNode.setColor` と同じ。既定False。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            outliner (bool): :meth:`~mlib.nodes.dagNode.DagNode.setColor` と同じ。既定はFalse。
+            toShape (bool): :meth:`~mlib.nodes.dagNode.DagNode.setColor` と同じ。既定はFalse。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -3837,9 +3837,9 @@ class Nodes(_ListMethods):
 
         Args:
             colors (Iterable[object]): ノードと同じ数の色。要素の順に1色ずつ使う。書き込む前に、すべての色を確かめる。
-            outliner (bool): :meth:`~mlib.nodes.dagNode.DagNode.setColor` と同じ。既定False。
-            toShape (bool): :meth:`~mlib.nodes.dagNode.DagNode.setColor` と同じ。既定False。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            outliner (bool): :meth:`~mlib.nodes.dagNode.DagNode.setColor` と同じ。既定はFalse。
+            toShape (bool): :meth:`~mlib.nodes.dagNode.DagNode.setColor` と同じ。既定はFalse。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -3873,7 +3873,7 @@ class Nodes(_ListMethods):
 
         Args:
             state (bool): Trueなら表示、Falseなら非表示にする。既定はTrue。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -3892,7 +3892,7 @@ class Nodes(_ListMethods):
             parent (object | None): 親。Noneならワールド。既定はNone。
             relative (bool): :meth:`~mlib.nodes.transform.Transform.setParent` と同じ。既定はFalse。
             add (bool): :meth:`~mlib.nodes.transform.Transform.setParent` と同じ。既定はFalse。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -4029,7 +4029,7 @@ class Nodes(_ListMethods):
         if not isinstance(method, str):
             raise TypeError("methodはメソッド名の文字列で指定してください")
         if not method or method.startswith("_"):
-            raise ValueError(f"methodは公開メソッドの名前で指定してください: {method!r}")
+            raise ValueError(f"methodは公開メソッドの名前で指定してください: {method}")
         fast = kwargs.pop("fast", None)
         return self._forward(method, args, fast, **kwargs)
 

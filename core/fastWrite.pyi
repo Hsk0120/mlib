@@ -37,7 +37,7 @@ def require_writable(plug: om2.MPlug, _fn: om2.MFnAttribute | None = ...) -> Non
     Args:
         plug (om2.MPlug): 調べるプラグ。
         _fn (om2.MFnAttribute | None): 同じ更新の中で作ったアトリビュートの
-            function set。省略すると新しく作る。値や検査の結果は保存しない。
+            function set。既定はNoneで、新しく作る。値や検査の結果は保存しない。
 
     Returns:
         None: 値を返さない。
@@ -139,7 +139,7 @@ def set_attr(name: str, *values, fast: bool = ..., **kwargs) -> Any:
     Args:
         name (str): アトリビュート名。
         *values: cmds.setAttrと同じ形で、現在のMayaの単位の値。
-        fast (bool): TrueはUndoなしのOpenMaya更新。既定False。呼出元が明示的に指定する。
+        fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。呼出元が明示的に指定する。
         **kwargs: setAttrのフラグ。fastのときに使えるフラグは限られる。
 
     Returns:

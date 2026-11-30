@@ -34,7 +34,7 @@ def _write_uvs(shape, indices, rows, fast, chunk, check=False):
         shape (Mesh): 書き込むMesh。番号は確かめてある。
         indices (list[int]): UVの番号。
         rows (list[tuple[float, float]]): 番号と同じ数のU/V。
-        fast (bool): TrueはUndoなしのOpenMaya更新。
+        fast (bool): TrueならUndoなしのOpenMaya更新。
         chunk (str): fastでないときのUndoチャンク名。
         check (bool): Trueなら、書き込む前に、UVのアトリビュートへ書き込めるかを確かめる。
 
@@ -161,7 +161,7 @@ class UV(Component):
                 ``axis`` を指定したときは、その成分の数値1つ。
             axis (str | None): 書き込む成分。``"u"``・``"v"`` (大文字でもよい)。Noneなら両方を書き込む。既定はNone。
             relative (bool): Trueなら、今の位置にvalueを足す。既定はFalse(絶対座標)。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -286,7 +286,7 @@ class UVs(Components):
             axis (str | None): 書き込む成分。``"u"``・``"v"`` (大文字でもよい)。Noneなら両方を書き込む。既定はNone。
             relative (bool): Trueなら、今の位置にvalueを足す。既定はFalse(絶対座標)。
             each (bool): Trueなら、valueを要素ごとの値の並びとして使う。既定はFalse(全要素に同じ値)。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -336,7 +336,7 @@ class UVs(Components):
 
         Args:
             rows (list[tuple[float, float]]): 持っている順のU/V。
-            fast (bool): TrueはUndoなしのOpenMaya更新。
+            fast (bool): TrueならUndoなしのOpenMaya更新。
             chunk (str): Undoチャンク名。
             check (bool): Trueなら、書き込む前に、書き込めるかを確かめる。
 

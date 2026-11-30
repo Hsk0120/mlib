@@ -153,7 +153,7 @@ class _ProgressLine:
             str: 出力した表示文字列。
         """
         text = self.render()
-        self.stream.write("\r" + text)
+        self.stream.write(f"\r{text}")
         self._flush()
         if self.notify is not None:
             self.notify(text)

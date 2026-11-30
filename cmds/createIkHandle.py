@@ -22,7 +22,7 @@ def createIkHandle(
 
     - エフェクター(ikEffector)は、Mayaの規則どおり、末端のjointの1つ上のjointの子に作られる。
       :meth:`~mlib.nodes.IkHandle.getEffector` で取得できる。
-    - ``ikSplineSolver`` で ``curve`` を省略すると、Mayaがカーブを自動で作る。
+    - ``ikSplineSolver`` で ``curve`` を省略したときは、Mayaがカーブを自動で作る。
       ``handle.getPlug("inCurve").getConnections(input=True)`` で取得できる。
     - ``ikSpringSolver`` は、ソルバーノードが無ければMaya標準の ``ikSpringSolver`` で用意する。
     - Mayaの規則どおり、作ったハンドルが選択される。
@@ -87,7 +87,7 @@ def createIkHandle(
     if rejected:
         raise TypeError(f"createIkHandleは次の引数を受け付けません: {', '.join(rejected)}")
     if solver not in _SOLVERS:
-        raise ValueError(f"solverは{', '.join(_SOLVERS)}のどれかで指定してください: {solver!r}")
+        raise ValueError(f"solverは{', '.join(_SOLVERS)}のどれかで指定してください: {solver}")
     name = require_name(name)
     if curve is not None and solver != "ikSplineSolver":
         raise ValueError("curveはikSplineSolverの場合だけ指定できます")
@@ -131,7 +131,7 @@ def _record_chain_angles(start, end):
     joint = end
     while joint:
         for attribute in ("preferredAngle", "fkRotate", "ikRotate"):
-            plug = joint + "." + attribute
+            plug = f"{joint}.{attribute}"
             if cmds.getAttr(plug, settable=True):
                 cmds.setAttr(plug, *cmds.getAttr(plug)[0])
         if joint == start:

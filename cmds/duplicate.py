@@ -134,7 +134,7 @@ def duplicate(
         if not isinstance(suffix, str):
             raise TypeError("suffixは文字列かNoneで指定してください")
         if not _SUFFIX.match(suffix):
-            raise ValueError(f"suffixは英数字と'_'だけの空でない文字列で指定してください: {suffix!r}")
+            raise ValueError(f"suffixは英数字と'_'だけの空でない文字列で指定してください: {suffix}")
         if kwargs.get("renameChildren"):
             raise ValueError("suffixはrenameChildren=Trueと同時に指定できません")
         # 接尾辞の改名には複製の起点を一意に特定する必要があるため、完全パスで受け取る。
@@ -207,7 +207,8 @@ def _apply_suffix(source, copied, suffix, rename_root):
         base = om2.MFnDependencyNode(origin).name().rpartition(":")[2]
         current = om2.MFnDependencyNode(target).name()
         namespace = current.rpartition(":")[0]
-        new_name = ":" + (namespace + ":" if namespace else "") + base + suffix
+        prefix = f"{namespace}:" if namespace else ""
+        new_name = f":{prefix}{base}{suffix}"
         if target.hasFn(om2.MFn.kDagNode):
             cmds.rename(om2.MFnDagNode(target).fullPathName(), new_name, ignoreShape=True)
         else:

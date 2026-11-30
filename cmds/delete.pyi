@@ -35,7 +35,7 @@ def delete(nodes: Node | Component | Components | Selection | str | om2.MObject 
             削除する対象、またはその並び(入れ子になったコレクションも展開する)。
             同じノードを何度指定しても、親と子の両方を指定しても、1回だけ削除する(子は親と一緒に消える)。
             ワイルドカードは、一致したノードへ展開する。
-        fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+        fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
 
     Returns:
         None: 値を返さない。

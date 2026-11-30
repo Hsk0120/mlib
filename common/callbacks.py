@@ -182,9 +182,9 @@ class Callbacks:
             return self._add_scene_check_callback(event, callback)
         message = None
         if event in _SCENE_EVENTS:
-            message = getattr(om2.MSceneMessage, "k" + event[:1].upper() + event[1:], None)
+            message = getattr(om2.MSceneMessage, f"k{event[:1].upper()}{event[1:]}", None)
         if message is None:
-            raise ValueError(f"知らないシーンイベントです: {event!r}")
+            raise ValueError(f"知らないシーンイベントです: {event}")
         return self._register(om2.MSceneMessage.addCallback(message, _guarded(callback, event)))
 
     def addEventCallback(self, event, callback):
@@ -207,7 +207,7 @@ class Callbacks:
         _require_callable(callback)
         # scriptJob(listEvents=True)はバッチでNoneを返すため、同じ一覧をom2から取得する。
         if event not in om2.MEventMessage.getEventNames():
-            raise ValueError(f"知らないイベント名です: {event!r}")
+            raise ValueError(f"知らないイベント名です: {event}")
         return self._register(om2.MEventMessage.addEventCallback(event, _guarded(callback, event)))
 
     def addTimeChangeCallback(self, callback, *, timeUnit="frame"):
@@ -306,7 +306,7 @@ class Callbacks:
         Returns:
             int: 登録したコールバックの識別子。
         """
-        message = getattr(om2.MSceneMessage, "k" + event[:1].upper() + event[1:])
+        message = getattr(om2.MSceneMessage, f"k{event[:1].upper()}{event[1:]}")
 
         def check(*args):
             try:

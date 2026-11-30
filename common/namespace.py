@@ -37,7 +37,7 @@ def _require_name(value, name):
     body = body[:-1] if body.endswith(":") else body
     for segment in body.split(":"):
         if not _LEGAL_SEGMENT.match(segment):
-            raise ValueError(f"{name}は英数字と_の名前空間の名前で指定してください(先頭は数字以外。空の階層は不可): {value!r}")
+            raise ValueError(f"{name}は英数字と_の名前空間の名前で指定してください(先頭は数字以外。空の階層は不可): {value}")
 
 
 class Namespace:
@@ -253,7 +253,7 @@ class Namespace:
             return []
         names = om2.MNamespace.getNamespaces(self._name, allDescendents) or []
         children = []
-        prefix = self._name if self._name.endswith(":") else self._name + ":"
+        prefix = self._name if self._name.endswith(":") else f"{self._name}:"
         for name in names:
             absolute_name = name if name.startswith(":") else prefix + name
             child = Namespace(absolute_name)
@@ -316,7 +316,7 @@ class Namespace:
         # nodes.nodeもcommon.namespaceを参照するため、循環回避のためここで遅延importする。
         from ..nodes.node import Node
 
-        full_name = self._name.rstrip(":") + ":" + name
+        full_name = f"{self._name.rstrip(':')}:{name}"
         return Node._from_name(full_name)
 
     def setCurrent(self):
@@ -499,7 +499,7 @@ class Namespace:
         leaf_name = namespace.name.rsplit(":", 1)[-1]
         created_name = cmds.namespace(add=leaf_name, parent=parent_namespace.name)
         if not created_name.startswith(":") and om2.MNamespace.relativeNames():
-            created_name = cls.getCurrent().name.rstrip(":") + ":" + created_name
+            created_name = f"{cls.getCurrent().name.rstrip(':')}:{created_name}"
         return cls(created_name)
 
     @staticmethod
@@ -516,7 +516,7 @@ class Namespace:
         if name == ":" or not name.strip(":"):
             return ":"
         name = name.strip(":")
-        return ":" + name
+        return f":{name}"
 
     def _move_contents(self, target):
         """名前空間の中身を別の名前空間へ移し、元の名前空間を削除する。

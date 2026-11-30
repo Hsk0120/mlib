@@ -138,7 +138,7 @@ class Edge(Component):
         if not isinstance(type, str):
             raise TypeError(f"typeは文字列で指定してください: {type.__class__.__name__}")
         if type not in ("edge", "face", "vertex"):
-            raise ValueError(f'typeは"edge"・"face"・"vertex"のどれかで指定してください: {type!r}')
+            raise ValueError(f'typeは"edge"・"face"・"vertex"のどれかで指定してください: {type}')
         iterator = self._iterator()
         if type == "edge":
             return Edges(self.shape, sorted(set(iterator.getConnectedEdges())))

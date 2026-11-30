@@ -92,7 +92,7 @@ class SceneCheckCallbackTest(unittest.TestCase):
             with self.subTest(event=event):
                 with self.assertRaises(ValueError) as caught:
                     group.addSceneCallback(event, lambda: True)
-                self.assertEqual(str(caught.exception), f"知らないシーンイベントです: {event!r}")
+                self.assertEqual(str(caught.exception), f"知らないシーンイベントです: {event}")
         with self.assertRaises(TypeError):
             group.addSceneCallback(1, lambda: True)
         with self.assertRaises(TypeError):

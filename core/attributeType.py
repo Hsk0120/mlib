@@ -495,7 +495,7 @@ def _require_number(plug, value):
             return
         except (TypeError, ValueError):
             pass
-    raise TypeError(f"{plug.name()}には数値を指定してください: {value!r}")
+    raise TypeError(f"{plug.name()}には数値を指定してください: {value}")
 
 
 def _convert_units(plug, value, to_ui=True):

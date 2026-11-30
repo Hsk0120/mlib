@@ -56,7 +56,7 @@ def _encode(value):
         return value
     if isinstance(value, float):
         if not math.isfinite(value):
-            raise ValueError(f"有限でない数値はJSONへ書き出せません: {value!r}")
+            raise ValueError(f"有限でない数値はJSONへ書き出せません: {value}")
         return value
     if isinstance(value, om2.MTransformationMatrix):
         return {"type": "Transformation", "value": _encode_transformation(value)}
@@ -119,7 +119,7 @@ def _finite(value):
         ValueError: NaN・無限大の場合。
     """
     if not math.isfinite(value):
-        raise ValueError(f"有限でない数値はJSONへ書き出せません: {value!r}")
+        raise ValueError(f"有限でない数値はJSONへ書き出せません: {value}")
     return float(value)
 
 
@@ -159,7 +159,7 @@ def _decode_math(value):
     sizes = {"Quaternion": 4, "Matrix": 16, "EulerRotate": 3}
     size = sizes.get(name, 3)
     if len(items) != size or not all(isinstance(item, (int, float)) and not isinstance(item, bool) for item in items):
-        raise ValueError(f"{name}のJSONは{size}個の数値で指定してください: {items!r}")
+        raise ValueError(f"{name}のJSONは{size}個の数値で指定してください: {items}")
     if name == "EulerRotate":
         return EulerRotate(items[0], items[1], items[2], value["order"], unit="deg")
     if name == "Quaternion":
@@ -219,7 +219,7 @@ def _decode_transformation(items):
         if name == "rotateOrder":
             continue
         if not isinstance(item, list) or len(item) != 3 or not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in item):
-            raise ValueError(f"Transformationの{name}は3個の数値で指定してください: {item!r}")
+            raise ValueError(f"Transformationの{name}は3個の数値で指定してください: {item}")
         if name == "rotate":
             arguments[name] = EulerRotate(item[0], item[1], item[2], order, unit="deg")
         elif name in _TRANSFORMATION_ANGLES:

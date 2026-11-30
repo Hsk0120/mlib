@@ -45,9 +45,9 @@ class ObjectSet(Node):
         Maya API 2.0にgetMemberPathsが無い版では対応していない。
 
         Args:
-            flatten (bool): Trueなら入れ子セットの内容を取得する。既定False。dagOnly=Trueとは同時に指定できない。
-            dagOnly (bool): Trueなら、DAGパスだけをNodesで返す。既定False。
-            shadingOnly (bool): dagOnly=Trueのときに、Trueならマテリアルの割り当てに関係するDAGパスだけを返す。既定False。
+            flatten (bool): Trueなら入れ子セットの内容を取得する。既定はFalse。dagOnly=Trueとは同時に指定できない。
+            dagOnly (bool): Trueなら、DAGパスだけをNodesで返す。既定はFalse。
+            shadingOnly (bool): dagOnly=Trueのときに、Trueならマテリアルの割り当てに関係するDAGパスだけを返す。既定はFalse。
 
         Returns:
             list[Node | Plug | Components] | Nodes[DagNode]: 新しいリスト。空のセットなら空リスト。

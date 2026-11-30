@@ -63,7 +63,7 @@ class ShadingEngine(ObjectSet):
             kind (str): シェーダーの種類。surface・volume・displacementのどれか。既定はsurface。
             output (str | None): shaderにノードを渡したときに使う出力のアトリビュート名。
                 Noneならdisplacementではdisplacement、それ以外ではoutColorを使う。既定はNone。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
 
         Returns:
             None: 値を返さない。
@@ -146,9 +146,9 @@ class ShadingEngine(ObjectSet):
 
         Args:
             flatten (bool): :meth:`ObjectSet.getMembers` と同じ引数。割り当て先は入れ子のセットを持たないので、
-                TrueでもFalseでも結果は同じ。既定False。
-            dagOnly (bool): Trueなら、:meth:`ObjectSet.getMembers` と同じく、DAGパスだけをNodesで返す。既定False。
-            shadingOnly (bool): dagOnly=Trueのときに、Trueならマテリアルの割り当てに関係するDAGパスだけを返す。既定False。
+                TrueでもFalseでも結果は同じ。既定はFalse。
+            dagOnly (bool): Trueなら、:meth:`ObjectSet.getMembers` と同じく、DAGパスだけをNodesで返す。既定はFalse。
+            shadingOnly (bool): dagOnly=Trueのときに、Trueならマテリアルの割り当てに関係するDAGパスだけを返す。既定はFalse。
 
         Returns:
             list[Node | Face] | Nodes[DagNode]: 形状全体に割り当てていればそのノード、フェースに割り当てていれば
@@ -213,4 +213,4 @@ class ShadingEngine(ObjectSet):
         """
         if kind not in ("surface", "volume", "displacement"):
             raise ValueError("kindはsurface・volume・displacementのどれかで指定してください")
-        return kind + "Shader"
+        return f"{kind}Shader"

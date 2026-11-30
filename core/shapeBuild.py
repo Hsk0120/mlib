@@ -27,7 +27,7 @@ def require_name(name):
     if not isinstance(name, str):
         raise TypeError(f"nameはstrかNoneで指定してください: {type(name).__name__}")
     if not name or "|" in name:
-        raise ValueError(f"nameは'|'を含まない空でない名前で指定してください: {name!r}")
+        raise ValueError(f"nameは'|'を含まない空でない名前で指定してください: {name}")
     return name
 
 
@@ -168,10 +168,10 @@ def finish_shape(transform, kind, name, parent):
         transform = cmds.ls(cmds.parent(transform, parent._full_name(), relative=True)[0], long=True)[0]
     shape = cmds.listRelatives(transform, shapes=True, fullPath=True, type=kind)[0]
     if name:
-        expected = transform.rsplit("|", 1)[-1] + "Shape"
+        expected = f"{transform.rsplit('|', 1)[-1]}Shape"
         if shape.rsplit("|", 1)[-1] != expected:
             shape = cmds.rename(shape, expected)
-            shape = cmds.ls(transform + "|" + shape.rsplit("|", 1)[-1], long=True)[0]
+            shape = cmds.ls(f"{transform}|{shape.rsplit('|', 1)[-1]}", long=True)[0]
     return Node(shape)
 
 
@@ -270,7 +270,7 @@ def create_poly(command, flags, name, parent):
     flags = dict({"constructionHistory": False}, **flags)
     if name:
         flags["name"] = name
-    with undoTransaction("mlibCreate" + command.__name__[0].upper() + command.__name__[1:]), preservedSelection():
+    with undoTransaction(f"mlibCreate{command.__name__[0].upper()}{command.__name__[1:]}"), preservedSelection():
         # ポリゴンのコマンドは大きさを今のUIの単位で読むので、内部の単位(cm)へ切り替えてから渡す。
         with nativeUnits():
             transform = command(**flags)[0]

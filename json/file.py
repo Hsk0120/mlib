@@ -80,7 +80,7 @@ def _dump(data, path, format, version):
     leftover = Path(temporary)
     try:
         with os.fdopen(descriptor, "w", encoding="utf-8", newline="\n") as stream:
-            stream.write(text + "\n")
+            stream.write(f"{text}\n")
         leftover.replace(destination)
     finally:
         # Path.unlink(missing_ok=True)はPython 3.8以降のため、存在を確かめてから消す。

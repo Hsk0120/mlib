@@ -141,7 +141,7 @@ class PlugRef:
             ValueError: 辞書の形が正しくない場合。
         """
         if not isinstance(data, dict) or "node" not in data or not isinstance(data.get("attr"), str):
-            raise ValueError(f"JSONのPlugの参照が不正です: {data!r}")
+            raise ValueError(f"JSONのPlugの参照が不正です: {data}")
         return cls(NodeRef._from_data(data["node"]), data["attr"])
 
     def _to_data(self):
@@ -161,4 +161,4 @@ class PlugRef:
         Returns:
             str: ``<ノード名>.<アトリビュート>``。警告や報告の表示に使う。
         """
-        return self._node._mapped_name(mapping) + "." + self._attribute
+        return f"{self._node._mapped_name(mapping)}.{self._attribute}"

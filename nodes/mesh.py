@@ -83,7 +83,7 @@ class Mesh(_ControlPointShape):
             uvSet (str | None): UVで照らし合わせるときのUVセットの名前(両方のメッシュで同じ名前を使う)。Noneなら、それぞれのメッシュの今のUVセット。既定はNone。
                 位置で照らし合わせるときは使わない。
             tolerance (float): 許す誤差。0以上の有限な数値。UVでは成分の差、位置ではcmの距離。既定は1e-6。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。Trueなら、0でないtweakを今の位置へベイクしてから作り直す。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。Trueなら、0でないtweakを今の位置へベイクしてから作り直す。
                 FalseならUndoが有効である必要があり、0でないtweakには対応しない。
 
         Returns:
@@ -154,14 +154,14 @@ class Mesh(_ControlPointShape):
                 parent = cmds.listRelatives(temporary, parent=True, fullPath=True)[0]
                 uv_names = om2.MFnMesh(data).getUVSetNames()
                 for i, uv_set_name in enumerate(uv_names):
-                    cmds.setAttr(temp_node._full_name() + f".uvSet[{i}].uvSetName", uv_set_name, type="string")
+                    cmds.setAttr(f"{temp_node._full_name()}.uvSet[{i}].uvSetName", uv_set_name, type="string")
                 temp_node.getPlug("cachedInMesh").mplug().setMObject(data)
                 # 元のキャッシュをsetAttrのUndoへ保存する。接続のUndoだけではデータは復元されない。
-                cmds.setAttr(self._full_name() + ".outMesh", "v", 0, "vn", 0, "e", 0, type="mesh")
+                cmds.setAttr(f"{self._full_name()}.outMesh", "v", 0, "vn", 0, "e", 0, type="mesh")
                 for uv_set_name in uv_names:
                     if uv_set_name not in (cmds.polyUVSet(self._full_name(), query=True, allUVSets=True) or []):
                         cmds.polyUVSet(self._full_name(), create=True, uvSet=uv_set_name)
-                cmds.connectAttr(temp_node._full_name() + ".outMesh", self._full_name() + ".inMesh")
+                cmds.connectAttr(f"{temp_node._full_name()}.outMesh", f"{self._full_name()}.inMesh")
                 cmds.delete(self._full_name(), constructionHistory=True)
                 cmds.delete(parent)
                 cmds.polyUVSet(self._full_name(), currentUVSet=True, uvSet=current_uv)
@@ -342,9 +342,9 @@ class Mesh(_ControlPointShape):
 
         Args:
             normals (Iterable[Iterable[float]]): 現在の法線数と同数の3成分ベクトル。
-            worldSpace (bool): Trueはワールド空間。既定False。
+            worldSpace (bool): Trueならワールド空間。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、``inMesh`` が書き込めるか(アトリビュートのロックが無いか)。
 
         Returns:
@@ -386,7 +386,7 @@ class Mesh(_ControlPointShape):
         同じ値の法線も番号が異なれば分けて保持する。法線番号は頂点番号とは別で、形状の編集後も維持されるIDではない。
 
         Args:
-            worldSpace (bool): Trueはワールド空間、Falseはオブジェクト空間。既定False。
+            worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
 
         Returns:
@@ -418,11 +418,11 @@ class Mesh(_ControlPointShape):
         Args:
             normals (Iterable[Sequence[float] | Vector] | None): 指定した面頂点と同じ数の、長さが0でないXYZ。正規化して書く。
                 Noneなら値は書かない。既定はNone。
-            worldSpace (bool): Trueはワールド空間、Falseはオブジェクト空間。既定False。``normals`` を渡したときだけ指定できる。
+            worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間。既定はFalse。``normals`` を渡したときだけ指定できる。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
-            locked (bool | None): Trueはロック、Falseは解除。Noneは ``normals`` を渡したときのロック(Trueと同じ)。既定はNone。
+            locked (bool | None): Trueならロック、Falseなら解除。Noneは ``normals`` を渡したときのロック(Trueと同じ)。既定はNone。
             faceVertices (VertexFace | VertexFaces | Iterable[int | tuple[int, int]] | None): 通し番号または(頂点, フェース)。Noneは全件。既定はNone。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、全法線が有限な数値か(成分の数はcheckに関係なく確かめる)。``normals`` を渡したときだけ指定できる。
 
         Returns:
@@ -488,7 +488,7 @@ class Mesh(_ControlPointShape):
         全フェースへUVが割り当てられたメッシュを対象にする。
 
         Args:
-            worldSpace (bool): Trueはワールド空間、Falseはオブジェクト空間。既定False。
+            worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
 
         Returns:
@@ -529,7 +529,7 @@ class Mesh(_ControlPointShape):
         従法線はMayaのgetFaceVertexBinormalを使い、UVの向きと法線から定まる方向を返す。
 
         Args:
-            worldSpace (bool): Trueはワールド空間、Falseはオブジェクト空間。既定False。
+            worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             binormal (bool): Trueなら、接線でなく従法線を返す。既定はFalse。
             uvSet (str | None): UVセット。Noneは現在のセット。既定はNone。
@@ -798,7 +798,7 @@ class Mesh(_ControlPointShape):
             counts (Iterable[int]): フェース番号順のUV数。各値は0(未割当)、またはその面の頂点数。
             indices (Iterable[int]): フェースの頂点順に連結したUV番号。長さはcountsの合計。
             uvSet (str | None): 既存のUVセット。Noneは現在のセット。現在のセットは変更しない。既定はNone。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
 
         Returns:
             None: 値を返さない。
@@ -970,7 +970,7 @@ class Mesh(_ControlPointShape):
         Args:
             u (float): U座標。
             v (float): V座標。
-            worldSpace (bool): Trueはワールド空間、Falseはオブジェクト空間。既定False。
+            worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             uvSet (str | None): UVセット。Noneは現在のセット。既定はNone。
             tolerance (float): UV座標の許容誤差。0以上の有限値。既定は1e-06。
@@ -1020,7 +1020,7 @@ class Mesh(_ControlPointShape):
         Args:
             colorSet (str | None): 既存のカラーセット。Noneは現在のセット。既定はNone。
             faceVertices (VertexFace | VertexFaces | Iterable[int | tuple[int, int]] | None): 通し番号または(頂点, フェース)。Noneは全件。既定はNone。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
 
         Returns:
             None: 値を返さない。
@@ -1107,7 +1107,7 @@ class Mesh(_ControlPointShape):
 
         Args:
             colors (Iterable[Sequence[float] | om2.MColor]): 色。各色は(R, G, B)か(R, G, B, A)の
-                有限な数値(Aを省略すると1.0)。対象と同じ数だけ渡す。
+                有限な数値(Aを省略したときは1.0)。対象と同じ数だけ渡す。
             perFace (bool): Trueなら、面頂点ごとに設定する。既定はFalse。
             vertices (Component | Components | Iterable[int] | None): perFace=Falseのときに書き込む頂点の番号。Noneなら全頂点。
                 同じ番号を2回指定できない。指定した順にcolorsと対応する。既定はNone。
@@ -1115,7 +1115,7 @@ class Mesh(_ControlPointShape):
             colorSet (str | None): カラーセットの名前。Noneなら今のカラーセットを使う(無ければMayaが
                 ``colorSet1`` を作る)。名前を指定する場合は、そのカラーセットがすでにある必要がある。
                 今のカラーセットは変えない。既定はNone。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込むカラーセットの値(``colorSet[].colorSetPoints``)がロック・入力の接続で書き込めないか。カラーセットがまだ無い(Mayaが作る)ときは確かめるものが無い。
 
         Returns:
@@ -1512,7 +1512,7 @@ class Mesh(_ControlPointShape):
             faceVertices (VertexFace | VertexFaces | Iterable[int | tuple[int, int]] | None): 対象。
             worldSpace (bool): ワールド空間で求めるか。
             uvSet (str | None): UVセット。
-            binormal (bool): Trueは従法線、Falseは接線。
+            binormal (bool): Trueなら従法線、Falseなら接線。
 
         Returns:
             list[Vector]: 指定順の正規化した方向。
@@ -1765,7 +1765,7 @@ class Mesh(_ControlPointShape):
         Args:
             values (list[tuple[float, float, float]]): 頂点番号の順のXYZ(cm)。
             ws (bool): Trueならワールド空間。
-            fast (bool): TrueはUndoなしのOpenMaya更新。
+            fast (bool): TrueならUndoなしのOpenMaya更新。
             check (bool): Trueなら、書き込む前に、書き込めるかを確かめる。
 
         Returns:
@@ -2008,7 +2008,7 @@ class Mesh(_ControlPointShape):
 
         Args:
             point (om2.MPoint): 位置(cm)。
-            worldSpace (bool): Trueはpointをワールド空間とみなし、オブジェクト空間へ変換して探す。
+            worldSpace (bool): Trueならpointをワールド空間とみなし、オブジェクト空間へ変換して探す。
 
         Returns:
             tuple[om2.MFnMesh, int, list[tuple[int, float]]]: function set・面の番号・三角形の
@@ -2055,8 +2055,8 @@ class Mesh(_ControlPointShape):
         Args:
             name (str): セットの名前。
             label (str): 例外メッセージに使う引数名。
-            color (bool): Trueはカラーセット、FalseはUVセット。
-            exists (bool): Trueはすでにあること、Falseはまだ無いことを求める。
+            color (bool): Trueならカラーセット、FalseならUVセット。
+            exists (bool): Trueならすでにあること、Falseならまだ無いことを求める。
 
         Returns:
             None: 値を返さない。

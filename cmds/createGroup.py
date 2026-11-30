@@ -10,7 +10,7 @@ from ..util import _UNSET
 def createGroup(nodes=None, *, name=_UNSET, n=_UNSET, parent=None, world=_UNSET, w=_UNSET):
     """子を入れたグループを作り、グループのTransformを返す。
 
-    - nodesを省略すると、ワールド(またはparent)の直下に空のグループを作る(``cmds.group(empty=True)``)。
+    - nodesを省略したときは、ワールド(またはparent)の直下に空のグループを作る(``cmds.group(empty=True)``)。
     - nodesを渡し、parentもworldも指定しなければ、Mayaと同じく子に共通する親の下に作る。
 
     子はワールドでの姿勢を保ったまま移し、グループのピボットはMayaと同じく、子のバウンディングボックスの中心に置く。

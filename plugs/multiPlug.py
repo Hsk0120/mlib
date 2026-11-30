@@ -203,7 +203,7 @@ class MultiPlug(Plug):
         getIndicesのインスタンス要素補完は行わず、MPlugの保持状態をそのまま返す。
 
         Args:
-            evaluate (bool): Trueなら接続要素を評価する。既定False。
+            evaluate (bool): Trueなら接続要素を評価する。既定はFalse。
 
         Returns:
             int: 要素数。最大の論理番号とは異なる。
@@ -217,7 +217,7 @@ class MultiPlug(Plug):
         return self._mplug.evaluateNumElements() if evaluate else self._mplug.numElements()
 
     def getElement(self, index=None, *, physical=False):
-        """要素を取得する。番号を渡すとその要素、省略するとすでにある要素をすべて返す。
+        """要素を取得する。番号を渡すとその要素、省略したときは、すでにある要素をすべて返す。
 
         値の評価も、要素の作成もしない。
 
@@ -373,7 +373,7 @@ class MultiPlug(Plug):
             index (int): 削除する論理番号。
             shift (bool): Trueなら、後ろの要素を1つずつ前へ詰める。既定はFalse。
             breakConnections (bool): Trueなら接続を切る。Falseなら削除・移動対象に接続がある場合は更新前に拒否する。既定はTrue。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
 
         Returns:
             None: 値を返さない。
@@ -471,7 +471,7 @@ class MultiPlug(Plug):
 
         Args:
             node (Node | str): つなぐノード。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
 
         Returns:
             int: 追加した論理番号。途中の空いた番号は使わない。

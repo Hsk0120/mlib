@@ -131,7 +131,7 @@ class CompoundPlug(Plug):
             value (Iterable[object]): 子の数と同じ数の値。
             uiUnits (bool): TrueならUIの単位。既定はFalseで、内部単位(角度はrad・距離はcm・時間は秒)。
                 角度・時間の数値は、:meth:`Plug.set` で度からrad、フレームから秒へ換算済み。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら、書き込む前に、書き込めるかを確かめる。
 
         Returns:

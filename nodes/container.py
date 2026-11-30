@@ -128,7 +128,7 @@ class Container(Node):
 
         Args:
             type (str): Mayaのノード型。
-            name (str | None): 付けたい名前。省略すると、container名の後ろに ``_`` と型名を付けた名前になる。
+            name (str | None): 付けたい名前。既定はNoneで、container名の後ろに ``_`` と型名を付けた名前になる。
 
         Returns:
             Node: 作ったノード。実際のノード型に合ったクラスのオブジェクトになる。
@@ -139,7 +139,7 @@ class Container(Node):
         """
         if not isinstance(type, str) or not type:
             raise ValueError("typeは空でない文字列で指定してください")
-        node = Node._create_node(type, {"name": name or self.getName() + "_" + type, "skipSelect": True})
+        node = Node._create_node(type, {"name": name or f"{self.getName()}_{type}", "skipSelect": True})
         self.addMembers(node)
         return node
 

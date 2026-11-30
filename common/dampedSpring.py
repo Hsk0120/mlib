@@ -33,9 +33,9 @@ class DampedSpring:
         """
         for name, value in (("secondsPerSample", secondsPerSample), ("frequency", frequency), ("damping", damping), ("limit", limit)):
             if isinstance(value, bool) or not isinstance(value, numbers.Real):
-                raise TypeError(f"{name}は数値で指定してください: {value!r}")
+                raise TypeError(f"{name}は数値で指定してください: {value}")
         if not hasattr(samples, "__iter__") or isinstance(samples, (str, bytes)):
-            raise TypeError(f"samplesは値の並びの並びで指定してください: {samples!r}")
+            raise TypeError(f"samplesは値の並びの並びで指定してください: {samples}")
         try:
             rows = [tuple(float(v) for v in row) for row in samples]
         except (TypeError, ValueError):

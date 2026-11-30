@@ -20,7 +20,7 @@ def createCurve(points: Iterable[Sequence[float] | om2.MPoint | om2.MVector], *,
     点はそのままCVにする(点を通るように補間するのではない)。距離はMaya APIの内部単位(cm)で指定し、
     現在のUI単位には左右されない。作成と親子付けは1回のUndoにまとめ、現在の選択は変えない。
 
-    - 開いたカーブで ``knots`` を省略すると、``cmds.curve`` の既定のノットにする。
+    - 開いたカーブで ``knots`` を省略したときは、``cmds.curve`` の既定のノットにする。
     - ``closed=True`` なら、先頭の ``degree`` 個のCVを末尾へ重ねた周期カーブにする
       (``getForm()`` が ``om2.MFnNurbsCurve.kPeriodic`` になる)。
 

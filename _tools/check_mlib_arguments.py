@@ -103,7 +103,7 @@ _MATHS = "数学型は om2 と同じ位置引数のまま"
 #: 引数の表。2か所以上で使う引数名の決まりを書く(正本)。
 ARGUMENTS = {
     # どのメソッドでも同じ働きの引数。
-    "fast": Argument("TrueはUndoなしのOpenMaya更新。", kind="keyword", default="False", type="bool", text="TrueはUndoなしのOpenMaya更新。既定False。"),
+    "fast": Argument("TrueならUndoなしのOpenMaya更新。", kind="keyword", default="False", type="bool", text="TrueならUndoなしのOpenMaya更新。既定はFalse。"),
     "check": Argument(
         "書き込む前に、値と書き込み先を確かめる。",
         kind="keyword",
@@ -124,7 +124,7 @@ ARGUMENTS = {
     "unlock": Argument("ロックを一時的に外してから処理する。", kind="keyword", default="False", type="bool"),
     "repair": Argument("不正なウェイトを直してから処理する。", kind="keyword", default="False", type="bool"),
     "worldSpace": Argument(
-        "Trueはワールド空間、Falseはローカル(オブジェクト)空間。",
+        "Trueならワールド空間、Falseならローカル(オブジェクト)空間。",
         kind="positional",
         default="False",
         type="bool",

@@ -71,7 +71,7 @@ class PluginPackage:
         else:
             self._minimum_version = Version.parse(minimumVersion)
             if self._minimum_version is None:
-                raise ValueError(f"minimumVersionは'3.0.0'のようなバージョンで指定してください: {minimumVersion!r}")
+                raise ValueError(f"minimumVersionは'3.0.0'のようなバージョンで指定してください: {minimumVersion}")
         self._minimum_maya = None if minimumMaya is None else int(minimumMaya)
         if installHint is not None and not isinstance(installHint, str):
             raise TypeError("installHintはstrかNoneで指定してください")
@@ -211,7 +211,7 @@ class PluginPackage:
         """製品を入れる必要があるときの、警告の文を作る。
 
         Args:
-            found (Version | None): 見つかった版。省略すると、今入っているものから求める。
+            found (Version | None): 見つかった版。既定はNoneで、今入っているものから求める。
 
         Returns:
             str: 日本語と英語の警告の文。

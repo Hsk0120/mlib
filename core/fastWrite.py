@@ -61,7 +61,7 @@ def require_writable(plug, _fn=None):
     Args:
         plug (om2.MPlug): 調べるプラグ。
         _fn (om2.MFnAttribute | None): 同じ更新の中で作ったアトリビュートの
-            function set。省略すると新しく作る。値や検査の結果は保存しない。
+            function set。既定はNoneで、新しく作る。値や検査の結果は保存しない。
 
     Returns:
         None: 値を返さない。
@@ -219,7 +219,7 @@ def set_attr(name, *values, fast=False, **kwargs):
     Args:
         name (str): アトリビュート名。
         *values: cmds.setAttrと同じ形で、現在のMayaの単位の値。
-        fast (bool): TrueはUndoなしのOpenMaya更新。既定False。呼出元が明示的に指定する。
+        fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。呼出元が明示的に指定する。
         **kwargs: setAttrのフラグ。fastのときに使えるフラグは限られる。
 
     Returns:
@@ -276,7 +276,7 @@ def prepare_data(attribute, value, *, name=None):
         if kind == om2.MFnData.kString:
             if not isinstance(value, str):
                 # cmds.setAttr(type="string")と同じく、文字列以外を変換せずに拒否する。
-                raise TypeError(f"{label}には文字列を指定してください: {value!r}")
+                raise TypeError(f"{label}には文字列を指定してください: {value}")
             setter, result = om2.MPlug.setString, value
         elif kind == om2.MFnData.kMatrix:
             matrix = value if isinstance(value, om2.MMatrix) else om2.MMatrix(value)

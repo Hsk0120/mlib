@@ -77,7 +77,7 @@ class ScalarGraph:
             left (float | str | Plug): 左辺。
             right (float | str | Plug): 右辺。
             subtract (bool): Trueなら引き算にする。既定はFalse。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
 
         Returns:
             Plug: 出力のプラグ。ノードの名前が変わっても同じアトリビュートを指す。
@@ -100,7 +100,7 @@ class ScalarGraph:
             left (float | str | Plug): 左辺。
             right (float | str | Plug): 右辺。
             operation (int): 1は掛け算、2は割り算、3は累乗。既定は1。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
 
         Returns:
             Plug: 出力のプラグ。ノードの名前が変わっても同じアトリビュートを指す。
@@ -124,7 +124,7 @@ class ScalarGraph:
             right (float | str | Plug): 比較の右辺。
             yes (float | str | Plug): 左辺が右辺より大きい場合の値。
             no (float | str | Plug): それ以外の場合の値。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
 
         Returns:
             Plug: 出力のプラグ。ノードの名前が変わっても同じアトリビュートを指す。
@@ -143,7 +143,7 @@ class ScalarGraph:
 
         Args:
             name (str): 通常の処理で使うUndoチャンク名。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
 
         Returns:
             contextlib.AbstractContextManager: 通常はundoTransaction、fastならnullcontext。
@@ -172,7 +172,7 @@ class ScalarGraph:
         Args:
             value (float | str | Plug): 定数、または入力にするプラグ(名前でもよい)。
             destination (Plug | str): 接続先のアトリビュート。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
 
         Returns:
             None: 値を返さない。

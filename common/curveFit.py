@@ -26,9 +26,9 @@ class CurveFit:
             ValueError: countが4より小さい場合、またはparameterが0〜1の範囲にない場合。
         """
         if type(count) is not int:
-            raise TypeError(f"countはintで指定してください: {count!r}")
+            raise TypeError(f"countはintで指定してください: {count}")
         if isinstance(parameter, bool) or not isinstance(parameter, numbers.Real):
-            raise TypeError(f"parameterは数値で指定してください: {parameter!r}")
+            raise TypeError(f"parameterは数値で指定してください: {parameter}")
         if count < 4 or not 0 <= parameter <= 1:
             raise ValueError("countは4以上、parameterは0〜1で指定してください")
         if parameter == 1:
@@ -69,7 +69,7 @@ class CurveFit:
             折れた角や弧の長さが、元の点の並びと完全に一致することは保証しない。
         """
         if not hasattr(points, "__len__") or isinstance(points, (str, bytes)):
-            raise TypeError(f"pointsは点の並びで指定してください: {points!r}")
+            raise TypeError(f"pointsは点の並びで指定してください: {points}")
         if type(count) is not int or not 4 <= count <= 32 or len(points) < 2:
             raise ValueError("点は2個以上、コントロールは4〜32個で指定してください")
         if any(len(p) != 3 or not all(math.isfinite(v) for v in p) for p in points):

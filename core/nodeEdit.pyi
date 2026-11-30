@@ -69,7 +69,7 @@ def delete_nodes(nodes: Sequence[Node], fast: bool = ..., checked: list | None =
 
     Args:
         nodes (Sequence[Node]): 削除するノード。呼び出しで渡された順で、1つ以上。
-        fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+        fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
         checked (list | None): 同じnodesで :func:`check_deletion` を呼んだときの戻り値。
             Noneならここで検査する。
 

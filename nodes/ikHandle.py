@@ -182,9 +182,9 @@ class IkHandle(Transform):
                 またはMayaが切り替えを拒否した場合。
         """
         if not isinstance(solver, str):
-            raise TypeError(f"solverは文字列で指定してください: {solver!r}")
+            raise TypeError(f"solverは文字列で指定してください: {solver}")
         if solver not in _SWITCHABLE_SOLVERS:
-            raise ValueError(f"solverは{', '.join(_SWITCHABLE_SOLVERS)}のどれかで指定してください: {solver!r}")
+            raise ValueError(f"solverは{', '.join(_SWITCHABLE_SOLVERS)}のどれかで指定してください: {solver}")
         if self.getSolver() == "ikSplineSolver":
             raise ValueError(f"スプラインIKハンドルのソルバーは切り替えられません: {self._full_name()}")
         require_editable(self.mnode())

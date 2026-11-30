@@ -31,7 +31,7 @@ def _require_number(value, name):
         raise TypeError(f"{name}は数値で指定してください")
     value = float(value)
     if not math.isfinite(value):
-        raise ValueError(f"{name}は有限な数値で指定してください: {value!r}")
+        raise ValueError(f"{name}は有限な数値で指定してください: {value}")
     return value
 
 

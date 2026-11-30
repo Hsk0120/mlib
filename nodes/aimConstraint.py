@@ -26,7 +26,7 @@ class AimConstraint(Constraint):
         destinations = root.getConnections(output=True)
         result = [(root, destination) for destination in destinations]
         for axis in "XYZ":
-            source = self.getPlug("constraintRotate" + axis)
+            source = self.getPlug(f"constraintRotate{axis}")
             for destination in source.getConnections(output=True):
                 if destination.isCompound(child=True) and destination.getParent() in destinations:
                     continue
@@ -52,7 +52,7 @@ class AimConstraint(Constraint):
                 受け付ける。EulerRotateは自分の単位(rad)を持つので、unitに関係なく換算しない。回転順序が
                 constraintRotateOrderと違う場合は、同じ回転になる値へ直して書く。
             unit (str): 3つの数値の角度の単位。``"deg"`` は度、``"rad"`` はラジアン。既定は ``"deg"``。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -87,7 +87,7 @@ class AimConstraint(Constraint):
             attribute (str): 書き込むコンパウンドアトリビュート。
             value (Sequence[float] | EulerRotate): unitの単位の3つの値、またはEulerRotate。
             unit (str): 角度の単位(deg/rad)。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら、書き込む前に、入力の接続とロックをすべて確かめる。
 
         Returns:

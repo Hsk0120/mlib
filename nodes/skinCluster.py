@@ -33,7 +33,7 @@ def _set_move_joints_mode(name, state):
 
     Args:
         name (str): skinClusterの名前。
-        state (bool): Trueでモードを開始、Falseで終了する。
+        state (bool): Trueならモードを開始、Falseなら終了する。
 
     Returns:
         None: 値を返さない。
@@ -227,7 +227,7 @@ class SkinCluster(GeometryFilter):
             RuntimeError: 転送先の名前のノードが無い、Maya 2023で転送先weightList内にロックがある、またはMayaがバインドや転送を拒否した場合。
 
         Note:
-            指定を省略するとclosestPointとname/closestJointで対応付け、転送後に正規化する。
+            指定を省略したときは、closestPointとname/closestJointで対応付け、転送後に正規化する。
             基準になる姿勢が違う場合の補正や、メッシュの頂点を減らすことはしない。
         """
         surface_association = self._require_choice(surfaceAssociation, "surfaceAssociation", self._SURFACE_ASSOCIATIONS)
@@ -362,7 +362,7 @@ class SkinCluster(GeometryFilter):
                 ロックしていないインフルエンスの比率を保ったまま、合計を1(ロックした分を除いた残り)へ戻す。
                 ロックしていないインフルエンスがすべて0の頂点は変えない。
                 ロックが無ければ、skinPercentの結果と同じ値になる。Falseなら0にするだけで、ほかの値は変えない。既定はTrue。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -428,7 +428,7 @@ class SkinCluster(GeometryFilter):
             count (int): 1頂点あたりの最大数。1以上の整数で指定する。boolは指定できない。
             vertices (Component | Components | int | str | Iterable | None): 対象の頂点。番号の規則は :meth:`getWeights` と同じ。
                 Noneならすべての頂点。既定はNone。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -476,7 +476,7 @@ class SkinCluster(GeometryFilter):
             ndigits (int): 残す小数の桁数(Pythonの ``round`` の ``ndigits`` と同じ)。1以上の整数で指定する。boolは指定できない。既定は3。
             vertices (Component | Components | int | str | Iterable | None): 対象の頂点。番号の規則は :meth:`getWeights` と同じ。
                 Noneならすべての頂点。既定はNone。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -512,7 +512,7 @@ class SkinCluster(GeometryFilter):
         """登録されているインフルエンスを取得する。
 
         並びはAPIのinfluenceObjects()の順(物理的な順番)になる。``locked``・``unused`` で絞れる
-        (Noneは絞らない、Trueは当てはまるものだけ、Falseは当てはまらないものだけ)。
+        (Noneは絞らない、Trueなら当てはまるものだけ、Falseなら当てはまらないものだけ)。
 
         Args:
             locked (bool | None): ウェイトをロック(lockInfluenceWeights)しているかで絞る。既定はNone。
@@ -718,7 +718,7 @@ class SkinCluster(GeometryFilter):
             cmds.skinPercent(skin, *points, transformValue=[(name, float(weight))])
         if lockWeights:
             for name in names:
-                cmds.setAttr(name + ".lockInfluenceWeights", True)
+                cmds.setAttr(f"{name}.lockInfluenceWeights", True)
 
     def removeInfluences(self, joints=None, *, unused=False, transferToParent=_UNSET, requireAncestor=_UNSET, repair=False):
         """インフルエンスの登録を外す(1つでも複数でもよい)。ノードそのものは削除しない。
@@ -926,7 +926,7 @@ class SkinCluster(GeometryFilter):
         レイヤーと思われる接続・ロックしたインフルエンス(lockInfluenceWeights)・接続された正しくない要素は、checkに関係なく拒否する。
 
         Args:
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、``weightList`` とその要素のロック・入力の接続。
 
         Returns:
@@ -1018,7 +1018,7 @@ class SkinCluster(GeometryFilter):
         Args:
             joints (str | Node | Iterable): 登録済みのインフルエンス。複数指定するときは、名前とオブジェクトを混ぜない。
             state (bool): Trueならロックし、Falseならロックを外す。既定はTrue。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -1116,7 +1116,7 @@ class SkinCluster(GeometryFilter):
                 別形状・重複は拒否し、空なら空の結果を返す。既定はNone。
             vertex (Component | int | str | None): 辞書の形で取得する、対象の形状の頂点/CV1つ。番号・周期CVの規則はverticesと同じ。既定はNone。
             nonzero (bool): vertexを指定したときに、Trueなら値が0でないインフルエンスだけを返す。既定はFalse。
-            rows (bool): Trueなら点ごとの行。既定Falseは1列のMDoubleArray。
+            rows (bool): Trueなら点ごとの行。既定はFalseは1列のMDoubleArray。
             geometryIndex (int | None): 対象の形状の番号(``input``・``outputGeometry`` の論理番号。
                 ``getGeometryIndices(geometry)`` で求める)。Noneなら先頭の形状。既定はNone。
 
@@ -1201,12 +1201,12 @@ class SkinCluster(GeometryFilter):
             vertices (Component | Components | int | str | Iterable | None): 対象の頂点/CV。番号と周期CVの規則はgetWeightsと同じ。
                 Noneは全点、空は何も変更しない。weightsの行はこの指定順に対応する。既定はNone。
             vertex (Component | int | str | None): 辞書の形で設定する、対象の形状の頂点/CV1つ。既定はNone。
-            normalize (bool): Trueなら上記の規則で合計1へ正規化する。既定False。vertexを指定したときは省けない。
+            normalize (bool): Trueなら上記の規則で合計1へ正規化する。既定はFalse。vertexを指定したときは省けない。
             broadcast (bool): TrueならK個を全対象点へ書く。rowsと同時に指定できない。既定はFalse。
             rows (bool): Trueならweightsを点ごとの行で受け取る。既定はFalse。
             geometryIndex (int | None): 対象の形状の番号(``input``・``outputGeometry`` の論理番号。
                 ``getGeometryIndices(geometry)`` で求める)。Noneなら先頭の形状。既定はNone。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、全部の要素のロック・入力の接続など(通常・fastとも)。
 
         Returns:
@@ -1313,7 +1313,7 @@ class SkinCluster(GeometryFilter):
             weights (Iterable[float]): 0以上1以下の値。対象の頂点と同じ数だけ渡し、verticesの指定の順に対応する。
             vertices (Component | Components | int | str | Iterable | None): 書き込む頂点/CV。Noneなら全独立点(番号順)。
                 指定のしかたは :meth:`setWeights` と同じ。空なら何もしない。既定はNone。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -1470,7 +1470,7 @@ class SkinCluster(GeometryFilter):
             replace (Iterable[tuple[str, str]] | None): 順に当てる文字列の置き換え。既定はNone。
             namespaceMap (dict[str, str] | None): 名前空間の対応。既定はNone。
             method (str): 頂点の対応付けの方法。``"index"`` (既定)か ``"position"``。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。``MFnSkinCluster.setWeights`` を使う。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。``MFnSkinCluster.setWeights`` を使う。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、ウェイト(``weightList`` の要素)とDQブレンドウェイトへ書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -1543,7 +1543,7 @@ class SkinCluster(GeometryFilter):
             replace (Iterable[tuple[str, str]] | None): 順に当てる文字列の置き換え。既定はNone。
             namespaceMap (dict[str, str] | None): 名前空間の対応。既定はNone。
             method (str): 頂点の対応付けの方法。``"index"`` (既定)か ``"position"``。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。:meth:`setWeightsData` の ``check`` と同じ。
 
         Returns:
@@ -1627,7 +1627,7 @@ class SkinCluster(GeometryFilter):
             raise ValueError(f"sculptedの頂点数は{len(sculpted_points)}です。{count}が必要です")
         points = self._inverted_points(sculpted_points)
         if name is None:
-            name = target.getParent().getName().split("|")[-1] + "_inverted"
+            name = f"{target.getParent().getName().split('|')[-1]}_inverted"
         with undoChunk("mlibSkinClusterInvertShape"):
             transform = om2.MFnDagNode(self._mesh_path.transform()).fullPathName()
             # 名前空間の付いた名前で複製すると、Redoで今の名前空間に作り直されるため、複製してから名前を変える。
@@ -1635,7 +1635,7 @@ class SkinCluster(GeometryFilter):
             duplicate = cmds.rename(cmds.ls(duplicate, long=True)[0], name)
             duplicate_path = cmds.ls(duplicate, long=True)[0]
             shapes = cmds.listRelatives(duplicate_path, shapes=True, fullPath=True) or []
-            intermediate = [shape for shape in shapes if cmds.getAttr(shape + ".intermediateObject")]
+            intermediate = [shape for shape in shapes if cmds.getAttr(f"{shape}.intermediateObject")]
             if intermediate:
                 cmds.delete(intermediate)
             children = [child for child in cmds.listRelatives(duplicate_path, children=True, fullPath=True) or [] if child not in shapes]
@@ -1744,8 +1744,8 @@ class SkinCluster(GeometryFilter):
                 Maya APIのノードの参照も受け付ける。
             vertices (Component | Components | int | str | Iterable | None): 対象の頂点。番号の規則は :meth:`getWeights` と同じ。
                 Noneならすべての頂点。既定はNone。
-            add (bool): Trueなら、targetの値にsourceの値を足す(合計は変わらない)。Falseならsourceの値で置き換える。既定False。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            add (bool): Trueなら、targetの値にsourceの値を足す(合計は変わらない)。Falseならsourceの値で置き換える。既定はFalse。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、ウェイトの要素へ書き込めるか(ロック・入力の接続が無いか)。通常の経路(verticesもadd=Trueも指定しないとき)では、skinPercentがロックされた要素を黙って飛ばすため、checkに関係なく ``weightList`` のロックを確かめる。
 
         Returns:
@@ -1802,7 +1802,7 @@ class SkinCluster(GeometryFilter):
         fast引数は持たない(Mayaコマンドのモード切替のため)。
 
         Args:
-            state (bool): Trueでモードを開始、Falseで終了する。既定はTrue。
+            state (bool): Trueならモードを開始、Falseなら終了する。既定はTrue。
 
         Returns:
             None: 値を返さない。
@@ -1844,7 +1844,7 @@ class SkinCluster(GeometryFilter):
                 桁数を指定したときは、最大剰余法で10進数での合計1を保つ。値が並んだときは、influenceObjects()の
                 物理的な順番で前にあるものを優先する。force=Trueとは同時に指定できない。既定はNone。
             force (bool): Trueなら、上の決まりで強制的に正規化する。既定はFalse。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、ウェイト(``weightList`` とその要素)のロック・入力の接続。
 
         Returns:
@@ -1930,7 +1930,7 @@ class SkinCluster(GeometryFilter):
             prune (bool): Trueなら、各頂点で値の大きいcount個の列だけを残し、ほかの列を0にして正規化する。
                 値が並んだときは物理的な順番で前にあるものを優先する。インフルエンスの登録は削除しない。
                 Falseなら、すでにある値は変えない。既定はFalse。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、設定の2つのPlug(prune=Trueではすべてのウェイトも)へ書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -2106,7 +2106,7 @@ class SkinCluster(GeometryFilter):
             nodes (list[Node | None]): 保存したinfluenceごとのシーンのノード。
             method (str): ``"index"`` または ``"position"``。
             report (ValidationReport): 書かなかったものの記録先。
-            fast (bool): TrueはUndoなしのOpenMaya更新。
+            fast (bool): TrueならUndoなしのOpenMaya更新。
 
         Returns:
             None: 値を返さない。
@@ -2221,7 +2221,7 @@ class SkinCluster(GeometryFilter):
         Args:
             blend (list[float] | None): 保存した頂点ごとの値。Noneは書かない。
             sources (Sequence[int]): 現在の頂点ごとの、保存した頂点の番号。
-            fast (bool): TrueはMFnSkinCluster.setBlendWeights、FalseはsetBlendWeightsの通常経路。
+            fast (bool): TrueならMFnSkinCluster.setBlendWeights、FalseならsetBlendWeightsの通常経路。
 
         Returns:
             None: 値を返さない。
@@ -2243,7 +2243,7 @@ class SkinCluster(GeometryFilter):
         Args:
             settings (dict): 検査済みの ``settings``。
             report (ValidationReport): 書かなかった設定の記録先。
-            fast (bool): TrueはUndoなしのOpenMaya更新。
+            fast (bool): TrueならUndoなしのOpenMaya更新。
 
         Returns:
             None: 値を返さない。
@@ -2312,7 +2312,7 @@ class SkinCluster(GeometryFilter):
             logical (list[int]): 現在の物理番号ごとのweights[]の論理番号(ngSkinTools2のinfluence番号)。
             sources (Sequence[int]): 現在の頂点ごとの、保存した頂点の番号。
             report (ValidationReport): 書かなかったものの記録先。
-            fast (bool): TrueはレイヤーのウェイトのUndoを記録しない。
+            fast (bool): TrueならレイヤーのウェイトのUndoを記録しない。
 
         Returns:
             None: 値を返さない。
@@ -2438,7 +2438,7 @@ class SkinCluster(GeometryFilter):
                 raise ValueError(f"スキンウェイトのデータに'{key}'がありません")
         count = data["vertexCount"]
         if type(count) is not int or count < 0:
-            raise ValueError(f"vertexCountは0以上のintで指定してください: {count!r}")
+            raise ValueError(f"vertexCountは0以上のintで指定してください: {count}")
         point_indices = data.get("pointIndices")
         if point_indices is not None and (
             not isinstance(point_indices, list)
@@ -2516,7 +2516,7 @@ class SkinCluster(GeometryFilter):
         )
         for key, check in checks:
             if result[key] is not None and not check(result[key]):
-                raise ValueError(f"settingsの{key}が不正です: {result[key]!r}")
+                raise ValueError(f"settingsの{key}が不正です: {result[key]}")
         return result
 
     @staticmethod
@@ -2548,7 +2548,7 @@ class SkinCluster(GeometryFilter):
                 raise ValueError(f"位置{position}のngSkinToolsのレイヤーが不正です")
             parent = entry.get("parent")
             if parent is not None and (type(parent) is not int or not 0 <= parent < len(layers) or parent == position):
-                raise ValueError(f"ngSkinToolsのレイヤー{entry['name']!r}の親が不正です: {parent!r}")
+                raise ValueError(f"ngSkinToolsのレイヤー{entry['name']!r}の親が不正です: {parent}")
             if not isinstance(entry.get("enabled"), bool) or not _finite_number(entry.get("opacity")) or type(entry.get("index")) is not int:
                 raise ValueError(f"ngSkinToolsのレイヤー{entry['name']!r}の設定が不正です")
             weights = entry.get("weights")
@@ -2701,13 +2701,13 @@ class SkinCluster(GeometryFilter):
         name = shape._full_name()
         node = shape.mnode()
         if node.hasFn(om2.MFn.kMesh):
-            return name + ".vtx[*]"
+            return f"{name}.vtx[*]"
         if node.hasFn(om2.MFn.kNurbsCurve):
-            return name + ".cv[*]"
+            return f"{name}.cv[*]"
         if node.hasFn(om2.MFn.kNurbsSurface):
-            return name + ".cv[*][*]"
+            return f"{name}.cv[*][*]"
         if node.hasFn(om2.MFn.kLattice):
-            return name + ".pt[*][*][*]"
+            return f"{name}.pt[*][*][*]"
         return name
 
     def _mesh_node(self):
@@ -3342,7 +3342,7 @@ class SkinCluster(GeometryFilter):
             joints (Iterable): 指定順のinfluence参照。
             weights (Iterable): 頂点順のV*K値、またはbroadcast時の共通K値。
             vertices (object): :meth:`_vertex_indices` が受け付ける頂点指定。Noneは全頂点。
-            broadcast (bool): TrueはK個の値を全対象頂点へ適用する。
+            broadcast (bool): TrueならK個の値を全対象頂点へ適用する。
 
         Returns:
             tuple: float値リスト、指定列数K、対象頂点番号の列、指定順の物理番号リスト。
@@ -3626,7 +3626,7 @@ class SkinCluster(GeometryFilter):
             vertices: 対象の頂点の指定(:meth:`_vertex_indices` と同じ)。Noneならすべての頂点。
             change (Callable): ``change(row, vertex, free, locked)`` が新しい行を返す。Noneなら変えない。
                 freeはロックしていない物理番号のlist、lockedはロックした物理番号のset。
-            fast (bool): TrueはUndoなしのOpenMaya更新。
+            fast (bool): TrueならUndoなしのOpenMaya更新。
             check (bool): Trueなら書き込む前に書き込めるかを確かめる。
 
         Returns:
@@ -3653,7 +3653,7 @@ class SkinCluster(GeometryFilter):
             paths (om2.MDagPathArray): influenceObjects()のパス。
             physical (list[int]): 行の列に当たる物理番号。
             edited (list[tuple[int, list[float], list[float]]]): 頂点と、元の行・新しい行。
-            fast (bool): TrueはUndoなしのOpenMaya更新。
+            fast (bool): TrueならUndoなしのOpenMaya更新。
             check (bool): Trueなら書き込む前に書き込めるかを確かめる。
 
         Returns:
@@ -3684,7 +3684,7 @@ class SkinCluster(GeometryFilter):
             pairs (list[tuple[str, str]]): sourceとtargetのフルパスの組(同じものどうしは除いてある)。
             vertex_indices (list[int] | None): 対象の頂点。Noneならすべての頂点。
             add (bool): Trueならtargetへ足し、Falseならsourceの値で置き換える。
-            fast (bool): TrueはUndoなしのOpenMaya更新。
+            fast (bool): TrueならUndoなしのOpenMaya更新。
             check (bool): Trueなら、書き込む前に書き込めるかを確かめる。
 
         Returns:
@@ -3838,8 +3838,8 @@ class SkinCluster(GeometryFilter):
             plans (list[tuple[Node, str | None]]): 深い順の、解除するinfluenceと移送先のinfluence名。
             snapshot (tuple[list[int], list[float]] | None): 検査時に読んだ列と値。Noneは読み直す。
             repair (bool): 不正ウェイトを修復してから処理する。
-            fast (bool): Trueはウェイトの書込みをOpenMayaで行い、登録解除もUndoへ記録しない。
-            deleting (bool): Trueは直後にノードを削除する。0にした列の登録はMayaの削除処理が解除する。
+            fast (bool): Trueならウェイトの書込みをOpenMayaで行い、登録解除もUndoへ記録しない。
+            deleting (bool): Trueなら直後にノードを削除する。0にした列の登録はMayaの削除処理が解除する。
 
         Returns:
             None: 値を返さない。
@@ -3882,7 +3882,7 @@ class SkinCluster(GeometryFilter):
         """enabledのとき、処理をUndoへ記録しない。キューは消さない。
 
         Args:
-            enabled (bool): TrueはUndoの記録を止める。Falseは何もしない。
+            enabled (bool): TrueならUndoの記録を止める。Falseなら何もしない。
 
         Yields:
             None: 値を渡さない。
@@ -3906,7 +3906,7 @@ class SkinCluster(GeometryFilter):
             moves (dict[int, int]): 移送元と最終の移送先の物理番号。
             logical (list[int]): 物理番号から論理番号への対応。
             snapshot (tuple[list[int], list[float]] | None): 読み済みの列と値。Noneは読む。
-            fast (bool): TrueはUndoなしのOpenMaya更新。
+            fast (bool): TrueならUndoなしのOpenMaya更新。
 
         Returns:
             None: 値を返さない。
@@ -3933,7 +3933,7 @@ class SkinCluster(GeometryFilter):
 
         Args:
             entries (list[tuple[tuple[int, int], float]]): 頂点と論理番号の順に並べた((頂点, 論理番号), 値)の列。
-            fast (bool): Trueは全要素を検査してからOpenMayaで書き込み、Undoへ記録しない。
+            fast (bool): Trueなら全要素を検査してからOpenMayaで書き込み、Undoへ記録しない。
 
         Returns:
             None: 値を返さない。
@@ -3967,7 +3967,7 @@ class SkinCluster(GeometryFilter):
 
         Args:
             elements (list[om2.MPlug]): 除去する要素。
-            fast (bool): TrueはUndoなしのOpenMaya更新。
+            fast (bool): TrueならUndoなしのOpenMaya更新。
 
         Returns:
             None: 値を返さない。
@@ -4029,7 +4029,7 @@ class SkinCluster(GeometryFilter):
         """先頭のmeshのすべてのインフルエンスの値を取得する。ロック(check=Trueのとき)・接続・レイヤーがあれば拒否する。
 
         Args:
-            check (bool): Falseは ``weightList`` とその要素のロック・入力の接続を確かめない。
+            check (bool): Falseなら ``weightList`` とその要素のロック・入力の接続を確かめない。
 
         Returns:
             tuple[list[str], list[float]]: 物理順のインフルエンス名と、頂点の順×インフルエンスの順で1列に並べた値。
@@ -4067,8 +4067,8 @@ class SkinCluster(GeometryFilter):
         この厳密な編集条件は、setWeightsの直接書込みには適用しない。
 
         Args:
-            check_layers (bool): Falseはレイヤー推定の接続を拒否しない。
-            check (bool): Falseは ``weightList`` とその要素のロック・入力の接続を確かめない。
+            check_layers (bool): Falseならレイヤー推定の接続を拒否しない。
+            check (bool): Falseなら ``weightList`` とその要素のロック・入力の接続を確かめない。
 
         Returns:
             tuple[list[str], om2.MPlug]: 物理順のinfluence名と、シーン内weightListへの参照。
@@ -4105,8 +4105,8 @@ class SkinCluster(GeometryFilter):
         """既存の疎な要素から不正ウェイトの除去計画を作る。シーンは変更しない。
 
         Args:
-            check_layers (bool): Falseはレイヤー推定の接続を拒否しない。
-            check (bool): Falseは ``weightList`` とその要素のロック・入力の接続を確かめない。
+            check_layers (bool): Falseならレイヤー推定の接続を拒否しない。
+            check (bool): Falseなら ``weightList`` とその要素のロック・入力の接続を確かめない。
 
         Returns:
             tuple[list[om2.MPlug], set[int]]: 除去対象と、修復後も正値を持つ
@@ -4143,7 +4143,7 @@ class SkinCluster(GeometryFilter):
         Args:
             ndigits (int | None): 小数点以下の桁数。0〜15。Noneなら丸めない。boolは指定できない。
             limit (int | None): 残す列の数の上限。呼び出し側で確かめた値を渡す。Noneなら列を減らさない。
-            check (bool): Falseは ``weightList`` とその要素のロック・入力の接続を確かめない。
+            check (bool): Falseなら ``weightList`` とその要素のロック・入力の接続を確かめない。
 
         Returns:
             tuple[list[str], list[float]]: 物理的な順番のインフルエンスの名前と、頂点の順×インフルエンスの順で1列に並べた値。

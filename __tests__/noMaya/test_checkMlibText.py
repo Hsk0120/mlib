@@ -88,6 +88,98 @@ class WordingTest(unittest.TestCase):
         self.assertIn("# 上書きしない\n", fixed)
 
 
+class PhraseTest(unittest.TestCase):
+    """bool と既定値の説明の言い方(L108・L109)。"""
+
+    def test_bool_wording(self):
+        """「Trueは」「Trueのとき」「Trueで」を「Trueなら」へ直す。name=True の形と別の意味の文は変えない。"""
+        text = '''
+            def run(state, kind):
+                """実行する。
+
+                Args:
+                    state (bool): Trueは開始、Falseは停止。
+                    kind (bool): Trueのときは速い。Falseで遅い。
+                        fast=Trueで使えない。結果はFalseの場合と同じ。TrueでもFalseでも同じ。
+                """
+        '''
+        self.assertEqual(codes(source(text)), ["L108", "L108"])
+        fixed = formatted(text)
+        self.assertIn("state (bool): Trueなら開始、Falseなら停止。", fixed)
+        self.assertIn("kind (bool): Trueなら速い。Falseなら遅い。", fixed)
+        self.assertIn("fast=Trueで使えない。結果はFalseの場合と同じ。TrueでもFalseでも同じ。", fixed)
+
+    def test_default_wording(self):
+        """「既定False」は「既定はFalse」へ直し、「省略時」「省略すると」「既定で」は報告する。"""
+        text = '''
+            def run(state=False, kind=None, name=None):
+                """実行する。既定では何もしない。
+
+                Args:
+                    state (bool): 状態。既定False。
+                    kind (str | None): 種類。省略時は自動。
+                    name (str | None): 名前。省略すると付けない。数値は既定で度。省略した側は変えない。
+                """
+        '''
+        self.assertEqual(codes(source(text)), ["L109", "L109", "L109"])
+        fixed = formatted(text)
+        self.assertIn("state (bool): 状態。既定はFalse。", fixed)
+        self.assertEqual(codes(source(fixed)), ["L109", "L109"])
+
+
+class CodeTextTest(unittest.TestCase):
+    """例外の文言の最後の値(L107)と文字列の連結(L110)。"""
+
+    def test_trailing_repr(self):
+        """文言の最後の「: 値」の !r を外す。文の途中の !r は変えない。"""
+        text = """
+            def run(name, value):
+                if not name:
+                    raise ValueError(f"名前{name!r}の値が不正です: {value!r}")
+                raise TypeError(f"名前{name!r}が不正です")
+        """
+        self.assertEqual(codes(source(text)), ["L107"])
+        fixed = formatted(text)
+        self.assertIn('raise ValueError(f"名前{name!r}の値が不正です: {value}")', fixed)
+        self.assertEqual(codes(source(fixed)), [])
+
+    def test_concatenation(self):
+        """文字列リテラルと式の + を f-string へ直す。"""
+        text = """
+            def run(node, index, table):
+                first = node + ".tx"
+                second = node + ".list[" + str(index) + "]"
+                third = table["a"] + "_" + f"{index}s"
+                fourth = run(node + "|", 1, 2) + ".x"
+                fifth = "{" + node + "}"
+                return first, second, third, fourth, fifth
+        """
+        self.assertEqual(codes(source(text)), ["L110"] * 6)
+        fixed = formatted(text)
+        self.assertIn('first = f"{node}.tx"', fixed)
+        self.assertIn('second = f"{node}.list[{index}]"', fixed)
+        self.assertIn("""third = f"{table['a']}_{index}s\"""", fixed)
+        self.assertIn("""fourth = f"{run(f'{node}|', 1, 2)}.x\"""", fixed)
+        self.assertIn('fifth = f"{{{node}}}"', fixed)
+        self.assertEqual(codes(source(fixed)), [])
+
+    def test_concatenation_that_is_kept(self):
+        """リテラルどうし、raw文字列、数や並びの足し算は報告しない。直せない式は報告だけする。"""
+        text = """
+            import re
+
+            def run(node, count, items):
+                first = "a" + "b"
+                second = re.escape(node) + r"_[a-z]+"
+                third = count + 1
+                fourth = items + [node]
+                fifth = re.sub(r"\\d+$", "", node) + "#"
+                return first, second, third, fourth, fifth
+        """
+        self.assertEqual(codes(source(text)), ["L110"])
+        self.assertEqual(formatted(text), textwrap.dedent(text).lstrip("\n"))
+
+
 class ShortFlagTest(unittest.TestCase):
     """cmds の短縮名のフラグ(L104)。"""
 

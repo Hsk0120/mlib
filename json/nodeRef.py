@@ -154,11 +154,11 @@ class NodeRef:
             ValueError: 辞書の形が正しくない場合。
         """
         if not isinstance(data, dict) or "name" not in data:
-            raise ValueError(f"JSONのノードの参照が不正です: {data!r}")
+            raise ValueError(f"JSONのノードの参照が不正です: {data}")
         try:
             return cls(data["name"], dagPath=data.get("path"), type=data.get("type"))
         except TypeError as error:
-            raise ValueError(f"JSONのノードの参照が不正です: {data!r}") from error
+            raise ValueError(f"JSONのノードの参照が不正です: {data}") from error
 
     def _to_data(self):
         """JSONに書く辞書を返す。

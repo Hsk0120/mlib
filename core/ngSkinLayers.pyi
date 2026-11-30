@@ -32,7 +32,7 @@ def _move_layer_weights(skin_name: str, moves: dict[int, int], redistributed: li
             ウェイトは残りのインフルエンスへ、今の比率を保って配る。
         remaining (list[int]): 外した後も残るインフルエンスの論理番号。
         vertex_count (int): 頂点数。
-        fast (bool): TrueはレイヤーのUndoを記録しない。
+        fast (bool): TrueならレイヤーのUndoを記録しない。
 
     Returns:
         bool: レイヤーへ書き込んだらTrue。ngSkinTools2のレイヤーが使えない場合はFalse。

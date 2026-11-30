@@ -60,7 +60,7 @@ class Constraint(Transform):
         """ターゲットの現在のウェイトを取得する。
 
         Args:
-            *targets (Node | str): このコンストレイントに登録されたターゲット。省略すると全ターゲット。
+            *targets (Node | str): このコンストレイントに登録されたターゲット。省略したときは全ターゲット。
 
         Returns:
             list[float]: 正規化しない値。targetsを省略したときはgetTargets()と同じ順、
@@ -96,11 +96,11 @@ class Constraint(Transform):
 
         Args:
             weight (float): 対象すべてへ設定する値。正規化も、0〜1への制限もしない。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。Plugの書き込みに使う。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。Plugの書き込みに使う。
                 Falseなら、Undoが有効なときに通常の書き込みを1回のUndoにまとめる。Undoの設定は変えない。
                 ターゲットやエイリアスを調べるには、fastでもcmdsを使う。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
-            targets (Node | str): 設定するターゲット。省略すると全ターゲット。
+            targets (Node | str): 設定するターゲット。省略したときは全ターゲット。
                 ターゲットが1つも無ければ、値を確かめずにそのまま返る。
 
         Returns:

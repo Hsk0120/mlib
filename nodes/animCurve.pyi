@@ -185,7 +185,7 @@ class AnimCurve(Node):
                 ``"degree"`` などの別名も使える。ほかのカーブでは使わない。
             timeUnit (str): 入力が時間のカーブでのinputの単位と、出力が時間(TT・UT)のカーブでのvalueの単位。
                 ``"frame"`` は現在のUIの時間単位のフレーム、``"sec"`` は秒。既定は ``"frame"``。``"seconds"`` などの別名も使える。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -217,7 +217,7 @@ class AnimCurve(Node):
             keys (Iterable[dict[str, Any]]): 追加するキー。入力・値の単位はaddKeyと同じ。
             unit (str): キーの角度値と接線角度の単位。deg(既定)またはrad。
             timeUnit (str): 時間入力・時間出力の単位。frame(既定)またはsec。
-            replaceExisting (bool): Trueなら同じ入力の既存キーを更新する。既定Falseは拒否する。
+            replaceExisting (bool): Trueなら同じ入力の既存キーを更新する。既定はFalseは拒否する。
             weightedTangents (bool | None): カーブ全体のウェイト付き接線。Noneは変更しない。既定はNone。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、カーブへ書き込めるか。
 
@@ -279,7 +279,7 @@ class AnimCurve(Node):
             pre (str | None): 最初のキーより前の外挿。constant・linear・cycle・cycleRelative・oscillateのどれか。
                 Noneなら変えない。既定はNone。
             post (str | None): 最後のキーより後の外挿。preと同じ選択肢。Noneなら変えない。既定はNone。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -294,7 +294,7 @@ class AnimCurve(Node):
     def scaleKey(self, inputScale: float = ..., *, valueScale: float = ..., inputPivot: float = ..., valuePivot: float = ..., index: int | Sequence[int] | None = ..., time: float | Sequence[float] | None = ..., unit: str = ..., timeUnit: str = ...) -> None:
         """キーを、基準の値を中心に拡大・縮小する。
 
-        indexとtimeを両方省略すると、すべてのキーが対象になる。接線の扱いはMayaのscaleKeyに従う。
+        indexとtimeを両方省略したときは、すべてのキーが対象になる。接線の扱いはMayaのscaleKeyに従う。
         fast引数は持たない(範囲を1回で処理するcmds.scaleKeyの方が、キーごとにOpenMayaで書くより速い)。
 
         Args:
@@ -422,7 +422,7 @@ class AnimCurve(Node):
                 範囲の中にキーが無ければ、何もしない。
             timeUnit (str): 入力が時間のカーブでのtimeの単位。``"frame"`` / ``"sec"``。
             keepCurve (bool): Trueなら、すべてのキーを消してもカーブを残す。Falseなら、Mayaと同じく空のカーブを削除する。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら、書き込む前に、書き込めるか(ロック・入力の接続が無いか)を確かめて、問題があれば何も書かずに例外にする。
                 既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。
 
@@ -494,7 +494,7 @@ class AnimCurve(Node):
             index (int): 0から始まる、すでにあるキーの番号。
             unit (str): inAngle・outAngleの単位。``"deg"`` は度、``"rad"`` はラジアン。既定は ``"deg"``。
                 ``"degree"`` などの別名も使える。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら、書き込む前に、書き込めるか(ロック・入力の接続が無いか)を確かめて、問題があれば何も書かずに例外にする。
                 既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。
             **kwargs: _get_tangent()の辞書と同じ9種類のフラグ(長い名前)。角度はunitの単位、接線のウェイトはAPIの値で指定する。
@@ -552,7 +552,7 @@ class AnimCurve(Node):
         """
         ...
     def _move_keys(self, *, index: int | Sequence[int] | None = ..., time: float | Sequence[float] | None = ..., timeOffset: float = ..., valueOffset: float = ..., unit: str = ..., timeUnit: str = ...) -> None:
-        """キーの入力(時刻)と値をずらす。indexとtimeを両方省略すると、すべてのキーを動かす。
+        """キーの入力(時刻)と値をずらす。indexとtimeを両方省略したときは、すべてのキーを動かす。
 
         Mayaの ``keyframe -edit -relative`` と同じく、入力をずらしたキーは、動かさない隣のキーを越えない
         (越える分は、隣のキーの直前で止まる)。fast引数は持たない(範囲を1回で処理するcmds.keyframeの方が、
@@ -585,7 +585,7 @@ class AnimCurve(Node):
             value (float): 新しい値。単位は :meth:`addKey` と同じ。
             unit (str): 角度出力(A型)の値の単位。
             timeUnit (str): 時間出力の値の単位。
-            fast (bool): TrueはUndoなしのOpenMaya更新。
+            fast (bool): TrueならUndoなしのOpenMaya更新。
             check (bool): Trueなら、書き込む前に、書き込めるかを確かめる。
 
         Returns:
@@ -716,8 +716,8 @@ class AnimCurve(Node):
 
         Args:
             value (float): 変換する値。
-            output (bool): Trueはoutput、Falseはinputの定義を使う。
-            to_ui (bool): Trueは内部単位からUI単位、FalseはUI単位から内部単位へ変換する。
+            output (bool): Trueならoutput、Falseならinputの定義を使う。
+            to_ui (bool): Trueなら内部単位からUI単位、FalseならUI単位から内部単位へ変換する。
 
         Returns:
             float: 単位型に応じた値。無次元のアトリビュートでは値をそのまま使う。

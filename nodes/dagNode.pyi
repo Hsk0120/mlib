@@ -117,7 +117,7 @@ class DagNode(Node):
         セットへの所属やマテリアルの割り当ては変更しない。
 
         Args:
-            renderableOnly (bool): Trueならレンダー可能なセットだけを返す。既定False。
+            renderableOnly (bool): Trueならレンダー可能なセットだけを返す。既定はFalse。
 
         Returns:
             list[tuple[ObjectSet, list[Components] | None]]: Mayaが列挙する順の組。
@@ -351,7 +351,7 @@ class DagNode(Node):
         Args:
             worldSpace (bool): Trueならワールド空間、Falseなら親の変換を含まない空間。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
-            includeInvisible (bool): Trueなら非表示の子の形状も含む。既定False。
+            includeInvisible (bool): Trueなら非表示の子の形状も含む。既定はFalse。
             corners (bool): Trueなら、8つの隅の点を返す。既定はFalse。
 
         Returns:
@@ -647,7 +647,7 @@ class DagNode(Node):
             outliner (bool): Trueならアウトライナーの文字色、既定のFalseなら描画のオーバーライドの表示色を設定する。
             toShape (bool): Trueなら直下のShape(中間オブジェクトを除く)へ設定する(Shapeが無ければ自身)。
                 Falseなら自身へ設定する。既定はFalse。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -676,7 +676,7 @@ class DagNode(Node):
 
         Args:
             state (bool): visibilityへ設定する値。既定はTrue。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -722,7 +722,7 @@ class DagNode(Node):
 
         Args:
             kind (str): ``"normal"``・``"template"``・``"reference"`` のどれか。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -741,12 +741,12 @@ class DagNode(Node):
         - ``state=False``: ``overrideShading`` をTrue(Mayaの既定のシェーディングあり)へ戻すだけで、
           ``overrideEnabled`` は変えない。
 
-        boolの向きはMayaの ``overrideShading`` と逆(Trueでシェーディングを上書きする)。
+        boolの向きはMayaの ``overrideShading`` と逆(Trueならシェーディングを上書きする)。
         対象・Undo・fastの扱いは :meth:`setDisplayType` と同じ。
 
         Args:
             state (bool): Trueならシェーディングを消してワイヤーフレーム表示にする。Falseなら元に戻す。既定はTrue。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -823,7 +823,7 @@ class DagNode(Node):
         Args:
             values (list[tuple[str, object]]): アトリビュート名と値の組を、書き込む順に並べたもの。
             chunk (str): 通常の処理で使うUndoチャンクの名前。
-            fast (bool): 確かめ済みのfast。TrueはUndoなしのOpenMaya更新。
+            fast (bool): 確かめ済みのfast。TrueならUndoなしのOpenMaya更新。
             shape (bool): 確かめ済みのshape。Trueなら直下のShapeへ書き込む。
             check (bool): Trueなら、fastで書き込む前に、書き込めるかを確かめる。
 

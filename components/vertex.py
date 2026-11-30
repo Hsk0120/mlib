@@ -69,7 +69,7 @@ class Vertex(PointComponent):
         if not isinstance(type, str):
             raise TypeError(f"typeは文字列で指定してください: {type.__class__.__name__}")
         if type not in ("vertex", "edge", "face"):
-            raise ValueError(f'typeは"vertex"・"edge"・"face"のどれかで指定してください: {type!r}')
+            raise ValueError(f'typeは"vertex"・"edge"・"face"のどれかで指定してください: {type}')
         iterator = self._iterator()
         if type == "vertex":
             return Vertices(self.shape, sorted(set(iterator.getConnectedVertices())))
@@ -166,7 +166,7 @@ class Vertex(PointComponent):
             color (Sequence[float] | om2.MColor): (R, G, B)または(R, G, B, A)の有限な数値。Aを省くと1.0になる。
             colorSet (str | None): カラーセットの名前。Noneなら現在のカラーセット(無ければMayaが ``colorSet1`` を作る)。
                 名前を指定する場合は、そのカラーセットがすでにある必要がある。既定はNone。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:

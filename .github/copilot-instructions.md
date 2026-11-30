@@ -639,10 +639,10 @@ def getFoo(self, worldSpace=_UNSET, *, ws=_UNSET):
   fast の受け取り(L060〜L064)・docstring の見出し・Raises の並び・1行目・fast の固定文・用語・公開定数の
   説明・`Args:` の名前と位置引数の順・残った `TODO`(L070〜L077。L077 は情報)・
   Python 3.7 で動く書き方と property の getter(L080・L081)・上書きと同じ名前のメソッドの引数(L090・L094〜L096。mlib 全体を対象にしたときだけ。L095 は情報)・
-  docstring とコメントの文章の書き方・`cmds` の長いフラグ名・モジュール直下の関数の並び(L100〜L106。`_tools/check_mlib_text.py`)。
+  docstring とコメントの文章の書き方・`cmds` の長いフラグ名・例外の文言の最後の値・bool と既定値の説明の言い方・文字列の連結・モジュール直下の関数の並び(L100〜L110。`_tools/check_mlib_text.py`)。
   空白・空行・import 順・encoding・pathlib・未使用名は ruff が見るので、同じ検査を二重に持たない。
   `--fix` が直すのはクラス内メンバーの順だけで、並べ替えた後の空行は `ruff format` が直す。
-  `--format`(`--check` を付けない `format_mlib.bat` が使う)は、L100〜L102・L104〜L106 を直してから `--check` と同じ検査をする。
+  `--format`(`--check` を付けない `format_mlib.bat` が使う)は、L100〜L102・L104〜L110(L109 は一部)を直してから `--check` と同じ検査をする。
   入力 assert の修正は `--fix-asserts TypeError|ValueError <ファイル> --line <行>` で対象を明示し、例外型を推測しない。
 
 ## docstring とコメント
@@ -655,6 +655,14 @@ def getFoo(self, worldSpace=_UNSET, *, ws=_UNSET):
 - `cmds` の呼び出しは長いフラグ名で書く(`query=True`。L104)。予約語と重なる `b`(break)・`g`(global)だけは短縮名で書く。
 - モジュール直下の関数の並び(L105・L106。`format_mlib.bat` が直す): クラスのあるファイルでは、非公開の関数を最初のクラスの前に置く。
   関数だけのファイルでは、公開の関数を先に、非公開の関数を後に置く。読み込みのときに使われて動かせない関数と `__init__.py` は対象外。
+- 言い方と式の形(2026-11-30。L107〜L110。`format_mlib.bat` が直す。L109 は「既定False」だけ直し、ほかは検査だけ):
+  - 例外の文言の最後の値には `!r` を付けない(`f"アトリビュートが見つかりません: {name}"`。L107)。文の途中の値(`ターゲット{name!r}の項目`)は対象外。
+  - bool の値の説明は「Trueなら」「Falseなら」で書く(`state (bool): Trueなら開始、Falseなら停止。`。L108)。「Trueは」「Trueのとき」「Trueの場合」「Trueで」は使わない。
+    `fast=Trueで` のような `名前=値` の形、「Trueでも」「Trueのときだけ」「Trueになる」は対象外。
+  - 既定値は「既定は」で書く(`既定はFalse。`・`既定はNoneで、新しく作る。`・Maya に任せるフラグは `既定はMayaに任せる。`。L109)。
+    「既定False」「省略時」「省略すると」「デフォルト」「既定で」は使わない。引数の説明でない文章では「既定では…」「省略したときは…」「省略した側は…」と書く。
+  - 文字列リテラルと式は `+` でつながず、f-string で書く(`f"{node}.tx"`。L110)。リテラルどうしの連結と、raw 文字列を含む正規表現の組み立ては対象外。
+    Python 3.7 では f-string の式にバックスラッシュと外側と同じ引用符を書けないので、そういう式は先に変数へ入れる。
 - テストのメソッドを持つクラスの名前は `…Test` にする(`noMaya/test_runAll.py` が検査する)。
 
 - Google 形式・日本語。項目順は 概要 → 詳細 → `Args:` → `Returns:`(`Yields:`)→ `Raises:` → `Note:` → `Examples:`、見出し間に空行。
@@ -670,8 +678,8 @@ def getFoo(self, worldSpace=_UNSET, *, ws=_UNSET):
   Sphinx のビルドは止まらない。既存の docstring は書き換えない。
 - `fast`/`safe`/`get` 等で返却・副作用が変わる場合は条件ごとに書く。fast を持たない書き込みは「fast引数は持たない」と理由を書く。
 - 固定文:
-  - `fast (bool): TrueはUndoなしのOpenMaya更新。既定False。`
-  - `worldSpace (bool): Trueはワールド空間、Falseはローカル空間。`(Shape 系は「Falseはオブジェクト空間」)
+  - `fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。`
+  - `worldSpace (bool): Trueならワールド空間、Falseならローカル空間。`(Shape 系は「Falseならオブジェクト空間」)
   - `e (bool): editの別名。同時指定は不可。`(Maya フラグの短名)
   - Raises の `TypeError: fastがbool以外の場合。`
 - Raises の並びは `TypeError → ValueError → IndexError → RuntimeError → NotImplementedError`。

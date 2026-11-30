@@ -1,4 +1,4 @@
-"""docstring・コメントの文章の書き方と、モジュール直下の関数の並びを調べ、直せるものを直す(L100〜L106)。
+"""docstring・コメントの文章の書き方と、モジュール直下の関数の並びを調べ、直せるものを直す(L100〜L110)。
 
 ``check_mlib_layout.py`` が読み込んで使う部品で、単独では実行しない
 (``check_mlib_layout.py --check`` が検査し、``--format`` が直してから検査する)。
@@ -10,6 +10,12 @@
 - L104 ``cmds`` の呼び出しは長いフラグ名で書く
 - L105 クラスのあるファイルでは、非公開の関数を最初のクラスの前に置く
 - L106 関数だけのファイルでは、公開の関数を先に、非公開の関数を後に置く
+- L107 例外の文言の最後の値(``: {value}``)には ``!r`` を付けない
+- L108 bool の値の説明は「Trueなら」「Falseなら」で書く(「Trueは」「Trueのとき」「Trueの場合」「Trueにすると」と、文の始めの「Trueで」を直す)
+- L109 既定値は「既定は」で書く(「既定False」は直す。「省略時」「省略すると」「デフォルト」「既定で」は検査だけ。
+  文章では「既定では」「省略したときは」「省略した側は」と書く)
+- L110 文字列リテラルと式は ``+`` でつながず、f-string で書く(リテラルどうしの連結と、raw文字列を含む正規表現の組み立ては対象外。
+  式にバックスラッシュ・複数行・両方の引用符があるものは検査だけ)
 
 L101・L102 が見るのは、日本語の文字と英数字(``A-Z a-z 0-9 _``)の間の1つの空白と、日本語の文字と括弧の間の
 1つの空白だけ。``` ``x`` ``` や ``:meth:`x``` の前後の空白は RST に要るので、そのままにする。
@@ -46,6 +52,16 @@ KEYWORD_FLAGS = frozenset({"b", "g"})
 SHORT_FLAGS = {"q": "query", "e": "edit", "amg": "assistMessage", "pos": "position"}
 
 FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
+#: bool の値の説明で「なら」に揃える言い方(``name=True`` の形、「Trueのときだけ」「Trueの場合と同じ」などは対象外)。
+BOOL_WORDING = re.compile(r"(?<![=\w`.])(True|False)(?:は(?![ずじ])|のとき(?![だもにの])は?|の場合(?![だもにとのや])は?|にすると|だと)")
+#: 文の始めの「Trueで」「Falseで」(「Trueでも」「Trueでない」などは対象外)。
+BOOL_WORDING_START = re.compile(r"(^\s*|[、。(]|\): )(True|False)で(?![もはきあすな、使])")
+#: 「既定False」のように、「は」の無い既定値の書き方。
+DEFAULT_BARE = re.compile(r"既定(?=True|False|None|-?\d)")
+#: 既定値の説明に使わない言い方(引数の説明は「既定は」、文章は「既定では」「省略した…」で書く)。
+DEFAULT_WORDING = re.compile(r"省略時|省略すると|デフォルト|既定で(?!は)")
+#: 1つのトークンの文字列リテラル(接頭辞・引用符・中身)。
+STRING_LITERAL = re.compile(r"""^([A-Za-z]*)("{1,3}|'{1,3})(.*)\2$""", re.DOTALL)
 
 
 def docstring_lines(src):
@@ -206,6 +222,190 @@ def function_moves(src):
     return ("L106", moving, last) if moving else (None, [], 0)
 
 
+def _column(line, offset):
+    """ASTの桁(UTF-8のバイト数)を、文字数の桁へ直す。"""
+    return len(line.encode("utf-8")[:offset].decode("utf-8", "ignore"))
+
+
+def trailing_reprs(src):
+    """例外の文言の最後の値に付いた ``!r`` を返す(L107)。
+
+    ``raise X(f"...: {value!r}")`` のように、文言が「: 」と ``!r`` つきの値で終わるものだけを見る。
+    文の途中の値は見ない。
+
+    Args:
+        src (Source): 対象のソース。
+
+    Returns:
+        list[tuple[int, int | None]]: (行番号, ``!r`` の桁)の並び。自動で直せないものは桁がNone。
+    """
+    found = []
+    for node in ast.walk(src.tree):
+        if not (isinstance(node, ast.Raise) and isinstance(node.exc, ast.Call) and node.exc.args):
+            continue
+        message = node.exc.args[0]
+        if not isinstance(message, ast.JoinedStr) or len(message.values) < 2:
+            continue
+        before, last = message.values[-2:]
+        if not (isinstance(last, ast.FormattedValue) and last.conversion == ord("r") and last.format_spec is None):
+            continue
+        if not (isinstance(before, ast.Constant) and isinstance(before.value, str) and before.value.endswith(": ")):
+            continue
+        line = src.lines[message.end_lineno - 1]
+        end = _column(line, message.end_col_offset)
+        fixable = line[:end].endswith(('!r}"', "!r}'"))
+        found.append((message.end_lineno, end - 4 if fixable else None))
+    return found
+
+
+def fix_bool_wording(line):
+    """bool の値の説明を「Trueなら」「Falseなら」の言い方にした行を返す(L108)。
+
+    Args:
+        line (str): docstringの1行。
+
+    Returns:
+        str: 直した行。
+    """
+    return BOOL_WORDING_START.sub(r"\1\2なら", BOOL_WORDING.sub(r"\1なら", line))
+
+
+def fix_default_wording(line):
+    """既定値の説明を「既定は」の言い方にした行を返す(L109。機械で直せる形だけ)。
+
+    Args:
+        line (str): docstringの1行。
+
+    Returns:
+        str: 直した行。
+    """
+    return DEFAULT_BARE.sub("既定は", line)
+
+
+def _segment(src, node):
+    """ノードのソースの文字列を返す。複数行にまたがるものはNone。"""
+    if node.lineno != node.end_lineno:
+        return None
+    line = src.lines[node.lineno - 1]
+    return line[_column(line, node.col_offset) : _column(line, node.end_col_offset)]
+
+
+def _is_literal(node):
+    return isinstance(node, ast.JoinedStr) or (isinstance(node, ast.Constant) and isinstance(node.value, str))
+
+
+def _parts(node):
+    """``+`` でつないだ式を、左から順の部品に分ける(文字列の連結と分かる所だけを分ける)。"""
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+        left = _parts(node.left)
+        if _is_literal(node.right) or any(_is_literal(part) for part in left):
+            return [*left, node.right]
+    return [node]
+
+
+def _render(src, parts):
+    """部品を1つのf-stringにした文字列を返す。
+
+    Returns:
+        str | None: f-string。対象外(正規表現などのraw文字列を含む)なら ``""``、自動で直せなければNone。
+    """
+    pieces = []
+    fixable = True
+    for part in parts:
+        text = _segment(src, part)
+        if _is_literal(part):
+            match = STRING_LITERAL.match(text or "")
+            if match and set(match.group(1).lower()) & set("rb"):
+                return ""
+            if not match or len(match.group(2)) != 1 or (match.group(2) == "'" and ('"' in match.group(3) or "\\'" in match.group(3))):
+                fixable = False
+                continue
+            body = match.group(3)
+            pieces.append(body if "f" in match.group(1).lower() else body.replace("{", "{{").replace("}", "}}"))
+            continue
+        if isinstance(part, ast.Call) and isinstance(part.func, ast.Name) and part.func.id == "str" and len(part.args) == 1 and not part.keywords:
+            # f-stringは値を文字列にするので、str() は要らない。
+            text = _segment(src, part.args[0])
+            part = part.args[0]
+        if text is None or "\\" in text or "#" in text or isinstance(part, (ast.Lambda, ast.Dict, ast.Set, ast.DictComp, ast.SetComp)):
+            fixable = False
+            continue
+        if '"' in text:
+            # Python 3.7では、f-stringの式に外側と同じ引用符を書けない。
+            if "'" in text:
+                fixable = False
+                continue
+            text = text.replace('"', "'")
+        pieces.append("{" + text + "}")
+    return 'f"' + "".join(pieces) + '"' if fixable else None
+
+
+def concatenations(src):
+    """文字列リテラルと式を ``+`` でつないだ式を返す(L110)。
+
+    リテラルどうしの連結、raw文字列(正規表現の組み立て)を含むもの、f-stringの中の式は対象外。
+
+    Args:
+        src (Source): 対象のソース。
+
+    Returns:
+        list[tuple[ast.BinOp, str | None]]: (式, 置き換えるf-string)の並び。自動で直せないものはNone。
+    """
+    parents = {}
+    inside = set()
+    for node in ast.walk(src.tree):
+        for child in ast.iter_child_nodes(node):
+            parents[child] = node
+            if isinstance(node, ast.JoinedStr) or node in inside:
+                inside.add(child)
+    found = []
+    for node in ast.walk(src.tree):
+        if not (isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add)) or node in inside:
+            continue
+        parts = _parts(node)
+        if not any(_is_literal(part) for part in parts) or all(_is_literal(part) for part in parts):
+            continue
+        parent = parents.get(node)
+        if isinstance(parent, ast.BinOp) and isinstance(parent.op, ast.Add) and parent.left is node:
+            continue
+        rendered = _render(src, parts)
+        if rendered != "":
+            found.append((node, rendered))
+    return found
+
+
+def fix_concatenations(src):
+    """文字列リテラルと式の ``+`` での連結を、f-stringへ書き換えたテキストを返す(L110)。
+
+    入れ子になった連結は内側から直すので、1回で直らないものは呼び出し側がもう一度呼ぶ。
+
+    Args:
+        src (Source): 対象のソース。
+
+    Returns:
+        str | None: 直した後のテキスト。直すものが無ければNone。
+    """
+    found = [(node, text) for node, text in concatenations(src) if text is not None and node.lineno == node.end_lineno]
+    spans = [(node.lineno, node.col_offset, node.end_col_offset) for node, _text in found]
+    lines = list(src.lines)
+    changed = False
+    for node, text in sorted(found, key=lambda item: (item[0].lineno, item[0].col_offset), reverse=True):
+        # 中に別の連結を含むものは、内側を直した次の回に直す。
+        if any(
+            line == node.lineno and node.col_offset <= start and end <= node.end_col_offset and (start, end) != (node.col_offset, node.end_col_offset)
+            for line, start, end in spans
+        ):
+            continue
+        line = lines[node.lineno - 1]
+        original = src.lines[node.lineno - 1]
+        start, end = _column(original, node.col_offset), _column(original, node.end_col_offset)
+        if line[start:end] != original[start:end]:
+            continue
+        lines[node.lineno - 1] = line[:start] + text + line[end:]
+        changed = True
+    return "\n".join(lines) + "\n" if changed else None
+
+
 def check(src):
     """1ファイルの文章の書き方と関数の並びを調べる。
 
@@ -222,6 +422,14 @@ def check(src):
             found.append((lineno, "L100", "docstring のコードは二重のバッククォートで囲む(一重は RST では斜体になる)"))
         if remove_spaces(line) != line:
             found.append((lineno, "L101", "docstring で、日本語と英数字・括弧の間に空白を入れない"))
+        if fix_bool_wording(line) != line:
+            found.append((lineno, "L108", "bool の値の説明は「Trueなら」「Falseなら」で書く"))
+        if fix_default_wording(line) != line or DEFAULT_WORDING.search(line):
+            found.append((lineno, "L109", "既定値は「既定は」(文章では「既定では」「省略した…」)で書く"))
+    for lineno, _fix in trailing_reprs(src):
+        found.append((lineno, "L107", "例外の文言の最後の値には !r を付けない"))
+    for node, _text in concatenations(src):
+        found.append((node.lineno, "L110", "文字列リテラルと式は + でつながず、f-string で書く"))
     comments = comment_tokens(src)
     own_lines = {tok.start[0] for tok in src.tokens if tok.type == tokenize.COMMENT and tok.line[: tok.start[1]].strip() == ""}
     for tok in comments:
@@ -252,7 +460,10 @@ def fix_lines(src):
     """
     lines = list(src.lines)
     for lineno in docstring_lines(src):
-        lines[lineno - 1] = remove_spaces(SINGLE_BACKTICK.sub(r"``\1``", lines[lineno - 1]))
+        lines[lineno - 1] = fix_default_wording(fix_bool_wording(remove_spaces(SINGLE_BACKTICK.sub(r"``\1``", lines[lineno - 1]))))
+    for lineno, column in trailing_reprs(src):
+        if column is not None:
+            lines[lineno - 1] = lines[lineno - 1][:column] + lines[lineno - 1][column + 2 :]
     for tok in comment_tokens(src):
         line = lines[tok.start[0] - 1]
         start = len(line) - len(tok.string) if line.endswith(tok.string) else tok.start[1]

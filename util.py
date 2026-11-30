@@ -70,7 +70,7 @@ def _mirror_axis(axis):
     if type(axis) is int:
         if axis in (0, 1, 2):
             return axis
-        raise ValueError(f"axisは{_MIRROR_AXIS_CHOICES}で指定してください: {axis!r}")
+        raise ValueError(f"axisは{_MIRROR_AXIS_CHOICES}で指定してください: {axis}")
     if not isinstance(axis, str):
         raise TypeError(f"axisはstrかintで指定してください: {type(axis).__name__}")
     letters = axis.lower()
@@ -79,7 +79,7 @@ def _mirror_axis(axis):
     if len(letters) == 2 and letters[0] != letters[1] and all(letter in "xyz" for letter in letters):
         # ミラー面に含まれない残りの1軸が、反転する軸になる。
         return next(index for index, letter in enumerate("xyz") if letter not in letters)
-    raise ValueError(f"axisは{_MIRROR_AXIS_CHOICES}で指定してください: {axis!r}")
+    raise ValueError(f"axisは{_MIRROR_AXIS_CHOICES}で指定してください: {axis}")
 
 
 def _clean_segment(segment):
@@ -305,7 +305,7 @@ def _angle_unit(unit, default="deg"):
     if unit is None:
         return default
     if not isinstance(unit, str):
-        raise TypeError(f"角度の単位は文字列で指定してください: {unit!r}")
+        raise TypeError(f"角度の単位は文字列で指定してください: {unit}")
     try:
         return _ANGLE_UNITS[unit]
     except KeyError:
@@ -335,7 +335,7 @@ def _time_unit(unit, default="frame"):
     if unit is None:
         return default
     if not isinstance(unit, str):
-        raise TypeError(f"時間の単位は文字列で指定してください: {unit!r}")
+        raise TypeError(f"時間の単位は文字列で指定してください: {unit}")
     try:
         return _TIME_UNITS[unit]
     except KeyError:
@@ -393,7 +393,7 @@ def _world_space(value):
     """boolの空間指定を検証する。
 
     Args:
-        value (bool): Trueはワールド空間、Falseはローカル空間。
+        value (bool): Trueならワールド空間、Falseならローカル空間。
 
     Returns:
         bool: 検証済みの指定。
@@ -425,7 +425,7 @@ def _require_choice(value, name, choices):
         raise TypeError(f"{name}はstrで指定してください: {type(value).__name__}")
     if value not in choices:
         listed = "・".join(repr(choice) for choice in choices)
-        raise ValueError(f"{name}は{listed}のどれかで指定してください: {value!r}")
+        raise ValueError(f"{name}は{listed}のどれかで指定してください: {value}")
     return value
 
 
@@ -542,7 +542,7 @@ def _checked_digits(ndigits):
     if ndigits is None:
         return None
     if isinstance(ndigits, bool) or not isinstance(ndigits, numbers.Integral):
-        raise TypeError(f"ndigitsはintかNoneで指定してください: {ndigits!r}")
+        raise TypeError(f"ndigitsはintかNoneで指定してください: {ndigits}")
     return int(ndigits)
 
 

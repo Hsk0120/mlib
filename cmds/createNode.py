@@ -63,7 +63,7 @@ def createNode(
     どちらの名前でも作れる。作られるのは、その版での実際の型のノード。
 
     ``asShader``・``asTexture``・``asUtility``・``asLight``・``asPostProcess``・``asRendering`` のどれかを
-    Trueにすると、``cmds.shadingNode`` で作る(Hypershadeで作るのと同じく、``defaultShaderList1`` などの
+    Trueなら、``cmds.shadingNode`` で作る(Hypershadeで作るのと同じく、``defaultShaderList1`` などの
     既定のリストへつなぐ)。同時にTrueにできるのは1つだけ。``name``・``parent``・``shared``・``skipSelect`` は
     同じ意味で渡し、そのほかのフラグはMayaが受け付けない。fast=Trueとは同時に指定できない。
     ``asLight=True`` でも、ほかの作り方と同じく、指定した型のノード(ライトのshape)を返す
@@ -83,13 +83,13 @@ def createNode(
         s (bool): sharedの短縮名。sharedと同時には指定できない。
         skipSelect (bool): Trueなら、作ったノードを選択しない。
         ss (bool): skipSelectの短縮名。skipSelectと同時には指定できない。
-        asShader (bool): Trueなら、シェーダーとして作る(``cmds.shadingNode(asShader=True)``)。既定False。
-        asTexture (bool): Trueなら、テクスチャとして作る。既定False。
-        asUtility (bool): Trueなら、ユーティリティとして作る。既定False。
-        asLight (bool): Trueなら、ライトとして作る。既定False。
-        asPostProcess (bool): Trueなら、ポストプロセスとして作る。既定False。
-        asRendering (bool): Trueなら、レンダリングのノードとして作る。既定False。
-        fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+        asShader (bool): Trueなら、シェーダーとして作る(``cmds.shadingNode(asShader=True)``)。既定はFalse。
+        asTexture (bool): Trueなら、テクスチャとして作る。既定はFalse。
+        asUtility (bool): Trueなら、ユーティリティとして作る。既定はFalse。
+        asLight (bool): Trueなら、ライトとして作る。既定はFalse。
+        asPostProcess (bool): Trueなら、ポストプロセスとして作る。既定はFalse。
+        asRendering (bool): Trueなら、レンダリングのノードとして作る。既定はFalse。
+        fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
         **kwargs (object): 通常の処理では、そのほかのMayaのフラグとしてそのまま渡す。
             fast=Trueでは、対応していないフラグを作る前にエラーにする。
 

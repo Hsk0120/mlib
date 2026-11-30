@@ -79,7 +79,7 @@ def _write_points(plans: list[tuple | None], fast: bool, chunk: str, check: bool
 
     Args:
         plans (list[tuple | None]): ``(shape, indices, rows, ws)`` の並び。Noneと、番号が空のものは飛ばす。
-        fast (bool): TrueはUndoなしのOpenMaya更新。
+        fast (bool): TrueならUndoなしのOpenMaya更新。
         chunk (str): fastでないときのUndoチャンク名。
         check (bool): Trueなら、書き込む前に、書き込めるかを確かめる。
 
@@ -188,7 +188,7 @@ def _set_grid_positions(shape: Shape, indices: Sequence[int], rows: Sequence[Seq
         indices (Sequence[int]): 通し番号。同じ番号があれば、後の値を使う。
         rows (Sequence[Sequence[float]]): 番号と同じ数の、有限なXYZ(cm)。
         ws (bool): Trueならワールド座標。マトリクスは確かめてある。
-        fast (bool): TrueはUndoなしのOpenMaya更新。
+        fast (bool): TrueならUndoなしのOpenMaya更新。
         check (bool): Trueなら、書き込む前に、書き込めるかを確かめる。
 
     Raises:
@@ -252,7 +252,7 @@ class PointComponent(Component):
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             axis (str | None): 書き込む成分。``"x"``・``"y"``・``"z"`` (大文字でもよい)。Noneなら3成分とも書き込む。既定はNone。
             relative (bool): Trueなら、今の位置にvalueを足す。既定はFalse(絶対座標)。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -339,7 +339,7 @@ class PointComponents(Components):
             axis (str | None): 書き込む成分。``"x"``・``"y"``・``"z"`` (大文字でもよい)。Noneなら3成分とも書き込む。既定はNone。
             relative (bool): Trueなら、今の位置にvalueを足す。既定はFalse(絶対座標)。
             each (bool): Trueなら、valueを要素ごとの値の並びとして使う。既定はFalse(全要素に同じ値)。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -372,7 +372,7 @@ class PointComponents(Components):
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             pivot (Iterable[float]): 反転の中心のXYZ(cm)。指定した空間で表す。既定は原点。
                 Transformのピボットとは関係しない。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -415,7 +415,7 @@ class PointComponents(Components):
         Args:
             rows (list[tuple[float, float, float]]): 持っている順の座標(cm)。
             ws (bool): Trueならワールド空間。
-            fast (bool): TrueはUndoなしのOpenMaya更新。
+            fast (bool): TrueならUndoなしのOpenMaya更新。
             chunk (str): Undoチャンク名。
             check (bool): Trueなら、書き込む前に、書き込めるかを確かめる。
 

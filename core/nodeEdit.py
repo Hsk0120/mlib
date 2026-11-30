@@ -121,7 +121,7 @@ def delete_nodes(nodes, fast=False, checked=None):
 
     Args:
         nodes (Sequence[Node]): 削除するノード。呼び出しで渡された順で、1つ以上。
-        fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+        fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
         checked (list | None): 同じnodesで :func:`check_deletion` を呼んだときの戻り値。
             Noneならここで検査する。
 
@@ -364,13 +364,14 @@ def _auto_transform_name(shape_name, name):
     Returns:
         str: Transformに付ける名前。番号は ``#`` で、Mayaが空いている番号にする。
     """
+    base = re.sub(r"Shape\d*$", "", shape_name)
     if not name:
-        return re.sub(r"Shape\d*$", "", shape_name) + "#"
+        return f"{base}#"
     namespace, _, leaf = str(name).rpartition(":")
-    prefix = namespace + ":" if ":" in str(name) else ""
+    prefix = f"{namespace}:" if ":" in str(name) else ""
     if leaf.endswith("Shape") and len(leaf) > len("Shape"):
         return prefix + leaf[: -len("Shape")]
-    return prefix + re.sub(r"Shape\d*$", "", shape_name) + "#"
+    return f"{prefix}{base}#"
 
 
 def _set_name_in_namespace(node, name):
@@ -390,4 +391,5 @@ def _set_name_in_namespace(node, name):
     given = fn.setName(name)
     namespace = name.rpartition(":")[0]
     if namespace and given.rpartition(":")[0] != namespace.lstrip(":"):
-        fn.setName(namespace + ":" + re.sub(r"\d+$", "", given.rpartition(":")[2]) + "#")
+        leaf = re.sub(r"\d+$", "", given.rpartition(":")[2])
+        fn.setName(f"{namespace}:{leaf}#")

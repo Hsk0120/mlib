@@ -446,7 +446,7 @@ class ProjectRuleLayoutTest(unittest.TestCase):
                 value (int): 値。
                 worldSpace (bool): ワールド空間。
                 ws (bool): worldSpaceの短縮名。
-                fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+                fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             """
         '''
         self.assertEqual(self.only(good, "L076"), [])
@@ -485,7 +485,7 @@ class ProjectRuleLayoutTest(unittest.TestCase):
             Args:
                 first (int): 1つ目。
                 second (int): 2つ目。
-                fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+                fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             """
         '''
         self.assertEqual(self.only(good, "L076"), [])

@@ -31,9 +31,9 @@ _TRANSFORM_SOURCE_CONSTRAINTS = frozenset(
 
 
 #: setLimitsのキーと、cmds.transformLimitsの値・有効化フラグ、値の種類(角度・距離・倍率)。
-_LIMIT_FLAGS = {"translate" + axis: ("translation" + axis, "enableTranslation" + axis, "distance") for axis in "XYZ"}
-_LIMIT_FLAGS.update({"rotate" + axis: ("rotation" + axis, "enableRotation" + axis, "angle") for axis in "XYZ"})
-_LIMIT_FLAGS.update({"scale" + axis: ("scale" + axis, "enableScale" + axis, "scale") for axis in "XYZ"})
+_LIMIT_FLAGS = {f"translate{axis}": (f"translation{axis}", f"enableTranslation{axis}", "distance") for axis in "XYZ"}
+_LIMIT_FLAGS.update({f"rotate{axis}": (f"rotation{axis}", f"enableRotation{axis}", "angle") for axis in "XYZ"})
+_LIMIT_FLAGS.update({f"scale{axis}": (f"scale{axis}", f"enableScale{axis}", "scale") for axis in "XYZ"})
 
 #: getLimitsのキーと、om2.MFnTransformの最小・最大の制限の種類の名前。
 _LIMIT_TYPES = {
@@ -208,7 +208,7 @@ def _curve_number(value, label):
         ValueError: boolか数値でない場合、またはNaN・無限大の場合。
     """
     if isinstance(value, bool) or not isinstance(value, numbers.Real) or not math.isfinite(value):
-        raise ValueError(f"{label}は有限な数値で指定してください: {value!r}")
+        raise ValueError(f"{label}は有限な数値で指定してください: {value}")
     return float(value)
 
 
@@ -260,13 +260,13 @@ def _checked_curve_shapes(data):
             raise ValueError(f"{label}に{', '.join(missing)}がありません")
         name = entry["name"]
         if not isinstance(name, str) or not name or "|" in name or ":" in name:
-            raise ValueError(f"{label}.nameは'|'と':'を含まない空でない名前で指定してください: {name!r}")
+            raise ValueError(f"{label}.nameは'|'と':'を含まない空でない名前で指定してください: {name}")
         degree = entry["degree"]
         if isinstance(degree, bool) or not isinstance(degree, int) or degree < 1:
-            raise ValueError(f"{label}.degreeは1以上のintで指定してください: {degree!r}")
+            raise ValueError(f"{label}.degreeは1以上のintで指定してください: {degree}")
         form = entry["form"]
         if form not in _CURVE_FORM_NUMBERS:
-            raise ValueError(f"{label}.formは'open'・'closed'・'periodic'のどれかで指定してください: {form!r}")
+            raise ValueError(f"{label}.formは'open'・'closed'・'periodic'のどれかで指定してください: {form}")
         points = entry["points"]
         if not isinstance(points, list) or len(points) < degree + 1:
             raise ValueError(f"{label}.pointsはdegree + 1個以上の点のリストで指定してください")
@@ -332,11 +332,11 @@ def _quaternion_value(value):
     if isinstance(value, om2.MQuaternion):
         return om2.MQuaternion(value)
     if isinstance(value, (str, bytes)):
-        raise TypeError(f"Quaternionはクォータニオンか4つの数値で指定してください: {value!r}")
+        raise TypeError(f"Quaternionはクォータニオンか4つの数値で指定してください: {value}")
     try:
         items = list(value)
     except TypeError:
-        raise TypeError(f"Quaternionはクォータニオンか4つの数値で指定してください: {value!r}") from None
+        raise TypeError(f"Quaternionはクォータニオンか4つの数値で指定してください: {value}") from None
     if len(items) != 4:
         raise ValueError(f"Quaternionは4つの成分で指定してください: {len(items)}個")
     return om2.MQuaternion(*[_finite(item, "value") for item in items])
@@ -402,7 +402,7 @@ def _require_path(path):
         TypeError: 文字列でもos.PathLikeでもない場合。
     """
     if not isinstance(path, (str, os.PathLike)):
-        raise TypeError(f"pathは文字列かos.PathLikeで指定してください: {path!r}")
+        raise TypeError(f"pathは文字列かos.PathLikeで指定してください: {path}")
 
 
 def _finite_matrix(matrix):
@@ -421,7 +421,7 @@ def _finite_matrix(matrix):
         ValueError: 16個の値でない場合、または有限でない値がある場合。
     """
     if matrix is None or isinstance(matrix, (str, bytes)):
-        raise TypeError(f"matrixはマトリクスか16個の数値の並びで指定してください: {matrix!r}")
+        raise TypeError(f"matrixはマトリクスか16個の数値の並びで指定してください: {matrix}")
     if not isinstance(matrix, Matrix):
         matrix = Matrix(matrix)
     if not all(math.isfinite(matrix[row, col]) for row in range(4) for col in range(4)):
@@ -442,7 +442,7 @@ def _require_at(at):
         TypeError: intでない場合(有限でない数・小数を含む)。
     """
     if isinstance(at, bool) or not isinstance(at, int):
-        raise TypeError(f"atはintで指定してください: {at!r}")
+        raise TypeError(f"atはintで指定してください: {at}")
 
 
 class Transform(DagNode):
@@ -529,35 +529,35 @@ class Transform(DagNode):
             mo (bool): maintainOffsetの別名。同時指定は不可。
             createCache (Sequence[float]): MayaのcreateCacheフラグ。開始・終了時刻の2値をUI時間単位で指定する。
             cc (Sequence[float]): createCacheの別名。同時指定は不可。
-            decompRotationToChild (bool): MayaのdecompRotationToChildフラグ。省略時はMayaの既定に従う。
+            decompRotationToChild (bool): MayaのdecompRotationToChildフラグ。既定はMayaに任せる。
             dr (bool): decompRotationToChildの別名。同時指定は不可。
-            deleteCache (bool): MayaのdeleteCacheフラグ。省略時はMayaの既定に従う。
+            deleteCache (bool): MayaのdeleteCacheフラグ。既定はMayaに任せる。
             dc (bool): deleteCacheの別名。同時指定は不可。
-            edit (bool): Trueは作成専用のこのメソッドでは拒否する。
+            edit (bool): Trueなら作成専用のこのメソッドでは拒否する。
             e (bool): editの別名。同時指定は不可。
-            layer (str): Mayaのlayerフラグ。省略時はMayaの既定に従う。
+            layer (str): Mayaのlayerフラグ。既定はMayaに任せる。
             l (str): layerの別名。同時指定は不可。
-            name (str): Mayaのnameフラグ。省略時はMayaの既定に従う。
+            name (str): Mayaのnameフラグ。既定はMayaに任せる。
             n (str): nameの別名。同時指定は不可。
-            query (bool): Trueは作成専用のこのメソッドでは拒否する。
+            query (bool): Trueなら作成専用のこのメソッドでは拒否する。
             q (bool): queryの別名。同時指定は不可。
-            remove (bool): Mayaのremoveフラグ。省略時はMayaの既定に従う。
+            remove (bool): Mayaのremoveフラグ。既定はMayaに任せる。
             rm (bool): removeの別名。同時指定は不可。
-            skipRotate (str | Sequence[str]): MayaのskipRotateフラグ。省略時はMayaの既定に従う。
+            skipRotate (str | Sequence[str]): MayaのskipRotateフラグ。既定はMayaに任せる。
             sr (str | Sequence[str]): skipRotateの別名。同時指定は不可。
-            skipTranslate (str | Sequence[str]): MayaのskipTranslateフラグ。省略時はMayaの既定に従う。
+            skipTranslate (str | Sequence[str]): MayaのskipTranslateフラグ。既定はMayaに任せる。
             st (str | Sequence[str]): skipTranslateの別名。同時指定は不可。
-            targetList (bool): MayaのtargetListフラグ。省略時はMayaの既定に従う。
+            targetList (bool): MayaのtargetListフラグ。既定はMayaに任せる。
             tl (bool): targetListの別名。同時指定は不可。
-            weight (float): Mayaのweightフラグ。省略時はMayaの既定に従う。
+            weight (float): Mayaのweightフラグ。既定はMayaに任せる。
             w (float): weightの別名。同時指定は不可。
-            weightAliasList (bool): MayaのweightAliasListフラグ。省略時はMayaの既定に従う。
+            weightAliasList (bool): MayaのweightAliasListフラグ。既定はMayaに任せる。
             wal (bool): weightAliasListの別名。同時指定は不可。
             offset (Sequence[float]): Mayaのoffsetフラグ。(x, y, z)の3値を指定する。
             o (Sequence[float]): offsetの別名。同時指定は不可。
-            skip (str | Sequence[str]): Mayaのskipフラグ。省略時はMayaの既定に従う。
+            skip (str | Sequence[str]): Mayaのskipフラグ。既定はMayaに任せる。
             sk (str | Sequence[str]): skipの別名。同時指定は不可。
-            scaleCompensate (bool): MayaのscaleCompensateフラグ。省略時はMayaの既定に従う。
+            scaleCompensate (bool): MayaのscaleCompensateフラグ。既定はMayaに任せる。
             sc (bool): scaleCompensateの別名。同時指定は不可。
             aimVector (Sequence[float]): MayaのaimVectorフラグ。(x, y, z)の3値を指定する。
             aim (Sequence[float]): aimVectorの別名。同時指定は不可。
@@ -566,7 +566,7 @@ class Transform(DagNode):
             worldUpObject (Node | Plug | Component | str | om2.MObject | om2.MDagPath | om2.MPlug): ワールドアップの基準にするノード。
                 Plug・Componentは、それを持つノードとして扱う。Componentsは指定できない。
             wuo (Node | Plug | Component | str | om2.MObject | om2.MDagPath | om2.MPlug): worldUpObjectの別名。同時指定は不可。
-            worldUpType (str): MayaのworldUpTypeフラグ。省略時はMayaの既定に従う。
+            worldUpType (str): MayaのworldUpTypeフラグ。既定はMayaに任せる。
             wut (str): worldUpTypeの別名。同時指定は不可。
             worldUpVector (Sequence[float]): MayaのworldUpVectorフラグ。(x, y, z)の3値を指定する。
             wu (Sequence[float]): worldUpVectorの別名。同時指定は不可。
@@ -623,14 +623,14 @@ class Transform(DagNode):
             supported = set(Node._registry._registered_types(base=Constraint)) - {"constraint"}
             if not isinstance(type, str):
                 # addConstraint("parent", ctrl)のように型名とターゲットを逆に渡した場合は順序を案内する。
-                if isinstance(sources, str) and (sources if sources.endswith("Constraint") else sources + "Constraint") in supported:
+                if isinstance(sources, str) and (sources if sources.endswith("Constraint") else f"{sources}Constraint") in supported:
                     raise TypeError(
                         f"addConstraint()は最初にターゲット、コンストレイントの種類をtype=で受け取ります。addConstraint(target, type={sources!r})のように使います"
                     )
                 raise TypeError(
                     f"typeは'parent'のような文字列で指定してください: {type.__class__.__name__}。addConstraint(target, type=\"parent\")のように使います"
                 )
-            command_name = type if type.endswith("Constraint") else type + "Constraint"
+            command_name = type if type.endswith("Constraint") else f"{type}Constraint"
             if command_name not in supported:
                 raise ValueError(f"対応していないコンストレイントの種類です: {type}")
             self._require_valid("コンストレイント")
@@ -680,7 +680,7 @@ class Transform(DagNode):
         - 削除しないものへも出力を共有していないか、削除するものがリファレンス・ロックされていないかを、先に確かめる。
 
         Args:
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。Trueなら入力を外してからOpenMayaで削除する。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。Trueなら入力を外してからOpenMayaで削除する。
                 Falseならcmds.deleteで削除し、Undoが有効なら1回にまとめる。設定は変えない。
                 後で失敗しても、接続を外したことや削除したことは自動では戻さない。
 
@@ -785,7 +785,7 @@ class Transform(DagNode):
             pivot (Iterable[float]): 拡大・縮小の中心。worldSpaceで選んだ空間での位置で、単位はcm。既定は原点。
             indices (Iterable[int | tuple[int, int]] | None): 対象の頂点またはCVの番号。どのShapeにも同じ番号を使う。
                 Noneならすべてが対象。サーフェスでは(U, V)の組で指定する。既定はNone。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。Trueで使えるのは、ヒストリの無いメッシュと周期的でないカーブだけ。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。Trueで使えるのは、ヒストリの無いメッシュと周期的でないカーブだけ。
                 Falseなら通常の方法で書き込み、Undoが有効なら1回にまとめる。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
@@ -829,7 +829,7 @@ class Transform(DagNode):
                 既定は原点で、Transformのピボットは使わない。
             indices (Iterable[int] | None): 対象の頂点またはCVの番号。どのShapeにも同じ番号を使う。
                 Noneならすべてが対象。空なら何も変えない。既定はNone。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -896,7 +896,7 @@ class Transform(DagNode):
             raise ValueError("kindは'rotate'か'scale'で指定してください")
         if translation:
             # MFnTransformのワールド回転ピボット補正はスケール補正も合算するため、チャンネルを独立に換算する。
-            value = om2.MVector(self.getPlug(kind + "PivotTranslate").get())
+            value = om2.MVector(self.getPlug(f"{kind}PivotTranslate").get())
             if ws:
                 value *= self._pivot_translation_basis(kind)
             return Vector(value)
@@ -926,7 +926,7 @@ class Transform(DagNode):
             translation (bool): Trueなら、ピボットの補正値を書き換える。既定はFalse。preserve・fastとは同時に指定できない。
             preserve (bool): Trueなら、ピボットの補正値を調整してマトリクスを保つ。既定はTrue。
                 Falseなら補正しないので、姿勢が変わることがある。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -997,7 +997,7 @@ class Transform(DagNode):
         Args:
             components (str | PointComponents | Iterable[PointComponent] | None): 中心を求める頂点・CV、またはその範囲。
                 直下のShapeのものを指定する。既定のNoneなら、ノードのバウンディングボックスの中心を使う。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -1188,7 +1188,7 @@ class Transform(DagNode):
         通常の方法(fast=False)は、Undoが有効な状態で使う。
 
         Args:
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。TrueならShapeだけを直接削除する。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。TrueならShapeだけを直接削除する。
 
         Returns:
             None: 値を返さない。
@@ -1224,7 +1224,7 @@ class Transform(DagNode):
 
         Args:
             shape (Shape | str): 移すシェイプ。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
 
         Returns:
             None: 値を返さない。
@@ -1405,7 +1405,7 @@ class Transform(DagNode):
                 cmds.delete(old)
             target = self._full_name()
             namespace = target.rsplit("|", 1)[-1].rpartition(":")[0]
-            prefix = namespace + ":" if namespace else ""
+            prefix = f"{namespace}:" if namespace else ""
             for entry in entries:
                 created = cmds.createNode("nurbsCurve", name=prefix + entry["name"], parent=target, skipSelect=True)
                 # 短い名前が重複する場合があるため、自身の直下のパスに絞る。
@@ -1419,7 +1419,7 @@ class Transform(DagNode):
                 # CV位置は現在のUI単位で解釈されるため、内部単位(cm)へ切り替えて渡す。
                 with nativeUnits():
                     mel.eval(f'setAttr "{path}.cached" -type "nurbsCurve" {" ".join(str(word) for word in words)};')
-                cmds.setAttr(path + ".lineWidth", entry["lineWidth"])
+                cmds.setAttr(f"{path}.lineWidth", entry["lineWidth"])
                 if entry["color"] is not None:
                     Node(path).setColor(entry["color"])
             self.setColor(color)
@@ -1516,7 +1516,7 @@ class Transform(DagNode):
             relative (bool): Trueなら、親を変える前のローカルの変換をそのまま保つ。既定はFalseで、
                 Mayaの既定の動き(ワールドでの姿勢を保つ)になる。
             add (bool): Trueなら、今の親はそのままにして、親をもう1つ加える。parentがNoneのときは使わない。既定はFalse。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。ワールドでの位置を保つ既定の動きでは、
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。ワールドでの位置を保つ既定の動きでは、
                 ピボットのどれかが0でないと、cmds.parentより遅い。
                 ワールドでの姿勢は通常と同じになるが、ピボットの値は動かさず、translateで合わせる
                 (通常の方法では、Mayaがピボットの値を動かす)。ピボットがすべて0のときは、
@@ -1612,7 +1612,7 @@ class Transform(DagNode):
             worldSpace (bool): Trueならワールド空間、Falseならローカル空間で反転する。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             pivot (Iterable[float]): 反転の中心。worldSpaceで選んだ空間での位置で、内部の距離の単位のcm。既定は ``(0.0, 0.0, 0.0)``。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -1723,7 +1723,7 @@ class Transform(DagNode):
                 ローカルへ変換する。既定はFalseで、``matrix`` アトリビュートと同じ空間。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             get (bool): Trueなら書き込まずに、設定する予定のローカルの値を返す。既定はFalse。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
             safe (bool): Trueなら、失敗しても例外にしない。既定はFalse。書けない成分はそのままにして、書ける成分だけを変える。
 
@@ -1787,7 +1787,7 @@ class Transform(DagNode):
 
         Args:
             value (Transformation): 設定する値。距離はcm、角度はラジアン。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -1906,7 +1906,7 @@ class Transform(DagNode):
             at (int): どこを基準にするか。getTranslationと同じ。既定は2(回転ピボット)。relative=Trueとは同時に指定できない。
             relative (bool): Trueなら、今の位置にvalueを足す。既定はFalse。
             get (bool): Trueなら書き込まずに、設定する予定のローカルのtranslateの値だけを返す。既定はFalse。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
             safe (bool): Trueなら、失敗しても例外にしない。既定はFalse。書けない成分は無視して、書ける成分だけを変える。
 
@@ -2037,7 +2037,7 @@ class Transform(DagNode):
             unit (str): 3つの数値の角度の単位。既定の ``"deg"`` は度、``"rad"`` は
                 ラジアン(``"degree"``・``"radians"`` などの別名も使える)。EulerRotate・Quaternionは自分の
                 単位(rad)を持つので、unitに関係なく換算しない。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
             safe (bool): Trueなら、失敗しても例外にしない。既定はFalse。書けない成分はそのままにする。目標の回転と一致することは保証しない。
 
@@ -2117,7 +2117,7 @@ class Transform(DagNode):
         Args:
             order (str | int): ``"xyz"`` などの名前(大文字・小文字は問わない)、またはMayaの番号(0〜5)。
             preserve (bool): Trueなら向きを保つ。FalseならrotateOrderだけを書き換える。省けない(回転順序だけを変えるのか、向きを保つのかで結果が大きく違うため)。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -2143,7 +2143,7 @@ class Transform(DagNode):
             elif preserve:
                 cmds.xform(self._full_name(), rotateOrder=_ROTATE_ORDER_NAMES[index], preserve=True)
             else:
-                cmds.setAttr(self._full_name() + ".rotateOrder", index)
+                cmds.setAttr(f"{self._full_name()}.rotateOrder", index)
 
     def getScale(self, worldSpace=_UNSET, *, ws=_UNSET):
         """指定した空間でのスケールの値を取得する。
@@ -2181,7 +2181,7 @@ class Transform(DagNode):
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             relative (bool): Trueなら、今のscaleチャンネルにvalueを掛ける。既定はFalse。
             get (bool): Trueなら書き込まずに、チャンネルの値を返す。既定はFalse。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
             safe (bool): Trueなら、失敗しても例外にしない。既定はFalse。書けない成分は無視して、書ける成分だけを変える。
 
@@ -2254,7 +2254,7 @@ class Transform(DagNode):
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             relative (bool): Trueなら、今のshearチャンネルにvalueを掛ける。既定はFalse。
             get (bool): Trueなら書き込まずに、チャンネルの値を返す。既定はFalse。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
             safe (bool): Trueなら、失敗しても例外にしない。既定はFalse。書けない成分は無視して、書ける成分だけを変える。
 
@@ -2365,7 +2365,7 @@ class Transform(DagNode):
             preserve (bool): rotateAxisを設定するときだけ指定できる姿勢維持。既定はFalse。
                 safe=Trueでの部分更新には対応しない。get=Trueでは従来どおりrotateAxisの値だけ返す。
             get (bool): Trueなら書き込まずに、計算したオイラー角の値を返す。既定はFalse。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
             safe (bool): Trueなら、失敗しても例外にしない。既定はFalse。書けない成分は無視して、書ける成分だけを変える。
 
@@ -2440,23 +2440,23 @@ class Transform(DagNode):
         省略したフラグはMayaの既定に従う。通常更新をUndo有効時にまとめ、途中失敗の変更は戻さない。
 
         Args:
-            apply (bool): Mayaのapplyフラグ。省略時はMayaの既定に従う。
+            apply (bool): Mayaのapplyフラグ。既定はMayaに任せる。
             a (bool): applyの別名。同時指定は不可。
-            jointOrient (bool): MayaのjointOrientフラグ。省略時はMayaの既定に従う。
+            jointOrient (bool): MayaのjointOrientフラグ。既定はMayaに任せる。
             jo (bool): jointOrientの別名。同時指定は不可。
-            normal (int): Mayaのnormalフラグ。省略時はMayaの既定に従う。
+            normal (int): Mayaのnormalフラグ。既定はMayaに任せる。
             n (int): normalの別名。同時指定は不可。
-            preserveNormals (bool): MayaのpreserveNormalsフラグ。省略時はMayaの既定に従う。
+            preserveNormals (bool): MayaのpreserveNormalsフラグ。既定はMayaに任せる。
             pn (bool): preserveNormalsの別名。同時指定は不可。
-            rotate (bool): Mayaのrotateフラグ。省略時はMayaの既定に従う。
+            rotate (bool): Mayaのrotateフラグ。既定はMayaに任せる。
             r (bool): rotateの別名。同時指定は不可。
-            scale (bool): Mayaのscaleフラグ。省略時はMayaの既定に従う。
+            scale (bool): Mayaのscaleフラグ。既定はMayaに任せる。
             s (bool): scaleの別名。同時指定は不可。
-            translate (bool): Mayaのtranslateフラグ。省略時はMayaの既定に従う。
+            translate (bool): Mayaのtranslateフラグ。既定はMayaに任せる。
             t (bool): translateの別名。同時指定は不可。
-            query (bool): Mayaのqueryフラグ。省略時はMayaの既定に従う。
+            query (bool): Mayaのqueryフラグ。既定はMayaに任せる。
             q (bool): queryの別名。同時指定は不可。
-            edit (bool): Mayaのeditフラグ。省略時はMayaの既定に従う。
+            edit (bool): Mayaのeditフラグ。既定はMayaに任せる。
             e (bool): editの別名。同時指定は不可。
             **kwargs (object): MayaのmakeIdentityへ渡す追加フラグ。
 
@@ -2508,7 +2508,7 @@ class Transform(DagNode):
 
         Args:
             matrix (Matrix | om2.MMatrix | Sequence[float]): 設定するマトリクス。16個の数値でもよい。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -2566,10 +2566,10 @@ class Transform(DagNode):
         name = self._full_name()
         with undoTransaction("mlibTransformFreezeToOffsetParent"):
             for attribute, value in resets:
-                cmds.setAttr(name + "." + attribute, *value)
+                cmds.setAttr(f"{name}.{attribute}", *value)
             after = self.getMatrix()
             new_offset = Matrix._wrap(after.inverse() * before * offset)
-            cmds.setAttr(name + ".offsetParentMatrix", *tuple(new_offset), type="matrix")
+            cmds.setAttr(f"{name}.offsetParentMatrix", *tuple(new_offset), type="matrix")
 
     def eulerFilter(self, *, indirect=False):
         """rotateX/Y/Zの時間のアニメーションカーブ(animCurveTA)に、オイラーフィルターをかける。
@@ -2596,10 +2596,10 @@ class Transform(DagNode):
         curves = []
         for axis in "XYZ":
             if indirect:
-                anim_curve = self.getPlug("rotate" + axis).getAnimCurve(indirect=True)
+                anim_curve = self.getPlug(f"rotate{axis}").getAnimCurve(indirect=True)
                 found = [anim_curve._full_name()] if anim_curve is not None and anim_curve.getType() == "animCurveTA" else []
             else:
-                found = cmds.listConnections(name + ".rotate" + axis, source=True, destination=False, type="animCurveTA", skipConversionNodes=True) or []
+                found = cmds.listConnections(f"{name}.rotate{axis}", source=True, destination=False, type="animCurveTA", skipConversionNodes=True) or []
             for curve in found:
                 if curve not in curves:
                     curves.append(curve)
@@ -2728,7 +2728,7 @@ class Transform(DagNode):
             if value is None:
                 value = (None, None)
             if isinstance(value, (str, bytes)) or not isinstance(value, (tuple, list)) or len(value) != 2:
-                raise TypeError(f"{channel}のリミットは(min, max)の組かNoneで指定してください: {value!r}")
+                raise TypeError(f"{channel}のリミットは(min, max)の組かNoneで指定してください: {value}")
             current = None
             sides = []
             for index, entry in enumerate(value):
@@ -2744,7 +2744,7 @@ class Transform(DagNode):
                     sides.append(side)
                     continue
                 if isinstance(side, bool) or not isinstance(side, numbers.Real):
-                    raise TypeError(f"{channel}のリミットの値は数値かNoneで指定してください: {value!r}")
+                    raise TypeError(f"{channel}のリミットの値は数値かNoneで指定してください: {value}")
                 if kind == "angle":
                     side = om2.MAngle(side, om2.MAngle.kDegrees if angle_unit == "deg" else om2.MAngle.kRadians).asUnits(om2.MAngle.uiUnit())
                 elif kind == "distance":
@@ -2794,7 +2794,7 @@ class Transform(DagNode):
             if basis.isSingular():
                 raise ValueError("特異なマトリクスではワールド空間の補正値を設定できません")
             vector *= basis.inverse()
-        self.getPlug(kind + "PivotTranslate").set(tuple(vector), check=check)
+        self.getPlug(f"{kind}PivotTranslate").set(tuple(vector), check=check)
 
     def _color_targets(self, shape):
         """表示色を読み書きするノードを返す。
@@ -3113,7 +3113,7 @@ class Transform(DagNode):
 
         Args:
             value: 変換・設定する入力値。
-            ws: Trueはワールド空間、Falseはローカル空間。
+            ws: Trueならワールド空間、Falseならローカル空間。
             shear: XY/XZ/YZのシアー成分。
 
         Returns:
@@ -3168,7 +3168,7 @@ class Transform(DagNode):
 
         Args:
             kinds (Iterable[str]): 検査するピボットの種類(rotate/scale)。
-            preserve (bool): Trueは補償値(rotatePivotTranslate等)も検査する。
+            preserve (bool): Trueなら補償値(rotatePivotTranslate等)も検査する。
 
         Returns:
             None: 値を返さない。
@@ -3177,9 +3177,9 @@ class Transform(DagNode):
             RuntimeError: いずれかの成分がロック・入力接続・書込み不能の場合。
         """
         for selected in kinds:
-            names = [selected + "Pivot"]
+            names = [f"{selected}Pivot"]
             if preserve:
-                names.append(selected + "PivotTranslate")
+                names.append(f"{selected}PivotTranslate")
             for name in names:
                 plug = self.getPlug(name).mplug()
                 require_writable(plug)
@@ -3493,7 +3493,7 @@ class Transform(DagNode):
             unit = om2.MAngle.uiUnit()
             values = tuple(om2.MAngle(item).asUnits(unit) for item in values)
         try:
-            cmds.setAttr(self._full_name() + "." + name, *values)
+            cmds.setAttr(f"{self._full_name()}.{name}", *values)
         except RuntimeError:
             return False
         return True
@@ -3509,7 +3509,7 @@ class Transform(DagNode):
             name (str): 設定するチャンネル名。
             value (Iterable[float]): 数値列。距離cm、角度rad。
             safe (bool): Plug.setに対応する書込み失敗を数えるか。
-            fast (bool): TrueはUndoなしのOpenMaya更新。既定False。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら、書き込む前に、書き込めるかを確かめる。
 
         Returns:

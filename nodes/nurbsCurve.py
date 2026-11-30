@@ -109,7 +109,7 @@ def _require_axis(value, name):
     try:
         return _AXES[value]
     except KeyError:
-        raise ValueError(f"{name}はx・y・z・-x・-y・-zのどれかで指定してください: {value!r}") from None
+        raise ValueError(f"{name}はx・y・z・-x・-y・-zのどれかで指定してください: {value}") from None
 
 
 def _perpendicular(vector, aim):
@@ -440,7 +440,7 @@ class NurbsCurve(_ControlPointShape):
 
         Args:
             param (float | None): :meth:`getParamRange` の範囲内のパラメーター。Noneなら全長。既定はNone。
-            worldSpace (bool): Trueはワールド空間、Falseはローカル空間。既定はFalse。
+            worldSpace (bool): Trueならワールド空間、Falseならローカル空間。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             tolerance (float): 全長を計算するときの許容誤差。内部の距離単位で、正の有限な値を指定する。既定は1e-06。
                 ``param`` を渡したときは指定できない。
@@ -482,7 +482,7 @@ class NurbsCurve(_ControlPointShape):
         自分自身と交差するカーブでは、向きの付いた面積を足し合わせた値になる。
 
         Args:
-            worldSpace (bool): Trueはワールド空間(親のスケールを含む)、Falseはローカル(オブジェクト)空間。既定はFalse。
+            worldSpace (bool): Trueならワールド空間(親のスケールを含む)、Falseならローカル(オブジェクト)空間。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
 
         Returns:
@@ -558,7 +558,7 @@ class NurbsCurve(_ControlPointShape):
         if not isinstance(keepRange, str):
             raise TypeError("keepRangeはstrで指定してください")
         if keepRange not in _KEEP_RANGES:
-            raise ValueError(f"keepRangeはoriginal・unit・spansのどれかで指定してください: {keepRange!r}")
+            raise ValueError(f"keepRangeはoriginal・unit・spansのどれかで指定してください: {keepRange}")
         with undoChunk("mlibNurbsCurveRebuild"), preservedSelection():
             cmds.rebuildCurve(
                 self._full_name(),
@@ -596,7 +596,7 @@ class NurbsCurve(_ControlPointShape):
         周期カーブで重なっているCVを調べるときや、整理する前のカーブを確かめるときなどに使う。
 
         Args:
-            worldSpace (bool): Trueはワールド空間、Falseはローカル空間。既定はFalse。
+            worldSpace (bool): Trueならワールド空間、Falseならローカル空間。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             tolerance (float): 同じ位置とみなす距離の許容誤差(Maya APIの内部の距離単位)。正の値を指定する。既定は1e-06。
 
@@ -651,7 +651,7 @@ class NurbsCurve(_ControlPointShape):
         - ``length``: カーブの始点からの長さにあたるパラメーター。0は始点、全長は終点のパラメーター。
 
         Args:
-            worldSpace (bool): Trueはワールド空間、Falseはローカル(オブジェクト)空間。
+            worldSpace (bool): Trueならワールド空間、Falseならローカル(オブジェクト)空間。
                 ワールド空間の長さには、親の非均等スケールも反映する。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             point (Sequence[float] | om2.MPoint | om2.MVector | None): 指定空間での位置(cm)。既定はNone。
@@ -692,7 +692,7 @@ class NurbsCurve(_ControlPointShape):
 
         Args:
             point (Sequence[float] | om2.MPoint | om2.MVector): 指定空間での位置(cm)。
-            worldSpace (bool): Trueはワールド空間、Falseはローカル(オブジェクト)空間。既定はFalse。
+            worldSpace (bool): Trueならワールド空間、Falseならローカル(オブジェクト)空間。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             tolerance (float): 点とカーブの距離の許容誤差(cm)。0以上の有限値。既定は1e-07。
 
@@ -718,7 +718,7 @@ class NurbsCurve(_ControlPointShape):
 
         Args:
             point (Sequence[float] | om2.MPoint | om2.MVector): 位置(cm)。worldSpaceと同じ空間で指定する。
-            worldSpace (bool): Trueはワールド空間、Falseはローカル(オブジェクト)空間。既定はFalse。
+            worldSpace (bool): Trueならワールド空間、Falseならローカル(オブジェクト)空間。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
 
         Returns:
@@ -749,10 +749,10 @@ class NurbsCurve(_ControlPointShape):
 
         Args:
             param (float): :meth:`getParamRange` の範囲内のパラメーター。
-            worldSpace (bool): Trueはワールド空間、Falseはローカル(オブジェクト)空間。既定False。
+            worldSpace (bool): Trueならワールド空間、Falseならローカル(オブジェクト)空間。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             what (str): 取得するもの。``"point"``・``"tangent"``・``"normal"``・``"derivatives"``。既定は ``"point"``。
-            secondOrder (bool): Trueなら二次微分も返す。既定False。``what="derivatives"`` のときだけ指定できる。
+            secondOrder (bool): Trueなら二次微分も返す。既定はFalse。``what="derivatives"`` のときだけ指定できる。
 
         Returns:
             Vector | tuple[Vector, ...]: ``"point"``・``"tangent"``・``"normal"`` はVector。
@@ -847,7 +847,7 @@ class NurbsCurve(_ControlPointShape):
 
         Args:
             count (int): 点の数。1以上。
-            worldSpace (bool): Trueはワールド空間、Falseはローカル(オブジェクト)空間。既定はFalse。
+            worldSpace (bool): Trueならワールド空間、Falseならローカル(オブジェクト)空間。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             up (Sequence[float] | om2.MVector | None): upAxisを向ける方向。worldSpaceと同じ空間で指定する。既定はNone。
             aimAxis (str): 接線へ向ける軸。"x"・"y"・"z"・"-x"・"-y"・"-z"。既定は ``"x"``。
@@ -916,7 +916,7 @@ class NurbsCurve(_ControlPointShape):
             fn (om2.MFnNurbsCurve): コピー側の編集済みデータ。
         """
         points = [(p.x, p.y, p.z, p.w) for p in fn.cvPositions()]
-        cmds.setAttr(self._full_name() + ".create", fn.degree, fn.numSpans, fn.form - 1, True, 3, list(fn.knots()), 0, len(points), *points, type="nurbsCurve")
+        cmds.setAttr(f"{self._full_name()}.create", fn.degree, fn.numSpans, fn.form - 1, True, 3, list(fn.knots()), 0, len(points), *points, type="nurbsCurve")
 
     def _space_curve(self, worldSpace):
         """指定空間の形状をオブジェクト空間で照会できる ``om2.MFnNurbsCurve`` を返す。
@@ -926,7 +926,7 @@ class NurbsCurve(_ControlPointShape):
         元のCV・履歴・Undoキューは変更しない。copyにより次数・ノット・有理カーブのウェイトも維持する。
 
         Args:
-            worldSpace (bool): Trueはワールド空間、Falseはローカル空間。
+            worldSpace (bool): Trueならワールド空間、Falseならローカル空間。
 
         Returns:
             om2.MFnNurbsCurve: kObjectで照会するfunction set。
@@ -1131,7 +1131,7 @@ class NurbsCurve(_ControlPointShape):
         Args:
             values (list[tuple[float, float, float]]): CVの順のXYZ(cm)。
             ws (bool): Trueならワールド空間。
-            fast (bool): TrueはUndoなしのOpenMaya更新。
+            fast (bool): TrueならUndoなしのOpenMaya更新。
             check (bool): Trueなら、書き込む前に、書き込めるかを確かめる。
 
         Returns:
