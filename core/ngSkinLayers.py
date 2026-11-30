@@ -21,7 +21,7 @@ def _layer_api(skin_name):
     if not cmds.pluginInfo(_PLUGIN, query=True, loaded=True):
         return None
     try:
-        # ngSkinTools2は任意の外部ツールのため、使うときにだけimportする。
+        # Skin ToolsはMayaの版とプラグインのロード状態に依存するため、使うときにだけimportする。
         from ngSkinTools2 import api
     except ImportError:
         return None

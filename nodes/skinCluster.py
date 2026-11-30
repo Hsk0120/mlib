@@ -197,6 +197,7 @@ class SkinCluster(GeometryFilter):
     ):
         """別のskinClusterへ、表面またはUVの対応に従ってウェイトを転送する。
 
+        転送先にSkin Toolsのレイヤーがある場合はRuntimeErrorにする。レイヤーをベイクまたは削除してから実行する。
         転送先には、skinClusterのほか、形状(Shape)やその親のTransformも指定できる。
 
         - 形状を変形しているskinClusterがあれば、そこへ転送する。
@@ -260,6 +261,7 @@ class SkinCluster(GeometryFilter):
                     raise ValueError("UVセット名は空でない文字列で指定してください")
             self._require_copy_uv_set(self._mesh_path, uv_sets[0])
         destination = self._copy_destination(target, uv_set=None if uv_sets is None else uv_sets[1])
+        destination._raise_if_layers()
         if destination.getUuid() == self.getUuid():
             raise ValueError("コピー元とコピー先は別のskinClusterで指定してください")
         if 20230000 <= om2.MGlobal.apiVersion() < 20240000:
@@ -285,6 +287,7 @@ class SkinCluster(GeometryFilter):
     def mirrorWeights(self, plane="YZ", *, positiveToNegative=True, surfaceAssociation="closestPoint", influenceAssociation=("closestJoint",), normalize=True):
         """自身の形状の片側のウェイトを、鏡映面の反対側へ写す。
 
+        Skin Toolsのレイヤーがある場合はRuntimeErrorにする。レイヤーをベイクまたは削除してから実行する。
         ``cmds.copySkinWeights(sourceSkin=自身, destinationSkin=自身, mirrorMode=plane, ...)`` を実行し、
         1回のUndoにまとめる。OpenMayaにはミラーのAPIが無いため、fast引数は持たない。
 
@@ -316,6 +319,7 @@ class SkinCluster(GeometryFilter):
                 ``weightList`` かその要素がロックされている場合(Mayaはこれらのロックを見ずに書くため、書く前に確かめる。)、
                 またはMayaがミラーを拒否した場合。
         """
+        self._raise_if_layers()
         plane = _MIRROR_PLANES[_mirror_axis(plane)]
         _require_bool(positiveToNegative, "positiveToNegative")
         surfaceAssociation = self._require_choice(surfaceAssociation, "surfaceAssociation", self._SURFACE_ASSOCIATIONS)
@@ -346,6 +350,7 @@ class SkinCluster(GeometryFilter):
     def pruneWeights(self, threshold, *, normalize=True, fast=False, check=False):
         """先頭のMeshの各頂点で、しきい値より小さなウェイトを0にする。
 
+        Skin Toolsのレイヤーがある場合はRuntimeErrorにする。レイヤーをベイクまたは削除してから実行する。
         ``cmds.skinPercent(skin, mesh, pruneWeights=threshold)`` と同じように動く。
 
         - 値が ``0 < w < threshold`` のインフルエンスを0にする。しきい値と等しい値は残す。
@@ -374,6 +379,7 @@ class SkinCluster(GeometryFilter):
                 合計が1を超えるロックした値がある場合。
             RuntimeError: ウェイトがロックされている・入力が接続されている場合、またはMayaが書き込みを拒否した場合。
         """
+        self._raise_if_layers()
         _require_bool(check, "check")
         with _edit_context("mlibSkinClusterPruneWeights", fast):
             if isinstance(threshold, bool) or not isinstance(threshold, (int, float)):
@@ -417,6 +423,8 @@ class SkinCluster(GeometryFilter):
     def limitInfluences(self, count, *, vertices=None, fast=False, check=False):
         """先頭のMeshの各頂点で、ウェイトを持つインフルエンスの数をcount以下にする。
 
+        Skin Toolsのレイヤーがある場合はRuntimeErrorにする。レイヤーをベイクまたは削除してから実行する。
+
         - ロックしたインフルエンス(lockInfluenceWeights)は0にせず、先に数に入れる(ロックだけでcountを超えても残す)。
         - 残りは値の大きい順に残し、ほかを0にする。同じ値なら :meth:`getInfluences` の順の早いものを残す。
         - 0にした頂点は、ロックしていない残りの比率を保ったまま、合計を1(ロックした分を除いた残り)へ戻す。
@@ -441,6 +449,7 @@ class SkinCluster(GeometryFilter):
             IndexError: verticesの番号が範囲外の場合。
             RuntimeError: ウェイトがロックされている・入力が接続されている場合、またはMayaが書き込みを拒否した場合。
         """
+        self._raise_if_layers()
         _require_bool(check, "check")
         with _edit_context("mlibSkinClusterLimitInfluences", fast):
             if isinstance(count, bool) or not isinstance(count, int):
@@ -465,6 +474,8 @@ class SkinCluster(GeometryFilter):
     def roundWeights(self, ndigits=3, *, vertices=None, fast=False, check=False):
         """先頭のMeshの各頂点のウェイトを、小数ndigits桁に丸める。
 
+        Skin Toolsのレイヤーがある場合はRuntimeErrorにする。レイヤーをベイクまたは削除してから実行する。
+
         - ロックしたインフルエンス(lockInfluenceWeights)は丸めない。
         - 丸めで生じた合計のずれ(1との差)は、丸めた後で最も大きいロックしていない値に足して吸収する
           (0未満にはしない。吸収した値はndigits+3桁に丸める)。
@@ -488,6 +499,7 @@ class SkinCluster(GeometryFilter):
             IndexError: verticesの番号が範囲外の場合。
             RuntimeError: ウェイトがロックされている・入力が接続されている場合、またはMayaが書き込みを拒否した場合。
         """
+        self._raise_if_layers()
         _require_bool(check, "check")
         with _edit_context("mlibSkinClusterRoundWeights", fast):
             if isinstance(ndigits, bool) or not isinstance(ndigits, int):
@@ -600,6 +612,7 @@ class SkinCluster(GeometryFilter):
     def smoothWeights(self, *, threshold=0.5, iterations=2, vertices=None, obeyMaxInfluences=None, geometryIndex=None):
         """MeshのスキンウェイトをMaya標準の近傍スムーズ処理でならす。
 
+        Skin Toolsのレイヤーがある場合はRuntimeErrorにする。レイヤーをベイクまたは削除してから実行する。
         cmds.skinClusterのsmoothWeightsを1回実行する。対象は先頭のMesh(``geometryIndex`` を指定するとその番号の形状)の、
         verticesで指定した頂点(Noneなら全体)で、
         インフルエンスのロックは変更しない。Mayaのsmoothweightsは選んでいる頂点を対象にするため、
@@ -629,6 +642,7 @@ class SkinCluster(GeometryFilter):
                 またはMayaが編集を拒否した場合。
             NotImplementedError: 出力がMeshでない場合。
         """
+        self._raise_if_layers()
         if isinstance(threshold, bool) or not isinstance(threshold, (int, float)):
             raise TypeError("thresholdは数値で指定してください")
         if not math.isfinite(threshold) or not 0.0 <= threshold <= 1.0:
@@ -671,6 +685,7 @@ class SkinCluster(GeometryFilter):
         ``cmds.skinCluster(edit=True, addInfluence=..., weight=0)`` で追加する。``weight`` が0より大きいときは、
         追加した後に ``cmds.skinPercent(transformValue=...)`` で、すべての点の値を ``weight`` にする
         (指定した順に1つずつ。ロックは最後に設定する)。全体を1回のUndoで戻せる。
+        Skin Toolsのレイヤーがある場合は、weightが0の追加だけを受け付ける。
 
         Args:
             joints (Joint | str | Iterable[Joint | str]): 追加するジョイント。空なら何もしない。
@@ -698,6 +713,8 @@ class SkinCluster(GeometryFilter):
             raise ValueError(f"weightは0以上1以下の有限な値で指定してください: {weight}")
         _require_bool(lockWeights, "lockWeights")
         self._require_valid("インフルエンスの追加")
+        if weight:
+            self._raise_if_layers()
         existing = {om2.MFnDependencyNode(path.node()).uuid().asString() for path in self._skin_fn.influenceObjects()}
         names = []
         for name in Object._input_names(joints):
@@ -725,6 +742,7 @@ class SkinCluster(GeometryFilter):
 
         ``joints`` に渡したインフルエンスを、階層の深いものから順に外す。親子のjointを一緒に渡してもよい。
         ``unused=True`` なら、ウェイトを持たない(使っていない)インフルエンスをすべて外す。
+        Skin Toolsのレイヤーがある場合はunused=Trueを拒否する(無効なレイヤーで使っている可能性があるため)。
 
         ``transferToParent=True`` (既定)では、外す前に、同じskinClusterの中で外さずに残る最も近い祖先のインフルエンスへ
         ウェイトを足す(元のウェイトをそのまま足して、外すほうを0にする)。
@@ -775,6 +793,7 @@ class SkinCluster(GeometryFilter):
         """
         _require_bool(unused, "unused")
         if unused:
+            self._raise_if_layers()
             if joints is not None or transferToParent is not _UNSET or requireAncestor is not _UNSET:
                 raise TypeError("unused=Trueは、joints・transferToParent・requireAncestorと同時に指定できません")
             return self._remove_unused_influences(repair)
@@ -1170,6 +1189,7 @@ class SkinCluster(GeometryFilter):
     ):
         """Meshの頂点またはNURBSのCVに、インフルエンスのウェイトを設定する。
 
+        Skin Toolsのレイヤーがある場合はRuntimeErrorにする。レイヤーをベイクまたは削除してから実行する。
         対象は先頭の形状で、``geometryIndex`` を指定するとその番号の形状になる
         (``weightList`` は形状どうしで共有する。:meth:`getWeights` を参照)。
         通常はcmds.setAttrで指定した点・列を書き、Undoが有効なら1チャンクにまとめる。
@@ -1222,6 +1242,7 @@ class SkinCluster(GeometryFilter):
             IndexError: 点の番号が範囲外の場合、またはgeometryIndexの番号の形状が無い場合。
             RuntimeError: Plugが編集できない、またはMayaが書き込みを拒否した場合。
         """
+        self._raise_if_layers()
         _require_bool(check, "check")
         if vertex is not None:
             if weights is not None or vertices is not None or broadcast is not False or rows is not False:
@@ -1305,6 +1326,7 @@ class SkinCluster(GeometryFilter):
     def setBlendWeights(self, weights, *, vertices=None, fast=False, check=False):
         """先頭形状の、頂点/CVごとのDQブレンドウェイト(``blendWeights``)を設定する。
 
+        Skin Toolsのレイヤーがある場合はRuntimeErrorにする。レイヤーをベイクまたは削除してから実行する。
         通常は、続いている頂点番号ごとに、範囲を指定した ``cmds.setAttr`` で書き込む。Undoが有効なら1回で戻せる。
         ``fast=True`` ではMFnSkinCluster.setBlendWeightsで書き、Undoには記録しない。
         check=Trueなら全対象の編集可否を先に検査する。スキニングの方法(``setMode(..., kind="skinning")``)は変えない。
@@ -1327,6 +1349,7 @@ class SkinCluster(GeometryFilter):
             RuntimeError: ノードが無効な場合、blendWeightsがロックされている・入力が接続されている場合
                 (check=Trueなら書く前に確かめる)、またはMayaが設定を拒否した場合。
         """
+        self._raise_if_layers()
         _require_bool(check, "check")
         with _edit_context("mlibSkinClusterSetBlendWeights", fast):
             self._require_valid("ブレンドウェイトの設定")
@@ -1386,7 +1409,9 @@ class SkinCluster(GeometryFilter):
         - ``ngSkinLayers``: ngSkinTools2のレイヤーのlist。レイヤーが無い場合と、ngSkinTools2を使えない場合はNone。
           NURBSではレイヤーを扱わずNoneとする。各レイヤーは ``name``・``enabled``・``opacity``・``parent`` (親レイヤーのlistの中の位置、またはNone)・
           ``index`` (親の中での順番)・``weights`` (``[[influenceの位置, 頂点ごとの値], ...]``)・
-          ``mask``・``dq`` (頂点ごとの値、またはNone)を持つ。
+          ``mask``・``dq`` (頂点ごとの値、またはNone)、``lockedInfluences`` (influenceの位置のlist)、
+          ``effects`` (mirrorWeights・mirrorMask・mirrorDq・mirrorDirection)を持つ。
+          ペイントツールの選択状態・色・スキン全体のミラー対応設定は保存しない。
 
         Returns:
             dict: 上の形の辞書。数値・文字列・list・辞書だけを含み、そのままJSONへ書ける。
@@ -1456,7 +1481,7 @@ class SkinCluster(GeometryFilter):
         - ``ngSkinLayers`` があり、ngSkinTools2を使える場合は、すでにあるレイヤーを消して、保存したレイヤーを
           作り直す(合成した結果のウェイトはngSkinTools2が書く)。使えない場合は ``skipped`` に記録して、
           合成した結果のウェイトだけを書く。保存したデータにレイヤーが無く、このskinClusterにレイヤーがある場合は、
-          レイヤーを変えずに ``skipped`` に記録する。
+          変更前にRuntimeErrorにする。レイヤーをベイクまたは削除してから実行する。
 
         頂点の対応付けは ``method`` で選ぶ。
 
@@ -1484,7 +1509,7 @@ class SkinCluster(GeometryFilter):
 
         Note:
             通常の書き込みは、全体を1回のUndoにまとめ(cmds.setAttr)、途中で失敗したら元に戻す。``fast=True`` はUndoに
-            記録しない。ただし、インフルエンスの追加(``cmds.skinCluster``)と、ngSkinTools2のレイヤーの作成は、
+            記録しない。ただし、インフルエンスの追加(``cmds.skinCluster``)と、ngSkinTools2のレイヤーの作成・設定変更は、
             ``fast=True`` でもMayaのコマンドで行う。
         """
         # 循環参照の回避: mlib.jsonはnodesを読み込むため、使う時点で読み込む。
@@ -1648,6 +1673,7 @@ class SkinCluster(GeometryFilter):
     def redistributeWeights(self, vertices, *, curve="cubic"):
         """先頭のMeshの頂点ウェイトを正規化し、イージングをかけてから、もう一度正規化する。
 
+        Skin Toolsのレイヤーがある場合はRuntimeErrorにする。レイヤーをベイクまたは削除してから実行する。
         頂点の番号はint()で変換し、重複を除いて小さい順に処理する。
         頂点ごとに読み取り・計算・書き込みを行い、すべての頂点を書き込めるかは先に確かめない。
         0のインフルエンスは0のまま。linearでも合計1へ正規化する。
@@ -1669,6 +1695,7 @@ class SkinCluster(GeometryFilter):
             RuntimeError: Mayaが読み取りや書き込みを拒否した場合。
             NotImplementedError: 出力がMeshでない場合。
         """
+        self._raise_if_layers()
         self._require_valid("ウェイトの再配分")
         if not self._mesh_path.hasFn(om2.MFn.kMesh):
             raise NotImplementedError("redistributeWeightsはMeshだけに対応しています")
@@ -1726,6 +1753,7 @@ class SkinCluster(GeometryFilter):
     def transferWeights(self, sourceTargetPairs, *, vertices=None, add=False, fast=False, check=False):
         """sourceとtargetの組ごとに、sourceのウェイトをtargetへ移す。
 
+        Skin Toolsのレイヤーがある場合はRuntimeErrorにする。レイヤーをベイクまたは削除してから実行する。
         組は指定した順に処理し、sourceが影響している頂点だけを変える。
 
         - すべての組の参照と登録を確かめてから処理する。同じインフルエンスどうしの組は飛ばす。
@@ -1762,6 +1790,7 @@ class SkinCluster(GeometryFilter):
                 ロックされている場合は、移す前に確かめて例外にする(skinPercentはロックされた要素を黙って飛ばすため)。
             NotImplementedError: fastで、ジオメトリが1つでない場合。
         """
+        self._raise_if_layers()
         _require_bool(check, "check")
         with _edit_context("mlibSkinClusterTransferWeights", fast):
             _require_bool(add, "add")
@@ -1859,7 +1888,7 @@ class SkinCluster(GeometryFilter):
                 入力の接続がある場合、force=Trueでノードがロックされているかリファレンスの場合、またはMayaの編集が失敗した場合。
 
         Note:
-            レイヤーかどうかは、接続している相手の名前や型を決まった文字列と比べて判定する。実際のレイヤーのデータは調べない。
+            レイヤーかどうかは、接続している相手の名前や型を決まった文字列と比べて判定する。標準Skin ToolsのAPIが使える場合は、空のデータノードを除く。
             保存するときにfloatへ戻すため、2進数の浮動小数点で厳密に合計が1になることは保証しない。
             書き込みの途中で失敗しても、それまでに終わった変更は自動では戻さない。
         """
@@ -1918,9 +1947,10 @@ class SkinCluster(GeometryFilter):
     def setMaxInfluences(self, count, *, maintain=None, prune=False, fast=False, check=False):
         """最大インフルエンス数の設定を変える。必要なら、先頭のMeshの0でない列の数も制限する。
 
+        Skin Toolsのレイヤーがある場合はRuntimeErrorにする。レイヤーをベイクまたは削除してから実行する。
         maxInfluencesとmaintainMaxInfluencesはPlugで設定し、skinClusterの編集コマンドでのバインドし直しは使わない。
 
-        - prune=False: すべてのウェイトやレイヤーは調べない。
+        - prune=False: すべてのウェイトは調べない。レイヤーの有無は常に調べる。
         - prune=True: 正規化した結果(ロックしたインフルエンス・レイヤーが無いか、合計が0の頂点が無いか)を先に確かめる。
 
         Args:
@@ -1946,6 +1976,7 @@ class SkinCluster(GeometryFilter):
             maxInfluences、maintainMaxInfluences(maintainを指定したとき)、pruneした値の順に設定する。
             後の書き込みに失敗しても、先に変えた設定や値を自動で戻す処理は持たない。
         """
+        self._raise_if_layers()
         _require_bool(check, "check")
         with _edit_context("mlibSkinClusterSetMaxInfluences", fast):
             if type(count) is not int:
@@ -2080,6 +2111,8 @@ class SkinCluster(GeometryFilter):
         from ..json.validationReport import ValidationReport
 
         saved = self._parse_weights_data(data)
+        if not saved["ngSkinLayers"]:
+            self._raise_if_layers()
         report = ValidationReport()
         count = len(self._weight_point_indices())
         if method == "index" and saved["vertexCount"] != count:
@@ -2296,6 +2329,13 @@ class SkinCluster(GeometryFilter):
                 "parent": ids.index(layer.parent_id) if layer.parent_id in ids else None,
                 "index": int(layer.index or 0),
                 "weights": weights,
+                "lockedInfluences": [positions[index] for index in layer.locked_influences if index in positions],
+                "effects": {
+                    "mirrorWeights": bool(layer.effects.mirror_weights),
+                    "mirrorMask": bool(layer.effects.mirror_mask),
+                    "mirrorDq": bool(layer.effects.mirror_dq),
+                    "mirrorDirection": int(layer.effects.mirror_direction),
+                },
             }
             for target in ("mask", "dq"):
                 values = layer.get_weights(target)
@@ -2357,6 +2397,18 @@ class SkinCluster(GeometryFilter):
                         if entry[target] is not None:
                             layer.set_weights(target, [entry[target][source] for source in sources], undo_enabled=undo)
                     created[position] = layer
+            # 全レイヤーの値を書いてから、合成結果を変える効果と編集ロックを戻す。
+            for position, layer in created.items():
+                entry = saved_layers[position]
+                layer.locked_influences = sorted({logical[columns[index]] for index in entry.get("lockedInfluences", []) if columns[index] is not None})
+                effects = entry.get("effects")
+                if effects is not None:
+                    layer.effects.configure_mirror(
+                        mirror_weights=effects["mirrorWeights"],
+                        mirror_mask=effects["mirrorMask"],
+                        mirror_dq=effects["mirrorDq"],
+                        mirror_direction=effects["mirrorDirection"],
+                    )
             for position in sorted(created, key=lambda item: saved_layers[item]["index"]):
                 created[position].index = saved_layers[position]["index"]
 
@@ -2370,7 +2422,7 @@ class SkinCluster(GeometryFilter):
         if not cmds.pluginInfo("ngSkinTools2", query=True, loaded=True):
             return None
         try:
-            # ngSkinTools2は任意の外部ツールのため、使うときにだけimportする。
+            # Skin ToolsはMayaの版とプラグインのロード状態に依存するため、使うときにだけimportする。
             from ngSkinTools2 import api
         except ImportError:
             return None
@@ -2551,6 +2603,17 @@ class SkinCluster(GeometryFilter):
                 raise ValueError(f"ngSkinToolsのレイヤー{entry['name']!r}の親が不正です: {parent}")
             if not isinstance(entry.get("enabled"), bool) or not _finite_number(entry.get("opacity")) or type(entry.get("index")) is not int:
                 raise ValueError(f"ngSkinToolsのレイヤー{entry['name']!r}の設定が不正です")
+            locked = entry.get("lockedInfluences", [])
+            if not isinstance(locked, list) or any(type(index) is not int or not 0 <= index < width for index in locked):
+                raise ValueError("レイヤーのlockedInfluencesはインフルエンスの位置のリストで指定してください")
+            effects = entry.get("effects")
+            if effects is not None and (
+                not isinstance(effects, dict)
+                or any(type(effects.get(key)) is not bool for key in ("mirrorWeights", "mirrorMask", "mirrorDq"))
+                or type(effects.get("mirrorDirection")) is not int
+                or effects["mirrorDirection"] not in (0, 1, 3)
+            ):
+                raise ValueError("レイヤーのeffectsのミラー設定が不正です")
             weights = entry.get("weights")
             if not isinstance(weights, list) or not all(
                 isinstance(item, list) and len(item) == 2 and type(item[0]) is int and 0 <= item[0] < width and column(item[1]) for item in weights
@@ -4183,7 +4246,7 @@ class SkinCluster(GeometryFilter):
 
         Returns:
             bool: つながっているノードの名前か型名に、レイヤーを見分けるための文字列が含まれていればTrue。
-                実際にレイヤーのデータがあるかは調べない。
+                標準Skin ToolsのAPIが使える場合は、レイヤーを全削除した空のデータノードを除く。
         """
         # ノード名・型だけが必要。genericアトリビュートを含む接続のPlug生成は避ける。
         fn = self._dependency_fn()
@@ -4192,6 +4255,10 @@ class SkinCluster(GeometryFilter):
             other_fn = om2.MFnDependencyNode(obj)
             node_name = other_fn.name().lower()
             node_type = other_fn.typeName.lower()
+            if node_type == "ngst2skinlayerdata":
+                api = self._ngskin_api()
+                if api is not None and not api.Layers(self._full_name()).list():
+                    continue
             if any(token in node_name or token in node_type for token in self._LAYER_TOKENS):
                 return True
         return False

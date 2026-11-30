@@ -58,9 +58,11 @@ TANGENT_KEYS = (
     ({"input": 12.0, "value": 1.0, "inAngle": 30.0, "outAngle": -10.0, "inWeight": 2.0, "outWeight": 1.0, "lock": False, "weightLock": False},),
     [{"input": 7.0, "value": 2.0}, {"input": 8.0, "value": 3.0, "lock": True}],
 )
-#: Maya 2022 では、filterCurve(keyReducer)を Undo しても出力先のアトリビュートが更新されない(Maya の制限。2023以降は戻る。docstring の Note)。
+#: Maya 2022〜2024では、filterCurve(keyReducer)を Undo しても出力先のアトリビュートが更新されない(Maya の制限。2025以降は戻る。docstring の Note)。
 KNOWN_REDUCE = (
-    {"pairs:*unit='rad*": "Maya の制限: Maya 2022 で Undo の後に出力先が古い値のまま(cmds.filterCurve でも同じ)"} if om2.MGlobal.apiVersion() < 20230000 else {}
+    {"pairs:*unit='rad*": "Maya の制限: Maya 2022〜2024で Undo の後に出力先が古い値のまま(cmds.filterCurve でも同じ)"}
+    if om2.MGlobal.apiVersion() < 20250000
+    else {}
 )
 
 

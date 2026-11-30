@@ -23,9 +23,14 @@ from mlib.json import ValidationReport
 from mlib.json.file import _dump
 from mlib.nodes import SkinCluster
 
-CONTENTS = r"C:\ProgramData\Autodesk\ApplicationPlugins\ngskintools2\Contents"
+# Maya2027では標準同梱版を優先し、旧版では別途導入した版を検査する。
+CONTENTS = os.path.join(os.path.dirname(sys.executable), "..", "plug-ins", "ngSkinTools")
+if not os.path.isfile(os.path.join(CONTENTS, "plug-ins", "ngSkinTools2.mll")):
+    CONTENTS = r"C:\ProgramData\Autodesk\ApplicationPlugins\ngskintools2\Contents"
 VERSION = cmds.about(version=True).split()[0][:4]
-NGSKIN_PLUGIN = os.path.join(CONTENTS, "plug-ins", VERSION, "ngSkinTools2.mll")
+NGSKIN_PLUGIN = os.path.join(CONTENTS, "plug-ins", "ngSkinTools2.mll")
+if not os.path.isfile(NGSKIN_PLUGIN):
+    NGSKIN_PLUGIN = os.path.join(CONTENTS, "plug-ins", VERSION, "ngSkinTools2.mll")
 
 
 class SkinWeightsCase(NamespaceCase):
@@ -466,7 +471,8 @@ class NgSkinLayersTest(SkinWeightsCase):
         top.set_weights(1, [0.25] * self.count)
         top.set_weights("mask", [vertex / float(self.count) for vertex in range(self.count)])
         top.opacity = 0.7
-        child = self.layers.add("child", parent=top)
+        group = self.layers.add("group", force_empty=True)
+        child = self.layers.add("child", parent=group)
         child.set_weights(3, [0.3] * self.count)
 
     def tearDown(self):
@@ -484,7 +490,7 @@ class NgSkinLayersTest(SkinWeightsCase):
     def test_layers_round_trip(self):
         """ngSkinTools2のレイヤーはexportWeightsで保存され、importWeightsで名前・親・不透明度ごと作り直され、Undoでレイヤーが無くなる。"""
         expected = self.skin.getWeightsData()
-        self.assertEqual([layer["name"] for layer in expected["ngSkinLayers"]], ["base", "top", "child"])
+        self.assertEqual([layer["name"] for layer in expected["ngSkinLayers"]], ["base", "top", "group", "child"])
         layout = self.describe(self.layers)
         self.skin.exportWeights(self.path)
         self.layers.clear()
@@ -503,6 +509,9 @@ class NgSkinLayersTest(SkinWeightsCase):
 
     def test_layers_into_another_skin(self):
         """namespaceMapを使って別のskinClusterへ読み込むと、同じ構成のレイヤーと同じウェイトが作られる。"""
+        layer = self.layers.list()[1]
+        layer.effects.configure_mirror(mirror_weights=True, mirror_mask=True, mirror_direction=0)
+        layer.locked_influences = [0, 2]
         expected = self.skin.getWeightsData()
         self.skin.exportWeights(self.path)
         other = self.ns + "B"
@@ -514,16 +523,125 @@ class NgSkinLayersTest(SkinWeightsCase):
         target = self.api.Layers(skin.getName())
         self.cleanup = [target]
         self.assertEqual(self.describe(target), self.describe(self.layers))
+        self.assertEqual(skin.getWeightsData()["ngSkinLayers"], expected["ngSkinLayers"])
         self.assertRowsAlmostEqual(skin.getWeightsData()["weights"]["values"], expected["weights"]["values"], places=6)
 
     def test_existing_layers_are_kept_without_saved_layers(self):
-        """ngSkinLayersがNoneのデータをsetWeightsDataへ渡すと、既存のレイヤーは残り、報告のskippedに1件入る。"""
+        """レイヤーなしのデータは更新前に拒否し、合成結果とレイヤーを維持する。"""
+        before = self.skin.getWeightsData()
+        data = dict(before, ngSkinLayers=None)
+        with self.assertRaises(RuntimeError):
+            self.skin.setWeightsData(data)
+        self.assertEqual(self.skin.getWeightsData(), before)
+
+    def test_effects_locks_and_group_round_trip(self):
+        """空の親レイヤー・ミラー効果・レイヤー別ロックとDQを保存し、Undo/Redoで戻す。"""
+        group = self.layers.add("group", force_empty=True)
+        child = self.layers.list()[1]
+        child.parent = group
+        group.set_weights("mask", [0.8] * self.count)
+        child.set_weights("dq", [0.4] * self.count)
+        child.effects.configure_mirror(mirror_weights=True, mirror_mask=True, mirror_dq=True, mirror_direction=0)
+        child.locked_influences = [0, 2]
+        expected = self.skin.getWeightsData()
+        weights = self.allWeights()
+        self.skin.setWeightsData(expected)
+        self.assertEqual(self.skin.getWeightsData()["ngSkinLayers"], expected["ngSkinLayers"])
+        self.assertRowsAlmostEqual(self.allWeights(), weights, places=6)
+        cmds.undo()
+        self.assertEqual(self.skin.getWeightsData()["ngSkinLayers"], expected["ngSkinLayers"])
+        cmds.redo()
+        self.assertEqual(self.skin.getWeightsData()["ngSkinLayers"], expected["ngSkinLayers"])
+
+    def test_invalid_layer_settings_do_not_edit(self):
+        """不正な効果とロック番号を、更新前に拒否する。"""
+        before = self.skin.getWeightsData()
+        for key, value in (("effects", {}), ("effects", {"mirrorWeights": True}), ("lockedInfluences", [99])):
+            with self.subTest(key=key, value=value):
+                data = self.skin.getWeightsData()
+                data["ngSkinLayers"][0][key] = value
+                with self.assertRaises(ValueError):
+                    self.skin.setWeightsData(data)
+                self.assertEqual(self.skin.getWeightsData(), before)
+
+    def test_direct_edits_reject_layers(self):
+        """合成結果だけを書き換える編集は、通常とfastの両方でレイヤーを保護する。"""
+        before = self.skin.getWeightsData()
+        operations = [
+            lambda: self.skin.mirrorWeights(),
+            lambda: self.skin.smoothWeights(),
+            lambda: self.skin.redistributeWeights([0]),
+            lambda: self.skin.setMaxInfluences(2),
+            lambda: self.skin.pruneWeights(0.1),
+            lambda: self.skin.roundWeights(),
+            lambda: self.skin.limitInfluences(2),
+            lambda: self.skin.normalizeWeights(),
+            lambda: self.skin.removeInfluences(unused=True),
+            lambda: self.skin.addInfluences(self.joints, weight=0.1),
+            lambda: self.skin.transferWeights([(self.joints[3], self.joints[2])]),
+        ]
+        for fast in (False, True):
+            with self.subTest(fast=fast):
+                with self.assertRaises(RuntimeError):
+                    self.skin.setWeights(self.joints, [1.0, 0.0, 0.0, 0.0], broadcast=True, fast=fast)
+                with self.assertRaises(RuntimeError):
+                    self.skin.setBlendWeights([0.0] * self.count, fast=fast)
+        for operation in operations:
+            with self.assertRaises(RuntimeError):
+                operation()
+        self.assertEqual(self.skin.getWeightsData(), before)
+
+    def test_remove_influence_with_layers_undo_redo(self):
+        """末端のウェイトを親へ移し、登録解除と全レイヤーをUndo/Redoできる。"""
+        before = self.skin.getWeightsData()["ngSkinLayers"]
+        self.skin.removeInfluences([self.joints[-1]])
+        after = self.skin.getWeightsData()["ngSkinLayers"]
+        self.assertEqual(len(self.skin.getInfluences()), 3)
+        cmds.undo()
+        self.assertEqual(len(self.skin.getInfluences()), 4)
+        self.assertEqual(self.skin.getWeightsData()["ngSkinLayers"], before)
+        cmds.redo()
+        self.assertEqual(len(self.skin.getInfluences()), 3)
+        self.assertEqual(self.skin.getWeightsData()["ngSkinLayers"], after)
+
+    def test_legacy_layers_without_optional_settings(self):
+        """旧保存データの効果・ロック省略を読み、無効・空として復元する。"""
         data = self.skin.getWeightsData()
-        data["ngSkinLayers"] = None
-        report = self.skin.setWeightsData(data)
-        self.assertEqual(len(report.skipped), 1)
-        self.assertIn("ngSkinToolsのレイヤー", report.skipped[0])
-        self.assertEqual(len(self.layers.list()), 3)
+        for entry in data["ngSkinLayers"]:
+            entry.pop("effects")
+            entry.pop("lockedInfluences")
+        self.skin.setWeightsData(data)
+        for layer in self.layers.list():
+            self.assertFalse(layer.effects.mirror_weights)
+            self.assertEqual(layer.locked_influences, [])
+
+    def test_fast_layer_round_trip(self):
+        """fastでもレイヤーの効果と値を復元し、Undoの有効設定を変えない。"""
+        layer = self.layers.list()[1]
+        layer.effects.configure_mirror(mirror_mask=True)
+        expected = self.skin.getWeightsData()["ngSkinLayers"]
+        state = cmds.undoInfo(query=True, state=True)
+        self.skin.setWeightsData(self.skin.getWeightsData(), fast=True)
+        self.assertEqual(self.skin.getWeightsData()["ngSkinLayers"], expected)
+        self.assertEqual(cmds.undoInfo(query=True, state=True), state)
+
+    def test_copy_rejects_layered_destination(self):
+        """転送先のレイヤーがある場合は、コピー前に拒否して元の値を保つ。"""
+        other = self.ns + "Copy"
+        cmds.namespace(add=other)
+        self.extra_namespaces.append(other)
+        joints = self.makeJoints(other)
+        source = mlib.bindSkin(joints, self.makePlane(other, "mesh", 4))
+        before = self.skin.getWeightsData()
+        with self.assertRaises(RuntimeError):
+            source.copyWeightsTo(self.skin)
+        self.assertEqual(self.skin.getWeightsData(), before)
+
+    def test_empty_layer_data_allows_direct_write(self):
+        """全レイヤーを削除した空のデータノードは、通常のウェイト編集を妨げない。"""
+        self.layers.clear()
+        self.scramble()
+        self.assertEqual(self.allWeights()[0], [1.0, 0.0, 0.0, 0.0])
 
 
 if __name__ == "__main__":

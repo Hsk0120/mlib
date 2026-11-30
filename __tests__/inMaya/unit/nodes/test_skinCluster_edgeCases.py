@@ -309,7 +309,7 @@ class CopyDestinationTest(_SkinCase):
         cmds.undo()
         self.assertFalse(cmds.objExists(created.getName(full=True)))
 
-    @unittest.skipIf(int(cmds.about(apiVersion=True)) < 20230000, "skinCluster の multi は Maya 2023 から")
+    @unittest.skipIf(int(cmds.about(apiVersion=True)) < 20240000, "skinCluster の multi は Maya 2024 から")
     def test_mesh_with_several_skins(self):
         """複数のスキンで変形されたメッシュは ValueError。"""
         multi = self.plane("multi")

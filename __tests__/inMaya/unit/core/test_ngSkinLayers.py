@@ -21,9 +21,14 @@ from support.namespaceCase import NamespaceCase
 from mlib.core import ngSkinLayers
 from mlib.nodes import Joints, SkinCluster
 
-CONTENTS = r"C:\ProgramData\Autodesk\ApplicationPlugins\ngskintools2\Contents"
+# Maya2027の標準同梱版を優先する。
+CONTENTS = os.path.join(os.path.dirname(sys.executable), "..", "plug-ins", "ngSkinTools")
+if not os.path.isfile(os.path.join(CONTENTS, "plug-ins", "ngSkinTools2.mll")):
+    CONTENTS = r"C:\ProgramData\Autodesk\ApplicationPlugins\ngskintools2\Contents"
 VERSION = cmds.about(version=True).split()[0][:4]
-PLUGIN = os.path.join(CONTENTS, "plug-ins", VERSION, "ngSkinTools2.mll")
+PLUGIN = os.path.join(CONTENTS, "plug-ins", "ngSkinTools2.mll")
+if not os.path.isfile(PLUGIN):
+    PLUGIN = os.path.join(CONTENTS, "plug-ins", VERSION, "ngSkinTools2.mll")
 
 
 @unittest.skipUnless(os.path.exists(PLUGIN), "ngSkinTools2 is not available for this Maya version")
