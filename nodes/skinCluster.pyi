@@ -267,7 +267,7 @@ class SkinCluster(GeometryFilter):
                 ロックしていないインフルエンスがすべて0の頂点は変えない。
                 ロックが無ければ、skinPercentの結果と同じ値になる。Falseなら0にするだけで、ほかの値は変えない。既定はTrue。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -296,7 +296,7 @@ class SkinCluster(GeometryFilter):
             vertices (Component | Components | int | str | Iterable | None): 対象の頂点。番号の規則は :meth:`getWeights` と同じ。
                 Noneならすべての頂点。既定はNone。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -326,7 +326,7 @@ class SkinCluster(GeometryFilter):
             vertices (Component | Components | int | str | Iterable | None): 対象の頂点。番号の規則は :meth:`getWeights` と同じ。
                 Noneならすべての頂点。既定はNone。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -458,10 +458,10 @@ class SkinCluster(GeometryFilter):
             登録されていない番号にウェイトが残る(Mayaの動き)。そのため、追加とウェイトの設定を分けている。
         """
         ...
-    def removeInfluences(self, joints: str | Node | Iterable | None = ..., *, unused: bool = ..., transferToParent: bool = ..., requireAncestor: bool = ..., repair: bool = ...) -> Nodes:
+    def removeInfluences(self, influences: str | Node | Iterable | None = ..., *, unused: bool = ..., transferToParent: bool = ..., requireAncestor: bool = ..., repair: bool = ...) -> Nodes:
         """インフルエンスの登録を外す(1つでも複数でもよい)。ノードそのものは削除しない。
 
-        ``joints`` に渡したインフルエンスを、階層の深いものから順に外す。親子のjointを一緒に渡してもよい。
+        ``influences`` に渡したインフルエンスを、階層の深いものから順に外す。親子のjointを一緒に渡してもよい。
         ``unused=True`` なら、ウェイトを持たない(使っていない)インフルエンスをすべて外す。
         Skin Toolsのレイヤーがある場合はunused=Trueを拒否する(無効なレイヤーで使っている可能性があるため)。
 
@@ -479,7 +479,7 @@ class SkinCluster(GeometryFilter):
         途中で失敗しても、それまでに終わった変更(修正・移し替え・解除)は自動では戻さない。
 
         Args:
-            joints (str | Node | Iterable | None): 外す、登録済みのインフルエンス。1つでも複数でもよい。
+            influences (str | Node | Iterable | None): 外す、登録済みのインフルエンス。1つでも複数でもよい。
                 名前かNodeのどちらか一方の形で指定する。unused=Trueとは同時に指定できない。既定はNone。
             unused (bool): Trueなら、ウェイトを持たないインフルエンスをすべて外す。既定はFalse。
                 このときrepairは「正しくないウェイトを直してから、使っていないものを探す」になり、正規化やロックの解除はしない。
@@ -492,12 +492,12 @@ class SkinCluster(GeometryFilter):
                 :meth:`removeInvalidWeights` と同じく取り除いてから処理する。直すときに正規化はしない。既定はFalse。
 
         Returns:
-            Nodes: 登録を外したノード。jointsを渡したときは渡した順、unused=Trueではインフルエンスの順に並ぶ。
+            Nodes: 登録を外したノード。influencesを渡したときは渡した順、unused=Trueではインフルエンスの順に並ぶ。
                 unused=Trueで対象が無ければ空の集まり。
 
         Raises:
             TypeError: unused・transferToParent・requireAncestor・repairがboolでない場合、インフルエンスの入力の型が正しくない場合、
-                jointsもunused=Trueも指定していない場合、またはunused=Trueとjoints・transferToParent・requireAncestorを同時に指定した場合。
+                influencesもunused=Trueも指定していない場合、またはunused=Trueとinfluences・transferToParent・requireAncestorを同時に指定した場合。
             ValueError: インフルエンスが空・未登録・重複の場合、すべてのインフルエンスを外そうとした場合
                 (unused=Trueで、外すと1つも残らなくなる場合も含む)、または
                 transferToParent=TrueかつrequireAncestor=Trueで、残る祖先のインフルエンスが無いものがある場合。
@@ -508,7 +508,7 @@ class SkinCluster(GeometryFilter):
 
         Examples:
             >>> skin.removeInfluences("hand_JNT")                           # 1つ外して、親のインフルエンスへウェイトを移す
-            >>> skin.removeInfluences(joints, transferToParent=False)       # Maya標準の配り直しで外す
+            >>> skin.removeInfluences(influences, transferToParent=False)       # Maya標準の配り直しで外す
             >>> skin.removeInfluences("root_JNT", requireAncestor=False)    # 祖先が無ければMaya標準の配り直しに任せる
             >>> removed = skin.removeInfluences(unused=True)                # 使っていないものをすべて外す
         """
@@ -612,7 +612,7 @@ class SkinCluster(GeometryFilter):
 
         Args:
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、``weightList`` とその要素のロック・入力の接続。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、``weightList`` とその要素のロック・入力の接続。
 
         Returns:
             None: 値を返さない。正しくない要素が無ければ何もしない。
@@ -660,16 +660,16 @@ class SkinCluster(GeometryFilter):
             NotImplementedError: 出力がMeshでない場合。
         """
         ...
-    def setInfluencesLocked(self, joints: str | Node | Iterable, state: bool = ..., *, fast: bool = ..., check: bool = ...) -> None:
+    def setInfluencesLocked(self, influences: str | Node | Iterable, state: bool = ..., *, fast: bool = ..., check: bool = ...) -> None:
         """インフルエンスのウェイトのロック(lockInfluenceWeights)を設定する。
 
         ロックしたインフルエンスの値は、Mayaのペイントや、:meth:`setWeights` の ``normalize=True`` でも変わらない。
 
         Args:
-            joints (str | Node | Iterable): 登録済みのインフルエンス。複数指定するときは、名前とオブジェクトを混ぜない。
+            influences (str | Node | Iterable): 登録済みのインフルエンス。複数指定するときは、名前とオブジェクトを混ぜない。
             state (bool): Trueならロックし、Falseならロックを外す。既定はTrue。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -680,7 +680,7 @@ class SkinCluster(GeometryFilter):
             RuntimeError: lockInfluenceWeightsがロックされている・入力が接続されている場合。
         """
         ...
-    def unlockedInfluences(self, joints: str | Node | Iterable | None = ...) -> GeneratorContextManager[SkinCluster]:
+    def unlockedInfluences(self, influences: str | Node | Iterable | None = ...) -> GeneratorContextManager[SkinCluster]:
         """指定したインフルエンスのウェイトのロックを一時的に外し、withを抜けるときに元へ戻す。
 
         withに入るときにロックしていたインフルエンスだけを外す(:meth:`setInfluencesLocked` と同じ
@@ -700,7 +700,7 @@ class SkinCluster(GeometryFilter):
         元のロックを設定する。withの中の操作を取り消したいときは、抜けてからUndoする。
 
         Args:
-            joints (str | Node | Iterable | None): 対象の、登録済みのインフルエンス。Noneならすべてのインフルエンス。
+            influences (str | Node | Iterable | None): 対象の、登録済みのインフルエンス。Noneならすべてのインフルエンス。
                 複数指定するときは、名前とオブジェクトを混ぜない(:meth:`setInfluencesLocked` と同じ)。既定はNone。
 
         Yields:
@@ -715,17 +715,17 @@ class SkinCluster(GeometryFilter):
             .. code-block:: python
 
                 with skin.unlockedInfluences():
-                    skin.setWeights(["spine_JNT"], [1.0], vertices=[0], normalize=True)
+                    skin.setWeights(["spine_JNT"], [1.0], components=[0], normalize=True)
         """
         ...
     @overload
-    def getWeights(self, joints: str | Node | Iterable | None = ..., *, vertices: Component | Components | int | str | Iterable | None = ..., vertex: Component | int | str, nonzero: bool = ..., rows: Literal[False] = ..., geometryIndex: int | None = ...) -> dict[Node, float]: ...
+    def getWeights(self, influences: str | Node | Iterable | None = ..., *, components: Component | Components | int | str | Iterable | None = ..., component: Component | int | str, nonzero: bool = ..., rows: Literal[False] = ..., geometryIndex: int | None = ...) -> dict[Node, float]: ...
     @overload
-    def getWeights(self, joints: str | Node | Iterable | None = ..., *, vertices: Component | Components | int | str | Iterable | None = ..., vertex: None = ..., nonzero: bool = ..., rows: Literal[True], geometryIndex: int | None = ...) -> list[list[float]]: ...
+    def getWeights(self, influences: str | Node | Iterable | None = ..., *, components: Component | Components | int | str | Iterable | None = ..., component: None = ..., nonzero: bool = ..., rows: Literal[True], geometryIndex: int | None = ...) -> list[list[float]]: ...
     @overload
-    def getWeights(self, joints: str | Node | Iterable | None = ..., *, vertices: Component | Components | int | str | Iterable | None = ..., vertex: None = ..., nonzero: bool = ..., rows: Literal[False] = ..., geometryIndex: int | None = ...) -> om2.MDoubleArray: ...
+    def getWeights(self, influences: str | Node | Iterable | None = ..., *, components: Component | Components | int | str | Iterable | None = ..., component: None = ..., nonzero: bool = ..., rows: Literal[False] = ..., geometryIndex: int | None = ...) -> om2.MDoubleArray: ...
     @overload
-    def getWeights(self, joints: str | Node | Iterable | None = ..., *, vertices: Component | Components | int | str | Iterable | None = ..., vertex: Component | int | str | None = ..., nonzero: bool = ..., rows: bool = ..., geometryIndex: int | None = ...) -> om2.MDoubleArray | list[list[float]] | dict[Node, float]:
+    def getWeights(self, influences: str | Node | Iterable | None = ..., *, components: Component | Components | int | str | Iterable | None = ..., component: Component | int | str | None = ..., nonzero: bool = ..., rows: bool = ..., geometryIndex: int | None = ...) -> om2.MDoubleArray | list[list[float]] | dict[Node, float]:
         """指定したインフルエンスのウェイトを、MeshまたはNURBSから取得する。
 
         対象は先頭の形状で、``geometryIndex`` を指定するとその番号の形状になる。
@@ -734,38 +734,38 @@ class SkinCluster(GeometryFilter):
         点とインフルエンスは指定順に返す。NURBSでは周期方向の重複CVを先頭側へ読み替える。
         Noneで全点を取得するときは独立CVだけを通し番号順に列挙する。
 
-        ``vertex=`` を渡すと、その頂点/CV1つについて、すべてのインフルエンスのウェイトを辞書で返す
-        (``skin.getWeights(vertex=5)``)。この形では ``joints``・``vertices``・``rows`` は指定できない。
+        ``component=`` を渡すと、その頂点/CV1つについて、すべてのインフルエンスのウェイトを辞書で返す
+        (``skin.getWeights(component=5)``)。この形では ``influences``・``components``・``rows`` は指定できない。
 
         Args:
-            joints (str | Node | Iterable | None): 登録済みのインフルエンス。空・重複を許さず、名前かNodeに揃える。
-                vertexを指定しないときは必須。既定はNone。
-            vertices (Component | Components | int | str | Iterable | None): 対象の頂点/CV。Noneなら全点。
+            influences (str | Node | Iterable | None): 登録済みのインフルエンス。空・重複を許さず、名前かNodeに揃える。
+                componentを指定しないときは必須。既定はNone。
+            components (Component | Components | int | str | Iterable | None): 対象の頂点/CV。Noneなら全点。
                 Meshは頂点番号、カーブはCV番号、曲面はu*numCVsInV+vの通し番号を使う。
                 CV/SurfaceCVやcv[u][v]の名前も指定できる。素の(u, v)は2つの通し番号として扱う。
                 別形状・重複は拒否し、空なら空の結果を返す。既定はNone。
-            vertex (Component | int | str | None): 辞書の形で取得する、対象の形状の頂点/CV1つ。番号・周期CVの規則はverticesと同じ。既定はNone。
-            nonzero (bool): vertexを指定したときに、Trueなら値が0でないインフルエンスだけを返す。既定はFalse。
+            component (Component | int | str | None): 辞書の形で取得する、対象の形状の頂点/CV1つ。番号・周期CVの規則はcomponentsと同じ。既定はNone。
+            nonzero (bool): componentを指定したときに、Trueなら値が0でないインフルエンスだけを返す。既定はFalse。
             rows (bool): Trueなら点ごとの行。既定はFalseは1列のMDoubleArray。
             geometryIndex (int | None): 対象の形状の番号(``input``・``outputGeometry`` の論理番号。
                 ``getGeometryIndices(geometry)`` で求める)。Noneなら先頭の形状。既定はNone。
 
         Returns:
-            om2.MDoubleArray | list[list[float]] | dict[Node, float]: 点の順、各点の中はjointsの順の単位なしの値。
+            om2.MDoubleArray | list[list[float]] | dict[Node, float]: 点の順、各点の中はinfluencesの順の単位なしの値。
                 flat[i*K+j]またはrows[i][j]が、i番目の点とj番目のインフルエンスに対応する。
                 シーンから独立した値で、変更してもウェイトへ反映されない。
-                vertexを指定したときは、インフルエンスのオブジェクト(:meth:`getInfluences` と同じ型)からウェイトへの辞書。
-                influenceObjects()の物理的な順番に並び、そのまま ``setWeights(辞書, vertex=..., normalize=...)`` へ渡せる。
+                componentを指定したときは、インフルエンスのオブジェクト(:meth:`getInfluences` と同じ型)からウェイトへの辞書。
+                influenceObjects()の物理的な順番に並び、そのまま ``setWeights(辞書, component=..., normalize=...)`` へ渡せる。
 
         Raises:
             TypeError: 入力の型が不正、rows・nonzeroがboolでない、geometryIndexがintでない場合、
-                jointsもvertexも指定していない場合、vertexとjoints・vertices・rowsを同時に指定した場合、
-                またはvertexなしでnonzeroを指定した場合。
-            ValueError: インフルエンスが空・未登録・重複、点が重複・別形状の場合、またはvertexが1つでない場合。
+                influencesもcomponentも指定していない場合、componentとinfluences・components・rowsを同時に指定した場合、
+                またはcomponentなしでnonzeroを指定した場合。
+            ValueError: インフルエンスが空・未登録・重複、点が重複・別形状の場合、またはcomponentが1つでない場合。
             IndexError: 点の番号が範囲外の場合、またはgeometryIndexの番号の形状が無い場合。
         """
         ...
-    def setWeights(self, joints: str | Node | Iterable | Mapping[str | Node, float], weights: Iterable[float] | Iterable[Iterable[float]] | None = ..., *, vertices: Component | Components | int | str | Iterable | None = ..., vertex: Component | int | str | None = ..., normalize: bool = ..., broadcast: bool = ..., rows: bool = ..., geometryIndex: int | None = ..., fast: bool = ..., check: bool = ...) -> None:
+    def setWeights(self, influences: str | Node | Iterable | Mapping[str | Node, float], weights: Iterable[float] | Iterable[Iterable[float]] | None = ..., *, components: Component | Components | int | str | Iterable | None = ..., component: Component | int | str | None = ..., normalize: bool = ..., broadcast: bool = ..., rows: bool = ..., geometryIndex: int | None = ..., fast: bool = ..., check: bool = ...) -> None:
         """Meshの頂点またはNURBSのCVに、インフルエンスのウェイトを設定する。
 
         Skin Toolsのレイヤーがある場合はRuntimeErrorにする。レイヤーをベイクまたは削除してから実行する。
@@ -781,10 +781,10 @@ class SkinCluster(GeometryFilter):
         normalize=Falseは生値を書き、normalizeWeights・maintainMaxInfluencesによる再配分は行わない。
         lockInfluenceWeightsを理由とした指定列の拒否や、レイヤーの検出はしない。
 
-        ``vertex=`` を渡すと、その頂点/CV1つに、インフルエンスからウェイトへの辞書で設定する
-        (``skin.setWeights({"a_JNT": 0.7, "b_JNT": 0.3}, vertex=5, normalize=True)``。
-        ``setWeights(list(辞書), list(辞書.values()), vertices=[vertex], normalize=normalize)`` と同じ)。
-        この形では ``weights``・``vertices``・``broadcast``・``rows`` は指定できず、``normalize`` は必ず書く
+        ``component=`` を渡すと、その頂点/CV1つに、インフルエンスからウェイトへの辞書で設定する
+        (``skin.setWeights({"a_JNT": 0.7, "b_JNT": 0.3}, component=5, normalize=True)``。
+        ``setWeights(list(辞書), list(辞書.values()), components=[component], normalize=normalize)`` と同じ)。
+        この形では ``weights``・``components``・``broadcast``・``rows`` は指定できず、``normalize`` は必ず書く
         (取り違えて、黙って正規化されない・されることが無いようにするため)。
 
         - ``normalize=True``: 指定したインフルエンスに指定した値を書く。指定しなかったインフルエンスは
@@ -792,37 +792,37 @@ class SkinCluster(GeometryFilter):
         - ``normalize=False``: 指定したインフルエンスだけに値をそのまま書き、ほかは変えない。
 
         Args:
-            joints (str | Node | Iterable | Mapping[str | Node, float]): 登録済みのインフルエンス。空・重複を許さず、名前かNodeに揃える。
-                vertexを指定したときは、登録済みのインフルエンスからウェイトへの辞書(空にはできない。
-                ``getWeights(vertex=...)`` の戻り値をそのまま渡せる)。
-            weights (Iterable[float] | Iterable[Iterable[float]] | None): 点数V×列数Kの有限な値。点の順、各点内はjointsの順。
-                rows=TrueならK列の行をV行、broadcast=Trueなら全点に共通するK個を渡す。vertexを指定しないときは必須。既定はNone。
-            vertices (Component | Components | int | str | Iterable | None): 対象の頂点/CV。番号と周期CVの規則はgetWeightsと同じ。
+            influences (str | Node | Iterable | Mapping[str | Node, float]): 登録済みのインフルエンス。空・重複を許さず、名前かNodeに揃える。
+                componentを指定したときは、登録済みのインフルエンスからウェイトへの辞書(空にはできない。
+                ``getWeights(component=...)`` の戻り値をそのまま渡せる)。
+            weights (Iterable[float] | Iterable[Iterable[float]] | None): 点数V×列数Kの有限な値。点の順、各点内はinfluencesの順。
+                rows=TrueならK列の行をV行、broadcast=Trueなら全点に共通するK個を渡す。componentを指定しないときは必須。既定はNone。
+            components (Component | Components | int | str | Iterable | None): 対象の頂点/CV。番号と周期CVの規則はgetWeightsと同じ。
                 Noneは全点、空は何も変更しない。weightsの行はこの指定順に対応する。既定はNone。
-            vertex (Component | int | str | None): 辞書の形で設定する、対象の形状の頂点/CV1つ。既定はNone。
-            normalize (bool): Trueなら上記の規則で合計1へ正規化する。既定はFalse。vertexを指定したときは省けない。
+            component (Component | int | str | None): 辞書の形で設定する、対象の形状の頂点/CV1つ。既定はNone。
+            normalize (bool): Trueなら上記の規則で合計1へ正規化する。既定はFalse。componentを指定したときは省けない。
             broadcast (bool): TrueならK個を全対象点へ書く。rowsと同時に指定できない。既定はFalse。
             rows (bool): Trueならweightsを点ごとの行で受け取る。既定はFalse。
             geometryIndex (int | None): 対象の形状の番号(``input``・``outputGeometry`` の論理番号。
                 ``getGeometryIndices(geometry)`` で求める)。Noneなら先頭の形状。既定はNone。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、全部の要素のロック・入力の接続など(通常・fastとも)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、全部の要素のロック・入力の接続など(通常・fastとも)。
 
         Returns:
             None: 値を返さない。
 
         Raises:
             TypeError: 入力の型が不正、bool引数がboolでない、geometryIndexがintでない場合、
-                vertexを指定しないのにweightsが無い・jointsが辞書の場合、
-                vertexを指定してjointsが辞書でない・normalizeを省いた場合、
-                またはvertexとweights・vertices・broadcast・rowsを同時に指定した場合。
+                componentを指定しないのにweightsが無い・influencesが辞書の場合、
+                componentを指定してinfluencesが辞書でない・normalizeを省いた場合、
+                またはcomponentとweights・components・broadcast・rowsを同時に指定した場合。
             ValueError: 数・指定形式・有限性が不正、インフルエンスが空・未登録・重複、
-                点が重複・別形状、正規化できない場合、またはvertexが1つでない場合。
+                点が重複・別形状、正規化できない場合、またはcomponentが1つでない場合。
             IndexError: 点の番号が範囲外の場合、またはgeometryIndexの番号の形状が無い場合。
             RuntimeError: Plugが編集できない、またはMayaが書き込みを拒否した場合。
         """
         ...
-    def getBlendWeights(self, *, vertices: Component | Components | int | str | Iterable | None = ...) -> list[float]:
+    def getBlendWeights(self, *, components: Component | Components | int | str | Iterable | None = ...) -> list[float]:
         """先頭形状の、頂点/CVごとのDQブレンドウェイト(``blendWeights``)を取得する。
 
         DQブレンドウェイトは、スキニングの方法が ``"weightBlended"`` のときに使う値で、頂点ごとに
@@ -830,7 +830,7 @@ class SkinCluster(GeometryFilter):
         値が書かれていない頂点は、Mayaの既定と同じ0.0になる。
 
         Args:
-            vertices (Component | Components | int | str | Iterable | None): 取得する頂点/CV。Noneなら全独立点。
+            components (Component | Components | int | str | Iterable | None): 取得する頂点/CV。Noneなら全独立点。
                 指定のしかたは :meth:`getWeights` と同じ。既定はNone。
 
         Returns:
@@ -843,7 +843,7 @@ class SkinCluster(GeometryFilter):
             RuntimeError: ノードが無効(削除済み)な場合。
         """
         ...
-    def setBlendWeights(self, weights: Iterable[float], *, vertices: Component | Components | int | str | Iterable | None = ..., fast: bool = ..., check: bool = ...) -> None:
+    def setBlendWeights(self, weights: Iterable[float], *, components: Component | Components | int | str | Iterable | None = ..., fast: bool = ..., check: bool = ...) -> None:
         """先頭形状の、頂点/CVごとのDQブレンドウェイト(``blendWeights``)を設定する。
 
         Skin Toolsのレイヤーがある場合はRuntimeErrorにする。レイヤーをベイクまたは削除してから実行する。
@@ -852,11 +852,11 @@ class SkinCluster(GeometryFilter):
         check=Trueなら全対象の編集可否を先に検査する。スキニングの方法(``setMode(..., kind="skinning")``)は変えない。
 
         Args:
-            weights (Iterable[float]): 0以上1以下の値。対象の頂点と同じ数だけ渡し、verticesの指定の順に対応する。
-            vertices (Component | Components | int | str | Iterable | None): 書き込む頂点/CV。Noneなら全独立点(番号順)。
+            weights (Iterable[float]): 0以上1以下の値。対象の頂点と同じ数だけ渡し、componentsの指定の順に対応する。
+            components (Component | Components | int | str | Iterable | None): 書き込む頂点/CV。Noneなら全独立点(番号順)。
                 指定のしかたは :meth:`setWeights` と同じ。空なら何もしない。既定はNone。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -945,7 +945,7 @@ class SkinCluster(GeometryFilter):
             namespaceMap (dict[str, str] | None): 名前空間の対応。既定はNone。
             method (str): 頂点の対応付けの方法。``"index"`` (既定)か ``"position"``。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。``MFnSkinCluster.setWeights`` を使う。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、ウェイト(``weightList`` の要素)とDQブレンドウェイトへ書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、ウェイト(``weightList`` の要素)とDQブレンドウェイトへ書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             ValidationReport: 見つからなかったインフルエンス(missing)と、書かなかったもの(skipped)。
@@ -997,7 +997,7 @@ class SkinCluster(GeometryFilter):
             namespaceMap (dict[str, str] | None): 名前空間の対応。既定はNone。
             method (str): 頂点の対応付けの方法。``"index"`` (既定)か ``"position"``。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。:meth:`setWeightsData` の ``check`` と同じ。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。:meth:`setWeightsData` の ``check`` と同じ。
 
         Returns:
             ValidationReport: 見つからなかったインフルエンスと、書かなかったもの。
@@ -1100,7 +1100,7 @@ class SkinCluster(GeometryFilter):
                 Noneならすべての頂点。既定はNone。
             add (bool): Trueなら、targetの値にsourceの値を足す(合計は変わらない)。Falseならsourceの値で置き換える。既定はFalse。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、ウェイトの要素へ書き込めるか(ロック・入力の接続が無いか)。通常の経路(verticesもadd=Trueも指定しないとき)では、skinPercentがロックされた要素を黙って飛ばすため、checkに関係なく ``weightList`` のロックを確かめる。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、ウェイトの要素へ書き込めるか(ロック・入力の接続が無いか)。通常の経路(verticesもadd=Trueも指定しないとき)では、skinPercentがロックされた要素を黙って飛ばすため、checkに関係なく ``weightList`` のロックを確かめる。
 
         Returns:
             None: 値を返さない。
@@ -1165,7 +1165,7 @@ class SkinCluster(GeometryFilter):
                 物理的な順番で前にあるものを優先する。force=Trueとは同時に指定できない。既定はNone。
             force (bool): Trueなら、上の決まりで強制的に正規化する。既定はFalse。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、ウェイト(``weightList`` とその要素)のロック・入力の接続。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、ウェイト(``weightList`` とその要素)のロック・入力の接続。
 
         Returns:
             None: 値を返さない。インフルエンスの登録数とnormalizeWeightsの設定は変えない。
@@ -1223,7 +1223,7 @@ class SkinCluster(GeometryFilter):
                 値が並んだときは物理的な順番で前にあるものを優先する。インフルエンスの登録は削除しない。
                 Falseなら、すでにある値は変えない。既定はFalse。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、設定の2つのPlug(prune=Trueではすべてのウェイトも)へ書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、設定の2つのPlug(prune=Trueではすべてのウェイトも)へ書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。通常の書き込みは、Undoが有効なら同じチャンクに記録する。
@@ -1505,7 +1505,7 @@ class SkinCluster(GeometryFilter):
     def _geometry_skin_uuids(node: Node) -> list[str]:
         """形状を変形しているskinClusterのUUIDを集める。
 
-        集め方はDagNode.getSkinClusters(influence=False)と同じ(インフルエンスとしての接続は見ない)。
+        集め方はDagNode.getSkinClusters(asInfluence=False)と同じ(インフルエンスとしての接続は見ない)。
 
         Args:
             node (Node): 調べるノード。DAGノードでなければ空になる。
@@ -1641,11 +1641,11 @@ class SkinCluster(GeometryFilter):
             list[int]: 指定順の通し番号。重複なし。
         """
         ...
-    def _require_influences(self, joints: str | Node | Iterable) -> list[int]:
+    def _require_influences(self, influences: str | Node | Iterable) -> list[int]:
         """インフルエンスの指定を確かめ、指定した順の物理的な番号へ変える。シーンは変えない。
 
         Args:
-            joints (str | Node | Iterable): インフルエンスの指定。この順で番号を返す。
+            influences (str | Node | Iterable): インフルエンスの指定。この順で番号を返す。
 
         Returns:
             list[int]: influenceObjects()の中での物理的な番号。weights[]の論理番号ではない。
@@ -1951,14 +1951,14 @@ class SkinCluster(GeometryFilter):
                 例えば[0, 1, 3, 2]は[(0, 0, 2), (2, 3, 1), (3, 2, 1)]。
         """
         ...
-    def _influence_indices(self, joints: Iterable[str], influences: om2.MDagPathArray) -> list[int | None]:
+    def _influence_indices(self, requested_influences: Iterable[str], available_influences: om2.MDagPathArray) -> list[int | None]:
         """インフルエンスの名前を物理的な番号へ変える。
 
         1回の操作の中では、UUIDと名前の検索表を作り直さずに使い回す。
 
         Args:
-            joints (Iterable[str]): インフルエンスの名前。この順で番号を返す。
-            influences (om2.MDagPathArray): 操作を始めたときのインフルエンスの並び。
+            requested_influences (Iterable[str]): インフルエンスの名前。この順で番号を返す。
+            available_influences (om2.MDagPathArray): 操作を始めたときのインフルエンスの並び。
 
         Returns:
             list[int | None]: 入力の順の物理的な番号。登録されていなければNone。
@@ -2296,7 +2296,7 @@ class SkinClusters(Nodes[SkinCluster]):
     def addInfluences(self, joints: Joint | str | Iterable[Joint | str], *, weight: float = ..., lockWeights: bool = ...) -> list[None]:
         """各要素の :meth:`~mlib.nodes.skinCluster.SkinCluster.addInfluences` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def removeInfluences(self, joints: str | Node | Iterable | None = ..., *, unused: bool = ..., transferToParent: bool = ..., requireAncestor: bool = ..., repair: bool = ...) -> list[Nodes]:
+    def removeInfluences(self, influences: str | Node | Iterable | None = ..., *, unused: bool = ..., transferToParent: bool = ..., requireAncestor: bool = ..., repair: bool = ...) -> list[Nodes]:
         """各要素の :meth:`~mlib.nodes.skinCluster.SkinCluster.removeInfluences` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def getBindPose(self) -> list[DagPose | None]:
@@ -2323,19 +2323,19 @@ class SkinClusters(Nodes[SkinCluster]):
     def getInfluenceVertices(self, influence: str | Node, *, threshold: float = ...) -> list[Vertices]:
         """各要素の :meth:`~mlib.nodes.skinCluster.SkinCluster.getInfluenceVertices` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def setInfluencesLocked(self, joints: str | Node | Iterable, state: bool = ..., *, fast: bool = ..., check: bool = ...) -> list[None]:
+    def setInfluencesLocked(self, influences: str | Node | Iterable, state: bool = ..., *, fast: bool = ..., check: bool = ...) -> list[None]:
         """各要素の :meth:`~mlib.nodes.skinCluster.SkinCluster.setInfluencesLocked` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def getWeights(self, joints: str | Node | Iterable | None = ..., *, vertices: Component | Components | int | str | Iterable | None = ..., vertex: Component | int | str | None = ..., nonzero: bool = ..., rows: bool = ..., geometryIndex: int | None = ...) -> list[om2.MDoubleArray | list[list[float]] | dict[Node, float]]:
+    def getWeights(self, influences: str | Node | Iterable | None = ..., *, components: Component | Components | int | str | Iterable | None = ..., component: Component | int | str | None = ..., nonzero: bool = ..., rows: bool = ..., geometryIndex: int | None = ...) -> list[om2.MDoubleArray | list[list[float]] | dict[Node, float]]:
         """各要素の :meth:`~mlib.nodes.skinCluster.SkinCluster.getWeights` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def setWeights(self, joints: str | Node | Iterable | Mapping[str | Node, float], weights: Iterable[float] | Iterable[Iterable[float]] | None = ..., *, vertices: Component | Components | int | str | Iterable | None = ..., vertex: Component | int | str | None = ..., normalize: bool = ..., broadcast: bool = ..., rows: bool = ..., geometryIndex: int | None = ..., fast: bool = ..., check: bool = ...) -> list[None]:
+    def setWeights(self, influences: str | Node | Iterable | Mapping[str | Node, float], weights: Iterable[float] | Iterable[Iterable[float]] | None = ..., *, components: Component | Components | int | str | Iterable | None = ..., component: Component | int | str | None = ..., normalize: bool = ..., broadcast: bool = ..., rows: bool = ..., geometryIndex: int | None = ..., fast: bool = ..., check: bool = ...) -> list[None]:
         """各要素の :meth:`~mlib.nodes.skinCluster.SkinCluster.setWeights` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def getBlendWeights(self, *, vertices: Component | Components | int | str | Iterable | None = ...) -> list[list[float]]:
+    def getBlendWeights(self, *, components: Component | Components | int | str | Iterable | None = ...) -> list[list[float]]:
         """各要素の :meth:`~mlib.nodes.skinCluster.SkinCluster.getBlendWeights` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def setBlendWeights(self, weights: Iterable[float], *, vertices: Component | Components | int | str | Iterable | None = ..., fast: bool = ..., check: bool = ...) -> list[None]:
+    def setBlendWeights(self, weights: Iterable[float], *, components: Component | Components | int | str | Iterable | None = ..., fast: bool = ..., check: bool = ...) -> list[None]:
         """各要素の :meth:`~mlib.nodes.skinCluster.SkinCluster.setBlendWeights` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def getWeightsData(self) -> list[dict]:
@@ -2404,7 +2404,7 @@ class SkinClusters(Nodes[SkinCluster]):
     def loadDeformerWeights(self, path: str | os.PathLike, *, fast: bool = ..., check: bool = ...) -> list[None]:
         """各要素の :meth:`~mlib.nodes.geometryFilter.GeometryFilter.loadDeformerWeights` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def copyDeformerWeightsTo(self, other: GeometryFilter | str, *, geometryIndex: int | None = ..., otherGeometryIndex: int | None = ..., fast: bool = ..., check: bool = ...) -> list[GeometryFilter]:
+    def copyDeformerWeightsTo(self, target: GeometryFilter | str, *, sourceGeometryIndex: int | None = ..., targetGeometryIndex: int | None = ..., fast: bool = ..., check: bool = ...) -> list[GeometryFilter]:
         """各要素の :meth:`~mlib.nodes.geometryFilter.GeometryFilter.copyDeformerWeightsTo` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def getShadingEngines(self) -> list[Nodes[ShadingEngine]]:
@@ -2434,7 +2434,7 @@ class SkinClusters(Nodes[SkinCluster]):
     def getType(self, *, inherited: bool = ...) -> list[str | list[str]]:
         """各要素の :meth:`~mlib.nodes.node.Node.getType` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def hasFn(self, fn: int) -> list[bool]:
+    def hasFn(self, fnType: int) -> list[bool]:
         """各要素の :meth:`~mlib.nodes.node.Node.hasFn` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def getClassification(self) -> list[list[str]]:
@@ -2443,7 +2443,7 @@ class SkinClusters(Nodes[SkinCluster]):
     def isClassified(self, classification: str) -> list[bool]:
         """各要素の :meth:`~mlib.nodes.node.Node.isClassified` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def isType(self, type: str) -> list[bool]:
+    def isType(self, nodeType: str) -> list[bool]:
         """各要素の :meth:`~mlib.nodes.node.Node.isType` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def isLocked(self) -> list[bool]:

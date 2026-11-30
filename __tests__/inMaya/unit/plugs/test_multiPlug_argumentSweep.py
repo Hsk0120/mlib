@@ -161,8 +161,8 @@ def _expect_next(case, call):
     """vacant なら、すでにある番号に無い番号。そうでなければ、入力の接続・ロックを避けた要素。"""
     index = call.result.getIndex()
     name = _full(call.target)
-    start = call.kwargs.get("start", -1)
-    if call.kwargs.get("vacant"):
+    start = call.kwargs.get("startIndex", -1)
+    if call.kwargs.get("unusedIndexOnly"):
         case.assertNotIn(index, _indices(call.target))
         case.assertGreaterEqual(index, max(start, 0))
         return
@@ -210,9 +210,9 @@ def _expect_connect(case, call):
 
 def _expect_disconnect(case, call):
     """入力元から、マルチアトリビュートのどの要素へもつながっていない(nextAvailable で探した場合)。"""
-    if not call.kwargs.get("nextAvailable", call.kwargs.get("na")) or call.kwargs.get("other") is None:
+    if not call.kwargs.get("nextAvailable", call.kwargs.get("na")) or call.kwargs.get("source") is None:
         return
-    source = _full(mlib.getPlug(call.kwargs["other"]))
+    source = _full(mlib.getPlug(call.kwargs["source"]))
     case.assertFalse([index for index in _indices(call.target) if cmds.isConnected(source, f"{_full(call.target)}[{index}]")])
 
 
@@ -234,9 +234,9 @@ class MultiPlugArgumentSweepTest(_SweepCase):
         Method(
             "getNextAvailable",
             _attr("cmp"),
-            values={"start": START_VALUES},
-            replace=("start",),
-            invalid={"start": (True, 1.5, "a", 2147483648), "checkLocked": (1, "yes"), "checkChildren": (1, "yes"), "vacant": (1, "yes")},
+            values={"startIndex": START_VALUES},
+            replace=("startIndex",),
+            invalid={"startIndex": (True, 1.5, "a", 2147483648), "checkLocked": (1, "yes"), "checkChildren": (1, "yes"), "unusedIndexOnly": (1, "yes")},
             expect=_expect_next,
         ),
         Method(
@@ -285,8 +285,8 @@ class MultiPlugConnectArgumentSweepTest(_SweepCase):
             _attr("lst"),
             args=(_lazy_plug("src1.outA", "<要素2の入力元>"),),
             kwargs={"nextAvailable": True},
-            values={"other": (_lazy_plug("src1.outA", "<要素2の入力元>"), _lazy_plug("src1.outC", "<つないでいない入力元>"), None)},
-            replace=("other",),
+            values={"source": (_lazy_plug("src1.outA", "<要素2の入力元>"), _lazy_plug("src1.outC", "<つないでいない入力元>"), None)},
+            replace=("source",),
             conflicts=(("nextAvailable", "na"),),
             state=_multi_state,
             expect=_expect_disconnect,

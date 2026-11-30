@@ -3,7 +3,7 @@
 import maya.api.OpenMaya as om2
 
 
-def getPlug(value):
+def getPlug(target):
     """アトリビュート名やAPIのオブジェクトからプラグを取得する。
 
     値は ``plug.get()`` で取得する。シーンは変更しない。まだ作られていないマルチアトリビュートの要素も取得でき、
@@ -11,7 +11,7 @@ def getPlug(value):
     クラスはアトリビュートの定義から選ぶ。クラスを選ぶために値を評価することはない。
 
     Args:
-        value (str | Plug | om2.MPlug): アトリビュート名、mlibのプラグ、またはMaya API 2.0のオブジェクト。
+        target (str | Plug | om2.MPlug): アトリビュート名、mlibのプラグ、またはMaya API 2.0のオブジェクト。
 
     Returns:
         Plug: アトリビュートの型に合ったオブジェクト。既存のPlugを渡すと、有効かどうかを調べ直さずに
@@ -31,14 +31,14 @@ def getPlug(value):
     Examples:
         >>> import mlib
         >>> translate_x = mlib.getPlug("pCube1.translateX")
-        >>> value = translate_x.get()
+        >>> target = translate_x.get()
     """
     # 循環参照の回避: plugsはcmdsを参照するため、使う時点で読み込む。
     from ..plugs.plug import DeletedAttributeError, Plug
 
     # ノードが残っていてアトリビュートだけが削除されたMPlugは、mlib.getNodeと同じ例外にする。
-    if isinstance(value, om2.MPlug) and not value.isNull:
-        owner = value.node()
-        if om2.MObjectHandle(owner).isValid() and not Plug._mplug_attribute_exists(value, owner):
+    if isinstance(target, om2.MPlug) and not target.isNull:
+        owner = target.node()
+        if om2.MObjectHandle(owner).isValid() and not Plug._mplug_attribute_exists(target, owner):
             raise DeletedAttributeError("削除されたアトリビュートのMPlugからはPlugを作成できません")
-    return Plug._resolve_input(value)
+    return Plug._resolve_input(target)

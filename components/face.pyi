@@ -139,30 +139,30 @@ class Face(Component):
         """
         ...
     @overload
-    def getConnected(self, *, type: Literal["face"] = ...) -> Faces: ...
+    def getConnected(self, *, componentType: Literal["face"] = ...) -> Faces: ...
     @overload
-    def getConnected(self, *, type: Literal["edge"]) -> Edges: ...
+    def getConnected(self, *, componentType: Literal["edge"]) -> Edges: ...
     @overload
-    def getConnected(self, *, type: Literal["vertex"]) -> Vertices: ...
+    def getConnected(self, *, componentType: Literal["vertex"]) -> Vertices: ...
     @overload
-    def getConnected(self, *, type: str = ...) -> Faces | Edges | Vertices:
+    def getConnected(self, *, componentType: str = ...) -> Faces | Edges | Vertices:
         """このフェースの隣にあるコンポーネントを取得する。
 
-        ``type`` で、取得する種類を選ぶ。どれも自身(このフェースのエッジ・頂点)は含めない。
+        ``componentType`` で、取得する種類を選ぶ。どれも自身(このフェースのエッジ・頂点)は含めない。
 
         - ``"face"``: このフェースとエッジを共有するフェース(``MItMeshPolygon.getConnectedFaces``)。
         - ``"edge"``: このフェースの頂点につながる、フェース外のエッジ。フェース自身のエッジは :meth:`getEdges` で取得する。
         - ``"vertex"``: このフェースとエッジでつながる、フェース外の頂点。フェース自身の頂点は :meth:`getVertices` で取得する。
 
         Args:
-            type (str): 取得する種類。``"face"``・``"edge"``・``"vertex"``。既定は ``"face"``。
+            componentType (str): 取得する種類。``"face"``・``"edge"``・``"vertex"``。既定は ``"face"``。
 
         Returns:
-            Faces | Edges | Vertices: ``type`` に合う集まり。番号の小さい順に並び、重なりは無い。
+            Faces | Edges | Vertices: ``componentType`` に合う集まり。番号の小さい順に並び、重なりは無い。
 
         Raises:
-            TypeError: typeが文字列でない場合。
-            ValueError: typeが ``"face"``・``"edge"``・``"vertex"`` のどれでもない場合。
+            TypeError: componentTypeが文字列でない場合。
+            ValueError: componentTypeが ``"face"``・``"edge"``・``"vertex"`` のどれでもない場合。
             IndexError: 番号が今の範囲の外にある場合。
             RuntimeError: Shapeが無効な場合。
         """
@@ -397,7 +397,7 @@ class Faces(Components):
     def getArea(self, worldSpace: bool = ..., *, uv: bool = ..., uvSet: str | None = ..., ws: bool = ...) -> list[float]:
         """各要素の :meth:`~mlib.components.face.Face.getArea` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def getConnected(self, *, type: str = ...) -> list[Faces | Edges | Vertices]:
+    def getConnected(self, *, componentType: str = ...) -> list[Faces | Edges | Vertices]:
         """各要素の :meth:`~mlib.components.face.Face.getConnected` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def getVertexFaces(self) -> list[VertexFaces]:

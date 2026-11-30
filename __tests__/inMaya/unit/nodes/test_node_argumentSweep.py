@@ -187,7 +187,7 @@ def _expect_get_type(case, call):
 
 
 def _expect_has_fn(case, call):
-    case.assertEqual(call.result, call.target.mnode().hasFn(call.kwargs["fn"]))
+    case.assertEqual(call.result, call.target.mnode().hasFn(call.kwargs["fnType"]))
 
 
 def _expect_is_classified(case, call):
@@ -197,7 +197,7 @@ def _expect_is_classified(case, call):
 
 def _expect_is_type(case, call):
     inherited = cmds.nodeType(_full(call), inherited=True)
-    name = {"multDL": "multDoubleLinear"}.get(call.kwargs["type"], call.kwargs["type"])
+    name = {"multDL": "multDoubleLinear"}.get(call.kwargs["nodeType"], call.kwargs["nodeType"])
     case.assertEqual(call.result, name in inherited)
 
 
@@ -912,9 +912,9 @@ METHODS = (
         "hasFn",
         _make_node,
         args=(om2.MFn.kTransform,),
-        values={"fn": (om2.MFn.kTransform, om2.MFn.kDagNode, om2.MFn.kMesh, om2.MFn.kDependencyNode, 0)},
-        replace=("fn",),
-        invalid={"fn": ("a", 1.5, True, None)},
+        values={"fnType": (om2.MFn.kTransform, om2.MFn.kDagNode, om2.MFn.kMesh, om2.MFn.kDependencyNode, 0)},
+        replace=("fnType",),
+        invalid={"fnType": ("a", 1.5, True, None)},
         expect=_expect_has_fn,
     ),
     Method(
@@ -930,9 +930,9 @@ METHODS = (
         "isType",
         _make_node,
         args=("transform",),
-        values={"type": ("transform", "dagNode", "entity", "shape", "mesh", "multDL", "multDoubleLinear", "argumentSweepNoType")},
-        replace=("type",),
-        invalid={"type": ("", 1.5, None)},
+        values={"nodeType": ("transform", "dagNode", "entity", "shape", "mesh", "multDL", "multDoubleLinear", "argumentSweepNoType")},
+        replace=("nodeType",),
+        invalid={"nodeType": ("", 1.5, None)},
         expect=_expect_is_type,
         plural=_make_plural,
     ),
@@ -1241,9 +1241,9 @@ NODES_METHODS = (
         "callEach",
         _make_nodes,
         args=("getType",),
-        values={"method": ("getType", "getName", "isValid")},
-        replace=("method",),
-        invalid={"method": (1.5, "", "_full_name", "__repr__", "argumentSweepMissing")},
+        values={"methodName": ("getType", "getName", "isValid")},
+        replace=("methodName",),
+        invalid={"methodName": (1.5, "", "_full_name", "__repr__", "argumentSweepMissing")},
         expect=_expect_call_each,
         writes=False,
     ),

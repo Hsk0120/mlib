@@ -102,7 +102,7 @@ class BindSkinTest(NamespaceCase):
         """weightsとjointsを両方渡すと、ファイルのインフルエンスも加えて書き込む。書き込んだ後の設定はファイルの値になる。"""
         path, content = self.exported()
         target = self.cube("target")
-        skin = mlib.bindSkin([self.joints[0]], target, weights=str(path), normalizeWeights=2)
+        skin = mlib.bindSkin([self.joints[0]], target, weightsFile=str(path), normalizeWeights=2)
         name = skin.getName(full=True)
         self.assertEqual(len(cmds.skinCluster(name, query=True, influence=True)), 3)
         source = mlib.getNode(cmds.ls(cmds.listHistory(self.source), type="skinCluster")[0])
@@ -116,20 +116,20 @@ class BindSkinTest(NamespaceCase):
         path, _ = self.exported()
         curve = cmds.curve(degree=1, point=[(0, 0, 0), (1, 0, 0)], name="curve")
         with self.assertRaisesRegex(ValueError, "メッシュが必要"):
-            mlib.bindSkin(None, curve, weights=str(path))
+            mlib.bindSkin(None, curve, weightsFile=str(path))
         target = self.cube("target")
         with self.assertRaisesRegex(ValueError, "インフルエンスがシーンに1つもありません"):
-            mlib.bindSkin(None, target, weights=str(path), namespaceMap={self.ns: self.ns + "Missing"})
+            mlib.bindSkin(None, target, weightsFile=str(path), namespaceMap={self.ns: self.ns + "Missing"})
         no_positions, _ = self.exported({"positions": []})
         with self.assertRaisesRegex(ValueError, "頂点の位置がありません"):
-            mlib.bindSkin(None, target, weights=str(no_positions), method="position")
+            mlib.bindSkin(None, target, weightsFile=str(no_positions), method="position")
         self.assertFalse(cmds.ls(cmds.listHistory(target), type="skinCluster"))
 
     def test_missing_file_and_nodes(self):
         """無いweightsのファイルはOSError、無いジョイント・無いジオメトリはRuntimeErrorで、skinClusterを作らない。"""
         mesh = self.cube("target")
         with self.assertRaises(OSError):
-            mlib.bindSkin(None, mesh, weights=str(_TEMP / f"mlibBindSkin_missing_{uuid.uuid4().hex}.json"))
+            mlib.bindSkin(None, mesh, weightsFile=str(_TEMP / f"mlibBindSkin_missing_{uuid.uuid4().hex}.json"))
         for joints, geometry in ((["noSuchJoint"], mesh), (self.joints, "noSuchGeometry")):
             with self.subTest(joints=joints, geometry=geometry), self.assertRaises(RuntimeError):
                 mlib.bindSkin(joints, geometry)
@@ -140,7 +140,7 @@ class BindSkinTest(NamespaceCase):
         path, _content = self.exported()
         target = self.cube("target")
         shape = cmds.listRelatives(target, shapes=True, fullPath=True)[0]
-        skin = mlib.bindSkin(None, shape, weights=str(path))
+        skin = mlib.bindSkin(None, shape, weightsFile=str(path))
         self.assertEqual(cmds.ls(cmds.listHistory(target), type="skinCluster"), [skin.getName()])
         source_skin = cmds.ls(cmds.listHistory(self.source), type="skinCluster")[0]
         for got, want in zip(

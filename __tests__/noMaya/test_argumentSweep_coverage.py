@@ -21,14 +21,7 @@ _PACKAGE = Path(__file__).resolve().parents[2]
 _UNIT = _PACKAGE / "__tests__" / "inMaya" / "unit"
 
 #: 引数を網羅するテストの行を持たない公開 def と、その理由。キーは ``"パッケージ/ファイル.py:クラス.メソッド"``(fnmatch の形)。
-EXCLUDED = {
-    "common/progress.py:_ProgressLine.*": "progressBar が返す内部の表示クラス。progressBar の行と test_progress.py が確かめる",
-    "common/progress.py:_MainProgressBar.*": "progressBar が返す内部の表示クラス。progressBar の行と test_progress.py が確かめる",
-    "nodes/blendShape.py:_Directories.*": "ターゲットのフォルダーを読み書きする内部のクラス。BlendShape のフォルダーのメソッドの行が確かめる",
-    "components/edge.py:_Topology.*": "エッジのループをたどる内部のクラス。Edge・Edges のメソッドの行が確かめる",
-    "decorator.py:_UndoChunk.*": "undoChunk が返す内部のクラス。undoChunk の行が確かめる",
-    "util.py:_PointGrid.*": "近い点を探す内部のクラス。Mesh.getMirrorVertexMap などの行が確かめる",
-}
+EXCLUDED = {}
 
 
 def _source_key(function):

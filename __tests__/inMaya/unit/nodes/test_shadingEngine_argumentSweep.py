@@ -93,7 +93,7 @@ def _expect_get_shader(case, call):
 def _expect_set_shader(case, call):
     """setShader の後の接続元が、渡したシェーダー(とoutput)になっていることを確かめる。"""
     case.assertIsNone(call.result)
-    kind, shader, output = call.kwargs.get("kind", "surface"), call.kwargs["shader"], call.kwargs.get("output")
+    kind, shader, output = call.kwargs.get("kind", "surface"), call.kwargs["shader"], call.kwargs.get("outputAttr")
     text = str(shader)
     if "." not in text:
         text += "." + (output or ("displacement" if kind == "displacement" else "outColor"))
@@ -184,9 +184,9 @@ METHODS = (
         "setShader",
         _make_engine,
         args=(_named("mat*", 1, mlib.getNode),),
-        values={"shader": SHADER_VALUES, "kind": KINDS, "output": (None, "outColor", "outTransparency")},
-        replace=("shader", "output"),
-        invalid={"shader": SHADER_INVALID, "kind": KIND_INVALID, "output": ("noSuchAttr", 1.5)},
+        values={"shader": SHADER_VALUES, "kind": KINDS, "outputAttr": (None, "outColor", "outTransparency")},
+        replace=("shader", "outputAttr"),
+        invalid={"shader": SHADER_INVALID, "kind": KIND_INVALID, "outputAttr": ("noSuchAttr", 1.5)},
         expect=_expect_set_shader,
         limit=40,
     ),

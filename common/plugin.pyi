@@ -41,17 +41,17 @@ class Plugin(_VersionedItem):
         """
         ...
     @classmethod
-    def ensureNodePlugin(cls, type: str) -> None:
+    def ensureNodePlugin(cls, nodeType: str) -> None:
         """指定したノード型に必要な、Maya標準のプラグインをロードする。
 
         Args:
-            type (str): 作るMayaのノード型。HumanIKの型でなければ何もしない。
+            nodeType (str): 作るMayaのノード型。HumanIKの型でなければ何もしない。
 
         Returns:
             None: 値を返さない。
 
         Raises:
-            TypeError: typeが文字列でない場合。
+            TypeError: nodeTypeが文字列でない場合。
             RuntimeError: Mayaがプラグインのロードを拒否した場合。
         """
         ...

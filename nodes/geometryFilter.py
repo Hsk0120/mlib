@@ -194,7 +194,7 @@ class GeometryFilter(Node):
                 同じ番号を2回指定できない。指定した順にweightsと対応する。既定はNone。
             geometryIndex (int | None): 変形する形状の番号(``input``・``weightList`` の論理番号)。既定はNone(先頭の形状)。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -283,7 +283,7 @@ class GeometryFilter(Node):
         Args:
             path (str | os.PathLike): 読み込むファイルパス。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、全部の形状の要素へ書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、全部の形状の要素へ書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -334,41 +334,41 @@ class GeometryFilter(Node):
             for index, _, values in plans:
                 self.setDeformerWeights(values, geometryIndex=index, fast=fast)
 
-    def copyDeformerWeightsTo(self, other, *, geometryIndex=None, otherGeometryIndex=None, fast=False, check=False):
+    def copyDeformerWeightsTo(self, target, *, sourceGeometryIndex=None, targetGeometryIndex=None, fast=False, check=False):
         """デフォーマーのウェイトを別のデフォーマーへ写す。
 
         写す先は、頂点数が同じ別のデフォーマーか、同じデフォーマーの別の形状。
         頂点番号どうしで対応させ、位置では合わせない。通常は1回のUndoで戻せる。
 
         Args:
-            other (GeometryFilter | str): 写す先のデフォーマー。
-            geometryIndex (int | None): 写す元(自身)の形状の番号。既定はNone(先頭の形状)。
-            otherGeometryIndex (int | None): 写す先の形状の番号。既定はNone(先頭の形状)。
+            target (GeometryFilter | str): 写す先のデフォーマー。
+            sourceGeometryIndex (int | None): 写す元(自身)の形状の番号。既定はNone(先頭の形状)。
+            targetGeometryIndex (int | None): 写す先の形状の番号。既定はNone(先頭の形状)。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。:meth:`setDeformerWeights` の ``check`` と同じ。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。:meth:`setDeformerWeights` の ``check`` と同じ。
 
         Returns:
             GeometryFilter: 写す先のデフォーマー。
 
         Raises:
-            TypeError: fast・checkがbool以外の場合、otherがデフォーマーでない場合、geometryIndexがintでない場合、
+            TypeError: fast・checkがbool以外の場合、targetがデフォーマーでない場合、sourceGeometryIndexがintでない場合、
                 またはどちらかがデフォーマーのウェイトを持たない型(skinClusterなど)の場合。
             ValueError: 頂点数が違う場合。
             IndexError: 指定した番号の形状が無い場合、または形状が1つも無い場合。
-            RuntimeError: otherの名前のノードが無い場合、アトリビュートがロックされているか入力が接続されている場合、
+            RuntimeError: targetの名前のノードが無い場合、アトリビュートがロックされているか入力が接続されている場合、
                 またはMayaが書き込みを拒否した場合。
         """
         _require_bool(check, "check")
         with _edit_context("mlibGeometryFilterCopyDeformerWeightsTo", fast):
-            target = other if isinstance(other, GeometryFilter) else Node(Object._input_name(other))
+            target = target if isinstance(target, GeometryFilter) else Node(Object._input_name(target))
             if not isinstance(target, GeometryFilter):
-                raise TypeError(f"otherはデフォーマーで指定してください: {target.getType()}: {target._full_name()}")
-            values = self.getDeformerWeights(geometryIndex=geometryIndex)
-            otherGeometryIndex = target._default_geometry_index(otherGeometryIndex)
-            _, count = target._deformer_weight_plug(otherGeometryIndex)
+                raise TypeError(f"targetはデフォーマーで指定してください: {target.getType()}: {target._full_name()}")
+            values = self.getDeformerWeights(geometryIndex=sourceGeometryIndex)
+            targetGeometryIndex = target._default_geometry_index(targetGeometryIndex)
+            _, count = target._deformer_weight_plug(targetGeometryIndex)
             if count != len(values):
                 raise ValueError(f"頂点数が違います: {len(values)}と{count}")
-            target.setDeformerWeights(values, geometryIndex=otherGeometryIndex, fast=fast, check=check)
+            target.setDeformerWeights(values, geometryIndex=targetGeometryIndex, fast=fast, check=check)
             return target
 
     def _deformer_fn(self):

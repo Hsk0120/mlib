@@ -73,7 +73,7 @@ def _expect_length(case, call):
 def _expect_connected(case, call):
     """type の種類の集まりを返す(既定はエッジ)。"""
     names = {"edge": "Edges", "face": "Faces", "vertex": "Vertices"}
-    case.assertEqual(type(call.result).__name__, names[call.kwargs.get("type", "edge")])
+    case.assertEqual(type(call.result).__name__, names[call.kwargs.get("componentType", "edge")])
 
 
 def _expect_center(case, call):
@@ -123,7 +123,7 @@ class EdgeArgumentSweepTest(ArgumentSweepCase):
         ),
         Method("getCenter", _edge, conflicts=(SPACE,), expect=_expect_center, plural=_edge_pair),
         Method("getLoop", _edge, expect=_expect_loop),
-        Method("getConnected", _edge, invalid={"type": (1.5, "bogus", None)}, expect=_expect_connected),
+        Method("getConnected", _edge, invalid={"componentType": (1.5, "bogus", None)}, expect=_expect_connected),
         Method("isOnBoundary", _edge),
         Method("isSmooth", _edge),
         Method("setSmooth", _edge, state=_smooth_state, expect=_expect_smooth, plural=_edge_pair),

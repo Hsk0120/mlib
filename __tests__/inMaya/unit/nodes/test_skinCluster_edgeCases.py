@@ -129,7 +129,7 @@ class BlendWeightsTest(_SkinCase):
         """頂点の指定の型が違えば TypeError。"""
         for vertices in (1.5, object()):
             with self.subTest(vertices=repr(vertices)), self.assertRaises(TypeError):
-                self.skin.getBlendWeights(vertices=vertices)
+                self.skin.getBlendWeights(components=vertices)
 
 
 class WeightsFileTest(_SkinCase):
@@ -230,9 +230,9 @@ class InfluenceLockEdgeTest(_SkinCase):
 
     def test_normalize_with_locked_full_weight(self):
         """ロックしたインフルエンスが合計 1 を持つ頂点では、指定を 0 にしても例外にせず変えない。"""
-        self.skin.setWeights(self.joints, [0.0, 0.0, 1.0], vertices=[0], normalize=False)
+        self.skin.setWeights(self.joints, [0.0, 0.0, 1.0], components=[0], normalize=False)
         self.skin.setInfluencesLocked([self.joints[2]], True)
-        self.skin.setWeights([self.joints[0]], [0.0], vertices=[0], normalize=True)
+        self.skin.setWeights([self.joints[0]], [0.0], components=[0], normalize=True)
         self.assertEqual(self.raw_rows()[0], (0.0, 0.0, 1.0))
 
 
@@ -252,7 +252,7 @@ class NormalizeEdgeTest(_SkinCase):
         cmds.setAttr(self.full + ".normalizeWeights", lock=True)
         try:
             self.flushUndo()
-            self.skin.setWeights(self.joints, [0.2, 0.3, 0.4], vertices=[0], normalize=False, fast=True)
+            self.skin.setWeights(self.joints, [0.2, 0.3, 0.4], components=[0], normalize=False, fast=True)
             self.assertUndoEmpty()
             self.assertSequenceAlmostEqual(cmds.skinPercent(self.full, self.mesh + ".vtx[0]", query=True, value=True), [0.2, 0.3, 0.4], places=6)
             self.assertEqual(cmds.getAttr(self.full + ".normalizeWeights"), 1)
@@ -337,7 +337,7 @@ class InfluenceNameTest(_SkinCase):
         curve = cmds.curve(name=self.name("curve"), degree=3, point=[(0, 0, 0), (1, 1, 0), (2, -1, 0), (3, 0, 0)])
         shape = cmds.listRelatives(curve, shapes=True, fullPath=True)[0]
         skin = mlib.getNode(cmds.skinCluster(self.joints[:2], curve, toSelectedBones=True, name=self.name("curveSkin"))[0])
-        self.assertEqual(list(skin.getWeights(self.joints[:2], vertices=shape + ".cv[*]")), list(skin.getWeights(self.joints[:2])))
+        self.assertEqual(list(skin.getWeights(self.joints[:2], components=shape + ".cv[*]")), list(skin.getWeights(self.joints[:2])))
 
     def test_skin_cluster_without_output(self):
         """出力ジオメトリの無い skinCluster も取得できる(Node と同じ)。形状を使うメソッドは IndexError。"""
@@ -347,7 +347,7 @@ class InfluenceNameTest(_SkinCase):
         self.assertIsInstance(mlib.SkinCluster(node=node), mlib.SkinCluster)
         self.assertEqual(len(skin.getGeometry(all=True)), 0)
         with self.assertRaises(IndexError):
-            skin.getWeights(vertex=0)
+            skin.getWeights(component=0)
 
 
 if __name__ == "__main__":

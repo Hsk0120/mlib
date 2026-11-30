@@ -127,18 +127,18 @@ def createDeformer(
     return _create_wire(targets, name, given)
 
 
-def _given(given, key, default):
+def _given(options, key, default):
     """省略した引数を既定の値へ置き換える。
 
     Args:
-        given (dict[str, object]): 引数の名前と値。省略したものは ``_OMITTED``。
+        options (dict[str, object]): 引数の名前と値。省略したものは ``_OMITTED``。
         key (str): 引数の名前。
         default (object): 省略したときの値。
 
     Returns:
         object: 指定した値、または既定の値。
     """
-    value = given[key]
+    value = options[key]
     return default if value is _OMITTED else value
 
 
@@ -160,13 +160,13 @@ def _target_names(targets):
     return target_names
 
 
-def _create_cluster(targets, name, given):
+def _create_cluster(targets, name, options):
     """clusterを作る。
 
     Args:
         targets (str | Node | Component | Iterable): 変形する対象。
         name (str | None): 確かめてある名前。
-        given (dict[str, object]): 種類に固有の引数。
+        options (dict[str, object]): 種類に固有の引数。
 
     Returns:
         Cluster: 作ったcluster。
@@ -174,7 +174,7 @@ def _create_cluster(targets, name, given):
     # nodesはcmdsを参照するため、循環importを避けて関数内で読み込む。
     from ..nodes.node import Node
 
-    relative = _given(given, "relative", False)
+    relative = _given(options, "relative", False)
     _require_bool(relative, "relative")
     target_names = _target_names(targets)
     require_existing(target_names)
@@ -186,13 +186,13 @@ def _create_cluster(targets, name, given):
         return Node(result[0])
 
 
-def _create_lattice(targets, name, given):
+def _create_lattice(targets, name, options):
     """ラティスを作り、ffdデフォーマーを返す。
 
     Args:
         targets (str | Node | Component | Iterable): 変形する対象。
         name (str | None): 確かめてある名前。
-        given (dict[str, object]): 種類に固有の引数。
+        options (dict[str, object]): 種類に固有の引数。
 
     Returns:
         GeometryFilter: 作ったffdデフォーマー。
@@ -200,9 +200,9 @@ def _create_lattice(targets, name, given):
     # nodesはcmdsを参照するため、循環importを避けて関数内で読み込む。
     from ..nodes.node import Node
 
-    divisions = _divisions(_given(given, "divisions", (2, 5, 2)), "divisions", 2)
-    ldivisions = _divisions(_given(given, "ldivisions", (2, 2, 2)), "ldivisions", 1)
-    object_centered = _given(given, "objectCentered", True)
+    divisions = _divisions(_given(options, "divisions", (2, 5, 2)), "divisions", 2)
+    ldivisions = _divisions(_given(options, "ldivisions", (2, 2, 2)), "ldivisions", 1)
+    object_centered = _given(options, "objectCentered", True)
     _require_bool(object_centered, "objectCentered")
     target_names = _target_names(targets)
     require_existing(target_names)
@@ -214,13 +214,13 @@ def _create_lattice(targets, name, given):
         return Node(result[0])
 
 
-def _create_wire(targets, name, given):
+def _create_wire(targets, name, options):
     """カーブで変形するwireを作る。
 
     Args:
         targets (str | Node | Component | Iterable): 変形する対象。
         name (str | None): 確かめてある名前。
-        given (dict[str, object]): 種類に固有の引数。curvesは必ず入っている。
+        options (dict[str, object]): 種類に固有の引数。curvesは必ず入っている。
 
     Returns:
         GeometryFilter: 作ったwireデフォーマー。
@@ -228,14 +228,14 @@ def _create_wire(targets, name, given):
     # nodesはcmdsを参照するため、循環importを避けて関数内で読み込む。
     from ..nodes.node import Node
 
-    dropoff_distance = _given(given, "dropoffDistance", None)
+    dropoff_distance = _given(options, "dropoffDistance", None)
     if dropoff_distance is not None:
         if isinstance(dropoff_distance, bool) or not isinstance(dropoff_distance, (int, float)):
             raise TypeError(f"dropoffDistanceは数値かNoneで指定してください: {type(dropoff_distance).__name__}")
         if not math.isfinite(dropoff_distance) or dropoff_distance <= 0.0:
             raise ValueError(f"dropoffDistanceは正の有限な数値で指定してください: {dropoff_distance}")
     target_names = _target_names(targets)
-    curve_names = Object._input_names(given["curves"], allow_plugs=False)
+    curve_names = Object._input_names(options["curves"], allow_plugs=False)
     if not curve_names:
         raise ValueError("カーブを1つ以上指定してください")
     require_existing(target_names + curve_names)
@@ -252,12 +252,12 @@ def _create_wire(targets, name, given):
         return Node(result[0])
 
 
-def _divisions(value, name, minimum):
+def _divisions(value, arg_name, minimum):
     """3つの整数の分割数を確かめる。
 
     Args:
         value (Sequence[int]): S・T・U方向の分割数。
-        name (str): 例外メッセージに使う引数名。
+        arg_name (str): 例外メッセージに使う引数名。
         minimum (int): 各値の下限。
 
     Returns:
@@ -268,16 +268,16 @@ def _divisions(value, name, minimum):
         ValueError: 値の数が3でない場合、または下限より小さい場合。
     """
     if isinstance(value, (str, bytes)):
-        raise TypeError(f"{name}は3つのintの並びで指定してください")
+        raise TypeError(f"{arg_name}は3つのintの並びで指定してください")
     try:
         values = tuple(value)
     except TypeError:
-        raise TypeError(f"{name}は3つのintの並びで指定してください: {type(value).__name__}") from None
+        raise TypeError(f"{arg_name}は3つのintの並びで指定してください: {type(value).__name__}") from None
     if len(values) != 3:
-        raise ValueError(f"{name}は3つの値で指定してください: {len(values)}個")
+        raise ValueError(f"{arg_name}は3つの値で指定してください: {len(values)}個")
     for item in values:
         if isinstance(item, bool) or not isinstance(item, int):
-            raise TypeError(f"{name}の要素はintで指定してください: {type(item).__name__}")
+            raise TypeError(f"{arg_name}の要素はintで指定してください: {type(item).__name__}")
         if item < minimum:
-            raise ValueError(f"{name}の値は{minimum}以上で指定してください: {item}")
+            raise ValueError(f"{arg_name}の値は{minimum}以上で指定してください: {item}")
     return values

@@ -41,14 +41,14 @@ def _indexed_component_fn(component: om2.MObject) -> om2.MFnSingleIndexedCompone
     """
     ...
 
-def _component_of(single: type, plural: type, shape: Shape, indices: int | Iterable | None) -> Component | Components:
+def _component_of(single_class: type, collection_class: type, shape: Shape, indices: int | Iterable | None) -> Component | Components:
     """番号1つなら要素1つ、番号の並び・Noneならコレクションを作る。
 
     Shapeの ``getVertices(3)`` のように、同じメソッドで1つとまとまりの両方を返すために使う。
 
     Args:
-        single (type): 要素1つのクラス。
-        plural (type): コレクションのクラス。
+        single_class (type): 要素1つのクラス。
+        collection_class (type): コレクションのクラス。
         shape (Shape): シェイプ。
         indices (int | Iterable | None): 番号1つ(``__index__`` を持つ値)、番号の並び、またはNone。
 
@@ -107,19 +107,19 @@ def _axis_index(axis: str, names: str) -> int:
     """
     ...
 
-def _axis_numbers(value: float | Iterable[float], count: int, each: bool) -> list[float]:
+def _axis_numbers(value: float | Iterable[float], count: int, per_component: bool) -> list[float]:
     """1つの成分の値を確かめて、要素の数だけの値のリストにする。
 
     Args:
-        value (float | Iterable[float]): 全要素に同じ値、またはeach=Trueならcount個の値の並び。
+        value (float | Iterable[float]): 全要素に同じ値、またはper_component=Trueならcount個の値の並び。
         count (int): 持っている要素の数。
-        each (bool): Trueなら、valueを要素ごとの値の並びとして使う。
+        per_component (bool): Trueなら、valueを要素ごとの値の並びとして使う。
 
     Returns:
         list[float]: count個の有限な値。
 
     Raises:
-        TypeError: each=Falseで数値でない場合、またはeach=Trueで数値の並びでない場合(文字列も含む)。
+        TypeError: per_component=Falseで数値でない場合、またはper_component=Trueで数値の並びでない場合(文字列も含む)。
         ValueError: 有限でない場合、または値の並びの数がcountと違う場合。
     """
     ...
@@ -373,25 +373,25 @@ class Component(Object):
         """
         ...
     @classmethod
-    def _multi_indices(cls, shape: Shape, indices: Sequence[int], command: bool = ...) -> list[tuple[int, ...]]:
+    def _multi_indices(cls, shape: Shape, flat_indices: Sequence[int], for_command: bool = ...) -> list[tuple[int, ...]]:
         """通し番号を、複数の番号の並びに変える。番号を複数持つ種類(``index_size`` が2以上)が上書きする。
 
         Args:
             shape (Shape): 型を確かめてあるシェイプ。
-            indices (Sequence[int]): 通し番号。
-            command (bool): Trueなら、cmdsの名前に使う番号にする。
+            flat_indices (Sequence[int]): 通し番号。
+            for_command (bool): Trueなら、cmdsの名前に使う番号にする。
 
         Returns:
             list[tuple[int, ...]]: 要素ごとの複数の番号。基底では、番号1つのtuple。
         """
         ...
     @classmethod
-    def _flat_indices(cls, shape: Shape, numbers: Sequence[Sequence[int]]) -> list[int]:
+    def _flat_indices(cls, shape: Shape, multi_indices: Sequence[Sequence[int]]) -> list[int]:
         """複数の番号の並びを、通し番号に変える。番号を複数持つ種類(``index_size`` が2以上)が上書きする。
 
         Args:
             shape (Shape): 型を確かめてあるシェイプ。
-            numbers (Sequence[Sequence[int]]): 要素ごとの複数の番号。
+            multi_indices (Sequence[Sequence[int]]): 要素ごとの複数の番号。
 
         Returns:
             list[int]: 通し番号。基底では、先頭の番号。

@@ -574,7 +574,7 @@ class PlugValiditySpecTest(_StateSpecCase):
             with self.subTest(method=method):
                 with self.assertRaises(RuntimeError):
                     getattr(plug, method)()
-        self.assertFalse(plug.isValid(elements=True))
+        self.assertFalse(plug.isValid(checkElementExists=True))
         self.assertFalse(plug.isMulti(element=True))
         self.assertFalse(plug.isCompound(child=True))
         for call in (

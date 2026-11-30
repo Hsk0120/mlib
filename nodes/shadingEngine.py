@@ -51,7 +51,7 @@ class ShadingEngine(ObjectSet):
             return source
         return source.getNode()
 
-    def setShader(self, shader, *, kind="surface", output=None, fast=False):
+    def setShader(self, shader, *, kind="surface", outputAttr=None, fast=False):
         """シェーダーを接続する。
 
         例えば ``engine.setShader(lambert)`` は、``lambert.outColor`` を ``surfaceShader`` へ接続する。
@@ -61,7 +61,7 @@ class ShadingEngine(ObjectSet):
         Args:
             shader (Node | Plug | str): シェーダーのノード、またはその出力のPlug。
             kind (str): シェーダーの種類。surface・volume・displacementのどれか。既定はsurface。
-            output (str | None): shaderにノードを渡したときに使う出力のアトリビュート名。
+            outputAttr (str | None): shaderにノードを渡したときに使う出力のアトリビュート名。
                 Noneならdisplacementではdisplacement、それ以外ではoutColorを使う。既定はNone。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
 
@@ -69,9 +69,9 @@ class ShadingEngine(ObjectSet):
             None: 値を返さない。
 
         Raises:
-            TypeError: fastがboolでない場合、またはshader・outputの型が不正な場合。
+            TypeError: fastがboolでない場合、またはshader・outputAttrの型が不正な場合。
             ValueError: kindが対応していない値の場合、またはshaderが無効な(削除された)か名前に一致するものが無い場合。
-            MissingAttributeError: 出力のアトリビュート(outputか、省いたときのoutColor・displacement)がシェーダーに無い場合
+            MissingAttributeError: 出力のアトリビュート(outputAttrか、省いたときのoutColor・displacement)がシェーダーに無い場合
                 (AttributeErrorの派生)。
             RuntimeError: 接続元と接続先が同じアトリビュートの場合(fastの指定に関係なく)、
                 またはMayaが接続を拒否した場合。
@@ -84,7 +84,7 @@ class ShadingEngine(ObjectSet):
             if isinstance(shader, Plug) or (isinstance(shader, str) and "." in shader):
                 source = Plug._resolve_input(shader)
             else:
-                source = Node._resolve_input(shader).getPlug(output or ("displacement" if kind == "displacement" else "outColor"))
+                source = Node._resolve_input(shader).getPlug(outputAttr or ("displacement" if kind == "displacement" else "outColor"))
             if source == target:
                 # fastのMDGModifierは自己接続を拒否しないため、cmdsの経路と同じく先に拒否する。
                 raise RuntimeError(f"アトリビュート{target._full_name()}を自分自身へは接続できません")

@@ -312,12 +312,12 @@ class NurbsSurfaceTest(_RemainingCase):
         surface = self.shape(cmds.nurbsPlane(constructionHistory=False)[0])
         nan = float("nan")
         cases = (
-            ("getAtParam", (nan, 0.5), {"what": "tangents"}),
-            ("getAtParam", (5.0, 0.5), {"what": "tangents"}),
-            ("getAtParam", (nan, 0.5), {"what": "matrix"}),
-            ("getAtParam", (0.5, 5.0), {"what": "matrix"}),
-            ("getAtParam", (0.5, 0.5), {"what": "matrix", "aimAxis": "w"}),
-            ("getAtParam", (0.5, 0.5), {"what": "matrix", "aimAxis": "x", "upAxis": "x"}),
+            ("getAtParam", (nan, 0.5), {"resultType": "tangents"}),
+            ("getAtParam", (5.0, 0.5), {"resultType": "tangents"}),
+            ("getAtParam", (nan, 0.5), {"resultType": "matrix"}),
+            ("getAtParam", (0.5, 5.0), {"resultType": "matrix"}),
+            ("getAtParam", (0.5, 0.5), {"resultType": "matrix", "aimAxis": "w"}),
+            ("getAtParam", (0.5, 0.5), {"resultType": "matrix", "aimAxis": "x", "upAxis": "x"}),
         )
         for method, args, flags in cases:
             with self.subTest(method=method, args=args, flags=flags):
@@ -462,8 +462,8 @@ class SkinClusterTest(_RemainingCase):
             ("weightList", "transferWeights", ("pair",), {}),
             ("weightList[0].weights", "transferWeights", ("pair",), {}),
             ("weightList", "importWeights", ("path",), {"check": True}),
-            ("blendWeights", "setBlendWeights", ([0.5],), {"vertices": [0]}),
-            ("blendWeights", "setBlendWeights", ([0.5],), {"vertices": [0], "fast": True, "check": True}),
+            ("blendWeights", "setBlendWeights", ([0.5],), {"components": [0]}),
+            ("blendWeights", "setBlendWeights", ([0.5],), {"components": [0], "fast": True, "check": True}),
         )
         for attribute, method, args, flags in cases:
             with self.subTest(attribute=attribute, method=method, flags=flags):

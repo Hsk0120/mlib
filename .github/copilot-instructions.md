@@ -109,7 +109,7 @@ NurbsSurface.clearUVDataは同じShapeへの形状データ書き戻しで明示
 | その他のファイル | lowerCamelCase | `scriptJobs.py`・`multiPlug.py` |
 | パッケージ | 小文字 | `nodes`・`common` |
 
-- 公開引数は `__tests__/noMaya/test_mlib_publicArgs.py` が検査する。`*args`/`**kwargs` と既存の登録プロトコル(`NodeRegistry`・`reload_package` 等)は対象外。
+- 公開引数は `_tools/check_mlib_arguments.py` と noMaya テストで検査する。操作別に採用した改名は同ツールの `PARAMETER_RENAMES` に登録し、フォーマッターで定義・参照・docstringを補正する。利用側のキーワード・例・型スタブも同じ変更で更新する。`*args`/`**kwargs` と既存の登録プロトコル(`NodeRegistry`・`reload_package` 等)は対象外。
 - 関数・メソッド・プロパティ・クラスの名前は `check_mlib_layout.py` の L053 が検査する。公開の名前の形(lowerCamelCase・PascalCase)を問うのは
   `core` と先頭が `_` のモジュール・クラスの外だけで、関数の中で定義した関数は対象外。先頭が `_` の関数・メソッドは、どこでも snake_case。
 - モジュール直下の名前は L054 が検査する。大文字の名前を list・set で書かない。関数の中で書き足す(`NAME[key] = ...`・`NAME.append(...)` 等)か
@@ -333,7 +333,7 @@ def getFoo(self, worldSpace=_UNSET, *, ws=_UNSET):
   `getConnections` の短縮名など)だけは Maya の名前のまま。
   - `force` は「障害があっても実行」だけ(`Scene`・`Plugin.unload`・`Plug.connect`・`Container.removeMembers`・`normalizeWeights` など Maya の意味)。
     ロックを外すのは `unlock`(`Plug.connect`・`disconnect`・`delete`。どれも既定 False で、`force=True` だけではロックを外さない。2026-11-27)、不正なウェイトを直してから処理するのは `repair`(`Joint.removeInfluence`・`Node.delete`・`SkinCluster.removeInfluences`)。
-  - bool の引数に名詞を使わない: `getName(short=True)`・`ShadingEngine.getShader(asPlug=True)`・`Keyframe.getValue(input=True)`・`getMatrix(exclusive=True)`・
+  - bool の引数に名詞を使わない: `getName(short=True)`・`ShadingEngine.getShader(asPlug=True)`・`Keyframe.getValue(readInput=True)`・`getMatrix(exclusive=True)`・
     `IkHandle.getJoints(tipOnly=True)`・`getColor`/`setColor(toShape=True)`・`getNormal(lockedOnly=True)`。
   - 末端は `leaves`、自身を含めるかは `includeSelf`(`getInstances` は True、`getChildren` は False)、組で返すのは `asPair`(`connections`・`c` は置かない)、接続の向きは `input`/`output`、
     子孫まで含めるのは `allDescendents`、並べる順は `sortBy`、距離の単位は `distanceUnit`(`unit` は角度)、ミラーの面は `plane`。
@@ -343,7 +343,7 @@ def getFoo(self, worldSpace=_UNSET, *, ws=_UNSET):
 - 上書き(オーバーライド)で引数・意味・戻り値を変えない(2026-11-26)。基底の引数をすべて同じ形で持ち、その種類だけの引数をキーワード専用・既定値つきで
   足すだけは許す(`Mesh.getShadingEngines(perFace=)`)。派生クラスだけで要る引数は、基底へ上げて揃える
   (`Node.delete(removeInfluence=, transferToParent=, repair=)` は Joint 以外では型の確認だけ)。対象を切り替える上書きは、基底の引数で選ぶ形にする
-  (`DagNode.getSkinClusters(influence=True)`)。
+  (`DagNode.getSkinClusters(asInfluence=True)`)。
 - 引数の表(2026-11-27): 2か所以上で使う引数名の決まり(働き・受け方・既定値・docstring の型・説明の決まり文句)は `_tools/check_mlib_arguments.py` の
   `ARGUMENTS` に1行ずつ書く(正本。上の「キーワード専用にする引数」の一覧もこの表が正)。`format_mlib.bat` の4番目の手順が、署名と docstring を表と比べる:
   - A001: キーワード専用と決めた名前を、既定値つきの位置引数で受けない(必須の主な値は位置でよい。例外は表の `kindAllowed` に理由)。
@@ -365,7 +365,7 @@ def getFoo(self, worldSpace=_UNSET, *, ws=_UNSET):
     呼び出し側が壊れるので自動では直さない。引数を足す前に `py -3 _tools/check_mlib_arguments.py --list <引数名>` で、同じ名前の使われ方を確かめる。
 - 既定値の食い違いの決定(2026-11-27): 取得と設定でふつうの空間が分かれるもの・取り違えると結果が大きく違うものは、省けない引数にする
   (`Camera.getPoint`・`setPoint`・`getDirection` の `worldSpace`、`Transform.setRotateOrder` の `preserve`)。「指定なし」は `None` で書く
-  (`createGroup(nodes=None)`・`createContainer(members=None)`・`Nodes(names=None)`・`Selection(items=None)`。空の並びも受ける)。
+  (`createGroup(nodes=None)`・`createContainer(members=None)`・`Nodes(nodes=None)`・`Selection(items=None)`。空の並びも受ける)。
   オン・オフと別の操作は別のメソッドにする(`setDgTimer(state=True)` と `resetDgTimer()`)。理由があって違うまま残す既定値は、
   `_tools/check_mlib_arguments.py` の表の `defaultAllowed`・`reason` に書いてある。
 - 親子でないクラスの同じ名前の公開メソッドは引数名を揃える。対象が違って意味の無い引数は置かず、違いは `_tools/check_mlib_layout.py` の許可表に
@@ -373,7 +373,7 @@ def getFoo(self, worldSpace=_UNSET, *, ws=_UNSET):
   (L095。情報)。もう違いの無い許可は L096 が報告するので消す。許可表に載せず別の名前にするのが先(同じ名前で意味が違うものを許可表で残さない)。
 - 名前を変えたら互換の別名を残さず、`core/object.py` の `_MEMBER_HINTS`(消した名前の案内)と `_tools/generate_mlib_stubs.py` の `OVERLOADS`(引数で戻り値の型が変わるもの)も合わせる。
 - 似た操作は、違いをキーワード専用の引数で選ぶ1つのメソッドにまとめる(2026-11-23)。既定値は、いちばんふつうの呼び方と同じ動きにする。
-  種類を選ぶ引数で戻り値の型が変わってよい(`Face.getConnected(type="edge")`・`VertexFace.getNormal(lockedOnly=True)`。型スタブはオーバーロードで書く)。
+  種類を選ぶ引数で戻り値の型が変わってよい(`Face.getConnected(componentType="edge")`・`VertexFace.getNormal(lockedOnly=True)`。型スタブはオーバーロードで書く)。
   更新する対象が違う操作も、同じ種類の値ならフラグでまとめてよい(`setPosition(..., axis="x")`・`relative=True`・`each=True`)。
   壊し方(破壊性)・単位が違う操作と、向きが逆の変換(`Face.getPointAtUV`/`getUVAtPoint`)は別のメソッドにする。
 - 基本のノードでの形(2026-11-24): 表示・非表示は `setVisibility(state)` だけ(`show`・`hide` は置かない。2026-10-26 の「両方残す」を改めた)。
@@ -382,16 +382,16 @@ def getFoo(self, worldSpace=_UNSET, *, ws=_UNSET):
   名前は `Node.getName(full=True | short=True, removeNamespace=)`(`full` と `short`・`removeNamespace` の同時指定は TypeError)、スキンは `getInfluences(locked=, unused=)`・
   `removeInfluences(joints | unused=True, requireAncestor=)`・`normalizeWeights(force=)`・`getMode`/`setMode(kind=)`・`getWeights`/`setWeights` の `vertex=`(頂点1つの辞書の形)。
   2つの形で既定が逆になる引数(`setWeights` の `normalize`)は、後から足した形(`vertex=`)では省けない引数にして、取り違えを TypeError にする。
-  上書きで対象を切り替えない: インフルエンスとして使う skinCluster は `DagNode.getSkinClusters(influence=True)`(以前の `Joint.getSkinClusters` をまとめた。2026-11-26)。
+  上書きで対象を切り替えない: インフルエンスとして使う skinCluster は `DagNode.getSkinClusters(asInfluence=True)`(以前の `Joint.getSkinClusters` をまとめた。2026-11-26)。
   兄弟クラスの同じ本体は、ミックスインでなく間に置く非公開の基底クラスへ上げる(`_InterpCacheConstraint`: `OrientConstraint`・`ParentConstraint` の `createCache`・`deleteCache`)。
   意味が通らない引数の組み合わせは TypeError にし、取り違えても黙って別の結果にならないようにする。
 - 形状・デフォーマー・カメラ・リファレンス・アニメーションカーブでの形(2026-11-24):
   - 番号1つと並びは同じメソッドで受ける(`mesh.getVertices(3)` は Vertex、`getVertices([3])`・`getVertices()` は Vertices。`getEdges`・`getFaces`・`getUVs`・`getCVs`・`AnimCurve.getKeyframes` も同じ。
     `getVertex` のような単数の名前は置かない)。サーフェスの (u, v) は `getCVs([(u, v)])[0]`(`getCVs((u, v))` は通し番号2つのまま)。
   - 頂点ごとと面頂点ごとは `perFace=`(`getVertexNormals`・`getVertexColors`・`setVertexColors`・`getShadingEngines`)、法線のロックを調べるのは `lockedOnly=`、掛けるのは `locked=`
-    (`getVertexNormals(perFace=True, lockedOnly=True)`・`setFaceVertexNormals(locked=)`。`VertexFace.getNormal(lockedOnly=)`・`setNormal(locked=)` と同じ形)、接線と従法線は `binormal=`。
+    (`getVertexNormals(perFaceVertex=True, lockedOnly=True)`・`setFaceVertexNormals(locked=)`。`VertexFace.getNormal(lockedOnly=)`・`setNormal(locked=)` と同じ形)、接線と従法線は `binormal=`。
   - UV セットとカラーセットは同じ7つのメソッド(`getSetNames`・`getCurrentSet`・`setCurrentSet`・`createSet`・`copySet`・`renameSet`・`deleteSet`)の `kind="uv"|"color"` で選ぶ(既定は UV セット。2026-11-26 に `color=True` から改めた)。
-  - 取得するものを名前で選ぶ引数は `what=`(`getAtParam(param, what="tangent")`・`Mesh.getClosestPoint(point, what="normal")`・`Reference.getEdits(what="string")`)、対象の種類は `kind=`
+  - 取得する結果の種類を選ぶ引数は `resultType=`(Reference.getEditsは文字列の内容を選ぶため `resultKind=`)(`getAtParam(param, resultType="tangent")`・`Mesh.getClosestPoint(point, resultType="normal")`・`Reference.getEdits(resultKind="string")`)、対象の種類は `kind=`
     (`Camera.getPoint(kind="eye")`・`getDirection(kind="view")`・`getFrustum(kind="viewing")`・`getProjectionMatrix(kind="post")`・`Mesh.getSetNames(kind="color")`)、返すコンポーネントの種類は `type=`(`Mesh.getBorder(type="vertex")`)。
     その種類でしか使わない引数(`secondOrder`・`aimAxis`・`uvSet`・`apply…`)をほかの種類で渡すと TypeError。名前の検査は `util._require_choice`。
   - 主な値を2通りで受けるものは、どちらか1つだけを必須にする(`NurbsCurve.getParam(point=/length=)`・`Camera.setFocusDistance(near=/far=)`・`BlendShape.resetTargetVertices(vertices | tolerance=)`)。
@@ -506,7 +506,7 @@ def getFoo(self, worldSpace=_UNSET, *, ws=_UNSET):
 - 似たメソッドは引数でまとめてある(単機能の別名を足さない): 範囲は `getRange(*, soft=False)`・`setRange(minimum, maximum, *, soft=False)`(省略した側は変えず、None は制限を外す)、
   状態は `setFlags(locked=, keyable=, channelBox=, children=, leaves=)` と `getFlags()`(`locked`・`keyable`・`channelBox`・`hidden` の辞書。`isLocked`/`setLocked` は残す)、
   アトリビュート自身の名前は `getAttributeName(kind="long"|"short"|"nice")`(ノード名・親・番号を含まない。`getName` とは別)、
-  親は `getParent(*, all=False, includeMulti=False)`、要素まで実在するかは `isValid(elements=True)`、enum は `getEnumNames(*, value=None, name=None, current=False)`、
+  親は `getParent(*, all=False, includeMulti=False)`、要素まで実在するかは `isValid(checkElementExists=True)`、enum は `getEnumNames(*, value=None, name=None, current=False)`、
   この Plug に合うアニメーションカーブの型は `getAnimCurve(suitableType=True)`(つながっているカーブの型ではない)。
 
 ### 複数形
@@ -514,7 +514,7 @@ def getFoo(self, worldSpace=_UNSET, *, ws=_UNSET):
 - ノードコレクションは `Nodes` 基底(`Joints`・`SkinClusters` は派生)。`Nodes` は `Node` を継承しない。
 - `item_class` で受け入れる型を宣言する。型の不一致は黙って除外せず例外。重複は同一ノードかつ同一 DAG パスで判定する。
 - `Nodes`・コンポーネントの複数形は、自分に無い公開メソッド名を `__getattr__` で各要素の同名メソッドへ転送し、戻り値を保持順の
-  list で返す(書込みも常に list。明示メソッドが優先。通常は Undo 1回)。`Nodes.callEach(method, ...)` も同じ。`Plugs` も同じ決まりで転送する。
+  list で返す(書込みも常に list。明示メソッドが優先。通常は Undo 1回)。`Nodes.callEach(methodName, ...)` も同じ。`Plugs` も同じ決まりで転送する。
 - 複数形に置く明示メソッドは list としての振る舞い・入力検証と、転送と動きが違う一括の処理(書く前に全要素を確かめる・結果を1つにまとめる・
   空の集まりでも呼べるようにする)に限る。転送と同じ動きのものは置かない。
 - 複数形は Python の list と同じ名前の `append`・`extend`・`insert`・`remove`・`pop`・`index`・`count`・`clear`・`reverse`・`sort`・`in`・

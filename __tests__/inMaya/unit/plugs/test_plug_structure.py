@@ -107,24 +107,24 @@ class PlugStructureTest(_Case):
             with self.subTest(path=path):
                 plug = node.getPlug(path)
                 self.assertTrue(plug.isValid())
-                self.assertTrue(plug.isValid(elements=False))
-                self.assertIs(plug.isValid(elements=True), expected)
+                self.assertTrue(plug.isValid(checkElementExists=False))
+                self.assertIs(plug.isValid(checkElementExists=True), expected)
         self.assertEqual(cmds.getAttr(name + ".outer", multiIndices=True), [2])
         self.assertEqual(cmds.getAttr(name + ".outer[2].values", multiIndices=True), [5])
-        self.assertTrue(node.tx.isValid(elements=True))
-        self.assertTrue(node.translate.isValid(elements=True))
+        self.assertTrue(node.tx.isValid(checkElementExists=True))
+        self.assertTrue(node.translate.isValid(checkElementExists=True))
         # 作れば True になり、消せば False に戻る。
         missing = node.getPlug("outer[2].values[6]")
         missing.set(3.0)
-        self.assertTrue(missing.isValid(elements=True))
+        self.assertTrue(missing.isValid(checkElementExists=True))
         cmds.removeMultiInstance(name + ".outer[2].values[6]", b=True)
-        self.assertFalse(missing.isValid(elements=True))
+        self.assertFalse(missing.isValid(checkElementExists=True))
         self.assertTrue(missing.isValid())
         with self.assertRaises(TypeError):
             node.tx.isValid(True)
         cmds.delete(name)
         self.assertFalse(missing.isValid())
-        self.assertFalse(missing.isValid(elements=True))
+        self.assertFalse(missing.isValid(checkElementExists=True))
 
     def test_is_default_value(self):
         """既定値なら True、変えると False。コンパウンドアトリビュートは子がすべて既定値なら True。"""

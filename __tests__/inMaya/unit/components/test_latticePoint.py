@@ -106,7 +106,7 @@ class LatticePointTest(_Case):
         points = LatticePoints(shape, [(0, 0, 0), (1, 1, 1)])
         before = points.getPosition()
         self.flushUndo()
-        points.setPosition([(-1.0, -1.0, -1.0), (1.0, 1.0, 1.0)], each=True)
+        points.setPosition([(-1.0, -1.0, -1.0), (1.0, 1.0, 1.0)], perComponent=True)
         self.assertUndoesInOneStep(
             lambda: self.assertVectorAlmostEqual(points.getPosition()[1], before[1]),
             lambda: self.assertVectorAlmostEqual(cmds.pointPosition(name + ".pt[1][1][1]", local=True), (1, 1, 1)),

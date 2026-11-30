@@ -112,10 +112,10 @@ class Edge(Component):
         """
         return Edges(self.shape, [self.index]).getLoop(ring=ring)
 
-    def getConnected(self, *, type="edge"):
+    def getConnected(self, *, componentType="edge"):
         """このエッジの隣にあるコンポーネントを取得する。
 
-        ``type`` で、取得する種類を選ぶ。:meth:`Face.getConnected <mlib.components.face.Face.getConnected>` と同じく、
+        ``componentType`` で、取得する種類を選ぶ。:meth:`Face.getConnected <mlib.components.face.Face.getConnected>` と同じく、
         自身と、自身を形づくる要素(両端の頂点)は含めない。
 
         - ``"edge"``: このエッジと頂点を共有するエッジ(``MItMeshEdge.getConnectedEdges``)。
@@ -124,25 +124,25 @@ class Edge(Component):
           両端の頂点は :meth:`getVertices` で取得する。
 
         Args:
-            type (str): 取得する種類。``"edge"``・``"face"``・``"vertex"``。既定は ``"edge"``。
+            componentType (str): 取得する種類。``"edge"``・``"face"``・``"vertex"``。既定は ``"edge"``。
 
         Returns:
-            Edges | Faces | Vertices: ``type`` に合う集まり。番号の小さい順に並び、重なりは無い。
+            Edges | Faces | Vertices: ``componentType`` に合う集まり。番号の小さい順に並び、重なりは無い。
 
         Raises:
-            TypeError: typeが文字列でない場合。
-            ValueError: typeが ``"edge"``・``"face"``・``"vertex"`` のどれでもない場合。
+            TypeError: componentTypeが文字列でない場合。
+            ValueError: componentTypeが ``"edge"``・``"face"``・``"vertex"`` のどれでもない場合。
             IndexError: 番号が今の範囲の外にある場合。
             RuntimeError: Shapeが無効な場合。
         """
-        if not isinstance(type, str):
-            raise TypeError(f"typeは文字列で指定してください: {type.__class__.__name__}")
-        if type not in ("edge", "face", "vertex"):
-            raise ValueError(f'typeは"edge"・"face"・"vertex"のどれかで指定してください: {type}')
+        if not isinstance(componentType, str):
+            raise TypeError(f"componentTypeは文字列で指定してください: {componentType.__class__.__name__}")
+        if componentType not in ("edge", "face", "vertex"):
+            raise ValueError(f'componentTypeは"edge"・"face"・"vertex"のどれかで指定してください: {componentType}')
         iterator = self._iterator()
-        if type == "edge":
+        if componentType == "edge":
             return Edges(self.shape, sorted(set(iterator.getConnectedEdges())))
-        if type == "face":
+        if componentType == "face":
             return Faces(self.shape, sorted(set(iterator.getConnectedFaces())))
         fn = self.shape._geometry_fn()
         ends = {iterator.vertexId(0), iterator.vertexId(1)}
@@ -392,13 +392,13 @@ class _Topology:
                 crossing = following[0]
         return result
 
-    def _loop_next(self, current, pivot):
-        """ループで、頂点pivotの先へ続くエッジを返す。続かなければNone。"""
-        edges = self.vertex_edges(pivot)
-        faces = set(self.edge_faces(current))
+    def _loop_next(self, edge_index, vertex_index):
+        """ループで、頂点vertex_indexの先へ続くエッジを返す。続かなければNone。"""
+        edges = self.vertex_edges(vertex_index)
+        faces = set(self.edge_faces(edge_index))
         if len(faces) != 2 or len(edges) != 4:
             return None
         # 向かいのエッジは、今のエッジとフェースを共有しないエッジ。
-        following = [other for other in edges if other != current and not faces.intersection(self.edge_faces(other))]
+        following = [other for other in edges if other != edge_index and not faces.intersection(self.edge_faces(other))]
 
         return following[0] if len(following) == 1 else None

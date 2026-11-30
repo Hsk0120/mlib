@@ -78,7 +78,7 @@ class ShadingEngineConnectionTest(NamespaceCase):
                 cmds.listConnections(name + ".surfaceShader", source=True, destination=False, plugs=True), [material.getName() + ".outColor"]
             ),
         )
-        engine.setShader(material, kind="volume", output="outTransparency")
+        engine.setShader(material, kind="volume", outputAttr="outTransparency")
         self.assertEqual(engine.getShader(kind="volume", asPlug=True), material.getPlug("outTransparency"))
         self.assertEqual(engine.getShader(kind="volume"), material)
         engine.setShader(displacement, kind="displacement")

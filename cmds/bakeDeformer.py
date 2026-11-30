@@ -11,7 +11,7 @@ from ..util import _UNSET
 _REJECTED_FLAGS = frozenset(("srcMeshName", "sm", "srcSkeletonName", "ss", "dstMeshName", "dm", "dstSkeletonName", "ds", "query", "q", "edit", "e"))
 
 
-def bakeDeformer(source, skeleton, *, destination=None, destinationSkeleton=None, maxInfluences=_UNSET, mi=_UNSET, **kwargs):
+def bakeDeformer(sourceMesh, sourceSkeleton, *, destinationMesh=None, destinationSkeleton=None, maxInfluences=_UNSET, mi=_UNSET, **kwargs):
     """元の形状の変形を、変形先の形状のskinClusterのウェイトへ焼き込む。
 
     MayaのBake Deformers to Skin Weightsと同じく ``cmds.bakeDeformer`` を使い、ジョイントを動かしたときの変形を
@@ -21,11 +21,11 @@ def bakeDeformer(source, skeleton, *, destination=None, destinationSkeleton=None
     fast引数は無い(OpenMayaに同じ機能が無いため)。Undoが有効なら1回で戻せる。
 
     Args:
-        source (Node | str): 変形を測る元の形状(またはそのtransform)。デフォーマーで変形していること。
-        skeleton (Joint | str): 元の形状を動かすスケルトンの、ルートのjoint。
-        destination (Node | str | None): ウェイトを焼き込む形状。Noneならsourceそのものに焼き込む。
+        sourceMesh (Node | str): 変形を測る元の形状(またはそのtransform)。デフォーマーで変形していること。
+        sourceSkeleton (Joint | str): 元の形状を動かすスケルトンの、ルートのjoint。
+        destinationMesh (Node | str | None): ウェイトを焼き込む形状。NoneならsourceMeshそのものに焼き込む。
             このとき元のデフォーマーを取り除き、skinClusterだけで変形する形にする。既定はNone。
-        destinationSkeleton (Joint | str | None): 変形先のスケルトンのルート。Noneならskeletonと同じ。既定はNone。
+        destinationSkeleton (Joint | str | None): 変形先のスケルトンのルート。NoneならsourceSkeletonと同じ。既定はNone。
         maxInfluences (int): 1つの頂点に影響するインフルエンスの最大数。正の整数。既定は4。
         mi (int): maxInfluencesの短縮名。maxInfluencesと同時には指定できない。
         **kwargs (object): ``cmds.bakeDeformer`` のそのほかのフラグ。長い名前・短い名前のどちらでもよい。
@@ -45,7 +45,7 @@ def bakeDeformer(source, skeleton, *, destination=None, destinationSkeleton=None
 
     Examples:
         >>> import mlib
-        >>> skin = mlib.bakeDeformer("body_geo", "root_JNT", "body_game_geo", maxInfluences=4)
+        >>> skin = mlib.bakeDeformer("body_geo", "root_JNT", destinationMesh="body_game_geo", maxInfluences=4)
     """
     # nodesはcmdsを参照するため、循環importを避けて関数内で読み込む。
     from ..nodes.node import Node
@@ -57,9 +57,9 @@ def bakeDeformer(source, skeleton, *, destination=None, destinationSkeleton=None
         raise TypeError(f"bakeDeformerは次の引数を受け付けません: {', '.join(rejected)}")
     if isinstance(maxInfluences, bool) or not isinstance(maxInfluences, int) or maxInfluences < 1:
         raise ValueError("maxInfluencesは正のintで指定してください")
-    source_node = Node(Object._input_name(source))
-    target = source_node if destination is None else Node(Object._input_name(destination))
-    root = Node(Object._input_name(skeleton))
+    source_node = Node(Object._input_name(sourceMesh))
+    target = source_node if destinationMesh is None else Node(Object._input_name(destinationMesh))
+    root = Node(Object._input_name(sourceSkeleton))
     target_root = root if destinationSkeleton is None else Node(Object._input_name(destinationSkeleton))
     with undoChunk("mlibBakeDeformer"):
         cmds.bakeDeformer(

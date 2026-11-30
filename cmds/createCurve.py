@@ -92,12 +92,12 @@ def createCurve(points, *, degree=_UNSET, d=_UNSET, closed=False, knots=None, na
         return finish_shape(transform, "nurbsCurve", name, parent_node)
 
 
-def _knot_list(knots, count):
+def _knot_list(knots, expected_count):
     """ノットの並びを確かめて、floatのリストにする。
 
     Args:
         knots (Sequence[float]): ノットの並び。
-        count (int): 必要な個数。
+        expected_count (int): 必要な個数。
 
     Returns:
         list[float]: 確かめたノットの並び。
@@ -115,8 +115,8 @@ def _knot_list(knots, count):
     if any(isinstance(value, bool) or not isinstance(value, (int, float)) for value in items):
         raise TypeError("knotsの要素は数値で指定してください")
     values = [float(value) for value in items]
-    if len(values) != count:
-        raise ValueError(f"knotsは{count}個の値(CVの数 + degree - 1)で指定してください: {len(values)}個")
+    if len(values) != expected_count:
+        raise ValueError(f"knotsは{expected_count}個の値(CVの数 + degree - 1)で指定してください: {len(values)}個")
     if not all(math.isfinite(value) for value in values):
         raise ValueError("knotsは有限な数値で指定してください")
     if any(b < a for a, b in zip(values, values[1:])):

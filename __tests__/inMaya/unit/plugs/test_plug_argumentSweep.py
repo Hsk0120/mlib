@@ -336,7 +336,7 @@ def _expect_parent(case, call):
 
 def _expect_descendants(case, call):
     """``cmp`` の子孫を、深さ優先・深さの上限・末端だけの指定どおりに返す。"""
-    levels, leaves = call.kwargs.get("levels"), call.kwargs.get("leaves", False)
+    levels, leaves = call.kwargs.get("maxDepth"), call.kwargs.get("leaves", False)
     tree = [("cmp[0]", 1), ("cmp[0].val", 2), ("cmp[1]", 1), ("cmp[1].val", 2)]
     expected = [name for name, depth in tree if (levels is None or depth <= levels) and (not leaves or name.endswith(".val"))]
     node = str(call.target.getNode())
@@ -788,7 +788,10 @@ METHODS = (
     ),
     Method("getNode", _attr("ang")),
     Method(
-        "isValid", _attr("lst[5]"), expect=lambda case, call: case.assertEqual(call.result, call.kwargs.get("elements") is not True), plural=_pair_of("lst[5]")
+        "isValid",
+        _attr("lst[5]"),
+        expect=lambda case, call: case.assertEqual(call.result, call.kwargs.get("checkElementExists") is not True),
+        plural=_pair_of("lst[5]"),
     ),
     Method("isInstancedAttribute", _attr("ang")),
     Method(
@@ -828,7 +831,7 @@ METHODS = (
     Method("getMulti", _attr("lst[2]")),
     Method("getIndex", _attr("lst[2]")),
     Method("getSiblings", _attr("translateX")),
-    Method("getDescendants", _attr("cmp"), invalid={"levels": (True, 1.5, "a", -1), "leaves": (1, "yes")}, expect=_expect_descendants),
+    Method("getDescendants", _attr("cmp"), invalid={"maxDepth": (True, 1.5, "a", -1), "leaves": (1, "yes")}, expect=_expect_descendants),
     Method("isDirty", _attr("ang")),
     Method("setDirty", _attr("ang")),
     Method("evaluate", _attr("ang")),
@@ -992,7 +995,7 @@ METHODS = (
         "disconnect",
         _connected_holder,
         values={
-            "other": (
+            "source": (
                 None,
                 _lazy_plug("src1.outA", "<今の入力元>"),
                 _lazy_name("src1.outA", "'<入力元の名前>'"),
@@ -1000,8 +1003,8 @@ METHODS = (
                 _lazy_plug("src1.outB", "<つながっていない入力元>"),
             )
         },
-        replace=("other",),
-        invalid={"other": (1.5, True, _lazy_name("noSuchNode.outA", "'<存在しないノード>'")), "unlock": (1, "yes"), "fast": (1, "yes")},
+        replace=("source",),
+        invalid={"source": (1.5, True, _lazy_name("noSuchNode.outA", "'<存在しないノード>'")), "unlock": (1, "yes"), "fast": (1, "yes")},
         conflicts=(("nextAvailable", "na"),),
         expect=_expect_disconnect,
         limit=60,

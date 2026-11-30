@@ -1040,14 +1040,14 @@ class PlugCreationSideEffectTest(_InteropCase):
         network = self.create("network", "net")
         network.addAttr("links", attributeType="message", multi=True)
         multi_plug = network.getPlug("links")
-        first = multi_plug.getNextAvailable(start=0)
+        first = multi_plug.getNextAvailable(startIndex=0)
         self.assertEqual(first.getName(full=True), network.getName() + ".links[0]")
         # message 型の要素は値を持たないため作成できず、接続するまでは同じ番号を返す。
         self.assertEqual(multi_plug.getElement(), [])
-        self.assertEqual(multi_plug.getNextAvailable(start=0).getName(full=True), first.getName(full=True))
+        self.assertEqual(multi_plug.getNextAvailable(startIndex=0).getName(full=True), first.getName(full=True))
         self.create("network", "src").getPlug("message").connectTo(first)
         self.assertEqual([plug.getName(full=True) for plug in multi_plug.getElement()], [first.getName(full=True)])
-        self.assertEqual(multi_plug.getNextAvailable(start=0).getName(full=True), network.getName() + ".links[1]")
+        self.assertEqual(multi_plug.getNextAvailable(startIndex=0).getName(full=True), network.getName() + ".links[1]")
 
 
 class PlugValidityTest(_InteropCase):
@@ -1299,7 +1299,7 @@ class PlugValidityTest(_InteropCase):
                 self.assertIsInstance(plug.isMulti(), bool)
                 self.assertIsInstance(plug.isMulti(element=True), bool)
                 self.assertIsInstance(plug.isCompound(child=True), bool)
-                self.assertFalse(plug.isValid(elements=True))
+                self.assertFalse(plug.isValid(checkElementExists=True))
 
     def test_deleted_extension_attribute(self):
         """deleteExtensionで消した拡張アトリビュートのPlugは無効でstrが空文字列、getはRuntimeError。"""

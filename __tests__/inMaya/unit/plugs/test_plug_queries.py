@@ -37,16 +37,16 @@ class PlugQueriesTest(NamespaceCase):
         parent[9].getChildren()[1].set(2)
         self.flushUndo()
         self.assertEqual([p.getAttributeName() for p in parent.getDescendants(leaves=True)], ["first", "second", "first", "second"])
-        self.assertEqual([p.getIndex() for p in parent.getDescendants(levels=1)], [3, 9])
+        self.assertEqual([p.getIndex() for p in parent.getDescendants(maxDepth=1)], [3, 9])
         self.assertEqual(len(parent.getDescendants()), 6)
-        self.assertEqual(len(parent.getDescendants(levels=1, leaves=True)), 0)
-        self.assertEqual(len(parent.getDescendants(levels=0)), 0)
+        self.assertEqual(len(parent.getDescendants(maxDepth=1, leaves=True)), 0)
+        self.assertEqual(len(parent.getDescendants(maxDepth=0)), 0)
         self.assertEqual(parent.getIndices(), [3, 9])
         self.assertUndoEmpty()
         with self.assertRaises(TypeError):
-            parent.getDescendants(levels=True)
+            parent.getDescendants(maxDepth=True)
         with self.assertRaises(ValueError):
-            parent.getDescendants(levels=-1)
+            parent.getDescendants(maxDepth=-1)
 
     def test_timed_scalar_vector_matrix_and_context_restore(self):
         """timeを指定したgetは数値・ベクトル・マトリクスをその時間の値で返し、現在の時間・評価コンテキスト・Undoを変えない。"""

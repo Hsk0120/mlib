@@ -12,16 +12,16 @@ from mlib.plugs.plug import Plugs
 
 _SEPARATOR: str
 
-def findCycles(nodes: str | Node | Plug | Iterable[str | Node | Plug] | None = ..., *, dag: bool = ..., timeLimit: float | None = ..., firstOnly: bool = ...) -> list[Plugs]:
+def findCycles(targets: str | Node | Plug | Iterable[str | Node | Plug] | None = ..., *, dag: bool = ..., timeLimit: float | None = ..., firstOnly: bool = ...) -> list[Plugs]:
     """シーン全体、または指定したノード・アトリビュートから、DGの循環の候補を探す。
 
     ``cmds.cycleCheck(list=True, secondary=True)`` を1回実行し、見つかった経路ごとにPlugへ変換して返す。
     経路は ``cycleCheck`` が検出した順に並び、完全な循環とは限らない(部分経路も含む)。
-    1つのノードを通る単純な循環を流れの順に並べたいときは :meth:`Node.findCycles <mlib.nodes.node.Node.findCycles>` を使う。
+    1つのノードを通る単純な循環を流れの順に並べたいときは :meth:`Node.findCycles <mlib.targets.node.Node.findCycles>` を使う。
     シーンは変更しない。
 
     Args:
-        nodes (str | Node | Plug | Iterable[str | Node | Plug] | None): 調べる対象。Noneならシーン全体。既定はNone。
+        targets (str | Node | Plug | Iterable[str | Node | Plug] | None): 調べる対象。Noneならシーン全体。既定はNone。
         dag (bool): Trueなら、DAGの親子による依存も循環に含める(``cycleCheck`` の ``dag``)。既定はFalse。
         timeLimit (float | None): 探す時間の上限(秒)。Noneなら上限なし。上限に達すると、それまでに見つかった分を返す。既定はNone。
         firstOnly (bool): Trueなら、最初に見つかった完全な循環だけを探す(``cycleCheck`` の ``firstCycleOnly``)。既定はFalse。
@@ -30,9 +30,9 @@ def findCycles(nodes: str | Node | Plug | Iterable[str | Node | Plug] | None = .
         list[Plugs]: 経路ごとのアトリビュートの並び。見つからなければ空リスト。
 
     Raises:
-        TypeError: nodesの要素が名前・Node・Plugでない場合、dag・firstOnlyがboolでない場合、
+        TypeError: targetsの要素が名前・Node・Plugでない場合、dag・firstOnlyがboolでない場合、
             またはtimeLimitが数値・None以外の場合。
-        ValueError: nodesが空の場合、nodesに削除済みのNode・Plugがある場合、またはtimeLimitが0以下・有限でない場合。
+        ValueError: targetsが空の場合、targetsに削除済みのNode・Plugがある場合、またはtimeLimitが0以下・有限でない場合。
         RuntimeError: 名前の対象が見つからない場合(文言は ``ノードが見つかりません: <名前>``)、
             またはMayaが調査を拒否した場合。
 

@@ -47,25 +47,25 @@ class LatticePoint(PointComponent):
         """
         ...
     @classmethod
-    def _multi_indices(cls, shape: Node, indices: Iterable[int], command: bool = ...) -> list[tuple[int, int, int]]:
+    def _multi_indices(cls, shape: Node, flat_indices: Iterable[int], for_command: bool = ...) -> list[tuple[int, int, int]]:
         """通し番号を ``(s, t, u)`` へ変換する。
 
         Args:
             shape (Node): 型を確かめてあるラティスのシェイプ。
-            indices (Iterable[int]): 範囲を確かめてある通し番号。
-            command (bool): Trueならcmdsで使う番号にする。ラティスではどちらも同じ番号になる。
+            flat_indices (Iterable[int]): 範囲を確かめてある通し番号。
+            for_command (bool): Trueならcmdsで使う番号にする。ラティスではどちらも同じ番号になる。
 
         Returns:
             list[tuple[int, int, int]]: ``(s, t, u)``。指定した順に並ぶ。
         """
         ...
     @classmethod
-    def _flat_indices(cls, shape: Node, numbers: Iterable[tuple[int, int, int]]) -> list[int]:
+    def _flat_indices(cls, shape: Node, multi_indices: Iterable[tuple[int, int, int]]) -> list[int]:
         """``(s, t, u)`` を通し番号へ変換する。
 
         Args:
             shape (Node): 型を確かめてあるラティスのシェイプ。
-            numbers (Iterable[tuple[int, int, int]]): 0以上の ``(s, t, u)``。
+            multi_indices (Iterable[tuple[int, int, int]]): 0以上の ``(s, t, u)``。
 
         Returns:
             list[int]: 通し番号。指定した順に並ぶ。

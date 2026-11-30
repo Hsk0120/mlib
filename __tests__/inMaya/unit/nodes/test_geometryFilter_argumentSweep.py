@@ -141,7 +141,7 @@ def _index(call, name="geometryIndex"):
     index = call.kwargs.get(name)
     if index is not None:
         return index
-    target = call.result if name == "otherGeometryIndex" else call.target
+    target = call.result if name == "targetGeometryIndex" else call.target
     return (cmds.deformer(str(target), query=True, geometryIndices=True) or [0])[0]
 
 
@@ -221,9 +221,9 @@ def _expect_load(case, call):
 
 
 def _expect_copy(case, call):
-    case.assertEqual(_full(call.result), _full(call.kwargs["other"]))
-    source = _cmds_weights(call.target, _index(call))
-    case.assertSequenceAlmostEqual(_cmds_weights(call.result, _index(call, "otherGeometryIndex")), source, places=5)
+    case.assertEqual(_full(call.result), _full(call.kwargs["target"]))
+    source = _cmds_weights(call.target, _index(call, "sourceGeometryIndex"))
+    case.assertSequenceAlmostEqual(_cmds_weights(call.result, _index(call, "targetGeometryIndex")), source, places=5)
 
 
 # ----------------------------------------------------------------------
@@ -321,12 +321,12 @@ METHODS = (
         "copyDeformerWeightsTo",
         _deformers,
         args=(_name("cl2"),),
-        values={"other": (_name("cl2"), _node("cl2"), _name("cl")), "geometryIndex": (None, 0, 1), "otherGeometryIndex": (None, 0, 1)},
-        replace=("geometryIndex", "otherGeometryIndex"),
+        values={"target": (_name("cl2"), _node("cl2"), _name("cl")), "sourceGeometryIndex": (None, 0, 1), "targetGeometryIndex": (None, 0, 1)},
+        replace=("sourceGeometryIndex", "targetGeometryIndex"),
         invalid={
-            "other": (_name("skin"), _name("pA"), MISSING_NAME, DELETED_NODE, 1.5, None),
-            "geometryIndex": INDEX_INVALID,
-            "otherGeometryIndex": INDEX_INVALID,
+            "target": (_name("skin"), _name("pA"), MISSING_NAME, DELETED_NODE, 1.5, None),
+            "sourceGeometryIndex": INDEX_INVALID,
+            "targetGeometryIndex": INDEX_INVALID,
         },
         expect=_expect_copy,
         limit=WRITE_LIMIT,

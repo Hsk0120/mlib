@@ -5,6 +5,7 @@
 
 import sys
 import unittest
+from unittest import mock
 
 import maya.cmds as cmds
 
@@ -143,7 +144,7 @@ class SelectNamesCallEachTest(_Case):
         nodes = self.nodes(self.a, self.b)
         self.flushUndo()
         nodes.callEach("setTranslation", (0, 4, 0))
-        self.assertEqual(nodes.callEach("getTranslation"), nodes.getTranslation())
+        self.assertEqual(nodes.callEach(methodName="getTranslation"), nodes.getTranslation())
         cmds.undo()
         self.assertEqual(cmds.getAttr(self.b + ".ty"), 0)
         with self.assertRaises(TypeError):
@@ -153,6 +154,12 @@ class SelectNamesCallEachTest(_Case):
                 nodes.callEach(name)
         with self.assertRaises(TypeError):
             nodes.callEach("noSuchMethod")
+
+    def test_call_each_forwards_method_keyword(self):
+        """転送先のmethod引数と、呼び出すメソッドの名前を別々に渡せる。"""
+        nodes = self.nodes(self.a, self.b)
+        with mock.patch.object(type(nodes[0]), "example", lambda self, method: method, create=True):
+            self.assertEqual(nodes.callEach(methodName="example", method="position"), ["position", "position"])
 
 
 if __name__ == "__main__":

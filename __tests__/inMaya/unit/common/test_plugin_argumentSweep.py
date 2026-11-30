@@ -144,7 +144,7 @@ def _expect_remove(case, call):
 
 def _expect_ensure(case, call):
     case.assertIsNone(call.result)
-    if call.kwargs["type"].startswith("HIK"):
+    if call.kwargs["nodeType"].startswith("HIK"):
         case.assertTrue(cmds.pluginInfo("mayaHIK", query=True, loaded=True))
 
 
@@ -177,9 +177,9 @@ METHODS = (
         "ensureNodePlugin",
         _unknown,
         args=("transform",),
-        values={"type": ("transform", "joint", "HIKCharacterNode", "HIKSolverNode", "unknownNodeTypeName")},
-        replace=("type",),
-        invalid={"type": (1.5, None)},
+        values={"nodeType": ("transform", "joint", "HIKCharacterNode", "HIKSolverNode", "unknownNodeTypeName")},
+        replace=("nodeType",),
+        invalid={"nodeType": (1.5, None)},
         expect=_expect_ensure,
         writes=False,
     ),

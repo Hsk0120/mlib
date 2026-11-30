@@ -168,34 +168,34 @@ class ConnectedAndLengthTest(_ComponentCase):
         iterator = om2.MItMeshEdge(om2.MSelectionList().add(self.mesh.getName(full=True)).getDagPath(0))
         iterator.setIndex(0)
         self.assertEqual(edge.getConnected().indices, tuple(sorted(set(iterator.getConnectedEdges()))))
-        self.assertEqual(edge.getConnected(type="edge").indices, edge.getConnected().indices)
-        self.assertEqual(edge.getConnected(type="face").indices, edge.getFaces().indices)
+        self.assertEqual(edge.getConnected(componentType="edge").indices, edge.getConnected().indices)
+        self.assertEqual(edge.getConnected(componentType="face").indices, edge.getFaces().indices)
         ends = set(fn.getEdgeVertices(0))
         expected = set()
         for other in iterator.getConnectedEdges():
             expected.update(fn.getEdgeVertices(other))
-        vertices = edge.getConnected(type="vertex")
+        vertices = edge.getConnected(componentType="vertex")
         self.assertIs(type(vertices), Vertices)
         self.assertEqual(vertices.indices, tuple(sorted(expected - ends)))
         self.assertFalse(ends & set(vertices.indices))
         with self.assertRaises(TypeError):
-            edge.getConnected(type=1)
+            edge.getConnected(componentType=1)
         with self.assertRaises(ValueError):
-            edge.getConnected(type="uv")
+            edge.getConnected(componentType="uv")
 
     def test_vertex_connected_types(self):
         """頂点の隣: エッジでつながる頂点・集まるエッジ・触れている面。"""
         vertex = Vertex(self.mesh, 0)
         self.assertNotIn(0, vertex.getConnected().indices)
-        self.assertEqual(vertex.getConnected(type="vertex").indices, vertex.getConnected().indices)
-        self.assertIs(type(vertex.getConnected(type="edge")), Edges)
-        self.assertEqual(vertex.getConnected(type="edge").indices, tuple(sorted(vertex.getEdges().indices)))
-        self.assertIs(type(vertex.getConnected(type="face")), Faces)
-        self.assertEqual(vertex.getConnected(type="face").indices, vertex.getFaces().indices)
+        self.assertEqual(vertex.getConnected(componentType="vertex").indices, vertex.getConnected().indices)
+        self.assertIs(type(vertex.getConnected(componentType="edge")), Edges)
+        self.assertEqual(vertex.getConnected(componentType="edge").indices, tuple(sorted(vertex.getEdges().indices)))
+        self.assertIs(type(vertex.getConnected(componentType="face")), Faces)
+        self.assertEqual(vertex.getConnected(componentType="face").indices, vertex.getFaces().indices)
         with self.assertRaises(TypeError):
-            vertex.getConnected(type=None)
+            vertex.getConnected(componentType=None)
         with self.assertRaises(ValueError):
-            vertex.getConnected(type="bogus")
+            vertex.getConnected(componentType="bogus")
 
     def test_edge_length_distance_unit(self):
         """distanceUnit で返す単位を選ぶ(既定はcm、NoneはUIの単位)。"""

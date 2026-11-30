@@ -109,8 +109,8 @@ MERGED_NODE = (
     (Transform, ("scaleBy",), "setScale", ("relative", "safe", "get", "fast", "check")),
     (Transform, ("shearBy",), "setShear", ("relative", "safe", "get", "fast", "check")),
     (Transform, ("centerPivotsOnComponents",), "centerPivot", ("fast", "check")),
-    (Transform, ("getPivotTranslation",), "getPivot", ("kind", "translation")),
-    (Transform, ("setPivotTranslation",), "setPivot", ("kind", "translation", "preserve", "fast", "check")),
+    (Transform, ("getPivotTranslation",), "getPivot", ("kind", "pivotTranslate")),
+    (Transform, ("setPivotTranslation",), "setPivot", ("kind", "pivotTranslate", "preserve", "fast", "check")),
     (Joint, ("jointOrientToRotate",), "freezeRotate", ("toRotate",)),
     (Joint, ("getIkHandles",), "getConnections", ()),
     (SkinCluster, ("removeInfluence", "removeUnusedInfluences"), "removeInfluences", ("unused", "transferToParent", "requireAncestor", "repair")),
@@ -119,8 +119,8 @@ MERGED_NODE = (
     (SkinCluster, ("isMaintainingMaxInfluences",), "getMaxInfluences", ("maintain",)),
     (SkinCluster, ("getSkinningMethod", "getNormalizeMode"), "getMode", ()),
     (SkinCluster, ("setSkinningMethod", "setNormalizeMode"), "setMode", ()),
-    (SkinCluster, ("getVertexWeights",), "getWeights", ("vertices", "vertex", "nonzero", "rows", "geometryIndex")),
-    (SkinCluster, ("setVertexWeights",), "setWeights", ("vertices", "vertex", "normalize", "broadcast", "rows", "fast", "check", "geometryIndex")),
+    (SkinCluster, ("getVertexWeights",), "getWeights", ("components", "component", "nonzero", "rows", "geometryIndex")),
+    (SkinCluster, ("setVertexWeights",), "setWeights", ("components", "component", "normalize", "broadcast", "rows", "fast", "check", "geometryIndex")),
     (GeometryFilter, ("getInputGeometry", "getInputGeometryAtIndex", "getGeometryAtIndex"), "getGeometry", ("input", "geometryIndex")),
     (GeometryFilter, ("getGeometryIndex",), "getGeometryIndices", ()),
     (ObjectSet, ("addExclusiveMembers",), "addMembers", ("forceElement",)),
@@ -129,7 +129,7 @@ MERGED_NODE = (
     (ObjectSet, ("getMemberDagNodes",), "getMembers", ("flatten", "dagOnly", "shadingOnly")),
     (ShadingEngine, ("getShaderPlug",), "getShader", ("asPlug",)),
     (Constraint, ("getWeight",), "getWeights", ()),
-    (Constraint, ("getWeightAliases",), "getWeightPlugs", ("aliases",)),
+    (Constraint, ("getWeightAliases",), "getWeightPlugs", ("asAliasNames",)),
     (DagPose, ("getMemberIndex",), "getMemberIndices", ()),
     (DagPose, ("isAtPose",), "getNotAtPose", ()),
     (IkHandle, ("getEndJoint",), "getJoints", ("tipOnly",)),
@@ -208,9 +208,9 @@ class RemovedNamesTest(unittest.TestCase):
         self.assertFalse(hasattr(CompoundPlug, "getNextAvailable"))
         self.assertFalse(hasattr(MultiPlug, "getNextAvailableIndex"))
         parameters = inspect.signature(MultiPlug.getNextAvailable).parameters
-        self.assertIn("vacant", parameters)
-        self.assertEqual(parameters["vacant"].kind, inspect.Parameter.KEYWORD_ONLY)
-        self.assertIs(parameters["vacant"].default, False)
+        self.assertIn("unusedIndexOnly", parameters)
+        self.assertEqual(parameters["unusedIndexOnly"].kind, inspect.Parameter.KEYWORD_ONLY)
+        self.assertIs(parameters["unusedIndexOnly"].default, False)
         self.assertNotIn("asPlug", parameters)
 
     def test_shape_does_not_override_get_parent(self):
@@ -283,17 +283,17 @@ class RemovedNamesTest(unittest.TestCase):
             (Transform.setScale, {"relative": False}),
             (Transform.setShear, {"relative": False}),
             (Transform.centerPivot, {"components": None, "fast": False, "check": False}),
-            (Transform.getPivot, {"kind": "rotate", "translation": False}),
-            (Transform.setPivot, {"kind": "rotate", "translation": False}),
+            (Transform.getPivot, {"kind": "rotate", "pivotTranslate": False}),
+            (Transform.setPivot, {"kind": "rotate", "pivotTranslate": False}),
             (Joint.freezeRotate, {"toRotate": False}),
-            (SkinCluster.removeInfluences, {"joints": None, "unused": False, "repair": False}),
+            (SkinCluster.removeInfluences, {"influences": None, "unused": False, "repair": False}),
             (SkinCluster.normalizeWeights, {"ndigits": None, "force": False, "fast": False}),
             (SkinCluster.getInfluences, {"locked": None, "unused": None}),
             (SkinCluster.getMaxInfluences, {"maintain": False}),
             (SkinCluster.getMode, {"kind": "skinning"}),
             (SkinCluster.setMode, {"kind": "skinning"}),
-            (SkinCluster.getWeights, {"joints": None, "vertices": None, "vertex": None}),
-            (SkinCluster.setWeights, {"weights": None, "vertices": None, "vertex": None}),
+            (SkinCluster.getWeights, {"influences": None, "components": None, "component": None}),
+            (SkinCluster.setWeights, {"weights": None, "components": None, "component": None}),
             (GeometryFilter.getGeometry, {"input": False, "geometryIndex": None}),
             (GeometryFilter.getGeometryIndices, {"geometry": None}),
             (ObjectSet.getMembers, {"flatten": False, "dagOnly": False, "shadingOnly": False}),
@@ -301,7 +301,7 @@ class RemovedNamesTest(unittest.TestCase):
             (ObjectSet.removeMembers, {"all": False}),
             (ObjectSet.combine, {"mode": "union"}),
             (ShadingEngine.getShader, {"kind": "surface", "asPlug": False}),
-            (Constraint.getWeightPlugs, {"aliases": False}),
+            (Constraint.getWeightPlugs, {"asAliasNames": False}),
             (DagPose.getMemberIndices, {"member": None}),
             (IkHandle.getJoints, {"includeTip": False, "tipOnly": False}),
             (Nodes.getNames, {"full": False}),
@@ -327,7 +327,7 @@ class RemovedNamesTest(unittest.TestCase):
             "getParent": ("all", "includeMulti"),
             "getAnimCurve": ("indirect", "suitableType", "timeInput"),
             "getEnumNames": ("value", "name", "current"),
-            "isValid": ("elements",),
+            "isValid": ("checkElementExists",),
             "getConnections": ("input", "output"),
         }
         for method, names in expected.items():
@@ -526,9 +526,9 @@ class RenamedArgumentsTest(unittest.TestCase):
         from mlib.nodes import AnimCurve, DagPose, IkHandle, Mesh, Reference, SkinCluster
 
         return (
-            ("Node.isType", Node.isType, "node_type", "type"),
+            ("Node.isType", Node.isType, "node_type", "nodeType"),
             ("Node.getName", Node.getName, "remove_namespace", "removeNamespace"),
-            ("Transform.getClosestAxisToVector", Transform.getClosestAxisToVector, "ref_vector", "refVector"),
+            ("Transform.getClosestAxisToVector", Transform.getClosestAxisToVector, "ref_vector", "direction"),
             ("Transform.getClosestAxisToVector", Transform.getClosestAxisToVector, "include_negative", "includeNegative"),
             ("Joint.removeInfluence", Joint.removeInfluence, "transfer_to_parent", "transferToParent"),
             ("Joint.removeInfluence", Joint.removeInfluence, "skin_cluster", "skinCluster"),
@@ -547,7 +547,7 @@ class RenamedArgumentsTest(unittest.TestCase):
             ("CompoundPlug.__getitem__", CompoundPlug.__getitem__, "name_or_index", "nameOrIndex"),
             ("DampedSpring.solve", common.DampedSpring.solve, "seconds_per_sample", "secondsPerSample"),
             ("DrivenKey.setKey", common.DrivenKey.setKey, "driver_value", "driverValue"),
-            ("Plugin.ensureNodePlugin", common.Plugin.ensureNodePlugin, "node_type", "type"),
+            ("Plugin.ensureNodePlugin", common.Plugin.ensureNodePlugin, "node_type", "nodeType"),
             ("PluginPackage.__init__", common.PluginPackage.__init__, "minimum_version", "minimumVersion"),
             ("ScalarGraph.__init__", common.ScalarGraph.__init__, "create_node", "createNode"),
             ("ScriptJob.__init__", common.ScriptJob.__init__, "kill_with_scene", "killWithScene"),

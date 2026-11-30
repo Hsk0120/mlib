@@ -294,10 +294,10 @@ class Reference(Node):
         """
         return self.getParentReference() is None
 
-    def getEdits(self, *, successful=True, failed=False, what="string", editCommand=None, onReferenceNode=None):
+    def getEdits(self, *, successful=True, failed=False, resultKind="string", editCommand=None, onReferenceNode=None):
         """このリファレンスに対するEditの一覧を取得する。
 
-        ``what`` で、Editの何を返すかを選ぶ。
+        ``resultKind`` で、Editの何を返すかを選ぶ。
 
         - ``"string"`` (既定): Editを表すMELコマンドの文字列。過去の名前を含む場合がある。
         - ``"node"``: Editに記録されたノード名。過去の名前や重複を含み、現在のDAGパスとは限らない。
@@ -308,7 +308,7 @@ class Reference(Node):
         Args:
             successful (bool): Trueなら、適用に成功したEditを含める。既定はTrue。
             failed (bool): Trueなら、適用に失敗したEditを含める。既定はFalse。
-            what (str): 返すもの。``"string"``・``"node"``・``"attr"``。既定は ``"string"``。
+            resultKind (str): 返すもの。``"string"``・``"node"``・``"attr"``。既定は ``"string"``。
             editCommand (str | None): addAttr・connectAttr・deleteAttr・disconnectAttr・parent・setAttr・lock・unlockの1種類。
                 Noneなら種類を絞らない。既定はNone。
             onReferenceNode (Reference | str | None): Editの保存元referenceノード。Noneなら保存元を絞らない。既定はNone。
@@ -317,15 +317,15 @@ class Reference(Node):
             list[str]: Editの文字列・ノード名・アトリビュート名。無ければ空リスト。
 
         Raises:
-            TypeError: successful・failedがboolでない場合、what・editCommandの型、またはonReferenceNodeのノード型が不正な場合。
-            ValueError: what・editCommandが未対応の名前の場合。
+            TypeError: successful・failedがboolでない場合、resultKind・editCommandの型、またはonReferenceNodeのノード型が不正な場合。
+            ValueError: resultKind・editCommandが未対応の名前の場合。
             RuntimeError: 指定ノードが無効か、Mayaが照会を拒否した場合。
         """
         _require_bool(successful, "successful")
         _require_bool(failed, "failed")
-        what = _require_choice(what, "what", tuple(_EDIT_KINDS))
+        resultKind = _require_choice(resultKind, "resultKind", tuple(_EDIT_KINDS))
         flags = self._edit_query_filters(editCommand, onReferenceNode)
-        flags[_EDIT_KINDS[what]] = True
+        flags[_EDIT_KINDS[resultKind]] = True
         return cmds.referenceQuery(self.getName(), successfulEdits=successful, failedEdits=failed, **flags) or []
 
     @undoChunk("mlibReferenceRemoveEdits")

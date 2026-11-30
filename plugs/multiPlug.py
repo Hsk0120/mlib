@@ -260,25 +260,25 @@ class MultiPlug(Plug):
             raise IndexError("物理番号がマルチアトリビュートの範囲外です")
         return Plug(self._node, self._mplug.elementByPhysicalIndex(index))
 
-    def getNextAvailable(self, start=-1, *, checkLocked=True, checkChildren=True, vacant=False):
+    def getNextAvailable(self, startIndex=-1, *, checkLocked=True, checkChildren=True, unusedIndexOnly=False):
         """次に使える、マルチアトリビュートの要素のPlugを探す。
 
         要素を作ったり、予約したりはしない。論理番号は、戻り値の
         :meth:`~mlib.plugs.plug.Plug.getIndex` で取得する(``multi.getNextAvailable().getIndex()``)。
         番号を返す指定(``asPlug`` 引数)は無い。
 
-        既定(``vacant=False``)は、``cmds.connectAttr(nextAvailable=True)`` と同じ決まりで探す。
+        既定(``unusedIndexOnly=False``)は、``cmds.connectAttr(nextAvailable=True)`` と同じ決まりで探す。
         :meth:`Plug.connectTo` / :meth:`Plug.connect` の ``nextAvailable=True`` も、この結果へ接続する。
 
         - 入力の接続が無い要素は使える。値を持つだけの要素や、出力の接続だけがある要素も候補になる。
-        - ``start`` が負なら、接続(子の接続を含む)のある最後の要素の次から探す。途中の空きは飛ばす。
+        - ``startIndex`` が負なら、接続(子の接続を含む)のある最後の要素の次から探す。途中の空きは飛ばす。
         - ``checkLocked`` ならロックされた要素を避ける。
         - ``checkChildren`` なら、子(とそのマルチアトリビュート)の入力の接続とロックも避ける。
 
-        ``vacant=True`` は、Mayaの決まりとは別に「使われていない番号」を探す。すでにある番号
+        ``unusedIndexOnly=True`` は、Mayaの決まりとは別に「使われていない番号」を探す。すでにある番号
         (``getExistingArrayAttributeIndices()``。値を持つ要素も含む)に無い、最初の番号を返す。
 
-        - ``start`` が負なら0から探す。
+        - ``startIndex`` が負なら0から探す。
         - checkLocked・checkChildrenは無視し、マルチアトリビュートのロックも例外にしない。
         - worldSpaceのマルチアトリビュートでの、インスタンス番号の補い(:meth:`getIndices`)も使わない。
 
@@ -293,41 +293,41 @@ class MultiPlug(Plug):
              - 開始
              - 避けるもの
            * - ``getNextAvailable()``
-             - 最後の接続要素の次(start<0)
+             - 最後の接続要素の次(startIndex<0)
              - 入力接続・ロック・子の入力
-           * - ``getNextAvailable(vacant=True)``
-             - 0(start<0)
+           * - ``getNextAvailable(unusedIndexOnly=True)``
+             - 0(startIndex<0)
              - 既存番号(値・接続のある要素)
            * - ``appendMessage(node)``
              - 最大番号+1
              - 既存番号すべて(穴は再利用しない)
 
         Args:
-            start (int): 探し始める番号。負の数なら、上に書いた既定の位置から探す。boolは受け付けない。
+            startIndex (int): 探し始める番号。負の数なら、上に書いた既定の位置から探す。boolは受け付けない。
             checkLocked (bool): Trueなら、ロックされた要素(とマルチアトリビュート全体のロック)を避ける。
-                vacantでは無視する。既定はTrue。
+                unusedIndexOnlyでは無視する。既定はTrue。
             checkChildren (bool): Trueなら、コンパウンドアトリビュートの子と、そのマルチアトリビュートも調べる。
-                vacantでは無視する。既定はTrue。
-            vacant (bool): Trueなら、すでにある番号(値や接続のある要素)に無い、最初の番号を探す。既定はFalse。
+                unusedIndexOnlyでは無視する。既定はTrue。
+            unusedIndexOnly (bool): Trueなら、すでにある番号(値や接続のある要素)に無い、最初の番号を探す。既定はFalse。
 
         Returns:
             Plug: 空いている番号の要素。まだ無い要素でも作らない。番号は ``getIndex()`` で取得する。
 
         Raises:
-            TypeError: startがboolの場合や整数でない場合、またはcheckLocked・checkChildren・vacantがboolでない場合。
-            IndexError: startが上限(2147483647)を超える場合、または空きが無い場合。
-            RuntimeError: ノードまたはアトリビュートが無効な場合。または ``vacant=False`` かつ
+            TypeError: startIndexがboolの場合や整数でない場合、またはcheckLocked・checkChildren・unusedIndexOnlyがboolでない場合。
+            IndexError: startIndexが上限(2147483647)を超える場合、または空きが無い場合。
+            RuntimeError: ノードまたはアトリビュートが無効な場合。または ``unusedIndexOnly=False`` かつ
                 ``checkLocked=True`` で、マルチアトリビュート全体がロックされている場合。
         """
-        for name, flag in (("checkLocked", checkLocked), ("checkChildren", checkChildren), ("vacant", vacant)):
+        for name, flag in (("checkLocked", checkLocked), ("checkChildren", checkChildren), ("vacant", unusedIndexOnly)):
             _require_bool(flag, name)
-        if isinstance(start, bool) or not isinstance(start, int):
-            raise TypeError("startは整数で指定してください")
+        if isinstance(startIndex, bool) or not isinstance(startIndex, int):
+            raise TypeError("startIndexは整数で指定してください")
         self._require_valid()
         mp = self._mplug
-        if vacant:
+        if unusedIndexOnly:
             existing = set(mp.getExistingArrayAttributeIndices())
-            index = self._validated_logical_index(max(start, 0))
+            index = self._validated_logical_index(max(startIndex, 0))
             while index in existing:
                 index += 1
             if index > MAX_LOGICAL_INDEX:
@@ -335,20 +335,20 @@ class MultiPlug(Plug):
             return Plug(self._node, mp.elementByLogicalIndex(index))
         if checkLocked and mp.isLocked:
             raise RuntimeError(f"マルチアトリビュートがロックされています: {self._full_name()}")
-        if start < 0:
+        if startIndex < 0:
             count = mp.numConnectedElements()
-            start = mp.connectionByPhysicalIndex(count - 1).logicalIndex() + 1 if count else 0
-        index = self._validated_logical_index(start)
+            startIndex = mp.connectionByPhysicalIndex(count - 1).logicalIndex() + 1 if count else 0
+        index = self._validated_logical_index(startIndex)
 
-        def occupied(value):
+        def occupied(mplug):
             """子の階層も含めて、入力の接続とロックがあるか調べる。"""
-            if value.isDestination or (checkLocked and value.isLocked):
+            if mplug.isDestination or (checkLocked and mplug.isLocked):
                 return True
             if checkChildren:
-                if value.isArray:
-                    return any(occupied(value.elementByLogicalIndex(i)) for i in value.getExistingArrayAttributeIndices())
-                if value.isCompound:
-                    return any(occupied(value.child(i)) for i in range(value.numChildren()))
+                if mplug.isArray:
+                    return any(occupied(mplug.elementByLogicalIndex(i)) for i in mplug.getExistingArrayAttributeIndices())
+                if mplug.isCompound:
+                    return any(occupied(mplug.child(i)) for i in range(mplug.numChildren()))
             return False
 
         while index <= MAX_LOGICAL_INDEX:

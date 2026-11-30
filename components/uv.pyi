@@ -116,7 +116,7 @@ class UV(Component):
             axis (str | None): 書き込む成分。``"u"``・``"v"`` (大文字でもよい)。Noneなら両方を書き込む。既定はNone。
             relative (bool): Trueなら、今の位置にvalueを足す。既定はFalse(絶対座標)。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。UVセットや割り当ては作らない。
@@ -179,20 +179,20 @@ class UVs(Components):
             RuntimeError: Meshまたは現在のUVセットを使えない場合。
         """
         ...
-    def setPosition(self, value: Iterable[float] | float | Iterable, *, axis: str | None = ..., relative: bool = ..., each: bool = ..., fast: bool = ..., check: bool = ...) -> None:
+    def setPosition(self, value: Iterable[float] | float | Iterable, *, axis: str | None = ..., relative: bool = ..., perComponent: bool = ..., fast: bool = ..., check: bool = ...) -> None:
         """持っているUVの位置を、現在のUVセットのU/Vの座標で設定する。
 
         既定では、**全要素を同じ位置へ集める**。引数で、値の意味を次のように変える。
 
-        - ``relative=True``: 今の位置にvalueを足す。``each=False`` なら全要素を同じだけ動かす。
+        - ``relative=True``: 今の位置にvalueを足す。``perComponent=False`` なら全要素を同じだけ動かす。
 
-        - ``each=True``: valueを、持っている順に並べた要素ごとの値として使う(数は要素と同じにする)。
+        - ``perComponent=True``: valueを、持っている順に並べた要素ごとの値として使う(数は要素と同じにする)。
           :meth:`getPosition` の結果をそのまま渡せる。
         - ``axis``: その成分だけを書き込む。もう一方は今の値のまま変えない。valueは成分の数値
-          (``each=True`` なら数値の並び)にする。
+          (``perComponent=True`` なら数値の並び)にする。
 
-        ``each`` と値の形が合わないときはTypeErrorになる(1つの(U, V)を渡して ``each=True``、
-        (U, V)の並びを渡して ``each=False`` のどちらも書き込まない)。
+        ``perComponent`` と値の形が合わないときはTypeErrorになる(1つの(U, V)を渡して ``perComponent=True``、
+        (U, V)の並びを渡して ``perComponent=False`` のどちらも書き込まない)。
         値の数、有限な値か、番号が今の範囲の中にあるかを先にすべて確かめる。問題があればシーンを変えない。
 
         - ふだんは ``cmds.polyEditUV`` をUVごとに呼び(目安は1UVあたり約1ms)、1回のUndoで戻せるようにまとめる。
@@ -200,19 +200,19 @@ class UVs(Components):
 
         Args:
             value (Iterable[float] | float | Iterable): 有限な(U, V)。単位は無い。
-                ``each=True`` なら要素と同じ数の(U, V)の並び。``axis`` を指定したときは数値1つ(``each=True`` なら要素と同じ数の数値の並び)。
+                ``perComponent=True`` なら要素と同じ数の(U, V)の並び。``axis`` を指定したときは数値1つ(``perComponent=True`` なら要素と同じ数の数値の並び)。
             axis (str | None): 書き込む成分。``"u"``・``"v"`` (大文字でもよい)。Noneなら両方を書き込む。既定はNone。
             relative (bool): Trueなら、今の位置にvalueを足す。既定はFalse(絶対座標)。
-            each (bool): Trueなら、valueを要素ごとの値の並びとして使う。既定はFalse(全要素に同じ値)。
+            perComponent (bool): Trueなら、valueを要素ごとの値の並びとして使う。既定はFalse(全要素に同じ値)。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。空の集まりでは、入力を確かめるだけで何もしない。UVセットや割り当ては作らない。
 
         Raises:
-            TypeError: relative・each・fast・checkがboolでない場合、axisが文字列でもNoneでもない場合、または値の形がaxis・eachの指定と合わない場合。
-            ValueError: 値が有限な数値でない場合、成分が2つでない場合、each=Trueで値の数が要素の数と違う場合、
+            TypeError: relative・perComponent・fast・checkがboolでない場合、axisが文字列でもNoneでもない場合、または値の形がaxis・perComponentの指定と合わない場合。
+            ValueError: 値が有限な数値でない場合、成分が2つでない場合、perComponent=Trueで値の数が要素の数と違う場合、
                 またはaxisが ``"u"``・``"v"`` のどちらでもない場合。
             IndexError: 持っている番号が、現在のUVセットの範囲の外にある場合。
             RuntimeError: Meshが無効かロックされている場合、check=TrueでUVのアトリビュートがロック・入力の接続などで

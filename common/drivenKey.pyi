@@ -183,7 +183,7 @@ class DrivenKey:
             bool: この組のカーブがつながっていればTrue。キーが無くてもTrue。
         """
         ...
-    def setKey(self, driverValue: float, value: float, *, inTangentType: str = ..., outTangentType: str = ..., unit: str = ..., timeUnit: str = ..., fast: bool = ..., check: bool = ...) -> None:
+    def setKey(self, driverValue: float, drivenValue: float, *, inTangentType: str = ..., outTangentType: str = ..., unit: str = ..., timeUnit: str = ..., fast: bool = ..., check: bool = ...) -> None:
         """ドライバーの値と駆動先の値を指定して、ドリブンキーを追加または更新する。
 
         2つの値はfloat()で数値にし、有限か確かめる。それぞれのPlugの定義に従ってUI単位へ変換し、
@@ -203,7 +203,7 @@ class DrivenKey:
         Args:
             driverValue (float): ドライバーの値。角度はunitの単位(既定は度)、距離はcm、
                 時間はtimeUnitの単位(既定はフレーム)、それ以外は単位なし。
-            value (float): 駆動先の値。単位はdriverValueとは別に、駆動先のアトリビュートの定義で決まる。
+            drivenValue (float): 駆動先の値。単位はdriverValueとは別に、駆動先のアトリビュートの定義で決まる。
             inTangentType (str): Mayaの入力側の接線の型。既定は ``"linear"``。
             outTangentType (str): Mayaの出力側の接線の型。既定は ``"linear"``。
             unit (str): 角度のアトリビュートの値の単位。既定の ``"deg"`` は度、``"rad"`` はラジアン
@@ -211,7 +211,7 @@ class DrivenKey:
             timeUnit (str): 時間のアトリビュートの値の単位。既定の ``"frame"`` は現在のUI時間単位のフレーム、
                 ``"sec"`` は秒(``"seconds"`` などの別名でもよい)。時間以外のアトリビュートでは使わない。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。

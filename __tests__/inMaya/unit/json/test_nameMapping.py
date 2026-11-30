@@ -19,7 +19,7 @@ class NameMappingTest(unittest.TestCase):
 
     def test_order_and_priority(self):
         """convertはnameMapをreplaceより優先し、namespaceMapと組み合わせてパスの各階層にも適用する。"""
-        mapping = NameMapping(nameMap={"arm_L_jnt": "leftArm"}, replace=[("_L_", "_R_")], namespaceMap={"chrA": "chrB"})
+        mapping = NameMapping(nameMap={"arm_L_jnt": "leftArm"}, replacements=[("_L_", "_R_")], namespaceMap={"chrA": "chrB"})
         self.assertEqual(mapping.convert("chrA:arm_L_jnt"), "chrB:leftArm")
         self.assertEqual(mapping.convert("chrA:leg_L_jnt"), "chrB:leg_R_jnt")
         self.assertEqual(mapping.convert("leg_L_jnt"), "leg_R_jnt")
@@ -38,12 +38,12 @@ class NameMappingTest(unittest.TestCase):
         """NameMappingは型の違う対応表でTypeError、要素数の足りない・空文字列のreplaceでValueError、文字列以外のconvertはTypeError。"""
         for kwargs, error in (
             ({"nameMap": []}, TypeError),
-            ({"replace": "ab"}, TypeError),
-            ({"replace": [("a",)]}, ValueError),
-            ({"replace": [("", "b")]}, ValueError),
+            ({"replacements": "ab"}, TypeError),
+            ({"replacements": [("a",)]}, ValueError),
+            ({"replacements": [("", "b")]}, ValueError),
             ({"namespaceMap": {"a": 1}}, TypeError),
-            ({"replace": [("a", 1)]}, TypeError),
-            ({"replace": [(1, "a")]}, TypeError),
+            ({"replacements": [("a", 1)]}, TypeError),
+            ({"replacements": [(1, "a")]}, TypeError),
         ):
             with self.subTest(kwargs=kwargs), self.assertRaises(error):
                 NameMapping(**kwargs)
@@ -54,8 +54,8 @@ class NameMappingTest(unittest.TestCase):
 
     def test_repr(self):
         """表記に指定した規則がすべて入ることを確かめる。"""
-        text = repr(NameMapping(nameMap={"a": "b"}, replace=[("_L", "_R")], namespaceMap={"chrA": "chrB"}))
-        self.assertEqual(text, "NameMapping(nameMap={'a': 'b'}, replace=[('_L', '_R')], namespaceMap={'chrA': 'chrB'})")
+        text = repr(NameMapping(nameMap={"a": "b"}, replacements=[("_L", "_R")], namespaceMap={"chrA": "chrB"}))
+        self.assertEqual(text, "NameMapping(nameMap={'a': 'b'}, replacements=[('_L', '_R')], namespaceMap={'chrA': 'chrB'})")
 
 
 if __name__ == "__main__":

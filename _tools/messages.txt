@@ -48,7 +48,7 @@ format.step2.check==== 2/5 ruff check: ルール違反を調べます(書き換�
 format.step3=
 format.step3==== 3/5 check_mlib_layout: ruffに無い配置・docstringの検査 ===
 format.step4=
-format.step4==== 4/5 check_mlib_arguments: 引数の表との一致(--check 以外では説明と並びを直します) ===
+format.step4==== 4/5 check_mlib_arguments: 引数の表との一致(--check 以外では採用済みの公開引数名・説明・並びを直します) ===
 format.step5=
 format.step5==== 5/5 check_mlib_exports: 公開名と明示した公開の一致 ===
 format.steps= [%MLIB_FORMAT_STEP_FORMAT%] 1/5 ruff format           整形

@@ -34,7 +34,7 @@ class SkinProtectionDiagnosticsTest(unittest.TestCase):
             tuple: skins・命令呼出・警告・本体通過の記録。
         """
         skins = [SimpleNamespace(_full_name=lambda: "skinA"), SimpleNamespace(_full_name=lambda: "skinB")]
-        collection = SimpleNamespace(getSkinClusters=lambda *, influence: skins if influence else [])
+        collection = SimpleNamespace(getSkinClusters=lambda *, asInfluence: skins if asInfluence else [])
         entered = []
         calls = []
 
@@ -106,7 +106,7 @@ class SkinProtectionDiagnosticsTest(unittest.TestCase):
     def test_bad_formatter_does_not_interrupt_cleanup_or_replace_body_exception(self):
         """ログのフォーマッターが壊れていて警告を出せなくても、残りのskinClusterの復元を続け、本体の例外を置き換えない。"""
         skins = [SimpleNamespace(_full_name=lambda: "skinA"), SimpleNamespace(_full_name=lambda: "skinB")]
-        collection = SimpleNamespace(getSkinClusters=lambda *, influence: skins if influence else [])
+        collection = SimpleNamespace(getSkinClusters=lambda *, asInfluence: skins if asInfluence else [])
         handler = next(item for item in logger.getLogger().handlers if isinstance(item, logger.MayaHandler))
         formatter = handler.formatter
         handler.setFormatter(logging.Formatter("%(tool)s %(message)s"))

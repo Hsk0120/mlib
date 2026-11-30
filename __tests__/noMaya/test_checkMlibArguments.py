@@ -285,7 +285,36 @@ class ArgumentCheckTest(unittest.TestCase):
         self.write(BOOL_POSITIONAL.replace("def run", "def _run"))
         (self.root / "core").mkdir()
         self.write(BOOL_POSITIONAL, "core/module.py")
+        self.write(BOOL_POSITIONAL.replace("class Item:", "class _Item:"), "hidden.py")
         self.assertEqual(self.codes(), [])
+
+    def test_approved_parameter_rename(self):
+        """採用したメソッドの署名と参照だけを直し、別メソッドと転送先のキーワードを保つ。"""
+        self.patch("PARAMETER_RENAMES", {("root", "Item.run"): {"to": "endJoint"}})
+        path = self.write("class Item:\n    def run(self, to):\n        return self.other(to=to)\n    def other(self, to):\n        return to\n")
+        self.assertEqual(self.codes(), ["A017"])
+        self.assertEqual(tool.fix(tool.collect(self.root)), 1)
+        fixed = path.read_text(encoding="utf-8")
+        self.assertIn("run(self, endJoint)", fixed)
+        self.assertIn("other(to=endJoint)", fixed)
+        self.assertIn("other(self, to)", fixed)
+        self.assertEqual(tool.fix(tool.collect(self.root)), 0)
+        self.assertEqual(self.codes(), [])
+
+    def test_multiple_names_on_same_line(self):
+        """同じ行の2引数をまとめて改名し、転送先のキーワードと位置順を保つ。"""
+        self.patch("PARAMETER_RENAMES", {("root", "run"): {"yes": "ifTrue", "no": "ifFalse"}})
+        path = self.write("def run(yes, no):\n    return other(yes=yes, no=no)\n")
+        self.assertEqual(tool.fix(tool.collect(self.root)), 1)
+        self.assertEqual(path.read_text(encoding="utf-8"), "def run(ifTrue, ifFalse):\n    return other(yes=ifTrue, no=ifFalse)\n")
+        self.assertEqual(tool.fix(tool.collect(self.root)), 0)
+
+    def test_approved_rename_rejects_collision(self):
+        """新名がすでに使われているときは元のファイルを保ち、A017を残す。"""
+        self.patch("PARAMETER_RENAMES", {("root", "run"): {"to": "endJoint"}})
+        self.write("def run(to, endJoint):\n    return to, endJoint\n")
+        self.assertEqual(tool.fix(tool.collect(self.root)), 0)
+        self.assertEqual(self.codes(), ["A017"])
 
     def test_fix_rewrites_docstring_and_keyword_order(self):
         """fixはdocstringの型・既定値・決まり文句・並びとキーワード専用の引数の順を直し、2回目は何も変えない。"""

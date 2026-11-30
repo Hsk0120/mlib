@@ -278,7 +278,7 @@ class NextAvailableLocationSpecTest(_ConnectionSpecCase):
         # Plug(node, mplug) でマルチアトリビュートを包んだ場合も MultiPlug になり、同じ入口を持つ。
         wrapped = plugs.Plug(net, values.mplug())
         self.assertIsInstance(wrapped, plugs.MultiPlug)
-        self.assertEqual(wrapped.getNextAvailable(vacant=True).getIndex(), 0)
+        self.assertEqual(wrapped.getNextAvailable(unusedIndexOnly=True).getIndex(), 0)
         self.assertIsInstance(values.mplug(), om2.MPlug)
 
 

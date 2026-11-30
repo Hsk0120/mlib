@@ -138,7 +138,7 @@ def _key(keyframe, flag):
 
 def _expect_get_value(case, call):
     kwargs = call.kwargs
-    if kwargs.get("input"):
+    if kwargs.get("readInput"):
         expected = _time_to_unit(_key(call.target, "timeChange"), kwargs.get("timeUnit", "frame"))
     else:
         expected = _to_unit(_key(call.target, "valueChange"), kwargs.get("unit", "deg"), _is_angle(call.target))
@@ -224,7 +224,7 @@ def _expect_values(case, call):
     kwargs = call.kwargs
     expected = []
     for keyframe in call.target:
-        if kwargs.get("input"):
+        if kwargs.get("readInput"):
             expected.append(_time_to_unit(_key(keyframe, "timeChange"), kwargs.get("timeUnit", "frame")))
         else:
             expected.append(_to_unit(_key(keyframe, "valueChange"), kwargs.get("unit", "deg"), _is_angle(keyframe)))
@@ -379,7 +379,7 @@ METHODS_SINGLE = (
         _single,
         values={"unit": UNITS, "timeUnit": TIME_UNITS},
         replace=("unit", "timeUnit"),
-        invalid={"input": (1, "yes", None), "unit": UNIT_INVALID, "timeUnit": TIME_UNIT_INVALID},
+        invalid={"readInput": (1, "yes", None), "unit": UNIT_INVALID, "timeUnit": TIME_UNIT_INVALID},
         conflicts=INPUT_UNIT,
         expect=_expect_get_value,
     ),
@@ -475,7 +475,7 @@ METHODS_PLURAL = (
         _plural,
         values={"unit": UNITS, "timeUnit": TIME_UNITS},
         replace=("unit", "timeUnit"),
-        invalid={"input": (1, "yes", None), "unit": UNIT_INVALID, "timeUnit": TIME_UNIT_INVALID},
+        invalid={"readInput": (1, "yes", None), "unit": UNIT_INVALID, "timeUnit": TIME_UNIT_INVALID},
         conflicts=INPUT_UNIT,
         expect=_expect_values,
     ),

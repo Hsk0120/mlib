@@ -66,8 +66,8 @@ class NestedCompactTest(_NestedCase):
         """checkChildren=True(既定)は、入れ子の要素の接続も使用中とみなす。Falseなら見ない。"""
         cmds.connectAttr(self.source + ".message", self.node + ".items[0].links[5]")
         plug = mlib.getPlug(self.node + ".items")
-        self.assertEqual(plug.getNextAvailable(start=0, checkChildren=False).getIndex(), 0)
-        self.assertEqual(plug.getNextAvailable(start=0, checkChildren=True).getIndex(), 1)
+        self.assertEqual(plug.getNextAvailable(startIndex=0, checkChildren=False).getIndex(), 0)
+        self.assertEqual(plug.getNextAvailable(startIndex=0, checkChildren=True).getIndex(), 1)
 
 
 class MovableGuardTest(NamespaceCase):
@@ -127,11 +127,11 @@ class LogicalIndexLimitTest(NamespaceCase):
         cmds.setAttr(last, 1.0)
         plug = mlib.getPlug(node + ".numbers")
         with self.assertRaises(IndexError):
-            plug.getNextAvailable(start=MAX_LOGICAL_INDEX, vacant=True)
-        self.assertEqual(plug.getNextAvailable(start=MAX_LOGICAL_INDEX).getIndex(), MAX_LOGICAL_INDEX)
+            plug.getNextAvailable(startIndex=MAX_LOGICAL_INDEX, unusedIndexOnly=True)
+        self.assertEqual(plug.getNextAvailable(startIndex=MAX_LOGICAL_INDEX).getIndex(), MAX_LOGICAL_INDEX)
         cmds.setAttr(last, lock=True)
         with self.assertRaises(IndexError):
-            plug.getNextAvailable(start=MAX_LOGICAL_INDEX, checkLocked=True)
+            plug.getNextAvailable(startIndex=MAX_LOGICAL_INDEX, checkLocked=True)
         cmds.setAttr(last, lock=False)
 
 

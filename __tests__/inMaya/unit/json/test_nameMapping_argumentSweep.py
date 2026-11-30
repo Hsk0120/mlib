@@ -45,7 +45,7 @@ def _constructor(owner):
 
 
 def _mapping(case):
-    return NameMapping(nameMap={"arm_L_jnt": "leftArm"}, replace=[("_L_", "_R_")], namespaceMap={"chrA": "chrB", "": "root"})
+    return NameMapping(nameMap={"arm_L_jnt": "leftArm"}, replacements=[("_L_", "_R_")], namespaceMap={"chrA": "chrB", "": "root"})
 
 
 def _expect_convert(case, call):

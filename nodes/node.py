@@ -232,12 +232,12 @@ def _require_node_name(name):
         raise ValueError(f"ノード名に'|'は使えません(Mayaが黙って置き換えます): {name!r}。getName(short=True)の結果のように、ノード名だけを渡してください")
 
 
-def _require_name_sequence(value, label):
+def _require_name_sequence(value, arg_name):
     """名前の並びの引数(子の名前など)が、文字列の並びかNoneかを確かめる。
 
     Args:
         value (object): 確かめる値。
-        label (str): 例外メッセージに使う引数名。
+        arg_name (str): 例外メッセージに使う引数名。
 
     Returns:
         None: 値を返さない。
@@ -248,9 +248,9 @@ def _require_name_sequence(value, label):
     if value is None:
         return
     if isinstance(value, str) or not isinstance(value, Sequence):
-        raise TypeError(f"{label}は文字列の並びで指定してください: {value}")
+        raise TypeError(f"{arg_name}は文字列の並びで指定してください: {value}")
     if not all(isinstance(item, str) for item in value):
-        raise TypeError(f"{label}の要素は文字列で指定してください: {value}")
+        raise TypeError(f"{arg_name}の要素は文字列で指定してください: {value}")
 
 
 def _is_deleted_api_object(value):
@@ -1050,26 +1050,26 @@ class Node(Object):
             return type_name
         return list(reversed(_inherited_node_types(type_name)))
 
-    def hasFn(self, fn):
+    def hasFn(self, fnType):
         """このノードのMObjectが、指定したOpenMayaの関数型に対応するか調べる。
 
-        ``mnode().hasFn(fn)`` と同じ。Mayaのノードの型の継承(:meth:`isType`)ではなく、
+        ``mnode().hasFn(fnType)`` と同じ。Mayaのノードの型の継承(:meth:`isType`)ではなく、
         ``om2.MFn.kDagNode`` のようなAPIの関数型で判定する。
 
         Args:
-            fn (int): ``om2.MFn`` の定数。
+            fnType (int): ``om2.MFn`` の定数。
 
         Returns:
             bool: 対応していればTrue。
 
         Raises:
-            TypeError: fnがint以外の場合。
+            TypeError: fnTypeがint以外の場合。
             RuntimeError: ノードが破棄されている(削除後にUndoの記録から消えた)場合。
         """
-        if not isinstance(fn, int) or isinstance(fn, bool):
-            raise TypeError("fnはint(om2.MFnの定数)で指定してください")
+        if not isinstance(fnType, int) or isinstance(fnType, bool):
+            raise TypeError("fnTypeはint(om2.MFnの定数)で指定してください")
         self._alive_fn()
-        return self._mobject.hasFn(fn)
+        return self._mobject.hasFn(fnType)
 
     def getClassification(self):
         """ノードの型の分類の文字列を取得する。
@@ -1105,7 +1105,7 @@ class Node(Object):
         self._require_valid("分類の照会")
         return bool(cmds.getClassification(self.getType(), satisfies=classification))
 
-    def isType(self, type):
+    def isType(self, nodeType):
         """このノードの型が、指定した型そのものか、その派生の型か調べる。
 
         ``cmds.nodeType(inherited=True)`` が返す継承の並びで判定する。たとえばmeshノードは
@@ -1113,22 +1113,22 @@ class Node(Object):
         (``isType("multDoubleLinear")`` と ``isType("multDL")``)。
 
         Args:
-            type (str): 調べるMayaのノードの型の名前。
+            nodeType (str): 調べるMayaのノードの型の名前。
 
         Returns:
-            bool: 継承の並びにtypeが含まれていればTrue。
+            bool: 継承の並びにnodeTypeが含まれていればTrue。
 
         Raises:
-            TypeError: typeが文字列以外の場合。
-            ValueError: typeが空文字列の場合。
+            TypeError: nodeTypeが文字列以外の場合。
+            ValueError: nodeTypeが空文字列の場合。
         """
-        if not isinstance(type, str):
-            raise TypeError(f"typeは文字列で指定してください: {type}")
-        if not type:
-            raise ValueError("typeは空でない文字列で指定してください")
+        if not isinstance(nodeType, str):
+            raise TypeError(f"nodeTypeは文字列で指定してください: {nodeType}")
+        if not nodeType:
+            raise ValueError("nodeTypeは空でない文字列で指定してください")
         if not self.isValid():
             return False
-        return _real_node_type(type) in _inherited_node_types(self._alive_fn().typeName)
+        return _real_node_type(nodeType) in _inherited_node_types(self._alive_fn().typeName)
 
     def isLocked(self):
         """ノードそのものがロックされているか調べる。
@@ -1153,7 +1153,7 @@ class Node(Object):
         Args:
             state (bool): Trueならロック、Falseなら解除する。既定はTrue。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、リファレンスから読み込んだノードでないか(Mayaはリファレンスのノードのロックも変えるが、fastの変更はリファレンスの編集に残らない)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、リファレンスから読み込んだノードでないか(Mayaはリファレンスのノードのロックも変えるが、fastの変更はリファレンスの編集に残らない)。
 
         Returns:
             None: 値を返さない。
@@ -1932,7 +1932,7 @@ class Node(Object):
                 そのうち、マルチアトリビュート・ロック・入力の接続・書込み禁止・対応していない型のものは除く
                 (通常とfastで同じものを選ぶ)。明示したアトリビュートのエラーは、除かずにそのまま例外にする。既定はNone。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             Plugs: 既定値へ戻したアトリビュート。すべての変更を1回のUndoにまとめる。
@@ -1983,7 +1983,7 @@ class Node(Object):
                 既定はFalseで、指定したアトリビュートだけを変える(Mayaの ``setAttr`` と同じく、親のkeyableと
                 チャンネルボックスの表示は子へ及ばない。ロックは親から子へ受け継がれる)。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、Mayaが拒否する変更(リファレンスのノードのアトリビュートのkeyable・チャンネルボックスの表示)が無いか。確かめないときは、途中でMayaが拒否すると、それまでのアトリビュートは変わったままになる。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、Mayaが拒否する変更(リファレンスのノードのアトリビュートのkeyable・チャンネルボックスの表示)が無いか。確かめないときは、途中でMayaが拒否すると、それまでのアトリビュートは変わったままになる。
 
         Returns:
             None: 値を返さない。
@@ -2758,21 +2758,21 @@ class Node(Object):
             self._current_dag_path()  # 保持するDAGインスタンスが消えた場合はRuntimeErrorにする。
         return dag_path.fullPathName()
 
-    def _list_plugs(self, userDefined, children, listAttrFlags):
+    def _list_plugs(self, user_defined, children, list_attr_flags):
         """:meth:`getPlugs` の列挙の本体(writableで絞る前)。"""
-        if userDefined:
-            if listAttrFlags:
-                raise TypeError(f"userDefined=TrueはlistAttrのフラグと同時に指定できません: {', '.join(sorted(listAttrFlags))}")
+        if user_defined:
+            if list_attr_flags:
+                raise TypeError(f"userDefined=TrueはlistAttrのフラグと同時に指定できません: {', '.join(sorted(list_attr_flags))}")
             # 名前へ変換して再検索せず、定義から型付きPlugを作る。マルチアトリビュートの要素は展開しない。
             from ..plugs.plug import Plug
 
             return [Plug(self, om2.MPlug(self._mobject, attribute)) for attribute in self._user_attributes(children)]
-        if all(name in _OM2_LIST_ATTR_FLAGS and value is True for name, value in listAttrFlags.items()):
+        if all(name in _OM2_LIST_ATTR_FLAGS and value is True for name, value in list_attr_flags.items()):
             # 循環参照の回避: plugsはnodesを参照するため、使う時点で読み込む。
             from ..plugs.plug import Plug
 
-            return [Plug(self, om2.MPlug(self._mobject, attribute)) for attribute in self._listed_attributes(children, **listAttrFlags)]
-        names = cmds.listAttr(self._full_name(), **listAttrFlags) or []
+            return [Plug(self, om2.MPlug(self._mobject, attribute)) for attribute in self._listed_attributes(children, **list_attr_flags)]
+        names = cmds.listAttr(self._full_name(), **list_attr_flags) or []
         plugs = []
         for name in names:
             try:
@@ -3533,11 +3533,11 @@ class Nodes(_ListMethods):
     item_class = Node
     __hash__ = None  # type: ignore[assignment]
 
-    def __init__(self, names=None):
+    def __init__(self, nodes=None):
         """入力からノードを解決し、要素の型を確かめてから持つ。
 
         Args:
-            names (object | Iterable[object] | None): 名前・Node・APIのオブジェクトなど、またはその並び。Noneは空。
+            nodes (object | Iterable[object] | None): 名前・Node・APIのオブジェクトなど、またはその並び。Noneは空。
                 名前を1つだけ渡してもよい。既定はNone。
 
         Raises:
@@ -3545,22 +3545,22 @@ class Nodes(_ListMethods):
             ValueError: 入力を解決するときに、不正なものが見つかった場合。
             RuntimeError: 名前を解決できない場合、または無効なノードの場合。
         """
-        if names is None:
-            names = []
-        elif isinstance(names, (str, Node)):
-            names = [names]
+        if nodes is None:
+            nodes = []
+        elif isinstance(nodes, (str, Node)):
+            nodes = [nodes]
         else:
             try:
-                names = iter(names)
+                nodes = iter(nodes)
             except TypeError:
-                names = [names]
-        names = Nodes._resolve_inputs(names)
+                nodes = [nodes]
+        nodes = Nodes._resolve_inputs(nodes)
         # 重複の判定は(UUID, 完全パス)の一致で行う(構築時だけ使用。以後の改名・親変更はNode参照が追跡する)。
         # 同じノードはハンドルのハッシュが等しいため、ハッシュごとに分けて、同じハッシュの要素が
         # 既にある場合だけキーを求めて比べる。完全パスの取得は階層の深さに比例して重いため、
         # 重複の無い要素では求めない。キーが一致する組は必ず同じハッシュなので結果は変わらない。
         items, buckets = [], {}
-        for value in names:
+        for value in nodes:
             node = Node._resolve_input(value)
             if not node.isValid():
                 raise RuntimeError("無効なノードは収集できません")
@@ -3769,7 +3769,7 @@ class Nodes(_ListMethods):
         Args:
             attributes (str | Iterable[str] | None): :meth:`Node.resetAttrs` と同じ。既定はNone。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             Plugs: すべての要素で既定値へ戻したアトリビュート(要素の順)。通常は1回のUndoにまとめる。
@@ -3786,7 +3786,7 @@ class Nodes(_ListMethods):
             if hasattr(attributes, "__next__"):
                 attributes = list(attributes)
             writes = methodcaller("_plugs_from", attributes)
-        results = self._forward("resetAttrs", (attributes,), fast, check=check, writes=writes)
+        results = self._forward("resetAttrs", (attributes,), fast, check=check, get_write_plugs=writes)
         # 循環参照の回避: plugsがnodesを参照するため、使う時点で読み込む。
         from ..plugs.plug import Plugs
 
@@ -3817,7 +3817,7 @@ class Nodes(_ListMethods):
             outliner (bool): :meth:`~mlib.nodes.dagNode.DagNode.setColor` と同じ。既定はFalse。
             toShape (bool): :meth:`~mlib.nodes.dagNode.DagNode.setColor` と同じ。既定はFalse。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。通常は全体を1回のUndoにまとめる。
@@ -3829,7 +3829,13 @@ class Nodes(_ListMethods):
         """
         _require_bool(outliner, "outliner")
         self._forward(
-            "setColor", (color,), fast, outliner=outliner, toShape=toShape, check=check, writes=lambda node: self._color_plugs(outliner, node, color, toShape)
+            "setColor",
+            (color,),
+            fast,
+            outliner=outliner,
+            toShape=toShape,
+            check=check,
+            get_write_plugs=lambda node: self._color_plugs(outliner, node, color, toShape),
         )
 
     def setColors(self, colors, *, outliner=False, toShape=False, fast=False, check=False):
@@ -3840,7 +3846,7 @@ class Nodes(_ListMethods):
             outliner (bool): :meth:`~mlib.nodes.dagNode.DagNode.setColor` と同じ。既定はFalse。
             toShape (bool): :meth:`~mlib.nodes.dagNode.DagNode.setColor` と同じ。既定はFalse。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。通常は全体を1回のUndoにまとめる。
@@ -3874,7 +3880,7 @@ class Nodes(_ListMethods):
         Args:
             state (bool): Trueなら表示、Falseなら非表示にする。既定はTrue。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -3883,7 +3889,7 @@ class Nodes(_ListMethods):
             TypeError: DAGノード以外を含む、またはstate・fast・checkがbool以外の場合。
             RuntimeError: 無効なノードを含む、またはMayaが更新を拒否した場合。
         """
-        self._forward("setVisibility", (state,), fast, check=check, writes=lambda node: [node.getPlug("visibility")])
+        self._forward("setVisibility", (state,), fast, check=check, get_write_plugs=lambda node: [node.getPlug("visibility")])
 
     def setParent(self, parent=None, *, relative=False, add=False, fast=False, check=False):
         """各Transformへ、順に :meth:`~mlib.nodes.transform.Transform.setParent` を呼ぶ。
@@ -3893,7 +3899,7 @@ class Nodes(_ListMethods):
             relative (bool): :meth:`~mlib.nodes.transform.Transform.setParent` と同じ。既定はFalse。
             add (bool): :meth:`~mlib.nodes.transform.Transform.setParent` と同じ。既定はFalse。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。各要素は、親を変えた後のパスを指す。
@@ -3950,27 +3956,27 @@ class Nodes(_ListMethods):
             names.append(node._full_name())
         return names
 
-    def getSkinClusters(self, *, influence=False):
+    def getSkinClusters(self, *, asInfluence=False):
         """各DAGノードの :meth:`~mlib.nodes.dagNode.DagNode.getSkinClusters` を、要素の順にまとめて取得する。
 
         Args:
-            influence (bool): :meth:`~mlib.nodes.dagNode.DagNode.getSkinClusters` と同じ。既定はFalse。
+            asInfluence (bool): :meth:`~mlib.nodes.dagNode.DagNode.getSkinClusters` と同じ。既定はFalse。
 
         Returns:
             SkinClusters: 見つかったSkinCluster。要素の順に並べ、同じものは1回だけ含む。
 
         Raises:
-            TypeError: DAGノード以外を含む場合、またはinfluenceがboolでない場合。
+            TypeError: DAGノード以外を含む場合、またはasInfluenceがboolでない場合。
             RuntimeError: :meth:`~mlib.nodes.dagNode.DagNode.getSkinClusters` と同じ。
         """
-        _require_bool(influence, "influence")
+        _require_bool(asInfluence, "asInfluence")
         self._require_method("getSkinClusters")
         # 循環参照の回避: skinClusterがnodeを参照するため、使う時点で読み込む。
         from .skinCluster import SkinClusters
 
         result, seen = [], set()
         for node in self._items:
-            for skin in node.getSkinClusters(influence=influence):
+            for skin in node.getSkinClusters(asInfluence=asInfluence):
                 key = skin.getUuid()
                 if key not in seen:
                     seen.add(key)
@@ -4003,7 +4009,7 @@ class Nodes(_ListMethods):
             node._require_valid("選択")
         select(list(self._items), **flags)
 
-    def callEach(self, method, *args, **kwargs):
+    def callEach(self, methodName, *args, **kwargs):
         """各ノードの公開メソッドを、同じ引数で順に呼ぶ。
 
         戻り値は、要素の順のリストで返す。
@@ -4014,7 +4020,7 @@ class Nodes(_ListMethods):
         - 要素ごとに違う引数で呼ぶときは、``for`` で1つずつ呼ぶ。
 
         Args:
-            method (str): 1つのノードの公開メソッドの名前(``"resetAttrs"`` など)。
+            methodName (str): 1つのノードの公開メソッドの名前(``"resetAttrs"`` など)。
             *args (object): 各メソッドへ渡す位置引数。
             **kwargs (object): 各メソッドへ渡すキーワード引数。
 
@@ -4022,16 +4028,16 @@ class Nodes(_ListMethods):
             list: 要素の順の戻り値。
 
         Raises:
-            TypeError: methodが文字列でない場合、またはそのメソッドを持たない要素を含む場合。
-            ValueError: methodが空の場合、``_`` で始まる内部の名前の場合、または特殊メソッドの場合。
+            TypeError: methodNameが文字列でない場合、またはそのメソッドを持たない要素を含む場合。
+            ValueError: methodNameが空の場合、``_`` で始まる内部の名前の場合、または特殊メソッドの場合。
             RuntimeError: 無効なノードを含む場合。各メソッドの例外は、そのまま送出する。
         """
-        if not isinstance(method, str):
-            raise TypeError("methodはメソッド名の文字列で指定してください")
-        if not method or method.startswith("_"):
-            raise ValueError(f"methodは公開メソッドの名前で指定してください: {method}")
+        if not isinstance(methodName, str):
+            raise TypeError("methodNameはメソッド名の文字列で指定してください")
+        if not methodName or methodName.startswith("_"):
+            raise ValueError(f"methodNameは公開メソッドの名前で指定してください: {methodName}")
         fast = kwargs.pop("fast", None)
-        return self._forward(method, args, fast, **kwargs)
+        return self._forward(methodName, args, fast, **kwargs)
 
     def copy(self):
         """同じ型の、別のまとまりを作って返す。
@@ -4122,16 +4128,16 @@ class Nodes(_ListMethods):
             raise TypeError(f"{type(self).__name__}には{self.item_class.__name__}を指定してください: {type(node).__name__}")
         return node
 
-    def _forward(self, method, args, fast, *, writes=None, **kwargs):
+    def _forward(self, method_name, args, fast, *, get_write_plugs=None, **kwargs):
         """保持順の各ノードへ単数のメソッドを適用し、結果の列を返す。
 
         全要素がメソッドを持ち有効であることを書込みの前に確かめ、通常は1回のUndoにまとめる。
 
         Args:
-            method (str): 単数のノードのメソッド名。
+            method_name (str): 単数のノードのメソッド名。
             args (tuple): 位置引数。
             fast (bool | None): メソッドへ渡すfast。Noneはfast引数の無いメソッド。
-            writes (Callable[[Node], Iterable[Plug]] | None): ``check=True`` のとき、書く前に全要素で
+            get_write_plugs (Callable[[Node], Iterable[Plug]] | None): ``check=True`` のとき、書く前に全要素で
                 確かめる書き込み先を、ノードごとに返す関数。Noneなら前もって確かめない。
             **kwargs (object): メソッドへそのまま渡すキーワード引数。
 
@@ -4140,21 +4146,21 @@ class Nodes(_ListMethods):
 
         Raises:
             TypeError: メソッドを持たない要素を含む場合、またはfast・checkがbool以外の場合。
-            RuntimeError: 無効な要素を含む場合、またはwritesの書き込み先に書き込めない場合。
+            RuntimeError: 無効な要素を含む場合、またはget_write_plugsの書き込み先に書き込めない場合。
         """
         if "check" in kwargs:
             _require_bool(kwargs["check"], "check")
         if fast is not None:
             _require_bool(fast, "fast")
-        self._require_method(method)
+        self._require_method(method_name)
         for node in self._items:
-            node._require_valid(method)
-        if writes is not None and kwargs.get("check") is True:
-            self._require_writable_targets(plug for node in self._items for plug in writes(node))
+            node._require_valid(method_name)
+        if get_write_plugs is not None and kwargs.get("check") is True:
+            self._require_writable_targets(plug for node in self._items for plug in get_write_plugs(node))
         if fast is not None:
             kwargs["fast"] = fast
-        with _edit_context(f"mlib{type(self).__name__}{method[:1].upper()}{method[1:]}", bool(fast)):
-            return [getattr(node, method)(*args, **kwargs) for node in self._items]
+        with _edit_context(f"mlib{type(self).__name__}{method_name[:1].upper()}{method_name[1:]}", bool(fast)):
+            return [getattr(node, method_name)(*args, **kwargs) for node in self._items]
 
     @staticmethod
     def _require_writable_targets(plugs):
@@ -4175,14 +4181,14 @@ class Nodes(_ListMethods):
             plug._require_writable()
 
     @staticmethod
-    def _color_plugs(outliner, node, color, shape):
+    def _color_plugs(outliner, node, color, to_shape):
         """表示色の設定(``setColor``)で、nodeについて書き込むPlugを返す。
 
         Args:
             outliner (bool): Trueならアウトライナーの文字色、Falseなら描画のオーバーライドの色。
             node (DagNode): 設定するノード。
             color (object): 設定する色。
-            shape (bool): 確かめ済みのshape。
+            to_shape (bool): 確かめ済みのto_shape。
 
         Returns:
             list[Plug]: 書き込むPlug。
@@ -4191,13 +4197,13 @@ class Nodes(_ListMethods):
         from .dagNode import _outliner_color_writes, _override_color_writes
 
         values = _outliner_color_writes(color) if outliner else _override_color_writes(color)
-        return [target.getPlug(name) for target in node._color_targets(shape) for name, _value in values]
+        return [target.getPlug(name) for target in node._color_targets(to_shape) for name, _value in values]
 
-    def _require_method(self, method):
+    def _require_method(self, method_name):
         """全要素が単数のメソッドを持つことを確かめる。
 
         Args:
-            method (str): 単数のノードのメソッド名。
+            method_name (str): 単数のノードのメソッド名。
 
         Returns:
             None: 値を返さない。
@@ -4205,9 +4211,11 @@ class Nodes(_ListMethods):
         Raises:
             TypeError: メソッドを持たない要素を含む場合。
         """
-        missing = [node for node in self._items if not callable(getattr(type(node), method, None))]
+        missing = [node for node in self._items if not callable(getattr(type(node), method_name, None))]
         if missing:
-            raise TypeError(f"{type(self).__name__}.{method}()には、すべての要素が{method}()に対応している必要があります。{missing[0]!r}は対応していません")
+            raise TypeError(
+                f"{type(self).__name__}.{method_name}()には、すべての要素が{method_name}()に対応している必要があります。{missing[0]!r}は対応していません"
+            )
 
     @staticmethod
     def _resolve_inputs(values):

@@ -55,7 +55,7 @@ def _selection_component(selection: om2.MSelectionList, index: int) -> tuple[om2
     """
     ...
 
-def _missing_member_message(obj: object, name: str, what: str = ...) -> str:
+def _missing_member_message(obj: object, name: str, member_kind: str = ...) -> str:
     """無いメソッドやアトリビュートを参照したときの、AttributeErrorの文言を作る。
 
     クラスの公開メンバーから近い名前を候補に挙げる。
@@ -64,7 +64,7 @@ def _missing_member_message(obj: object, name: str, what: str = ...) -> str:
     Args:
         obj (object): 参照した対象。
         name (str): 参照した名前。
-        what (str): 文言に使う種類(``"メソッドやMayaのアトリビュート"`` など)。
+        member_kind (str): 文言に使う種類(``"メソッドやMayaのアトリビュート"`` など)。
 
     Returns:
         str: 例外の文言。

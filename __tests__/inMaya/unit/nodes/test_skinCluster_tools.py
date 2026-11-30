@@ -60,9 +60,9 @@ class UnlockedInfluencesTest(_RigCase):
         with skin.unlockedInfluences() as value:
             self.assertIs(value, skin)
             self.assertEqual(skin.getInfluences(locked=True), [])
-            skin.setWeights([self.root], [1.0], vertices=[0], normalize=True)
+            skin.setWeights([self.root], [1.0], components=[0], normalize=True)
         self.assertEqual(sorted(n.getName() for n in skin.getInfluences(locked=True)), sorted(mlib.getNode(n).getName() for n in (self.root, self.tip)))
-        self.assertAlmostEqual(skin.getWeights([self.root], vertices=[0])[0], 1.0, places=6)
+        self.assertAlmostEqual(skin.getWeights([self.root], components=[0])[0], 1.0, places=6)
 
     def test_subset_and_exception(self):
         """指定したものだけを外し、例外でも戻す。"""
@@ -83,7 +83,7 @@ class UnlockedInfluencesTest(_RigCase):
         before = skin.getWeights([self.root, self.mid, self.tip])
         self.flushUndo()
         with skin.unlockedInfluences():
-            skin.setWeights([self.tip], [1.0], vertices=[0], normalize=True)
+            skin.setWeights([self.tip], [1.0], components=[0], normalize=True)
         self.assertTrue(cmds.getAttr(self.tip + ".lockInfluenceWeights"))
         cmds.undo()
         self.assertTrue(cmds.getAttr(self.tip + ".lockInfluenceWeights"))
@@ -99,7 +99,7 @@ class UnlockedInfluencesTest(_RigCase):
             self.assertTrue(cmds.getAttr(self.tip + ".lockInfluenceWeights"))
         self.assertTrue(cmds.getAttr(self.tip + ".lockInfluenceWeights"))
         with skin.unlockedInfluences():
-            skin.setWeights([self.tip], [1.0], vertices=[0], normalize=True)
+            skin.setWeights([self.tip], [1.0], components=[0], normalize=True)
             cmds.undo()
         self.assertTrue(cmds.getAttr(self.tip + ".lockInfluenceWeights"))
 
@@ -248,7 +248,7 @@ class SkinRowsTest(_SkinCase):
         rows = skin.getWeights(joints, rows=True)
         self.assertEqual(len(rows), cmds.polyEvaluate(self.mesh, vertex=True))
         self.assertEqual([value for row in rows for value in row], flat)
-        part = skin.getWeights(joints, vertices=[5, 2], rows=True)
+        part = skin.getWeights(joints, components=[5, 2], rows=True)
         self.assertEqual(part, [rows[5], rows[2]])
 
     def test_set_rows(self):
@@ -257,11 +257,11 @@ class SkinRowsTest(_SkinCase):
         joints = [self.root, self.mid, self.tip]
         for fast in (False, True):
             with self.subTest(fast=fast):
-                skin.setWeights(joints, [[0.5, 0.5, 0.0], [0.0, 0.25, 0.75]], vertices=[0, 1], rows=True, fast=fast)
-                self.assertEqual(skin.getWeights(joints, vertices=[0, 1], rows=True), [[0.5, 0.5, 0.0], [0.0, 0.25, 0.75]])
-        self.assertRaises(ValueError, skin.setWeights, joints, [[1.0, 0.0]], vertices=[0], rows=True)
-        self.assertRaises(ValueError, skin.setWeights, joints, [[1.0, 0.0, 0.0]], vertices=[0], rows=True, broadcast=True)
-        self.assertRaises(TypeError, skin.setWeights, joints, [1.0, 0.0, 0.0], vertices=[0], rows=True)
+                skin.setWeights(joints, [[0.5, 0.5, 0.0], [0.0, 0.25, 0.75]], components=[0, 1], rows=True, fast=fast)
+                self.assertEqual(skin.getWeights(joints, components=[0, 1], rows=True), [[0.5, 0.5, 0.0], [0.0, 0.25, 0.75]])
+        self.assertRaises(ValueError, skin.setWeights, joints, [[1.0, 0.0]], components=[0], rows=True)
+        self.assertRaises(ValueError, skin.setWeights, joints, [[1.0, 0.0, 0.0]], components=[0], rows=True, broadcast=True)
+        self.assertRaises(TypeError, skin.setWeights, joints, [1.0, 0.0, 0.0], components=[0], rows=True)
         self.assertRaises(TypeError, skin.getWeights, joints, rows=1)
 
 

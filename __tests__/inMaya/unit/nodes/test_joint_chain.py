@@ -218,12 +218,12 @@ class ChainTest(_SpecCase):
         cmds.parent(branch, middle)
         cmds.select(clear=True)
         self.assertEqual([item.getName() for item in Node(root).getChainFromHere()], [root, middle])
-        self.assertEqual([item.getName() for item in Node(root).getChainFromHere(to=leaf)], [root, middle, leaf])
+        self.assertEqual([item.getName() for item in Node(root).getChainFromHere(endJoint=leaf)], [root, middle, leaf])
         self.assertEqual(Node(leaf).getChainFromHere(), [Node(leaf)])
         with self.assertRaisesRegex(ValueError, "子孫で指定してください"):
-            Node(leaf).getChainFromHere(to=root)
+            Node(leaf).getChainFromHere(endJoint=root)
         with self.assertRaisesRegex(ValueError, "子孫で指定してください"):
-            Node(root).getChainFromHere(to=root)
+            Node(root).getChainFromHere(endJoint=root)
 
 
 if __name__ == "__main__":

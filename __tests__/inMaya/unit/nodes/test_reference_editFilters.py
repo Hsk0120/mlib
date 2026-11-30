@@ -29,16 +29,16 @@ class ReferenceEditFiltersTest(NamespaceCase):
                 cmds.addAttr(referenced, longName="extra", attributeType="double")
                 cmds.setAttr(referenced + ".extra", 3)
                 methods = tuple(
-                    (functools.partial(reference.getEdits, what=what), flag)
+                    (functools.partial(reference.getEdits, resultKind=what), flag)
                     for what, flag in (("string", "editStrings"), ("node", "editNodes"), ("attr", "editAttrs"))
                 )
                 # what を省くと "string"。名前違いは ValueError、str 以外は TypeError で、位置引数では渡せない。
-                self.assertEqual(reference.getEdits(), reference.getEdits(what="string"))
+                self.assertEqual(reference.getEdits(), reference.getEdits(resultKind="string"))
                 self.assertEqual(reference.getEdits(), cmds.referenceQuery(ref_name, editStrings=True, successfulEdits=True, failedEdits=False) or [])
                 with self.assertRaises(ValueError):
-                    reference.getEdits(what="strings")
+                    reference.getEdits(resultKind="strings")
                 with self.assertRaises(TypeError):
-                    reference.getEdits(what=None)
+                    reference.getEdits(resultKind=None)
                 with self.assertRaises(TypeError):
                     reference.getEdits(True, False, "node")
                 for loaded in (True, False):

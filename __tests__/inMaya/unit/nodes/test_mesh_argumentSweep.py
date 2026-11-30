@@ -259,7 +259,7 @@ def _expect_count(flag):
 def _expect_vertex_normals(case, call):
     """getVertexNormals を om2(頂点・面頂点の法線・ロック)と比べる。"""
     kwargs, fn = call.kwargs, _fn(call)
-    if not kwargs.get("perFace"):
+    if not kwargs.get("perFaceVertex"):
         expected = fn.getVertexNormals(kwargs.get("angleWeighted", False), _space(kwargs))
         case.assertTrue(all(case.same(a, b, 5) for a, b in zip(call.result, expected)) and len(call.result) == len(expected))
         return
@@ -413,7 +413,7 @@ def _uv_data(change=None):
 
     def make(case):
         uvs, counts, indices = _shape(case).getUVData()
-        return {"uvs": [(u * 0.5, v * 0.5 + 0.1) for u, v in uvs], "counts": counts, "indices": indices}[change]
+        return {"uvs": [(u * 0.5, v * 0.5 + 0.1) for u, v in uvs], "uvCounts": counts, "uvIndices": indices}[change]
 
     return Lazy(make, f"<UVの{change}>")
 
@@ -424,13 +424,13 @@ def _expect_set_uv_data(case, call):
     kwargs = call.kwargs
     uvs, counts, indices = call.target.getUVData(uvSet=kwargs.get("uvSet"))
     case.assertTrue(case.same(uvs, [tuple(uv) for uv in kwargs["uvs"]], 5))
-    case.assertEqual(counts, list(kwargs["counts"]))
-    case.assertEqual(indices, list(kwargs["indices"]))
+    case.assertEqual(counts, list(kwargs["uvCounts"]))
+    case.assertEqual(indices, list(kwargs["uvIndices"]))
 
 
 def _expect_closest_point(case, call):
     kwargs, fn = call.kwargs, _fn(call)
-    what = kwargs.get("what", "point")
+    what = kwargs.get("resultType", "point")
     if what == "point":
         point, face = fn.getClosestPoint(om2.MPoint(*list(kwargs["point"])[:3]), _space(kwargs))
         case.assertTrue(case.same(call.result[0], point, 4))
@@ -482,7 +482,7 @@ def _expect_vertex_colors(case, call):
         case.assertTrue(all(value is None for value in call.result))
         return
     name = kwargs.get("colorSet") or fn.currentColorSetName()
-    if not kwargs.get("perFace"):
+    if not kwargs.get("perFaceVertex"):
         expected = [None if tuple(c) == (-1.0, -1.0, -1.0, -1.0) else tuple(c) for c in fn.getVertexColors(name, om2.MColor((-1.0, -1.0, -1.0, -1.0)))]
         case.assertTrue(case.same(call.result, expected, 5))
         return
@@ -501,12 +501,12 @@ def _expect_set_colors(case, call):
     """setVertexColors の後の getVertexColors が書いた色になることを確かめる(往復)。"""
     case.assertIsNone(call.result)
     kwargs = call.kwargs
-    per_face = kwargs.get("perFace", False)
+    per_face = kwargs.get("perFaceVertex", False)
     written = [tuple(c)[:4] if len(tuple(c)) == 4 else (*tuple(c), 1.0) for c in kwargs["colors"]]
     colorSet = kwargs.get("colorSet")
     if per_face:
         targets = kwargs.get("faceVertices")
-        actual = call.target.getVertexColors(perFace=True, colorSet=colorSet, faceVertices=targets)
+        actual = call.target.getVertexColors(perFaceVertex=True, colorSet=colorSet, faceVertices=targets)
     else:
         vertices = kwargs.get("vertices")
         actual = call.target.getVertexColors(colorSet=colorSet)
@@ -601,7 +601,7 @@ def _expect_holes(case, call):
 
 def _normals_conflict(kwargs):
     """getVertexNormals: perFace=False で faceVertices・lockedOnly、perFace=True で angleWeighted、lockedOnly=True で空間。"""
-    if not kwargs.get("perFace"):
+    if not kwargs.get("perFaceVertex"):
         return kwargs.get("faceVertices") is not None or kwargs.get("lockedOnly") is True
     if kwargs.get("angleWeighted") is True:
         return True
@@ -621,15 +621,15 @@ def _shells_conflict(kwargs):
 
 
 def _closest_conflict(kwargs):
-    return kwargs.get("uvSet") is not None and kwargs.get("what", "point") != "uv"
+    return kwargs.get("uvSet") is not None and kwargs.get("resultType", "point") != "uv"
 
 
 def _colors_get_conflict(kwargs):
-    return not kwargs.get("perFace") and kwargs.get("faceVertices") is not None
+    return not kwargs.get("perFaceVertex") and kwargs.get("faceVertices") is not None
 
 
 def _colors_set_conflict(kwargs):
-    if kwargs.get("perFace"):
+    if kwargs.get("perFaceVertex"):
         return kwargs.get("vertices") is not None
     return kwargs.get("faceVertices") is not None
 
@@ -784,18 +784,18 @@ METHODS = (
     Method(
         "setUVData",
         _make_sets,
-        args=(_uv_data("uvs"), _uv_data("counts"), _uv_data("indices")),
+        args=(_uv_data("uvs"), _uv_data("uvCounts"), _uv_data("uvIndices")),
         values={
             "uvs": (_uv_data("uvs"), Lazy(lambda case: [list(uv) for uv in _shape(case).getUVData()[0]], "<今のUV(list)>")),
-            "counts": (_uv_data("counts"), [4, 4, 4, 4, 4, 0]),
-            "indices": (_uv_data("indices"),),
+            "uvCounts": (_uv_data("uvCounts"), [4, 4, 4, 4, 4, 0]),
+            "uvIndices": (_uv_data("uvIndices"),),
             "uvSet": UV_SET_VALUES,
         },
-        replace=("uvs", "counts", "indices"),
+        replace=("uvs", "uvCounts", "uvIndices"),
         invalid={
             "uvs": ([(0.0,)] * 14, [(float("nan"), 0.0)] * 14, "abc", 1.5),
-            "counts": ([4, 4], [4, 4, 4, 4, 4, 3], [-1, 4, 4, 4, 4, 4], ["a"] * 6),
-            "indices": ([0] * 3, [999] * 24, [-1] * 24, ["a"] * 24),
+            "uvCounts": ([4, 4], [4, 4, 4, 4, 4, 3], [-1, 4, 4, 4, 4, 4], ["a"] * 6),
+            "uvIndices": ([0] * 3, [999] * 24, [-1] * 24, ["a"] * 24),
             "uvSet": SET_INVALID,
         },
         expect=_expect_set_uv_data,
@@ -809,7 +809,7 @@ METHODS = (
         args=((0.6, 0.2, 0.9),),
         values={"point": POINT_VALUES, "uvSet": UV_SET_VALUES},
         replace=("point",),
-        invalid={"point": POINT_INVALID, "uvSet": SET_INVALID, "what": ("POINT", 1)},
+        invalid={"point": POINT_INVALID, "uvSet": SET_INVALID, "resultType": ("POINT", 1)},
         conflicts=(SPACE, _closest_conflict),
         expect=_expect_closest_point,
         plural=_make_set_cubes,

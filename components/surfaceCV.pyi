@@ -53,13 +53,13 @@ class SurfaceCV(PointComponent):
         """
         ...
     @classmethod
-    def _multi_indices(cls, shape: NurbsSurface, indices: Iterable[int], command: bool = ...) -> list[tuple[int, int]]:
+    def _multi_indices(cls, shape: NurbsSurface, flat_indices: Iterable[int], for_command: bool = ...) -> list[tuple[int, int]]:
         """通し番号を ``(u, v)`` へ変換する。
 
         Args:
             shape (NurbsSurface): 型を確かめてある曲面。
-            indices (Iterable[int]): 範囲を確かめてある通し番号。
-            command (bool): Trueならcmdsで使う番号にする(周期方向で重なっているCVを、先頭側の番号に直す)。
+            flat_indices (Iterable[int]): 範囲を確かめてある通し番号。
+            for_command (bool): Trueならcmdsで使う番号にする(周期方向で重なっているCVを、先頭側の番号に直す)。
                 既定はFalse。
 
         Returns:
@@ -67,12 +67,12 @@ class SurfaceCV(PointComponent):
         """
         ...
     @classmethod
-    def _flat_indices(cls, shape: NurbsSurface, numbers: Iterable[tuple[int, int]]) -> list[int]:
+    def _flat_indices(cls, shape: NurbsSurface, multi_indices: Iterable[tuple[int, int]]) -> list[int]:
         """``(u, v)`` を通し番号へ変換する。
 
         Args:
             shape (NurbsSurface): 型を確かめてある曲面。
-            numbers (Iterable[tuple[int, int]]): 0以上の ``(u, v)``。
+            multi_indices (Iterable[tuple[int, int]]): 0以上の ``(u, v)``。
 
         Returns:
             list[int]: 通し番号。指定した順に並ぶ。

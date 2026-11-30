@@ -99,11 +99,11 @@ def createDeformer(kind: str, targets: str | Node | Component | Iterable, *, cur
     """
     ...
 
-def _given(given: dict[str, object], key: str, default: object) -> Any:
+def _given(options: dict[str, object], key: str, default: object) -> Any:
     """省略した引数を既定の値へ置き換える。
 
     Args:
-        given (dict[str, object]): 引数の名前と値。省略したものは ``_OMITTED``。
+        options (dict[str, object]): 引数の名前と値。省略したものは ``_OMITTED``。
         key (str): 引数の名前。
         default (object): 省略したときの値。
 
@@ -126,51 +126,51 @@ def _target_names(targets: str | Node | Component | Iterable) -> list[str]:
     """
     ...
 
-def _create_cluster(targets: str | Node | Component | Iterable, name: str | None, given: dict[str, object]) -> Cluster:
+def _create_cluster(targets: str | Node | Component | Iterable, name: str | None, options: dict[str, object]) -> Cluster:
     """clusterを作る。
 
     Args:
         targets (str | Node | Component | Iterable): 変形する対象。
         name (str | None): 確かめてある名前。
-        given (dict[str, object]): 種類に固有の引数。
+        options (dict[str, object]): 種類に固有の引数。
 
     Returns:
         Cluster: 作ったcluster。
     """
     ...
 
-def _create_lattice(targets: str | Node | Component | Iterable, name: str | None, given: dict[str, object]) -> GeometryFilter:
+def _create_lattice(targets: str | Node | Component | Iterable, name: str | None, options: dict[str, object]) -> GeometryFilter:
     """ラティスを作り、ffdデフォーマーを返す。
 
     Args:
         targets (str | Node | Component | Iterable): 変形する対象。
         name (str | None): 確かめてある名前。
-        given (dict[str, object]): 種類に固有の引数。
+        options (dict[str, object]): 種類に固有の引数。
 
     Returns:
         GeometryFilter: 作ったffdデフォーマー。
     """
     ...
 
-def _create_wire(targets: str | Node | Component | Iterable, name: str | None, given: dict[str, object]) -> GeometryFilter:
+def _create_wire(targets: str | Node | Component | Iterable, name: str | None, options: dict[str, object]) -> GeometryFilter:
     """カーブで変形するwireを作る。
 
     Args:
         targets (str | Node | Component | Iterable): 変形する対象。
         name (str | None): 確かめてある名前。
-        given (dict[str, object]): 種類に固有の引数。curvesは必ず入っている。
+        options (dict[str, object]): 種類に固有の引数。curvesは必ず入っている。
 
     Returns:
         GeometryFilter: 作ったwireデフォーマー。
     """
     ...
 
-def _divisions(value: Sequence[int], name: str, minimum: int) -> tuple[int, int, int]:
+def _divisions(value: Sequence[int], arg_name: str, minimum: int) -> tuple[int, int, int]:
     """3つの整数の分割数を確かめる。
 
     Args:
         value (Sequence[int]): S・T・U方向の分割数。
-        name (str): 例外メッセージに使う引数名。
+        arg_name (str): 例外メッセージに使う引数名。
         minimum (int): 各値の下限。
 
     Returns:

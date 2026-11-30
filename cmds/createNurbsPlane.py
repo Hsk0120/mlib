@@ -105,12 +105,12 @@ def createNurbsPlane(
         return finish_shape(transform, "nurbsSurface", name, parent_node)
 
 
-def _patch_count(value, name):
+def _patch_count(value, arg_name):
     """パッチの数を確かめる。
 
     Args:
         value (int): パッチの数。boolは受け付けない。
-        name (str): 例外メッセージに使う引数名。
+        arg_name (str): 例外メッセージに使う引数名。
 
     Returns:
         int: 確かめたパッチの数。
@@ -120,7 +120,7 @@ def _patch_count(value, name):
         ValueError: 1より小さい場合。
     """
     if isinstance(value, bool) or not isinstance(value, int):
-        raise TypeError(f"{name}はintで指定してください")
+        raise TypeError(f"{arg_name}はintで指定してください")
     if value < 1:
-        raise ValueError(f"{name}は1以上で指定してください")
+        raise ValueError(f"{arg_name}は1以上で指定してください")
     return value

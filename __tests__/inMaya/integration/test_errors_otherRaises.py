@@ -248,8 +248,8 @@ class SkinFileErrorTest(_ErrorCase):
         self.check(
             mlib.bindSkin,
             (
-                (OSError, ([joint], transform), {"weights": os.path.join(self.folder, "missing.json")}),
-                (OSError, ([joint], transform), {"weights": self.folder}),
+                (OSError, ([joint], transform), {"weightsFile": os.path.join(self.folder, "missing.json")}),
+                (OSError, ([joint], transform), {"weightsFile": self.folder}),
             ),
         )
 
@@ -284,7 +284,7 @@ class JsonErrorTest(_ErrorCase):
 
     def test_apply_path_type(self):
         """NameMapping._apply_path へ文字列以外を渡すと TypeError。"""
-        mapping = NameMapping(replace=[("_L_", "_R_")])
+        mapping = NameMapping(replacements=[("_L_", "_R_")])
         self.assertEqual(mapping._apply_path("|root|arm_L_jnt"), "|root|arm_R_jnt")
         for path in (5, None, ["root"]):
             with self.subTest(path=path):
@@ -380,11 +380,11 @@ class LoggerErrorTest(unittest.TestCase):
         for value in ("cause", 5, ValueError):
             with self.subTest(fromException=value):
                 with self.assertRaises(TypeError):
-                    logger.raiseWithNotify(ValueError, "mlibSpec: 確認用のエラー", fromException=value)
+                    logger.raiseWithNotify(ValueError, "mlibSpec: 確認用のエラー", cause=value)
         for value in (None, KeyError("cause")):
             with self.subTest(fromException=value):
                 with self.assertRaises(ValueError) as context:
-                    logger.raiseWithNotify(ValueError, "mlibSpec: 確認用のエラー", fromException=value)
+                    logger.raiseWithNotify(ValueError, "mlibSpec: 確認用のエラー", cause=value)
                 self.assertIs(context.exception.__cause__, value)
 
 

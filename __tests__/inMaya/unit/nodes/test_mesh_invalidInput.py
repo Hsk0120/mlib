@@ -53,14 +53,14 @@ class MeshEdgeCaseTest(NamespaceCase):
     def test_face_vertex_normals_empty_targets_do_nothing(self):
         """空の面頂点を指定したsetFaceVertexNormalsは、ロックの変更でも値の設定でも何もせずUndoにも載らない。"""
         mesh = self.mesh()
-        before = mesh.getVertexNormals(perFace=True)
+        before = mesh.getVertexNormals(perFaceVertex=True)
         for fast in (False, True):
             with self.subTest(fast=fast):
                 self.flushUndo()
                 self.assertIsNone(mesh.setFaceVertexNormals(locked=True, faceVertices=[], fast=fast))
                 self.assertIsNone(mesh.setFaceVertexNormals([], faceVertices=[], fast=fast))
                 self.assertUndoEmpty()
-        self.assertEqual(mesh.getVertexNormals(perFace=True), before)
+        self.assertEqual(mesh.getVertexNormals(perFaceVertex=True), before)
 
     def test_face_vertex_normals_world_space_needs_invertible_matrix(self):
         """親のマトリクスが特異ならsetFaceVertexNormals(ws=True)はValueErrorで、法線は変わらない。"""
@@ -80,20 +80,20 @@ class MeshEdgeCaseTest(NamespaceCase):
         for fast in (False, True):
             with self.subTest(fast=fast):
                 self.assertIsNone(mesh.setVertexColors([], vertices=[], fast=fast))
-                self.assertIsNone(mesh.setVertexColors([], perFace=True, faceVertices=[], fast=fast))
+                self.assertIsNone(mesh.setVertexColors([], perFaceVertex=True, faceVertices=[], fast=fast))
         self.assertEqual(list(mesh.getSetNames(kind="color")), [])
 
     def test_face_vertex_colors_fast_creates_first_color_set(self):
         """カラーセットの無いメッシュへのperFace・fastの書き込みはcolorSet1を作って書き、om2の値と一致する。"""
         mesh = self.mesh()
         self.flushUndo()
-        mesh.setVertexColors([(1, 0, 0), (0, 1, 0, 0.5)], perFace=True, faceVertices=[(0, 0), (1, 0)], fast=True)
+        mesh.setVertexColors([(1, 0, 0), (0, 1, 0, 0.5)], perFaceVertex=True, faceVertices=[(0, 0), (1, 0)], fast=True)
         self.assertUndoEmpty()
         self.assertEqual(list(mesh.getSetNames(kind="color")), ["colorSet1"])
         self.assertEqual(mesh.getCurrentSet(kind="color"), "colorSet1")
         fn = om2.MFnMesh(mesh.mpath())
         self.assertSequenceAlmostEqual(tuple(fn.getFaceVertexColors("colorSet1")[0]), (1, 0, 0, 1), places=6)
-        actual = mesh.getVertexColors(perFace=True, faceVertices=[(0, 0), (1, 0)])
+        actual = mesh.getVertexColors(perFaceVertex=True, faceVertices=[(0, 0), (1, 0)])
         self.assertSequenceAlmostEqual(actual[0], (1, 0, 0, 1), places=6)
         self.assertSequenceAlmostEqual(actual[1], (0, 1, 0, 0.5), places=6)
 
@@ -171,13 +171,13 @@ class MeshEdgeCaseTest(NamespaceCase):
         cmds.polyColorSet(name, create=True, colorSet="second")
         cmds.polyColorSet(name, currentColorSet=True, colorSet="first")
         cmds.polyColorPerVertex(name + ".vtx[0]", rgb=(1, 0, 0))
-        before = mesh.getVertexColors(perFace=True, colorSet="first")
+        before = mesh.getVertexColors(perFaceVertex=True, colorSet="first")
         with self.assertRaises(RuntimeError):
             mesh.removeFaceVertexColors(colorSet="second")
-        self.assertEqual(mesh.getVertexColors(perFace=True, colorSet="first"), before)
+        self.assertEqual(mesh.getVertexColors(perFaceVertex=True, colorSet="first"), before)
         corners = [index for index, color in enumerate(before) if color is not None]
         mesh.removeFaceVertexColors(colorSet="first", faceVertices=corners[:1])
-        self.assertIsNone(mesh.getVertexColors(perFace=True, colorSet="first")[corners[0]])
+        self.assertIsNone(mesh.getVertexColors(perFaceVertex=True, colorSet="first")[corners[0]])
 
 
 class MeshReferenceTest(NamespaceCase):
@@ -206,10 +206,10 @@ class MeshReferenceTest(NamespaceCase):
 
     def test_referenced_mesh_rejects_face_vertex_edits(self):
         """リファレンスのメッシュへの面頂点の色・法線・UVの編集はRuntimeErrorで、値は変わらない。"""
-        before = self.mesh.getVertexNormals(perFace=True)
+        before = self.mesh.getVertexNormals(perFaceVertex=True)
         uv_data = self.mesh.getUVData()
         for label, operation in (
-            ("colors", lambda: self.mesh.setVertexColors([(1, 0, 0)], perFace=True, faceVertices=[0])),
+            ("colors", lambda: self.mesh.setVertexColors([(1, 0, 0)], perFaceVertex=True, faceVertices=[0])),
             ("remove colors", lambda: self.mesh.removeFaceVertexColors(faceVertices=[0])),
             ("normals", lambda: self.mesh.setFaceVertexNormals([(0, 1, 0)], faceVertices=[0])),
             ("lock normals", lambda: self.mesh.setFaceVertexNormals(locked=True, faceVertices=[0])),
@@ -218,7 +218,7 @@ class MeshReferenceTest(NamespaceCase):
             with self.subTest(label=label):
                 with self.assertRaises(RuntimeError):
                     operation()
-        self.assertEqual(self.mesh.getVertexNormals(perFace=True), before)
+        self.assertEqual(self.mesh.getVertexNormals(perFaceVertex=True), before)
         self.assertEqual(self.mesh.getUVData(), uv_data)
 
 

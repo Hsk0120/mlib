@@ -160,28 +160,28 @@ def _time_range(time):
     return start, end
 
 
-def _driving_curves(owner, names):
+def _driving_curves(node_name, attr_names):
     """対象のアトリビュートへ直接つながるアニメーションカーブを返す。
 
     間にある単位変換ノードは飛ばしてたどる。
 
     Args:
-        owner (str): ノードのフルパス。
-        names (list[str] | None): 焼き込んだアトリビュート名。Noneはキー設定可能なアトリビュート。
+        node_name (str): ノードのフルパス。
+        attr_names (list[str] | None): 焼き込んだアトリビュート名。Noneはキー設定可能なアトリビュート。
 
     Returns:
         list[str]: アニメーションカーブの名前。接続の順に並び、同じものは1回だけ含む。
     """
-    if names is None:
-        wanted = {_attribute_base(name) for name in cmds.listAttr(owner, keyable=True) or []}
+    if attr_names is None:
+        wanted = {_attribute_base(name) for name in cmds.listAttr(node_name, keyable=True) or []}
     else:
         wanted = set()
-        for name in names:
-            if not cmds.attributeQuery(_attribute_base(name), node=owner, exists=True):
+        for name in attr_names:
+            if not cmds.attributeQuery(_attribute_base(name), node=node_name, exists=True):
                 continue
-            wanted.add(cmds.attributeQuery(_attribute_base(name), node=owner, longName=True))
-            wanted.update(cmds.attributeQuery(_attribute_base(name), node=owner, listChildren=True) or [])
-    pairs = cmds.listConnections(owner, source=True, destination=False, type="animCurve", connections=True, skipConversionNodes=True) or []
+            wanted.add(cmds.attributeQuery(_attribute_base(name), node=node_name, longName=True))
+            wanted.update(cmds.attributeQuery(_attribute_base(name), node=node_name, listChildren=True) or [])
+    pairs = cmds.listConnections(node_name, source=True, destination=False, type="animCurve", connections=True, skipConversionNodes=True) or []
     curves = []
     for destination, curve in zip(pairs[::2], pairs[1::2]):
         if _attribute_base(destination.split(".", 1)[1]) in wanted and curve not in curves:

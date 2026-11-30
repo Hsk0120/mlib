@@ -137,7 +137,7 @@ class CameraTest(_RaisesCase):
         ("getFrustum", (1.5,), {"kind": "rendering"}),
         ("getFrustum", (1.5,), {}),
         ("getViewParameters", (1.5,), {}),
-        ("getFieldOfView", (), {"port": (640, 480)}),
+        ("getFieldOfView", (), {"viewportSize": (640, 480)}),
         ("getProjectionMatrix", (), {"kind": "post"}),
         ("isOrtho", (), {}),
         ("setPoint", ((0, 0, -5), True), {"kind": "centerOfInterest", "fast": True}),
@@ -308,7 +308,7 @@ class NodeTest(_RaisesCase):
 class NurbsTest(_RaisesCase):
     """形状データの無い・削除した NURBS のカーブと曲面。"""
 
-    CURVE = (("getAtParam", (0.5,), {"what": "normal"}), ("getMatricesAlong", (3,), {}), ("getAtParam", (0.5,), {"what": "derivatives"}))
+    CURVE = (("getAtParam", (0.5,), {"resultType": "normal"}), ("getMatricesAlong", (3,), {}), ("getAtParam", (0.5,), {"resultType": "derivatives"}))
     SURFACE = (
         ("getForm", (), {}),
         ("getPatchShaders", (), {}),
@@ -316,8 +316,8 @@ class NurbsTest(_RaisesCase):
         ("isPointInTrimmedRegion", (0.5, 0.5), {}),
         ("getRayIntersection", ((0, 5, 0), (0, -1, 0)), {}),
         ("isPointOnSurface", ((0, 0, 0),), {}),
-        ("getAtParam", (0.5, 0.5), {"what": "derivatives"}),
-        ("getAtParam", (0.5, 0.5), {"what": "normal"}),
+        ("getAtParam", (0.5, 0.5), {"resultType": "derivatives"}),
+        ("getAtParam", (0.5, 0.5), {"resultType": "normal"}),
         ("removeKnot", (0.5,), {}),
     )
 
@@ -405,7 +405,7 @@ class ReferenceTest(_RaisesCase):
         for kind in ("node", "attr"):
             with self.subTest(method="getEdits", kind=kind, case="onReferenceNode"):
                 live = self.node("reference")
-                self.assertFailsWithoutChange(RuntimeError, live.getEdits, what=kind, onReferenceNode=self.kill(self.node("reference")))
+                self.assertFailsWithoutChange(RuntimeError, live.getEdits, resultKind=kind, onReferenceNode=self.kill(self.node("reference")))
 
 
 class ShadingEngineTest(_RaisesCase):
@@ -447,8 +447,8 @@ class TransformTest(_RaisesCase):
         """削除したtransformのgetPivot・setPivot・getTransformation・getRotateOrder・relativeのset系・eulerFilterはRuntimeError。"""
         relative = {"relative": True}
         cases = (
-            ("getPivot", (), {"translation": True}),
-            ("setPivot", ((1, 2, 3),), {"translation": True}),
+            ("getPivot", (), {"pivotTranslate": True}),
+            ("setPivot", ((1, 2, 3),), {"pivotTranslate": True}),
             ("getTransformation", (), {}),
             ("getRotateOrder", (), {}),
             ("setTranslation", ((1, 0, 0),), relative),

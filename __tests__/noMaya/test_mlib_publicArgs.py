@@ -8,9 +8,10 @@
 import ast
 import functools
 import os
-import re
 import unittest
 from pathlib import Path
+
+from check_mlib_arguments import invalid_parameter_name, iter_public_functions
 
 # 相対パスを "mlib/..." で表すため、mlibフォルダーの親を基準にする。
 _PACKAGE_PARENT = Path(__file__).resolve().parents[3]
@@ -26,18 +27,10 @@ ALLOWED = {
     ("mlib/core/attributeEdit.py", "extra_children"): "coreの内部編集基盤(__all__外)",
     ("mlib/core/attributeEdit.py", "validate_extra_attribute"): "coreの内部編集基盤(__all__外)",
     ("mlib/core/attributeEdit.py", "create_extra_attribute"): "coreの内部編集基盤(__all__外)",
+    ("mlib/core/nodeEdit.py", "delete_nodes"): "coreの内部編集基盤(__all__外)",
     ("mlib/core/nodeEdit.py", "rename_node"): "coreの内部編集基盤(__all__外)",
     ("mlib/core/nodeEdit.py", "create_node"): "coreの内部編集基盤(__all__外)",
 }
-
-_SNAKE = re.compile(r"^[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+$")
-
-
-def _is_public(name):
-    """名前が公開defか判定する。特殊メソッドは公開として扱う。"""
-    if name.startswith("__") and name.endswith("__"):
-        return True
-    return not name.startswith("_")
 
 
 def _parameter_names(function):
@@ -45,21 +38,6 @@ def _parameter_names(function):
     arguments = function.args
     positional = list(getattr(arguments, "posonlyargs", [])) + list(arguments.args)
     return [argument.arg for argument in positional + list(arguments.kwonlyargs)]
-
-
-def _iter_public_functions(tree):
-    """モジュール直下と公開クラス(入れ子を含む)の公開defを(修飾名, ノード)で返す。"""
-    pending = [(tree, "")]
-    while pending:
-        node, prefix = pending.pop()
-        for child in ast.iter_child_nodes(node):
-            if isinstance(child, ast.ClassDef) and _is_public(child.name):
-                pending.append((child, prefix + child.name + "."))
-            elif isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)) and _is_public(child.name):
-                yield prefix + child.name, child
-            elif isinstance(child, (ast.If, ast.Try, ast.With)):
-                # 条件付き定義・try内の定義も同じ階層の公開defとして扱う。
-                pending.append((child, prefix))
 
 
 def _iter_source_files():
@@ -85,8 +63,8 @@ def find_snake_case_arguments():
     used = set()
     for relative, path in _iter_source_files():
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-        for qualified, function in _iter_public_functions(tree):
-            names = [name for name in _parameter_names(function) if not name.startswith("_") and _SNAKE.match(name)]
+        for qualified, function in iter_public_functions(tree):
+            names = [name for name in _parameter_names(function) if invalid_parameter_name(name)]
             if not names:
                 continue
             key = (relative, qualified)
@@ -130,7 +108,7 @@ def _cmds_function(name):
     """``mlib/cmds/<name>.py`` の同名の公開defを返す。"""
     path = _PACKAGE_PARENT / "mlib" / "cmds" / (name + ".py")
     tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-    for qualified, function in _iter_public_functions(tree):
+    for qualified, function in iter_public_functions(tree):
         if qualified == name:
             return function
     raise AssertionError(f"{name} is not defined in {path}")
@@ -150,7 +128,7 @@ def find_short_alias_arguments():
             # coreの内部編集基盤はsnake_caseの内部引数wsを維持する。
             continue
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-        for qualified, function in _iter_public_functions(tree):
+        for qualified, function in iter_public_functions(tree):
             names = sorted(REMOVED_SHORT_ALIASES & set(_parameter_names(function)))
             # 演算子(>>・<<・//)の相手は位置でだけ渡すため対象外。
             if not names or qualified.rsplit(".", 1)[-1].startswith("__"):
@@ -175,7 +153,7 @@ def find_world_space_without_alias():
         if "/core/" in relative:
             continue
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-        for qualified, function in _iter_public_functions(tree):
+        for qualified, function in iter_public_functions(tree):
             names = set(_parameter_names(function))
             if "worldSpace" in names and "ws" not in names:
                 offenders.append(f"{relative}:{function.lineno:d} {qualified}")
@@ -247,7 +225,8 @@ class PublicArgumentNameTest(unittest.TestCase):
             "class _Hidden:\n    def method(self, old_name):\n        pass\n"
         )
         found = {
-            qualified: [name for name in _parameter_names(function) if _SNAKE.match(name)] for qualified, function in _iter_public_functions(ast.parse(source))
+            qualified: [name for name in _parameter_names(function) if invalid_parameter_name(name)]
+            for qualified, function in iter_public_functions(ast.parse(source))
         }
         self.assertEqual(found, {"publicFunc": ["old_name"], "Item.method": ["other_name"]})
 

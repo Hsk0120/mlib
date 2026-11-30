@@ -156,7 +156,7 @@ class NurbsSurface(_ControlPointShape):
         copied.setKnotsInV(v_values, 0, len(v_values) - 1)
         self._write_surface_data(copied)
 
-    def removeKnot(self, parameter, *, direction="u", all=False):
+    def removeKnot(self, knotValue, *, direction="u", all=False):
         """曲面の内側のノットを削除する。
 
         指定方向が開いた曲面だけを扱う。形状とCV数が変わる場合がある。
@@ -164,7 +164,7 @@ class NurbsSurface(_ControlPointShape):
         fast引数は持たない(独立コピーで編集し、1回のcmdsで更新するため)。
 
         Args:
-            parameter (float): 削除する内側のノットのパラメーター値。
+            knotValue (float): 削除する内側のノットのパラメーター値。
             direction (str): "u"または"v"。既定"u"。
             all (bool): Trueなら同じ値のノットをすべて、Falseなら1つ削除する。既定はFalse。
 
@@ -180,27 +180,27 @@ class NurbsSurface(_ControlPointShape):
         _require_bool(all, "all")
         if direction not in ("u", "v"):
             raise ValueError("directionはuまたはvで指定してください")
-        parameter = _finite(parameter, "parameter")
+        knotValue = _finite(knotValue, "knotValue")
         self._require_knot_edit()
         source = self._geometry_fn()
         axis = 0 if direction == "u" else 1
         if self.getForm()[axis] != om2.MFnNurbsSurface.kOpen:
             raise NotImplementedError("ノット削除は指定方向が開いた曲面だけに対応しています")
         low, high = self.getParamRange()[axis]
-        if not low < parameter < high or parameter not in self.getKnots()[axis]:
-            raise ValueError("parameterはパラメーター範囲の内側のノット値で指定してください")
+        if not low < knotValue < high or knotValue not in self.getKnots()[axis]:
+            raise ValueError("knotValueはパラメーター範囲の内側のノット値で指定してください")
         # コピーの所有者を編集・書込みが終わるまで保持する。
         data = om2.MFnNurbsSurfaceData().create()
         copied = om2.MFnNurbsSurface(om2.MFnNurbsSurface().copy(source.object(), data))
         if direction == "u":
             if all:
-                copied.removeKnotInU(parameter, True)
+                copied.removeKnotInU(knotValue, True)
             else:
-                copied.removeOneKnotInU(parameter)
+                copied.removeOneKnotInU(knotValue)
         elif all:
-            copied.removeKnotInV(parameter, True)
+            copied.removeKnotInV(knotValue, True)
         else:
-            copied.removeOneKnotInV(parameter)
+            copied.removeOneKnotInV(knotValue)
         self._write_surface_data(copied)
 
     def getPatchShaders(self):
@@ -235,7 +235,7 @@ class NurbsSurface(_ControlPointShape):
             raise RuntimeError(f"明示的なテクスチャUVデータを取得できません: {self._full_name()}") from error
         return list(zip(us, vs)), list(counts), list(indices)
 
-    def setUVData(self, uvs, counts, indices, *, fast=False):
+    def setUVData(self, uvs, uvCounts, uvIndices, *, fast=False):
         """曲面の明示テクスチャUVとパッチへの割り当てを置き換える。
 
         getUVDataと同じ並び順。曲面パラメーターとは別のUVを設定する。既存UV数の縮小には対応しない。
@@ -244,8 +244,8 @@ class NurbsSurface(_ControlPointShape):
 
         Args:
             uvs (Iterable[Iterable[float]]): UV番号順の(U, V)。空の表と既存UV表の縮小は未対応。
-            counts (Iterable[int]): パッチ番号順の割当数。各値は0または4。
-            indices (Iterable[int]): コーナー順のUV番号。長さはcountsの合計。
+            uvCounts (Iterable[int]): パッチ番号順の割当数。各値は0または4。
+            uvIndices (Iterable[int]): コーナー順のUV番号。長さはuvCountsの合計。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
 
         Returns:
@@ -262,17 +262,17 @@ class NurbsSurface(_ControlPointShape):
             raise NotImplementedError("曲面のUV更新はfast=True専用です")
         self._require_uv_edit()
         values = [tuple(_finite(value, "uvs") for value in uv) for uv in uvs]
-        counts = list(counts)
-        indices = list(indices)
+        uvCounts = list(uvCounts)
+        uvIndices = list(uvIndices)
         fn = self._geometry_fn()
         if not values or any(len(uv) != 2 for uv in values):
             raise ValueError("uvsは空でない(U, V)のリストで指定してください")
-        if any(type(value) is not int for value in counts + indices):
-            raise TypeError("countsとindicesは整数で指定してください")
-        if len(counts) != fn.numSpansInU * fn.numSpansInV or any(value not in (0, 4) for value in counts):
-            raise ValueError("countsは各パッチに対応する0または4のリストで指定してください")
-        if sum(counts) != len(indices) or any(index < 0 or index >= len(values) for index in indices):
-            raise ValueError("indicesの長さまたはUV番号が不正です")
+        if any(type(value) is not int for value in uvCounts + uvIndices):
+            raise TypeError("uvCountsとuvIndicesは整数で指定してください")
+        if len(uvCounts) != fn.numSpansInU * fn.numSpansInV or any(value not in (0, 4) for value in uvCounts):
+            raise ValueError("uvCountsは各パッチに対応する0または4のリストで指定してください")
+        if sum(uvCounts) != len(uvIndices) or any(index < 0 or index >= len(values) for index in uvIndices):
+            raise ValueError("uvIndicesの長さまたはUV番号が不正です")
         try:
             current_count = fn.numUVs
         except RuntimeError:
@@ -284,9 +284,9 @@ class NurbsSurface(_ControlPointShape):
         check_fn = om2.MFnNurbsSurface(om2.MFnNurbsSurface().copy(self.mnode(), data))
         us, vs = zip(*values)
         check_fn.setUVs(us, vs)
-        check_fn.assignUVs(counts, indices)
+        check_fn.assignUVs(uvCounts, uvIndices)
         fn.setUVs(us, vs)
-        fn.assignUVs(counts, indices)
+        fn.assignUVs(uvCounts, uvIndices)
 
     def clearUVData(self):
         """曲面の明示テクスチャUV表とパッチへの割り当てを消去する。
@@ -428,7 +428,7 @@ class NurbsSurface(_ControlPointShape):
         ray = om2.MVector(*ray)
         if ray.length() == 0:
             raise ValueError("directionはゼロ以外のベクトルで指定してください")
-        result = self._geometry_fn().intersect(om2.MPoint(*start), ray.normal(), tolerance=_checked_tolerance(tolerance, positive=True), space=space)
+        result = self._geometry_fn().intersect(om2.MPoint(*start), ray.normal(), tolerance=_checked_tolerance(tolerance, require_positive=True), space=space)
         if result is None:
             return None
         return _vectors_of_points([result[0]])[0], result[1], result[2]
@@ -501,10 +501,10 @@ class NurbsSurface(_ControlPointShape):
         found, u, v = self._geometry_fn().closestPoint(om2.MPoint(x, y, z), tolerance=1e-7, space=space)
         return _vectors_of_points([found])[0], u, v
 
-    def getAtParam(self, u, v, worldSpace=_UNSET, *, what="point", secondOrder=False, aimAxis=_UNSET, upAxis=_UNSET, ws=_UNSET):
+    def getAtParam(self, u, v, worldSpace=_UNSET, *, resultType="point", secondOrder=False, aimAxis=_UNSET, upAxis=_UNSET, ws=_UNSET):
         """パラメーター(u, v)の位置での値(位置・法線・接線・マトリクス・微分)を取得する。
 
-        ``what`` で取得するものを選ぶ。
+        ``resultType`` で取得するものを選ぶ。
 
         - ``"point"`` (既定): 位置(cm)。``pointOnSurfaceInfo`` の ``position`` と同じ。
         - ``"normal"``: 長さ1の法線。``pointOnSurfaceInfo`` の ``normalizedNormal`` と同じ向き。
@@ -522,10 +522,10 @@ class NurbsSurface(_ControlPointShape):
             v (float): :meth:`getParamRange` のVの範囲内のパラメーター。
             worldSpace (bool): Trueならワールド空間、Falseならローカル(オブジェクト)空間。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
-            what (str): 取得するもの。``"point"``・``"normal"``・``"tangents"``・``"matrix"``・``"derivatives"``。既定は ``"point"``。
-            secondOrder (bool): Trueなら二次微分も返す。既定はFalse。``what="derivatives"`` のときだけ指定できる。
-            aimAxis (str): U方向の接線へ向ける軸。"x"・"y"・"z"・"-x"・"-y"・"-z"。既定は"x"。``what="matrix"`` のときだけ指定できる。
-            upAxis (str): 法線へ向ける軸。aimAxisとは別の軸を指定する。既定は"y"。``what="matrix"`` のときだけ指定できる。
+            resultType (str): 取得するもの。``"point"``・``"normal"``・``"tangents"``・``"matrix"``・``"derivatives"``。既定は ``"point"``。
+            secondOrder (bool): Trueなら二次微分も返す。既定はFalse。``resultType="derivatives"`` のときだけ指定できる。
+            aimAxis (str): U方向の接線へ向ける軸。"x"・"y"・"z"・"-x"・"-y"・"-z"。既定は"x"。``resultType="matrix"`` のときだけ指定できる。
+            upAxis (str): 法線へ向ける軸。aimAxisとは別の軸を指定する。既定は"y"。``resultType="matrix"`` のときだけ指定できる。
 
         Returns:
             Vector | tuple[Vector, ...] | Matrix: ``"point"``・``"normal"`` はVector。``"tangents"`` は(U方向, V方向)。
@@ -533,26 +533,26 @@ class NurbsSurface(_ControlPointShape):
                 ``"derivatives"`` は(位置, dU, dV)、または(位置, dU, dV, dUU, dVV, dUV)。
 
         Raises:
-            TypeError: u・vが数値でない場合、whatが文字列でない場合、aimAxis・upAxisがstr以外の場合、
+            TypeError: u・vが数値でない場合、resultTypeが文字列でない場合、aimAxis・upAxisがstr以外の場合、
                 worldSpace・secondOrderがbool以外の場合、worldSpaceとwsを同時に指定した場合、
-                what="derivatives"以外でsecondOrder=Trueを指定した場合、またはwhat="matrix"以外でaimAxis・upAxisを指定した場合。
-            ValueError: u・vが有限でないか範囲外の場合、whatが対応していない名前の場合、
+                resultType="derivatives"以外でsecondOrder=Trueを指定した場合、またはresultType="matrix"以外でaimAxis・upAxisを指定した場合。
+            ValueError: u・vが有限でないか範囲外の場合、resultTypeが対応していない名前の場合、
                 形がつぶれた位置で法線が0になる場合(``"normal"``)、重なったCVなどで接線が0になる位置の場合(``"tangents"``)、
                 軸の名前が対応していないかaimAxisとupAxisが同じ軸の場合、
                 またはU方向の接線や法線が0か、互いに平行で向きを決められない場合(``"matrix"``)。
             RuntimeError: 形状データを持たない空のシェイプの場合。
         """
-        what = _require_choice(what, "what", ("point", "normal", "tangents", "matrix", "derivatives"))
+        resultType = _require_choice(resultType, "resultType", ("point", "normal", "tangents", "matrix", "derivatives"))
         _require_bool(secondOrder, "secondOrder")
-        if secondOrder and what != "derivatives":
-            raise TypeError('secondOrderはwhat="derivatives"のときだけ指定できます')
-        if what != "matrix" and (aimAxis is not _UNSET or upAxis is not _UNSET):
-            raise TypeError('aimAxis・upAxisはwhat="matrix"のときだけ指定できます')
+        if secondOrder and resultType != "derivatives":
+            raise TypeError('secondOrderはresultType="derivatives"のときだけ指定できます')
+        if resultType != "matrix" and (aimAxis is not _UNSET or upAxis is not _UNSET):
+            raise TypeError('aimAxis・upAxisはresultType="matrix"のときだけ指定できます')
         worldSpace = _pick_alias(worldSpace, ws, "worldSpace", "ws", default=False)
         world = _world_space(worldSpace)
         space = om2.MSpace.kWorld if world else om2.MSpace.kObject
         aim_axis = up_axis = None
-        if what == "matrix":
+        if resultType == "matrix":
             aimAxis = "x" if aimAxis is _UNSET else aimAxis
             upAxis = "y" if upAxis is _UNSET else upAxis
             aim_axis = _require_axis(aimAxis, "aimAxis")
@@ -561,12 +561,12 @@ class NurbsSurface(_ControlPointShape):
                 raise ValueError(f"aimAxisとupAxisは別の軸で指定してください: {aimAxis!r}, {upAxis!r}")
         fn = self._geometry_fn()
         u, v = self._require_params(fn, u, v)
-        if what == "point":
+        if resultType == "point":
             return _vectors_of_points([fn.getPointAtParam(u, v, space)])[0]
-        if what == "derivatives":
+        if resultType == "derivatives":
             values = fn.getDerivativesAtParam(u, v, space=space, secondOrder=secondOrder)
             return (_vectors_of_points([values[0]])[0], *(Vector(value) for value in values[1:]))
-        if what == "normal":
+        if resultType == "normal":
             try:
                 normal = Vector(fn.normal(u, v, space))
             except RuntimeError as error:
@@ -575,7 +575,7 @@ class NurbsSurface(_ControlPointShape):
             if normal.length() < 1e-12:
                 raise ValueError(f"({u}, {v})では法線が定義できません: {self._full_name()}")
             return normal.normal()
-        if what == "tangents":
+        if resultType == "tangents":
             tangent_u, tangent_v = self._tangents(fn, u, v, world)
             if tangent_u is None or tangent_v is None:
                 raise ValueError(f"({u}, {v})ではタンジェントが定義できません: {self._full_name()}")
@@ -606,16 +606,16 @@ class NurbsSurface(_ControlPointShape):
         space = om2.MSpace.kWorld if _world_space(worldSpace) else om2.MSpace.kObject
         return self._geometry_fn().area(space)
 
-    def _raw_points(self, worldSpace):
+    def _raw_points(self, world_space):
         """全CVの位置をom2の点列で返す。
 
         Args:
-            worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間で扱う。
+            world_space (bool): Trueならワールド空間、Falseならオブジェクト空間で扱う。
 
         Returns:
             om2.MPointArray: ``u * numCVsInV + v`` の順の位置。有理曲面のウェイト(w)では割らない。
         """
-        space = om2.MSpace.kWorld if _world_space(worldSpace) else om2.MSpace.kObject
+        space = om2.MSpace.kWorld if _world_space(world_space) else om2.MSpace.kObject
         return self._geometry_fn().cvPositions(space)
 
     def _set_points(self, values, ws, fast, check):

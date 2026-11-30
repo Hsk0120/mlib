@@ -148,7 +148,7 @@ def _expect_set_vertical_locked(case, call):
 def _expect_get_fov(case, call):
     """port が無ければ cmds.camera の画角、あれば MFnCamera.getPortFieldOfView と比べる。"""
     unit = call.kwargs.get("unit", "deg")
-    port = call.kwargs.get("port")
+    port = call.kwargs.get("viewportSize")
     if port is None:
         name = call.target.getName(full=True)
         expected = [cmds.camera(name, query=True, horizontalFieldOfView=True), cmds.camera(name, query=True, verticalFieldOfView=True)]
@@ -318,9 +318,9 @@ METHODS = (
     Method(
         "getFieldOfView",
         _make_camera,
-        values={"port": (None, (640, 480), [100, 200], (1, 1)), "unit": ANGLE_UNITS},
-        replace=("port",),
-        invalid={"port": ((640,), "ab", (0, 480), (-1, 2), (1.5, 2), (True, 2), object()), "unit": (1.5, "__bad__", "frame")},
+        values={"viewportSize": (None, (640, 480), [100, 200], (1, 1)), "unit": ANGLE_UNITS},
+        replace=("viewportSize",),
+        invalid={"viewportSize": ((640,), "ab", (0, 480), (-1, 2), (1.5, 2), (True, 2), object()), "unit": (1.5, "__bad__", "frame")},
         expect=_expect_get_fov,
         plural=_make_cameras,
     ),

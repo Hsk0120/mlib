@@ -505,22 +505,22 @@ def _color_value(color):
     return None, rgb
 
 
-def _checked_tolerance(value, *, positive=False):
+def _checked_tolerance(value, *, require_positive=False):
     """許容誤差を検証し、floatへ変換する。
 
     Args:
         value (numbers.Real): 許容誤差。
-        positive (bool): Trueなら0を拒否し、正の値だけを受け付ける。既定は0以上。
+        require_positive (bool): Trueなら0を拒否し、正の値だけを受け付ける。既定は0以上。
 
     Returns:
         float: 変換済みの許容誤差。
 
     Raises:
         TypeError: 実数以外(boolを含む)の場合。
-        ValueError: 無限大・NaN・負、またはpositive=Trueで0の場合。
+        ValueError: 無限大・NaN・負、またはrequire_positive=Trueで0の場合。
     """
     result = _finite(value, "tolerance")
-    if positive and result <= 0:
+    if require_positive and result <= 0:
         raise ValueError("toleranceは正の値で指定してください")
     if result < 0:
         raise ValueError("toleranceは0以上で指定してください")
@@ -712,24 +712,24 @@ class _PointGrid:
         self.lows = [math.floor(low / self.size) for low in lows]
         self.highs = [math.floor(high / self.size) for high in highs]
 
-    def nearest(self, point, *, maxDistance=None):
+    def nearest(self, point, *, max_distance=None):
         """最も近い点の番号と距離を返す。
 
         Args:
             point (Sequence[float]): 3成分の問い合わせ点。
-            maxDistance (float | None): これより遠い点は探さない。Noneは制限なし。既定はNone。
+            max_distance (float | None): これより遠い点は探さない。Noneは制限なし。既定はNone。
 
         Returns:
-            tuple[int | None, float]: 点の番号と距離。maxDistance内に無ければ ``(None, inf)``。
+            tuple[int | None, float]: 点の番号と距離。max_distance内に無ければ ``(None, inf)``。
         """
         point = tuple(float(value) for value in point)
         base = self._cell(point)
         # 問い合わせ点から、全ての点を含む範囲の格子まで届く輪の数。
         reach = max(max(abs(base[axis] - self.lows[axis]), abs(base[axis] - self.highs[axis])) for axis in range(3))
-        if maxDistance is not None:
-            reach = min(reach, math.ceil(maxDistance / self.size))
+        if max_distance is not None:
+            reach = min(reach, math.ceil(max_distance / self.size))
         best, best_distance = None, math.inf
-        limit = math.inf if maxDistance is None else maxDistance * maxDistance
+        limit = math.inf if max_distance is None else max_distance * max_distance
         for radius in range(reach + 1):
             for dx in range(-radius, radius + 1):
                 for dy in range(-radius, radius + 1):

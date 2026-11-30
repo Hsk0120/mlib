@@ -395,8 +395,8 @@ def _expect_remove(case, call):
     influences = _influences(call.target)
     for node in call.result:
         case.assertNotIn(_full(node), influences)
-    if call.kwargs.get("joints") is not None:
-        case.assertEqual([_full(node) for node in call.result], _joint_names(call.kwargs["joints"]))
+    if call.kwargs.get("influences") is not None:
+        case.assertEqual([_full(node) for node in call.result], _joint_names(call.kwargs["influences"]))
 
 
 def _expect_bind_pose(case, call):
@@ -430,7 +430,7 @@ def _expect_influence_vertices(case, call):
 
 
 def _expect_locked(case, call):
-    for name in _joint_names(call.kwargs["joints"]):
+    for name in _joint_names(call.kwargs["influences"]):
         case.assertEqual(bool(cmds.getAttr(name + ".lockInfluenceWeights")), call.kwargs.get("state", True))
 
 
@@ -440,11 +440,11 @@ def _expect_unlocked(case, call):
 
 
 def _expect_get_weights(case, call):
-    if call.kwargs.get("vertex") is not None:
+    if call.kwargs.get("component") is not None:
         _expect_get_vertex(case, call)
         return
-    joints = _joint_names(call.kwargs["joints"])
-    vertices = _indices(call.kwargs.get("vertices"))
+    joints = _joint_names(call.kwargs["influences"])
+    vertices = _indices(call.kwargs.get("components"))
     expected = [[_weight(call.target, vertex, joint) for joint in joints] for vertex in vertices]
     if call.kwargs.get("rows"):
         actual = [list(row) for row in call.result]
@@ -457,7 +457,7 @@ def _expect_get_weights(case, call):
 
 
 def _expect_get_vertex(case, call):
-    vertex = _indices(call.kwargs["vertex"])[0]
+    vertex = _indices(call.kwargs["component"])[0]
     expected = {name: _weight(call.target, vertex, name) for name in _influences(call.target)}
     if call.kwargs.get("nonzero"):
         expected = {name: value for name, value in expected.items() if value != 0.0}
@@ -470,11 +470,11 @@ def _expect_get_vertex(case, call):
 def _expect_set_weights(case, call):
     kwargs = call.kwargs
     if kwargs.get("normalize") is True:
-        for vertex in _indices(kwargs.get("vertices")):
+        for vertex in _indices(kwargs.get("components")):
             case.assertAlmostEqual(sum(_row(call.target, vertex)), 1.0, places=5)
         return
-    joints = _joint_names(kwargs["joints"])
-    vertices = _indices(kwargs.get("vertices"))
+    joints = _joint_names(kwargs["influences"])
+    vertices = _indices(kwargs.get("components"))
     width = len(joints)
     weights = list(kwargs["weights"])
     if kwargs.get("broadcast"):
@@ -488,11 +488,11 @@ def _expect_set_weights(case, call):
 
 
 def _expect_set_vertex(case, call):
-    vertex = _indices(call.kwargs["vertex"])[0]
+    vertex = _indices(call.kwargs["component"])[0]
     if call.kwargs["normalize"]:
         case.assertAlmostEqual(sum(_row(call.target, vertex)), 1.0, places=5)
         return
-    for joint, value in call.kwargs["joints"].items():
+    for joint, value in call.kwargs["influences"].items():
         case.assertAlmostEqual(_weight(call.target, vertex, _full(joint)), value, places=5)
 
 
@@ -501,11 +501,11 @@ def _blend(skin, vertex):
 
 
 def _expect_get_blend(case, call):
-    case.assertSequenceAlmostEqual(call.result, [_blend(call.target, vertex) for vertex in _indices(call.kwargs.get("vertices"))], places=6)
+    case.assertSequenceAlmostEqual(call.result, [_blend(call.target, vertex) for vertex in _indices(call.kwargs.get("components"))], places=6)
 
 
 def _expect_set_blend(case, call):
-    vertices = _indices(call.kwargs.get("vertices"))
+    vertices = _indices(call.kwargs.get("components"))
     case.assertSequenceAlmostEqual([_blend(call.target, vertex) for vertex in vertices], list(call.kwargs["weights"]), places=6)
 
 
@@ -593,7 +593,7 @@ SPACE = ("worldSpace", "ws")
 
 def _remove_conflict(kwargs):
     """unused=True と joints・transferToParent・requireAncestor は同時に指定できない。"""
-    return kwargs.get("unused") is True and (kwargs.get("joints") is not None or "transferToParent" in kwargs or "requireAncestor" in kwargs)
+    return kwargs.get("unused") is True and (kwargs.get("influences") is not None or "transferToParent" in kwargs or "requireAncestor" in kwargs)
 
 
 def _normalize_conflict(kwargs):
@@ -603,16 +603,16 @@ def _normalize_conflict(kwargs):
 
 def _get_vertex_conflict(kwargs):
     """vertex と joints・vertices・rows は同時に指定できない。"""
-    return kwargs.get("vertex") is not None and (
-        kwargs.get("joints") is not None or kwargs.get("vertices") is not None or kwargs.get("rows") not in (None, False)
+    return kwargs.get("component") is not None and (
+        kwargs.get("influences") is not None or kwargs.get("components") is not None or kwargs.get("rows") not in (None, False)
     )
 
 
 def _set_vertex_conflict(kwargs):
     """vertex と weights・vertices・broadcast・rows は同時に指定できない。"""
-    return kwargs.get("vertex") is not None and (
+    return kwargs.get("component") is not None and (
         kwargs.get("weights") is not None
-        or kwargs.get("vertices") is not None
+        or kwargs.get("components") is not None
         or kwargs.get("broadcast") not in (None, False)
         or kwargs.get("rows") not in (None, False)
     )
@@ -764,8 +764,8 @@ METHODS = (
         "removeInfluences",
         _skin_rich,
         args=(_name("jL"),),
-        values={"joints": (_name("jL"), _node("jFree"), _names("jL", "jFree"), _nodes("jL", "jFree"), None)},
-        invalid={"joints": ([], _names("jL", "jL"), _names("root", "jL", "jR", "jFree"), _name("jFree2"), MISSING_NAME, DELETED_NODE, 1.5, object())},
+        values={"influences": (_name("jL"), _node("jFree"), _names("jL", "jFree"), _nodes("jL", "jFree"), None)},
+        invalid={"influences": ([], _names("jL", "jL"), _names("root", "jL", "jR", "jFree"), _name("jFree2"), MISSING_NAME, DELETED_NODE, 1.5, object())},
         conflicts=(_remove_conflict,),
         expect=_expect_remove,
         limit=WRITE_LIMIT,
@@ -796,8 +796,8 @@ METHODS = (
         "setInfluencesLocked",
         _skin,
         args=(_name("jL"),),
-        values={"joints": JOINT_VALUES},
-        invalid={"joints": (*JOINT_INVALID, Lazy(lambda case: [case.name("jL"), mlib.getNode(case.name("jR"))], "['jL', <jR>]"))},
+        values={"influences": JOINT_VALUES},
+        invalid={"influences": (*JOINT_INVALID, Lazy(lambda case: [case.name("jL"), mlib.getNode(case.name("jR"))], "['jL', <jR>]"))},
         expect=_expect_locked,
         plural=None,
         limit=WRITE_LIMIT,
@@ -805,18 +805,18 @@ METHODS = (
     Method(
         "unlockedInfluences",
         _entered,
-        values={"joints": (_name("jR"), _node("jR"), _names("jL", "jR"), None)},
-        invalid={"joints": (*tuple(value for value in JOINT_INVALID if repr(value) != "'jFree'"), _name("jFree2"))},
+        values={"influences": (_name("jR"), _node("jR"), _names("jL", "jR"), None)},
+        invalid={"influences": (*tuple(value for value in JOINT_INVALID if repr(value) != "'jFree'"), _name("jFree2"))},
         expect=_expect_unlocked,
     ),
     Method(
         "getWeights",
         _skin,
         args=(_names("jL", "jR"),),
-        values={"joints": JOINT_VALUES, "vertices": VERTEX_VALUES, "geometryIndex": (0,)},
+        values={"influences": JOINT_VALUES, "components": VERTEX_VALUES, "geometryIndex": (0,)},
         invalid={
-            "joints": JOINT_INVALID,
-            "vertices": VERTEX_INVALID,
+            "influences": JOINT_INVALID,
+            "components": VERTEX_INVALID,
             "nonzero": (1, "yes", True),
             "rows": (1, "yes"),
             "geometryIndex": (1, -1, 1.5, "a", True),
@@ -828,16 +828,16 @@ METHODS = (
         _skin,
         args=(_names("jL", "jR"), FLAT_WEIGHTS),
         values={
-            "joints": (_names("jL", "jR"), _nodes("jL", "jR")),
+            "influences": (_names("jL", "jR"), _nodes("jL", "jR")),
             "weights": (FLAT_WEIGHTS, ROW_WEIGHTS, BROADCAST_WEIGHTS, [0.5, 0.5, 0.0, 1.0], tuple(FLAT_WEIGHTS)),
-            "vertices": VERTEX_VALUES,
+            "components": VERTEX_VALUES,
             "geometryIndex": (0,),
         },
-        replace=("joints",),
+        replace=("influences",),
         invalid={
-            "joints": (_names("jL"), _names("jL", "jL"), _name("jFree"), {"jL": 1.0}, MISSING_NAME, DELETED_NODE, 1.5, object()),
+            "influences": (_names("jL"), _names("jL", "jL"), _name("jFree"), {"jL": 1.0}, MISSING_NAME, DELETED_NODE, 1.5, object()),
             "weights": (None, [0.5] * 3, [float("nan"), 0.5] * VERTEX_COUNT, ["a", "b"] * VERTEX_COUNT, 1.5, object()),
-            "vertices": VERTEX_INVALID,
+            "components": VERTEX_INVALID,
             "normalize": (1, "yes", None),
             "broadcast": (1, "yes"),
             "rows": (1, "yes"),
@@ -848,15 +848,15 @@ METHODS = (
         expect=_expect_set_weights,
         limit=WIDE_LIMIT,
     ),
-    Method("getBlendWeights", _skin, values={"vertices": VERTEX_VALUES}, invalid={"vertices": VERTEX_INVALID}, expect=_expect_get_blend),
+    Method("getBlendWeights", _skin, values={"components": VERTEX_VALUES}, invalid={"components": VERTEX_INVALID}, expect=_expect_get_blend),
     Method(
         "setBlendWeights",
         _skin,
         args=([0.5] * VERTEX_COUNT,),
-        values={"weights": ([0.5] * VERTEX_COUNT, [0.25], [0.0, 1.0], tuple([1.0] * VERTEX_COUNT)), "vertices": VERTEX_VALUES},
+        values={"weights": ([0.5] * VERTEX_COUNT, [0.25], [0.0, 1.0], tuple([1.0] * VERTEX_COUNT)), "components": VERTEX_VALUES},
         invalid={
             "weights": ([0.5], [1.5] * VERTEX_COUNT, [-0.5] * VERTEX_COUNT, [float("nan")] * VERTEX_COUNT, ["a"] * VERTEX_COUNT, 1.5, object()),
-            "vertices": VERTEX_INVALID,
+            "components": VERTEX_INVALID,
         },
         expect=_expect_set_blend,
         limit=WRITE_LIMIT,
@@ -1000,10 +1000,10 @@ VERTEX_METHODS = (
     Method(
         "getWeights",
         _skin,
-        kwargs={"vertex": 2},
-        values={"vertex": (_vertex(3), _vertex_name(4), 0, 9), "geometryIndex": (0,)},
-        replace=("vertex",),
-        invalid={"vertex": (-1, 10, [1, 2], _vertices(1, 2), 1.5, object()), "nonzero": (1, "yes")},
+        kwargs={"component": 2},
+        values={"component": (_vertex(3), _vertex_name(4), 0, 9), "geometryIndex": (0,)},
+        replace=("component",),
+        invalid={"component": (-1, 10, [1, 2], _vertices(1, 2), 1.5, object()), "nonzero": (1, "yes")},
         conflicts=(_get_vertex_conflict,),
         expect=_expect_get_vertex,
     ),
@@ -1011,19 +1011,19 @@ VERTEX_METHODS = (
         "setWeights",
         _skin,
         args=(Lazy(lambda case: {case.name("jL"): 0.6, case.name("jR"): 0.4}, "{'jL': 0.6, 'jR': 0.4}"),),
-        kwargs={"vertex": 2, "normalize": False},
+        kwargs={"component": 2, "normalize": False},
         values={
-            "joints": (
+            "influences": (
                 Lazy(lambda case: {mlib.getNode(case.name("jL")): 0.2, mlib.getNode(case.name("root")): 0.8}, "{<jL>: 0.2, <root>: 0.8}"),
-                Lazy(lambda case: mlib.getNode(case.name("meshSkin")).getWeights(vertex=1), "getWeights(vertex=1)"),
+                Lazy(lambda case: mlib.getNode(case.name("meshSkin")).getWeights(component=1), "getWeights(vertex=1)"),
             ),
-            "vertex": (_vertex(3), _vertex_name(4), 0, 9),
+            "component": (_vertex(3), _vertex_name(4), 0, 9),
             "geometryIndex": (0,),
         },
-        replace=("vertex", "joints"),
+        replace=("component", "influences"),
         invalid={
-            "joints": ({}, _names("jL", "jR"), Lazy(lambda case: {case.name("jFree"): 1.0}, "{'jFree': 1.0}"), 1.5),
-            "vertex": (-1, 10, [1, 2], 1.5, object()),
+            "influences": ({}, _names("jL", "jR"), Lazy(lambda case: {case.name("jFree"): 1.0}, "{'jFree': 1.0}"), 1.5),
+            "component": (-1, 10, [1, 2], 1.5, object()),
             "normalize": (1, "yes"),
         },
         conflicts=(_set_vertex_conflict,),
@@ -1039,8 +1039,8 @@ UNUSED_METHODS = (
         "removeInfluences",
         _skin_rich,
         kwargs={"unused": True},
-        values={"joints": (None, _name("jL"))},
-        replace=("joints",),
+        values={"influences": (None, _name("jL"))},
+        replace=("influences",),
         invalid={"repair": (1, "yes")},
         conflicts=(_remove_conflict,),
         expect=_expect_remove,

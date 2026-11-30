@@ -8,7 +8,7 @@ from mlib.plugs.plug import Plug
 import maya.api.OpenMaya as om2
 
 
-def getNode(value: str | Node | Plug | Component | Components | om2.MObject | om2.MDagPath | om2.MPlug) -> Node:
+def getNode(target: str | Node | Plug | Component | Components | om2.MObject | om2.MDagPath | om2.MPlug) -> Node:
     """既存のMayaノードを指す新しいオブジェクトを取得する。
 
     Nodeを渡しても、同じMayaノードを指す新しいオブジェクトを作る。シーンのノードを作ったり複製したりはしない。
@@ -20,7 +20,7 @@ def getNode(value: str | Node | Plug | Component | Components | om2.MObject | om
     - Mayaが知らない型名の場合だけNode。
 
     Args:
-        value (str | Node | Plug | Component | Components | om2.MObject | om2.MDagPath | om2.MPlug):
+        target (str | Node | Plug | Component | Components | om2.MObject | om2.MDagPath | om2.MPlug):
             ノード名、mlibのオブジェクト、またはMaya API 2.0のオブジェクト。Plug・MPlugは
             持ち主のノード、Component・Componentsは持ち主のシェイプとして扱う。
 

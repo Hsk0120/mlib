@@ -514,7 +514,7 @@ class BlendShape(GeometryFilter):
             raise ValueError(f"ベースジオメトリはすでに登録されています: {node.getName()}")
         cmds.blendShape(self._full_name(), edit=True, geometry=node._full_name())
 
-    def addTarget(self, mesh, *, name=None, base=None, index=None, fullWeight=1.0, inBetween=None, relative=False):
+    def addTarget(self, geometry, *, name=None, base=None, index=None, fullWeight=1.0, inBetween=None, relative=False):
         """指定したベースへターゲット形状を追加する。``inBetween`` を渡すと、すでにあるターゲットへin-betweenを追加する。
 
         ターゲットの追加(既定):
@@ -532,7 +532,7 @@ class BlendShape(GeometryFilter):
         fast引数は持たない(デフォーマーの接続とターゲット登録をcmdsで更新するため)。
 
         Args:
-            mesh (str | Node): ターゲット(in-between)の形状、またはそのTransform。in-betweenはベースと頂点数が同じメッシュ。
+            geometry (str | Node): ターゲット(in-between)の形状、またはそのTransform。in-betweenはベースと頂点数が同じメッシュ。
             name (str | None): ターゲット名。新しい番号ではNoneならMayaの既定名。共有番号では既存名だけを指定できる。
             base (str | Node | None): 登録済みのベース形状かそのTransform。Noneなら先頭のベース
                 (in-betweenでは論理番号がいちばん小さいベース)。既定はNone。
@@ -566,7 +566,7 @@ class BlendShape(GeometryFilter):
                 raise ValueError(f"インビトウィーンのウェイトに0と1は指定できません: {fullWeight}")
             if item in self._item_indices(bi, index):
                 raise ValueError(f"ターゲット{index}には、ウェイト{fullWeight}のインビトウィーンがすでに存在します")
-            shape = _mesh_shape(mesh)
+            shape = _mesh_shape(geometry)
             self._require_vertex_count(bi, shape)
             with undoChunk("mlibBlendShapeAddInBetween"):
                 cmds.blendShape(
@@ -586,8 +586,8 @@ class BlendShape(GeometryFilter):
         if name is not None and not _ATTRIBUTE_NAME.match(name):
             raise ValueError(f"nameはアトリビュートの名前に使える文字(英数字と_。先頭は数字以外)で指定してください: {name}")
         self._require_valid("ターゲットの追加")
-        _target_shape(mesh)
-        mesh_name = Node._input_name(mesh)
+        _target_shape(geometry)
+        mesh_name = Node._input_name(geometry)
         bases = self.getBaseGeometry()
         if not bases:
             raise RuntimeError(f"blendShape {self.getName()}にはターゲットを追加するジオメトリがありません")
@@ -782,7 +782,7 @@ class BlendShape(GeometryFilter):
             weights (Sequence[float] | dict[int, float]): 頂点数と同じ数の値、または頂点番号から値への辞書。
             base (str | Node | None): ベースの形状、またはそのTransform。Noneなら論理番号がいちばん小さいベースを使う。既定はNone。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。ベースのウェイトでは、有限な値かも確かめる。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。ベースのウェイトでは、有限な値かも確かめる。
 
         Returns:
             None: 値を返さない。
@@ -853,7 +853,7 @@ class BlendShape(GeometryFilter):
             fullWeight (float): 項目のウェイト。既定は1.0。addTargetで別のfullWeightを指定した本体にも、その値を指定する。
             disconnect (bool): Trueなら、ターゲット形状の接続を外してから書き込む。既定はFalse。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -915,7 +915,7 @@ class BlendShape(GeometryFilter):
             disconnect (bool): Trueなら、ターゲット形状の接続を外してから書き込む。既定はFalse。
             tolerance (float | None): この長さ(cm)以下の変位を取り除く。0以上の有限な数値。既定はNone。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -1220,7 +1220,7 @@ class BlendShape(GeometryFilter):
             raise ValueError(f"modeは{_TARGETS_MODES}のどれかで指定してください: {mode}")
         if not isinstance(data, dict):
             raise TypeError("dataはdictで指定してください")
-        mapping = NameMapping(nameMap, replace=replace, namespaceMap=namespaceMap)
+        mapping = NameMapping(nameMap, replacements=replace, namespaceMap=namespaceMap)
         self._require_valid("ターゲットの復元")
         if mode == "empty" and self._target_indices():
             raise ValueError(f"blendShape {self.getName()}にはすでにターゲットがあります。mode='empty'はターゲットがない場合だけ使えます")
@@ -1282,7 +1282,7 @@ class BlendShape(GeometryFilter):
             raise TypeError("modeは文字列で指定してください")
         # 先に確かめて組のタプルにする(並びを2回読むため)。
         replace = _replace_pairs(replace)
-        NameMapping(nameMap, replace=replace, namespaceMap=namespaceMap)
+        NameMapping(nameMap, replacements=replace, namespaceMap=namespaceMap)
         _header, data = file._load(path, _TARGETS_FORMAT, _TARGETS_VERSION)
         return self.setTargetsData(data, nameMap=nameMap, replace=replace, namespaceMap=namespaceMap, mode=mode)
 
@@ -1439,11 +1439,11 @@ class BlendShape(GeometryFilter):
                 return bi
         raise ValueError(f"{node.getName()}は{self.getName()}のベースジオメトリではありません")
 
-    def _base_shape(self, bi):
+    def _base_shape(self, base_index):
         """ベースの論理番号のメッシュを返す。
 
         Args:
-            bi (int): ベースの論理番号。
+            base_index (int): ベースの論理番号。
 
         Returns:
             Node: ベースのメッシュ(Mesh)。
@@ -1451,16 +1451,16 @@ class BlendShape(GeometryFilter):
         Raises:
             TypeError: ベースがメッシュでない場合。
         """
-        mobject = oma2.MFnGeometryFilter(self.mnode()).outputShapeAtIndex(bi)
+        mobject = oma2.MFnGeometryFilter(self.mnode()).outputShapeAtIndex(base_index)
         if not mobject.hasFn(om2.MFn.kMesh):
             raise TypeError(f"blendShapeのターゲットの編集には、ベースがポリゴンメッシュである必要があります: {self.getName()}")
         return Node(om2.MDagPath.getAPathTo(mobject))
 
-    def _vertex_count(self, bi):
+    def _vertex_count(self, base_index):
         """ベースの頂点数を返す。
 
         Args:
-            bi (int): ベースの論理番号。
+            base_index (int): ベースの論理番号。
 
         Returns:
             int: 頂点数。
@@ -1468,19 +1468,19 @@ class BlendShape(GeometryFilter):
         Raises:
             TypeError: ベースがメッシュでない場合。
         """
-        return om2.MFnMesh(self._base_shape(bi).mpath()).numVertices
+        return om2.MFnMesh(self._base_shape(base_index).mpath()).numVertices
 
-    def _require_vertex_count(self, bi, shape):
+    def _require_vertex_count(self, base_index, shape):
         """形状の頂点数がベースと同じことを確かめる。
 
         Args:
-            bi (int): ベースの論理番号。
+            base_index (int): ベースの論理番号。
             shape (Node): 比べるメッシュ。
 
         Raises:
             ValueError: 頂点数が違う場合。
         """
-        count = self._vertex_count(bi)
+        count = self._vertex_count(base_index)
         other = om2.MFnMesh(shape.mpath()).numVertices
         if other != count:
             raise ValueError(f"{shape.getName()}の頂点数は{other}ですが、ベースは{count}です")
@@ -1539,11 +1539,11 @@ class BlendShape(GeometryFilter):
             index += 1
         return index
 
-    def _symmetry_settings(self, bi, space, edge):
+    def _symmetry_settings(self, base_index, space, edge):
         """操作時の対称空間とベース上の基準エッジを検証する。
 
         Args:
-            bi (int): ベースの論理番号。
+            base_index (int): ベースの論理番号。
             space (str): objectまたはtopology。
             edge (str | Edge | None): topologyの基準エッジ。
 
@@ -1563,7 +1563,7 @@ class BlendShape(GeometryFilter):
         edge = Edge._resolve_input(edge)
         if not isinstance(edge, Edge):
             raise TypeError("symmetryEdgeは単一のエッジで指定してください")
-        if edge.shape.mnode() != self._base_shape(bi).mnode():
+        if edge.shape.mnode() != self._base_shape(base_index).mnode():
             raise ValueError("symmetryEdgeは指定ベース上のエッジで指定してください")
         shape_name = edge.shape.getName()
         if "|" in shape_name:
@@ -1571,11 +1571,11 @@ class BlendShape(GeometryFilter):
         # symmetryEdgeは完全DAGパスを受け付けても登録しないため、一意なShape名を渡す。
         return 0, f"{shape_name}.e[{edge.index}]"
 
-    def _mirror_axis_name(self, bi, index, axis):
+    def _mirror_axis_name(self, base_index, index, axis):
         """ミラー・反転の条件を確かめ、Mayaのsymmetryの軸名を返す。
 
         Args:
-            bi (int): ベースの論理番号。
+            base_index (int): ベースの論理番号。
             index (int): ターゲットの論理番号。
             axis (str | int): 軸の指定。
 
@@ -1587,10 +1587,10 @@ class BlendShape(GeometryFilter):
             ValueError: axisが軸でない場合。
             RuntimeError: ターゲット形状が接続中の場合。
         """
-        self._base_shape(bi)
+        self._base_shape(base_index)
         name = "xyz"[_mirror_axis(axis)]
-        for item in self._item_indices(bi, index):
-            if self._mplug(f"{self._item_path(bi, index, item)}.inputGeomTarget").isDestination:
+        for item in self._item_indices(base_index, index):
+            if self._mplug(f"{self._item_path(base_index, index, item)}.inputGeomTarget").isDestination:
                 raise RuntimeError(f"ターゲット{index}はシェイプに接続されています。ミラーする前にベイクしてください")
         return name
 
@@ -1630,45 +1630,45 @@ class BlendShape(GeometryFilter):
         return sorted(self._mplug(path).getExistingArrayAttributeIndices())
 
     @staticmethod
-    def _group_path(bi, index):
+    def _group_path(base_index, target_index):
         """ターゲットのグループのパスを返す。
 
         Args:
-            bi (int): ベースの論理番号。
-            index (int): ターゲットの論理番号。
+            base_index (int): ベースの論理番号。
+            target_index (int): ターゲットの論理番号。
 
         Returns:
-            str: ``inputTarget[bi].inputTargetGroup[index]``。
+            str: ``inputTarget[base_index].inputTargetGroup[target_index]``。
         """
-        return f"inputTarget[{bi}].inputTargetGroup[{index}]"
+        return f"inputTarget[{base_index}].inputTargetGroup[{target_index}]"
 
     @classmethod
-    def _item_path(cls, bi, index, item):
+    def _item_path(cls, base_index, target_index, item_index):
         """ターゲットの項目のパスを返す。
 
         Args:
-            bi (int): ベースの論理番号。
-            index (int): ターゲットの論理番号。
-            item (int): 項目の論理番号。
+            base_index (int): ベースの論理番号。
+            target_index (int): ターゲットの論理番号。
+            item_index (int): 項目の論理番号。
 
         Returns:
-            str: ``inputTarget[bi].inputTargetGroup[index].inputTargetItem[item]``。
+            str: ``inputTarget[base_index].inputTargetGroup[target_index].inputTargetItem[item_index]``。
         """
-        return f"{cls._group_path(bi, index)}.inputTargetItem[{item}]"
+        return f"{cls._group_path(base_index, target_index)}.inputTargetItem[{item_index}]"
 
-    def _item_indices(self, bi, index):
+    def _item_indices(self, base_index, index):
         """ターゲットのそのベースの項目の論理番号を昇順で返す。
 
         Args:
-            bi (int): ベースの論理番号。
+            base_index (int): ベースの論理番号。
             index (int): ターゲットの論理番号。
 
         Returns:
             list[int]: 項目の論理番号。グループが無ければ空。
         """
-        if index not in self._existing(f"inputTarget[{bi}].inputTargetGroup"):
+        if index not in self._existing(f"inputTarget[{base_index}].inputTargetGroup"):
             return []
-        return self._existing(f"{self._group_path(bi, index)}.inputTargetItem")
+        return self._existing(f"{self._group_path(base_index, index)}.inputTargetItem")
 
     def _read_deltas(self, path):
         """項目のデルタを読む。接続中ならMayaが評価した値。
@@ -1777,12 +1777,12 @@ class BlendShape(GeometryFilter):
         kept = [(vertex, offset) for vertex, offset in zip(indices, offsets) if vertex not in remove]
         self._write_deltas(path, [row[0] for row in kept], [row[1] for row in kept], fast=fast, check=check)
 
-    def _vertex_indices(self, vertices, bi):
+    def _vertex_indices(self, vertices, base_index):
         """頂点の指定を、ベースの範囲内の頂点番号にする。
 
         Args:
             vertices (int | Vertex | Vertices | Iterable[int | Vertex]): 頂点の指定。
-            bi (int): ベースの論理番号。
+            base_index (int): ベースの論理番号。
 
         Returns:
             list[int]: 頂点番号。
@@ -1792,8 +1792,8 @@ class BlendShape(GeometryFilter):
             ValueError: 別の形状の頂点の場合。
             IndexError: 範囲外の番号の場合。
         """
-        shape = self._base_shape(bi)
-        count = self._vertex_count(bi)
+        shape = self._base_shape(base_index)
+        count = self._vertex_count(base_index)
         if isinstance(vertices, Vertices):
             if vertices.shape.mnode() != shape.mnode():
                 raise ValueError(f"頂点はベースメッシュ{shape.getName()}のものを指定してください")

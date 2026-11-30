@@ -282,7 +282,7 @@ class Selection:
             TypeError: typeが文字列でない場合。
         """
         ...
-    def select(self, *, add: bool = ..., deselect: bool = ..., missing: str = ...) -> None:
+    def select(self, *, add: bool = ..., deselect: bool = ..., onMissing: str = ...) -> None:
         """持っている対象をMayaの選択にする。
 
         ``cmds.select(noExpand=True)`` で選ぶ。既定は今の選択を置き換える。
@@ -292,7 +292,7 @@ class Selection:
         Args:
             add (bool): Trueなら、今の選択に加える。deselectとは同時に指定できない。既定はFalse。
             deselect (bool): Trueなら、今の選択から外す。addとは同時に指定できない。既定はFalse。
-            missing (str): 削除された対象の扱い。skipは除いて続け、errorは選択を変える前に例外にする。
+            onMissing (str): 削除された対象の扱い。skipは除いて続け、errorは選択を変える前に例外にする。
                 既定はskip。
 
         Returns:
@@ -300,8 +300,8 @@ class Selection:
 
         Raises:
             TypeError: add・deselectがboolでない場合、または両方をTrueにした場合。
-            ValueError: missingに対応していない値を指定した場合。
-            RuntimeError: missingがerrorで、削除された対象がある場合。
+            ValueError: onMissingに対応していない値を指定した場合。
+            RuntimeError: onMissingがerrorで、削除された対象がある場合。
         """
         ...
     @staticmethod
@@ -335,15 +335,15 @@ class Selection:
             bool: 対象が存在し、種類ごとの条件を満たせばTrue。
         """
         ...
-    def _names(self, missing: str) -> list[str]:
+    def _names(self, on_missing: str) -> list[str]:
         """選択を変える前に、使える対象の名前を集める。
 
-        missingが不正ならValueError、削除された対象があってmissingがerrorならRuntimeErrorにする。
+        on_missingが不正ならValueError、削除された対象があってon_missingがerrorならRuntimeErrorにする。
 
         Args:
-            missing (str): skipなら削除された対象を除き、errorなら選択を変える前に例外を送出する。
+            on_missing (str): skipなら削除された対象を除き、errorなら選択を変える前に例外を送出する。
 
         Returns:
-            list[str]: 使える対象のフルネーム。missingがskipなら、削除された対象を除く。
+            list[str]: 使える対象のフルネーム。on_missingがskipなら、削除された対象を除く。
         """
         ...

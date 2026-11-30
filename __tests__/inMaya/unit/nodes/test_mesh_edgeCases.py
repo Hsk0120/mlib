@@ -42,7 +42,7 @@ class MeshErrorTest(_MeshCase):
         """別のメッシュの頂点フェースを渡すと、法線・接線の取得は ValueError。"""
         faces = self.other.getVertexFaces([0])
         with self.assertRaises(ValueError):
-            self.mesh.getVertexNormals(perFace=True, faceVertices=faces)
+            self.mesh.getVertexNormals(perFaceVertex=True, faceVertices=faces)
         with self.assertRaises(ValueError):
             self.mesh.getFaceVertexTangents(faceVertices=faces)
         with self.assertRaises(ValueError):
@@ -105,7 +105,7 @@ class MeshColorFastTest(_MeshCase):
         name = self.mesh.getName(full=True)
         self.assertIsNone(cmds.polyColorSet(name, query=True, allColorSets=True))
         self.flushUndo()
-        self.mesh.setVertexColors([(1, 0, 0, 1)], perFace=True, faceVertices=[(0, 0)], fast=True)
+        self.mesh.setVertexColors([(1, 0, 0, 1)], perFaceVertex=True, faceVertices=[(0, 0)], fast=True)
         self.assertUndoEmpty()
         self.assertEqual(cmds.polyColorSet(name, query=True, allColorSets=True), ["colorSet1"])
         self.assertEqual(cmds.polyColorPerVertex(name + ".vtxFace[0][0]", query=True, rgb=True), [1.0, 0.0, 0.0])
@@ -179,7 +179,7 @@ class MeshRareShapeTest(_MeshCase):
         fn.setFaceVertexNormal(om2.MVector(0, -1, 0), 0, 1)
         fn.setFaceVertexNormal(om2.MVector(0, 1, 0), 0, 2)
         expected = fn.getPolygonNormal(0, om2.MSpace.kObject)
-        normal = shape.getClosestPoint((0.5, 0, 0), what="normal")
+        normal = shape.getClosestPoint((0.5, 0, 0), resultType="normal")
         self.assertSequenceAlmostEqual(normal, (expected.x, expected.y, expected.z), places=5)
 
 

@@ -24,14 +24,14 @@ _ORIENTATIONS = ("xyz", "yzx", "zxy", "zyx", "yxz", "xzy", "none")
 _SECONDARY_AXES = ("xup", "xdown", "yup", "ydown", "zup", "zdown")
 
 
-def _orient_flags(orientation, secondaryAxisOrient, children, zeroScaleOrient):
+def _orient_flags(orientation, secondary_axis_orient, children, zero_scale_orient):
     """Joint.orientの引数を検証し、cmds.jointへ渡すフラグを返す。
 
     Args:
         orientation (str): 主軸・副軸・第3軸の順の軸名、または ``"none"``。
-        secondaryAxisOrient (str): 副軸を向けるワールド軸。
+        secondary_axis_orient (str): 副軸を向けるワールド軸。
         children (bool): 子孫jointも処理するか。
-        zeroScaleOrient (bool): scaleOrientを0にするか。
+        zero_scale_orient (bool): scaleOrientを0にするか。
 
     Returns:
         dict: ``cmds.joint(edit=True, ...)`` のフラグ。
@@ -40,16 +40,16 @@ def _orient_flags(orientation, secondaryAxisOrient, children, zeroScaleOrient):
         TypeError: 文字列・bool以外の場合。
         ValueError: 対応しない軸名の場合。
     """
-    for value, label in ((orientation, "orientation"), (secondaryAxisOrient, "secondaryAxisOrient")):
+    for value, label in ((orientation, "orientation"), (secondary_axis_orient, "secondaryAxisOrient")):
         if not isinstance(value, str):
             raise TypeError(f"{label}は文字列で指定してください")
     if orientation not in _ORIENTATIONS:
         raise ValueError(f"orientationは{', '.join(_ORIENTATIONS)}のどれかで指定してください: {orientation}")
-    if secondaryAxisOrient not in _SECONDARY_AXES:
-        raise ValueError(f"secondaryAxisOrientは{', '.join(_SECONDARY_AXES)}のどれかで指定してください: {secondaryAxisOrient}")
+    if secondary_axis_orient not in _SECONDARY_AXES:
+        raise ValueError(f"secondaryAxisOrientは{', '.join(_SECONDARY_AXES)}のどれかで指定してください: {secondary_axis_orient}")
     _require_bool(children, "children")
-    _require_bool(zeroScaleOrient, "zeroScaleOrient")
-    return {"edit": True, "orientJoint": orientation, "secondaryAxisOrient": secondaryAxisOrient, "children": children, "zeroScaleOrient": zeroScaleOrient}
+    _require_bool(zero_scale_orient, "zeroScaleOrient")
+    return {"edit": True, "orientJoint": orientation, "secondaryAxisOrient": secondary_axis_orient, "children": children, "zeroScaleOrient": zero_scale_orient}
 
 
 @contextmanager
@@ -94,7 +94,7 @@ def _influences_by_skin(joints):
     """
     groups = {}
     for joint in joints:
-        for skin in joint.getSkinClusters(influence=True):
+        for skin in joint.getSkinClusters(asInfluence=True):
             if skin.hasInfluence(joint._full_name()):
                 groups.setdefault(skin.getUuid(), (skin, []))[1].append(joint)
     return list(groups.values())
@@ -157,7 +157,7 @@ def _delete_joints(joints, skip_connected, fast, remove_influence, transfer_to_p
         # 全influenceが消えるskinClusterは解除の移送先も再配分先も無いため、Maya標準の削除に任せる。
         groups = [(skin, nodes) for skin, nodes in _influences_by_skin(doomed.values()) if len(nodes) < len(skin.getInfluences())]
         _remove_influences(groups, transfer_to_parent, repair, fast=fast, deleting=True)
-    delete_nodes(joints, fast=fast, checked=checked)
+    delete_nodes(joints, fast=fast, checked_entries=checked)
 
 
 class Joint(Transform):
@@ -191,7 +191,7 @@ class Joint(Transform):
         Args:
             state (bool): Trueなら補正をオン、Falseならオフにする。既定はTrue。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -231,7 +231,7 @@ class Joint(Transform):
                 ない場合は、同じ回転になるXYZの値へ直して書く。
             unit (str): 3つの数値の角度の単位。``"deg"`` は度、``"rad"`` はラジアン。既定は ``"deg"``。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、値が有限かと、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、値が有限かと、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -267,7 +267,7 @@ class Joint(Transform):
             attributes (str | Plug | Iterable[str | Plug] | None): :meth:`Node.resetAttrs` と同じ。Noneなら、
                 jointOrientのXYZのうち、ロック・入力の接続が無い成分も対象にする。既定はNone。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             Plugs: 既定値へ戻したアトリビュート。jointOrientの成分は末尾に並ぶ。すべての変更を1回のUndoにまとめる。
@@ -561,7 +561,7 @@ class Joint(Transform):
         Args:
             value (float): 0以上の有限な数値。実際の表示の大きさは、Maya全体の表示倍率でも変わる。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。Jointsから呼ぶと、どのジョイントにも同じ値を設定する。
@@ -612,7 +612,7 @@ class Joint(Transform):
                 換算しない。回転順序がノードのrotateOrderと違う場合は、同じ回転になる値へ直して書く。既定はNone。
             unit (str): 3つの数値の角度の単位。``"deg"`` は度、``"rad"`` はラジアン。既定は ``"deg"``。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -690,7 +690,7 @@ class Joint(Transform):
             axes (str): ``"xyz"``・``"xz"`` などの軸名の並び。順番や大文字・小文字は問わない。
                 空文字列ならすべての軸を固定する。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -778,7 +778,7 @@ class Joint(Transform):
             _require_bool(transferToParent, "transferToParent")
             _require_bool(repair, "repair")
             skins = (
-                self.getSkinClusters(influence=True)
+                self.getSkinClusters(asInfluence=True)
                 if skinCluster is None
                 else [skinCluster if isinstance(skinCluster, SkinCluster) else SkinCluster(skinCluster)]
             )
@@ -842,7 +842,7 @@ class Joint(Transform):
         Args:
             state (bool): Trueならロックし、Falseならロックを外す。既定はTrue。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -934,25 +934,25 @@ class Joint(Transform):
             for child_joint in self.getChildren(type="joint"):
                 cmds.parent(child_joint._full_name(), parent_name)
 
-    def getChainFromHere(self, to=None):
+    def getChainFromHere(self, endJoint=None):
         """自身から始まるジョイントのチェーンを、順に取得する。
 
         Args:
-            to (Joint | str | None): チェーンの終わりのジョイント。指定すると、自身からそのジョイントまでの道筋をたどる
+            endJoint (Joint | str | None): チェーンの終わりのジョイント。指定すると、自身からそのジョイントまでの道筋をたどる
                 (自身の子孫でなければならない)。
                 省略したときは、子のジョイントがちょうど1つのあいだだけたどり、
                 枝分かれ(子が0個か2つ以上)に着いたところで止める。
 
         Returns:
-            Joints: 自身からtoまで、または最初の枝分かれまでのジョイント。自身を含む。
+            Joints: 自身からendJointまで、または最初の枝分かれまでのジョイント。自身を含む。
 
         Raises:
-            TypeError: toがジョイントとして扱えない値の場合(ジョイントでないノードを含む)。
-            ValueError: toが自身の子孫でない場合。
-            RuntimeError: 自身が無効な場合、またはtoの名前のノードが見つからない場合。
+            TypeError: endJointがジョイントとして扱えない値の場合(ジョイントでないノードを含む)。
+            ValueError: endJointが自身の子孫でない場合。
+            RuntimeError: 自身が無効な場合、またはendJointの名前のノードが見つからない場合。
         """
         self._require_valid("チェーンの作成")
-        if to is None:
+        if endJoint is None:
             chain: List[Joint] = [self]
             current = self
             while True:
@@ -961,15 +961,15 @@ class Joint(Transform):
                     return Joints._wrap(chain)
                 current = children[0]
                 chain.append(current)
-        target = to if isinstance(to, Joint) else Joint(to)
+        target = endJoint if isinstance(endJoint, Joint) else Joint(endJoint)
         if not self.isAncestorOf(target):
-            raise ValueError("toはこのジョイントの子孫で指定してください")
+            raise ValueError("endJointはこのジョイントの子孫で指定してください")
         chain = [self]
         current = self
         while current.getUuid() != target.getUuid():
             next_joint = next((child for child in current.getChildren(type="joint") if child.getUuid() == target.getUuid() or child.isAncestorOf(target)), None)
             if next_joint is None:
-                raise ValueError("toはこのジョイントの子孫で指定してください")
+                raise ValueError("endJointはこのジョイントの子孫で指定してください")
             chain.append(next_joint)
             current = next_joint
         return Joints._wrap(chain)
@@ -1358,7 +1358,7 @@ class Joints(Nodes):
         Args:
             value (float): :meth:`Joint.setRadius` と同じ。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。通常は1回のUndoにまとめる。
@@ -1368,7 +1368,7 @@ class Joints(Nodes):
             ValueError: :meth:`Joint.setRadius` と同じ。
             RuntimeError: 無効なジョイントを含む場合、またはMayaが変更を拒否した場合。
         """
-        self._forward("setRadius", (value,), fast, check=check, writes=lambda joint: [joint.getPlug("radius")])
+        self._forward("setRadius", (value,), fast, check=check, get_write_plugs=lambda joint: [joint.getPlug("radius")])
 
     def setSegmentScaleCompensate(self, state=True, *, fast=False, check=False):
         """各ジョイントに、並んでいる順に :meth:`Joint.setSegmentScaleCompensate` を行う。
@@ -1376,7 +1376,7 @@ class Joints(Nodes):
         Args:
             state (bool): :meth:`Joint.setSegmentScaleCompensate` と同じ。既定はTrue。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。通常は1回のUndoにまとめる。
@@ -1385,4 +1385,4 @@ class Joints(Nodes):
             TypeError: :meth:`Joint.setSegmentScaleCompensate` と同じ。
             RuntimeError: 無効なジョイントを含む場合、またはMayaが変更を拒否した場合。
         """
-        self._forward("setSegmentScaleCompensate", (state,), fast, check=check, writes=lambda joint: [joint.getPlug("segmentScaleCompensate")])
+        self._forward("setSegmentScaleCompensate", (state,), fast, check=check, get_write_plugs=lambda joint: [joint.getPlug("segmentScaleCompensate")])

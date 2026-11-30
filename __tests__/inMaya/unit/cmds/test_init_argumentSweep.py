@@ -249,7 +249,7 @@ def _expect_object(case, call):
 
 def _expect_is_node_type(case, call):
     known = {name.split(" ")[0] for name in cmds.allNodeTypes(includeAbstract=True) or []}
-    case.assertEqual(call.result, call.kwargs["type"] in known)
+    case.assertEqual(call.result, call.kwargs["nodeType"] in known)
 
 
 def _expect_cycles(case, call):
@@ -441,17 +441,17 @@ METHODS = (
         "bakeDeformer",
         _deformed,
         args=(_named("geo"), _named("root")),
-        kwargs={"destination": _named("target")},
+        kwargs={"destinationMesh": _named("target")},
         values={
-            "source": (_node("geo"),),
-            "skeleton": (_node("root"),),
-            "destination": (None, _node("target")),
+            "sourceMesh": (_node("geo"),),
+            "sourceSkeleton": (_node("root"),),
+            "destinationMesh": (None, _node("target")),
             "destinationSkeleton": (None, _named("root"), _node("root")),
             "maxInfluences": (1, 2, 4),
             "mi": (1, 3),
         },
         replace=("maxInfluences", "mi"),
-        invalid={"maxInfluences": (0, -1, 1.5, "a"), "mi": (0, "a"), "source": (_named("missing"),), "skeleton": (_named("missing"),)},
+        invalid={"maxInfluences": (0, -1, 1.5, "a"), "mi": (0, "a"), "sourceMesh": (_named("missing"),), "sourceSkeleton": (_named("missing"),)},
         conflicts=_short_names("bakeDeformer"),
         expect=_expect_skin,
         limit=12,
@@ -485,19 +485,19 @@ METHODS = (
         _chain_and_mesh,
         args=(_nodes("root", "mid", "tip"), _named("geo")),
         values={
-            "joints": (_nodes("root", "mid"), _named("root"), _node("root")),
+            "influences": (_nodes("root", "mid"), _named("root"), _node("root")),
             "geometry": (_node("geo"),),
             "maximumInfluences": (1, 2, None),
             "mi": (1, None),
             "method": ("index", "position"),
-            "weights": (None, Lazy(lambda case: Path(case.name("missing.json").replace(":", "_")), "Path(missing.json)")),
+            "weightsFile": (None, Lazy(lambda case: Path(case.name("missing.json").replace(":", "_")), "Path(missing.json)")),
         },
         replace=("maximumInfluences", "mi"),
         invalid={
-            "joints": (_named("missing"), [], None),
+            "influences": (_named("missing"), [], None),
             "geometry": (_named("missing"),),
             "maximumInfluences": (0, -1, "a"),
-            "weights": (1.5,),
+            "weightsFile": (1.5,),
             "nameMap": ({"a": "b"},),
             "replace": ((("a", "b"),),),
             "namespaceMap": ({"a": "b"},),
@@ -709,7 +709,7 @@ METHODS = (
         args=([(0, 0, 0), (2, 0, 0), (4, 0, 1)],),
         values={
             "points": ([(0, 0, 0), (2, 0, 0)], [om2.MPoint(0, 0, 0), om2.MVector(1, 1, 0), [2, 0, 0]]),
-            "up": ((0, 1, 0), (0, 0, 1), [1, 0, 0]),
+            "upVector": ((0, 1, 0), (0, 0, 1), [1, 0, 0]),
             "names": (None, Lazy(lambda case: [case.name("j1"), case.name("j2"), case.name("j3")], "[j1, j2, j3]")),
             "parent": (None, _named("a"), _node("b")),
         },
@@ -718,7 +718,7 @@ METHODS = (
             "points": ([(0, 0, 0)], [(0, 0, 0), (0, 0, 0)], [(0, 0), (1, 0)], "abc"),
             "aimAxis": ("w", 1.5),
             "upAxis": ("x", "w", 1.5),
-            "up": ((0, 0, 0), (1, 0, 0), "abc"),
+            "upVector": ((0, 0, 0), (1, 0, 0), "abc"),
             "names": ([NAME], ["", "b", "c"], 1.5),
             "parent": (_named("missing"),),
         },
@@ -879,7 +879,7 @@ METHODS = (
         _transforms,
         args=(_named("b"),),
         values={
-            "nodes": (
+            "targets": (
                 _named("b"),
                 _node("c"),
                 _nodes("b", "c"),
@@ -893,8 +893,8 @@ METHODS = (
                 Lazy(lambda case: mlib.Selection([case.name("b"), case.name("c")]), "Selection(b, c)"),
             )
         },
-        replace=("nodes",),
-        invalid={"nodes": ([], "", _named("missing"), Lazy(lambda case: case.name("a") + ".tx", "'<ns>:a.tx'"), _plug("a.tx"), 1.5)},
+        replace=("targets",),
+        invalid={"targets": ([], "", _named("missing"), Lazy(lambda case: case.name("a") + ".tx", "'<ns>:a.tx'"), _plug("a.tx"), 1.5)},
         expect=_expect_none,
         limit=40,
     ),
@@ -913,9 +913,9 @@ METHODS = (
     Method(
         "findCycles",
         _cycle,
-        values={"nodes": (None, _named("a"), _node("b"), _plug("a.tx"), _nodes("a", "b")), "timeLimit": (None, 5, 0.5)},
-        replace=("nodes", "timeLimit"),
-        invalid={"nodes": ([], _named("missing"), 1.5), "timeLimit": (0, -1, float("inf"), "a")},
+        values={"targets": (None, _named("a"), _node("b"), _plug("a.tx"), _nodes("a", "b")), "timeLimit": (None, 5, 0.5)},
+        replace=("targets", "timeLimit"),
+        invalid={"targets": ([], _named("missing"), 1.5), "timeLimit": (0, -1, float("inf"), "a")},
         expect=_expect_cycles,
         limit=60,
     ),
@@ -924,7 +924,7 @@ METHODS = (
         _transforms,
         args=(_named("a"),),
         values={
-            "value": (
+            "target": (
                 _named("child"),
                 _node("b"),
                 _plug("a.tx"),
@@ -935,7 +935,7 @@ METHODS = (
                 VERTICES,
             )
         },
-        invalid={"value": (_named("missing"), _named("*"), "", 1.5, None, om2.MObject(), DELETED_ATTRIBUTE)},
+        invalid={"target": (_named("missing"), _named("*"), "", 1.5, None, om2.MObject(), DELETED_ATTRIBUTE)},
         expect=_expect_get_node,
     ),
     Method(
@@ -943,14 +943,14 @@ METHODS = (
         _transforms,
         args=(Lazy(lambda case: case.name("a.tx"), "'<ns>:a.tx'"),),
         values={
-            "value": (
+            "target": (
                 Lazy(lambda case: case.name("a.translate"), "'<ns>:a.translate'"),
                 _plug("b.ty"),
                 Lazy(lambda case: mlib.getPlug(case.name("a.tx")).mplug(), "MPlug(a.tx)"),
             )
         },
         invalid={
-            "value": (
+            "target": (
                 Lazy(lambda case: case.name("a.noSuch"), "'<ns>:a.noSuch'"),
                 "",
                 1.5,
@@ -960,14 +960,14 @@ METHODS = (
                 Lazy(lambda case: _deleted_attribute(case).mplug(), "MPlug(削除したアトリビュート)"),
             )
         },
-        expect=lambda case, call: case.assertEqual(cmds.ls(str(call.result)), cmds.ls(str(call.kwargs["value"]))),
+        expect=lambda case, call: case.assertEqual(cmds.ls(str(call.result)), cmds.ls(str(call.kwargs["target"]))),
     ),
     Method(
         "isNodeType",
         _commands,
         args=("transform",),
-        values={"type": ("joint", "dagNode", "noSuchType", "")},
-        invalid={"type": (1.5, None)},
+        values={"nodeType": ("joint", "dagNode", "noSuchType", "")},
+        invalid={"nodeType": (1.5, None)},
         expect=_expect_is_node_type,
     ),
     Method(
@@ -1008,9 +1008,9 @@ METHODS = (
         "select",
         _transforms,
         args=(_named("a"),),
-        values={"nodes": (None, _node("b"), _nodes("a", "b"), [], _plug("a.tx")), "symmetrySide": (-1, 0, 1), "sys": (1,)},
-        replace=("nodes", "symmetrySide", "sys"),
-        invalid=_flag_invalid("select", nodes=("", _named("missing"), Lazy(lambda case: case.deletedNode(), "<削除済みのノード>"))),
+        values={"targets": (None, _node("b"), _nodes("a", "b"), [], _plug("a.tx")), "symmetrySide": (-1, 0, 1), "sys": (1,)},
+        replace=("targets", "symmetrySide", "sys"),
+        invalid=_flag_invalid("select", targets=("", _named("missing"), Lazy(lambda case: case.deletedNode(), "<削除済みのノード>"))),
         skip=("query", "q", "edit", "e"),
         conflicts=_short_names("select"),
         state=_selection_state,

@@ -56,14 +56,14 @@ def _indexed_component_fn(component):
     return None
 
 
-def _component_of(single, plural, shape, indices):
+def _component_of(single_class, collection_class, shape, indices):
     """番号1つなら要素1つ、番号の並び・Noneならコレクションを作る。
 
     Shapeの ``getVertices(3)`` のように、同じメソッドで1つとまとまりの両方を返すために使う。
 
     Args:
-        single (type): 要素1つのクラス。
-        plural (type): コレクションのクラス。
+        single_class (type): 要素1つのクラス。
+        collection_class (type): コレクションのクラス。
         shape (Shape): シェイプ。
         indices (int | Iterable | None): 番号1つ(``__index__`` を持つ値)、番号の並び、またはNone。
 
@@ -71,8 +71,8 @@ def _component_of(single, plural, shape, indices):
         Component | Components: 番号1つなら要素1つ、ほかはコレクション。
     """
     if indices is not None and hasattr(type(indices), "__index__"):
-        return single(shape, indices)
-    return plural(shape, indices)
+        return single_class(shape, indices)
+    return collection_class(shape, indices)
 
 
 def _flat_input(cls, shape, items):
@@ -159,29 +159,29 @@ def _axis_index(axis, names):
     return names.index(name)
 
 
-def _axis_numbers(value, count, each):
+def _axis_numbers(value, count, per_component):
     """1つの成分の値を確かめて、要素の数だけの値のリストにする。
 
     Args:
-        value (float | Iterable[float]): 全要素に同じ値、またはeach=Trueならcount個の値の並び。
+        value (float | Iterable[float]): 全要素に同じ値、またはper_component=Trueならcount個の値の並び。
         count (int): 持っている要素の数。
-        each (bool): Trueなら、valueを要素ごとの値の並びとして使う。
+        per_component (bool): Trueなら、valueを要素ごとの値の並びとして使う。
 
     Returns:
         list[float]: count個の有限な値。
 
     Raises:
-        TypeError: each=Falseで数値でない場合、またはeach=Trueで数値の並びでない場合(文字列も含む)。
+        TypeError: per_component=Falseで数値でない場合、またはper_component=Trueで数値の並びでない場合(文字列も含む)。
         ValueError: 有限でない場合、または値の並びの数がcountと違う場合。
     """
-    if not each:
+    if not per_component:
         return [_finite(value, "value")] * count
     if isinstance(value, (str, bytes)):
-        raise TypeError("each=Trueのvalueは数値の並びで指定してください")
+        raise TypeError("per_component=Trueのvalueは数値の並びで指定してください")
     try:
         items = list(value)
     except TypeError:
-        raise TypeError("each=Trueのvalueは数値の並びで指定してください") from None
+        raise TypeError("per_component=Trueのvalueは数値の並びで指定してください") from None
     if len(items) != count:
         raise ValueError(f"値を{count}個指定してください: {len(items)}個")
     return [_finite(item, "value") for item in items]
@@ -422,7 +422,7 @@ class Component(Object):
         """
         self._require_valid()
         if type(self).index_size > 1:
-            numbers = self._multi_indices(self._shape, [self._index], command=True)[0]
+            numbers = self._multi_indices(self._shape, [self._index], for_command=True)[0]
             return _component_name(f"{self._shape._full_name()}.{self.component_type}", numbers)
         return f"{self._shape._full_name()}.{self.component_type}[{self._index}]"
 
@@ -559,31 +559,31 @@ class Component(Object):
         return getattr(shape, _count_name(cls))()
 
     @classmethod
-    def _multi_indices(cls, shape, indices, command=False):  # noqa: ARG003 引数は上書きするクラスとの決まり
+    def _multi_indices(cls, shape, flat_indices, for_command=False):  # noqa: ARG003 引数は上書きするクラスとの決まり
         """通し番号を、複数の番号の並びに変える。番号を複数持つ種類(``index_size`` が2以上)が上書きする。
 
         Args:
             shape (Shape): 型を確かめてあるシェイプ。
-            indices (Sequence[int]): 通し番号。
-            command (bool): Trueなら、cmdsの名前に使う番号にする。
+            flat_indices (Sequence[int]): 通し番号。
+            for_command (bool): Trueなら、cmdsの名前に使う番号にする。
 
         Returns:
             list[tuple[int, ...]]: 要素ごとの複数の番号。基底では、番号1つのtuple。
         """
-        return [(index,) for index in indices]
+        return [(index,) for index in flat_indices]
 
     @classmethod
-    def _flat_indices(cls, shape, numbers):  # noqa: ARG003 引数は上書きするクラスとの決まり
+    def _flat_indices(cls, shape, multi_indices):  # noqa: ARG003 引数は上書きするクラスとの決まり
         """複数の番号の並びを、通し番号に変える。番号を複数持つ種類(``index_size`` が2以上)が上書きする。
 
         Args:
             shape (Shape): 型を確かめてあるシェイプ。
-            numbers (Sequence[Sequence[int]]): 要素ごとの複数の番号。
+            multi_indices (Sequence[Sequence[int]]): 要素ごとの複数の番号。
 
         Returns:
             list[int]: 通し番号。基底では、先頭の番号。
         """
-        return [number[0] for number in numbers]
+        return [number[0] for number in multi_indices]
 
     @staticmethod
     def _require_shape(shape, shape_type):
@@ -755,7 +755,7 @@ class Components:
         prefix = f"{shape}.{self.component_class.component_type}"
         if self.component_class.index_size > 1:
             # 番号を複数持つ要素は範囲にまとめない。
-            shown = self.component_class._multi_indices(self._shape, self._indices[:_REPR_LIMIT], command=True)
+            shown = self.component_class._multi_indices(self._shape, self._indices[:_REPR_LIMIT], for_command=True)
             text = ", ".join(repr(_component_name(prefix, numbers)) for numbers in shown)
             if len(self._indices) > _REPR_LIMIT:
                 return f"{cls}({text}, ..., count={len(self._indices)})"
@@ -1354,7 +1354,7 @@ class Components:
         if self.component_class.index_size > 1:
             self._require_valid()
             prefix = f"{self._shape._full_name()}.{self.component_class.component_type}"
-            return [_component_name(prefix, numbers) for numbers in self.component_class._multi_indices(self._shape, self._indices, command=True)]
+            return [_component_name(prefix, numbers) for numbers in self.component_class._multi_indices(self._shape, self._indices, for_command=True)]
         prefix = self._name_prefix()
         if not compact:
             return [f"{prefix}[{index}]" for index in self._indices]

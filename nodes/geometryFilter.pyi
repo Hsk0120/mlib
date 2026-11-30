@@ -152,7 +152,7 @@ class GeometryFilter(Node):
                 同じ番号を2回指定できない。指定した順にweightsと対応する。既定はNone。
             geometryIndex (int | None): 変形する形状の番号(``input``・``weightList`` の論理番号)。既定はNone(先頭の形状)。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -206,7 +206,7 @@ class GeometryFilter(Node):
         Args:
             path (str | os.PathLike): 読み込むファイルパス。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、全部の形状の要素へ書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、全部の形状の要素へ書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -221,28 +221,28 @@ class GeometryFilter(Node):
             OSError: ファイルの読み込みに失敗した場合。
         """
         ...
-    def copyDeformerWeightsTo(self, other: GeometryFilter | str, *, geometryIndex: int | None = ..., otherGeometryIndex: int | None = ..., fast: bool = ..., check: bool = ...) -> GeometryFilter:
+    def copyDeformerWeightsTo(self, target: GeometryFilter | str, *, sourceGeometryIndex: int | None = ..., targetGeometryIndex: int | None = ..., fast: bool = ..., check: bool = ...) -> GeometryFilter:
         """デフォーマーのウェイトを別のデフォーマーへ写す。
 
         写す先は、頂点数が同じ別のデフォーマーか、同じデフォーマーの別の形状。
         頂点番号どうしで対応させ、位置では合わせない。通常は1回のUndoで戻せる。
 
         Args:
-            other (GeometryFilter | str): 写す先のデフォーマー。
-            geometryIndex (int | None): 写す元(自身)の形状の番号。既定はNone(先頭の形状)。
-            otherGeometryIndex (int | None): 写す先の形状の番号。既定はNone(先頭の形状)。
+            target (GeometryFilter | str): 写す先のデフォーマー。
+            sourceGeometryIndex (int | None): 写す元(自身)の形状の番号。既定はNone(先頭の形状)。
+            targetGeometryIndex (int | None): 写す先の形状の番号。既定はNone(先頭の形状)。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。:meth:`setDeformerWeights` の ``check`` と同じ。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。:meth:`setDeformerWeights` の ``check`` と同じ。
 
         Returns:
             GeometryFilter: 写す先のデフォーマー。
 
         Raises:
-            TypeError: fast・checkがbool以外の場合、otherがデフォーマーでない場合、geometryIndexがintでない場合、
+            TypeError: fast・checkがbool以外の場合、targetがデフォーマーでない場合、sourceGeometryIndexがintでない場合、
                 またはどちらかがデフォーマーのウェイトを持たない型(skinClusterなど)の場合。
             ValueError: 頂点数が違う場合。
             IndexError: 指定した番号の形状が無い場合、または形状が1つも無い場合。
-            RuntimeError: otherの名前のノードが無い場合、アトリビュートがロックされているか入力が接続されている場合、
+            RuntimeError: targetの名前のノードが無い場合、アトリビュートがロックされているか入力が接続されている場合、
                 またはMayaが書き込みを拒否した場合。
         """
         ...

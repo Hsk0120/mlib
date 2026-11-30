@@ -1098,7 +1098,7 @@ def _get_connected_overloads(owner, default):
         variants = []
         for name, cls in (("face", "Faces"), ("edge", "Edges"), ("vertex", "Vertices")):
             stub.annotation(cls, qualname)
-            params = stub._params(node.args, doc_types, qualname, {"type": (f'Literal["{name}"]', name == default)})
+            params = stub._params(node.args, doc_types, qualname, {"componentType": (f'Literal["{name}"]', name == default)})
             variants.append(f"def getConnected({params}) -> {cls}: ...")
         return variants
 
@@ -1271,28 +1271,28 @@ OVERLOADS = {
         "Mesh.getShadingEngines", [({"perFace": _TRUE}, "list[ShadingEngine | None]"), ({"perFace": _FALSE}, "Nodes[ShadingEngine]")]
     ),
     "mlib.nodes.mesh:Mesh.getVertexNormals": _flag_overloads(
-        "Mesh.getVertexNormals", [({"perFace": _TRUE, "lockedOnly": _TRUE}, "list[bool]"), ({"lockedOnly": _FALSE}, "list[Vector]")]
+        "Mesh.getVertexNormals", [({"perFaceVertex": _TRUE, "lockedOnly": _TRUE}, "list[bool]"), ({"lockedOnly": _FALSE}, "list[Vector]")]
     ),
     "mlib.nodes.mesh:Mesh.getShells": _flag_overloads("Mesh.getShells", [({"uv": _TRUE}, "list[list[int]]"), ({"uv": _FALSE}, "list[Vertices]")]),
     "mlib.nodes.mesh:Mesh.getBorder": _choice_overloads("Mesh.getBorder", "type", [("edge", "Edges"), ("vertex", "Vertices")]),
     "mlib.nodes.mesh:Mesh.getClosestPoint": _choice_overloads(
-        "Mesh.getClosestPoint", "what", [("point", "tuple[Vector, int]"), ("normal", "Vector"), ("uv", "tuple[float, float]")]
+        "Mesh.getClosestPoint", "resultType", [("point", "tuple[Vector, int]"), ("normal", "Vector"), ("uv", "tuple[float, float]")]
     ),
     "mlib.nodes.nurbsCurve:NurbsCurve.getAtParam": _choice_overloads(
-        "NurbsCurve.getAtParam", "what", [("point", "Vector"), ("tangent", "Vector"), ("normal", "Vector"), ("derivatives", "tuple[Vector, ...]")]
+        "NurbsCurve.getAtParam", "resultType", [("point", "Vector"), ("tangent", "Vector"), ("normal", "Vector"), ("derivatives", "tuple[Vector, ...]")]
     ),
     "mlib.nodes.nurbsSurface:NurbsSurface.getAtParam": _choice_overloads(
         "NurbsSurface.getAtParam",
-        "what",
+        "resultType",
         [("point", "Vector"), ("normal", "Vector"), ("tangents", "tuple[Vector, Vector]"), ("matrix", "Matrix"), ("derivatives", "tuple[Vector, ...]")],
     ),
     "mlib.cmds.createNode:createNode": _create_node_overloads,
     "mlib.nodes.skinCluster:SkinCluster.getWeights": _flag_overloads(
         "SkinCluster.getWeights",
         [
-            ({"vertex": ("Component | int | str", False), "rows": _FALSE}, "dict[Node, float]"),
-            ({"vertex": _NONE, "rows": _TRUE}, "list[list[float]]"),
-            ({"vertex": _NONE, "rows": _FALSE}, "om2.MDoubleArray"),
+            ({"component": ("Component | int | str", False), "rows": _FALSE}, "dict[Node, float]"),
+            ({"component": _NONE, "rows": _TRUE}, "list[list[float]]"),
+            ({"component": _NONE, "rows": _FALSE}, "om2.MDoubleArray"),
         ],
     ),
     "mlib.nodes.skinCluster:SkinCluster.getMaxInfluences": _flag_overloads(
@@ -1313,7 +1313,7 @@ OVERLOADS = {
     "mlib.nodes.dagNode:DagNode.getShape": _flag_overloads("DagNode.getShape", [({"all": _TRUE}, "Nodes[DagNode]"), ({"all": _FALSE}, "DagNode | None")]),
     "mlib.nodes.transform:Transform.getShape": _flag_overloads("Transform.getShape", [({"all": _TRUE}, "Nodes[Shape]"), ({"all": _FALSE}, "Shape | None")]),
     "mlib.nodes.transform:Transform.getPivot": _flag_overloads(
-        "Transform.getPivot", [({"translation": _TRUE}, "Vector"), ({"translation": _FALSE}, "Translate")]
+        "Transform.getPivot", [({"pivotTranslate": _TRUE}, "Vector"), ({"pivotTranslate": _FALSE}, "Translate")]
     ),
     "mlib.nodes.objectSet:ObjectSet.getMembers": _flag_overloads(
         "ObjectSet.getMembers", [({"dagOnly": _TRUE}, "Nodes[DagNode]"), ({"dagOnly": _FALSE, "shadingOnly": _FALSE}, "list[Node | Plug | Components]")]
@@ -1325,7 +1325,7 @@ OVERLOADS = {
         "ShadingEngine.getShader", [({"asPlug": _TRUE}, "Plug | None"), ({"asPlug": _FALSE}, "Node | None")]
     ),
     "mlib.nodes.constraint:Constraint.getWeightPlugs": _flag_overloads(
-        "Constraint.getWeightPlugs", [({"aliases": _TRUE}, "list[str]"), ({"aliases": _FALSE}, "Plugs")]
+        "Constraint.getWeightPlugs", [({"asAliasNames": _TRUE}, "list[str]"), ({"asAliasNames": _FALSE}, "Plugs")]
     ),
     "mlib.nodes.dagPose:DagPose.getMemberIndices": _flag_overloads(
         "DagPose.getMemberIndices", [({"member": ("Node | str", False)}, "int"), ({"member": _NONE}, "list[int]")]

@@ -368,13 +368,13 @@ def _require_dag_type_for_parent(node_type: object, flags: dict) -> None:
     """
     ...
 
-def _created_light_shape(node: Node, node_type: str, before: set[str], node_class: type) -> Node:
+def _created_light_shape(node: Node, node_type: str, existing_light_names: set[str], node_class: type) -> Node:
     """``cmds.shadingNode(asLight=True)`` が返したtransformから、作ったライトのshapeを求める。
 
     Args:
         node (Node): shadingNodeが返した名前のノード(ふつうはライトのtransform)。
         node_type (str): 作ったライトのノード型名。
-        before (set[str]): 作る前にあった、その型のノードの完全パス。
+        existing_light_names (set[str]): 作る前にあった、その型のノードの完全パス。
         node_class (type): Nodeクラス(循環importを避けるため呼出し側から渡す)。
 
     Returns:

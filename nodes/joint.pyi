@@ -44,14 +44,14 @@ import pathlib
 _ORIENTATIONS: tuple
 _SECONDARY_AXES: tuple
 
-def _orient_flags(orientation: str, secondaryAxisOrient: str, children: bool, zeroScaleOrient: bool) -> dict:
+def _orient_flags(orientation: str, secondary_axis_orient: str, children: bool, zero_scale_orient: bool) -> dict:
     """Joint.orientの引数を検証し、cmds.jointへ渡すフラグを返す。
 
     Args:
         orientation (str): 主軸・副軸・第3軸の順の軸名、または ``"none"``。
-        secondaryAxisOrient (str): 副軸を向けるワールド軸。
+        secondary_axis_orient (str): 副軸を向けるワールド軸。
         children (bool): 子孫jointも処理するか。
-        zeroScaleOrient (bool): scaleOrientを0にするか。
+        zero_scale_orient (bool): scaleOrientを0にするか。
 
     Returns:
         dict: ``cmds.joint(edit=True, ...)`` のフラグ。
@@ -153,7 +153,7 @@ class Joint(Transform):
         Args:
             state (bool): Trueなら補正をオン、Falseならオフにする。既定はTrue。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -188,7 +188,7 @@ class Joint(Transform):
                 ない場合は、同じ回転になるXYZの値へ直して書く。
             unit (str): 3つの数値の角度の単位。``"deg"`` は度、``"rad"`` はラジアン。既定は ``"deg"``。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、値が有限かと、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、値が有限かと、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -211,7 +211,7 @@ class Joint(Transform):
             attributes (str | Plug | Iterable[str | Plug] | None): :meth:`Node.resetAttrs` と同じ。Noneなら、
                 jointOrientのXYZのうち、ロック・入力の接続が無い成分も対象にする。既定はNone。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             Plugs: 既定値へ戻したアトリビュート。jointOrientの成分は末尾に並ぶ。すべての変更を1回のUndoにまとめる。
@@ -405,7 +405,7 @@ class Joint(Transform):
         Args:
             value (float): 0以上の有限な数値。実際の表示の大きさは、Maya全体の表示倍率でも変わる。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。Jointsから呼ぶと、どのジョイントにも同じ値を設定する。
@@ -443,7 +443,7 @@ class Joint(Transform):
                 換算しない。回転順序がノードのrotateOrderと違う場合は、同じ回転になる値へ直して書く。既定はNone。
             unit (str): 3つの数値の角度の単位。``"deg"`` は度、``"rad"`` はラジアン。既定は ``"deg"``。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -497,7 +497,7 @@ class Joint(Transform):
             axes (str): ``"xyz"``・``"xz"`` などの軸名の並び。順番や大文字・小文字は問わない。
                 空文字列ならすべての軸を固定する。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -611,7 +611,7 @@ class Joint(Transform):
         Args:
             state (bool): Trueならロックし、Falseならロックを外す。既定はTrue。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -670,22 +670,22 @@ class Joint(Transform):
             RuntimeError: parentJointのノードが見つからない場合、またはMayaが親の変更を拒否した場合。
         """
         ...
-    def getChainFromHere(self, to: Joint | str | None = ...) -> Joints:
+    def getChainFromHere(self, endJoint: Joint | str | None = ...) -> Joints:
         """自身から始まるジョイントのチェーンを、順に取得する。
 
         Args:
-            to (Joint | str | None): チェーンの終わりのジョイント。指定すると、自身からそのジョイントまでの道筋をたどる
+            endJoint (Joint | str | None): チェーンの終わりのジョイント。指定すると、自身からそのジョイントまでの道筋をたどる
                 (自身の子孫でなければならない)。
                 省略したときは、子のジョイントがちょうど1つのあいだだけたどり、
                 枝分かれ(子が0個か2つ以上)に着いたところで止める。
 
         Returns:
-            Joints: 自身からtoまで、または最初の枝分かれまでのジョイント。自身を含む。
+            Joints: 自身からendJointまで、または最初の枝分かれまでのジョイント。自身を含む。
 
         Raises:
-            TypeError: toがジョイントとして扱えない値の場合(ジョイントでないノードを含む)。
-            ValueError: toが自身の子孫でない場合。
-            RuntimeError: 自身が無効な場合、またはtoの名前のノードが見つからない場合。
+            TypeError: endJointがジョイントとして扱えない値の場合(ジョイントでないノードを含む)。
+            ValueError: endJointが自身の子孫でない場合。
+            RuntimeError: 自身が無効な場合、またはendJointの名前のノードが見つからない場合。
         """
         ...
     def insertJoints(self, count: int) -> Joints:
@@ -951,7 +951,7 @@ class Joints(Nodes[Joint]):
         Args:
             value (float): :meth:`Joint.setRadius` と同じ。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。通常は1回のUndoにまとめる。
@@ -968,7 +968,7 @@ class Joints(Nodes[Joint]):
         Args:
             state (bool): :meth:`Joint.setSegmentScaleCompensate` と同じ。既定はTrue。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。通常は1回のUndoにまとめる。
@@ -1044,7 +1044,7 @@ class Joints(Nodes[Joint]):
     def reparentChildren(self, parentJoint: str | Node | Plug | Component | om2.MObject | om2.MDagPath | om2.MPlug) -> list[None]:
         """各要素の :meth:`~mlib.nodes.joint.Joint.reparentChildren` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def getChainFromHere(self, to: Joint | str | None = ...) -> list[Joints]:
+    def getChainFromHere(self, endJoint: Joint | str | None = ...) -> list[Joints]:
         """各要素の :meth:`~mlib.nodes.joint.Joint.getChainFromHere` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def insertJoints(self, count: int) -> list[Joints]:
@@ -1068,10 +1068,10 @@ class Joints(Nodes[Joint]):
     def mirrorGeometry(self, axis: str | int = ..., worldSpace: bool = ..., *, pivot: Iterable[float] = ..., indices: Iterable[int] | None = ..., fast: bool = ..., check: bool = ..., ws: bool = ...) -> list[None]:
         """各要素の :meth:`~mlib.nodes.transform.Transform.mirrorGeometry` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def getPivot(self, worldSpace: bool = ..., *, kind: str = ..., translation: bool = ..., ws: bool = ...) -> list[Translate | Vector]:
+    def getPivot(self, worldSpace: bool = ..., *, kind: str = ..., pivotTranslate: bool = ..., ws: bool = ...) -> list[Translate | Vector]:
         """各要素の :meth:`~mlib.nodes.transform.Transform.getPivot` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def setPivot(self, value: Iterable[float], worldSpace: bool = ..., *, kind: str = ..., translation: bool = ..., preserve: bool = ..., fast: bool = ..., check: bool = ..., ws: bool = ...) -> list[None]:
+    def setPivot(self, value: Iterable[float], worldSpace: bool = ..., *, kind: str = ..., pivotTranslate: bool = ..., preserve: bool = ..., fast: bool = ..., check: bool = ..., ws: bool = ...) -> list[None]:
         """各要素の :meth:`~mlib.nodes.transform.Transform.setPivot` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def centerPivot(self, components: str | PointComponents | Iterable[PointComponent] | None = ..., *, fast: bool = ..., check: bool = ...) -> list[None]:
@@ -1188,7 +1188,7 @@ class Joints(Nodes[Joint]):
     def eulerFilter(self, *, indirect: bool = ...) -> list[None]:
         """各要素の :meth:`~mlib.nodes.transform.Transform.eulerFilter` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def getClosestAxisToVector(self, refVector: Vector | Iterable[float], *, includeNegative: bool = ...) -> list[str]:
+    def getClosestAxisToVector(self, direction: Vector | Iterable[float], *, includeNegative: bool = ...) -> list[str]:
         """各要素の :meth:`~mlib.nodes.transform.Transform.getClosestAxisToVector` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def getLimits(self, *, unit: str = ...) -> list[dict[str, tuple[float | None, float | None]]]:
@@ -1200,7 +1200,7 @@ class Joints(Nodes[Joint]):
     def getSetsAndMembers(self, *, renderableOnly: bool = ...) -> list[list[tuple[ObjectSet, list[Components] | None]]]:
         """各要素の :meth:`~mlib.nodes.dagNode.DagNode.getSetsAndMembers` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def getBindPoses(self, *, influence: bool = ...) -> list[Nodes[DagPose]]:
+    def getBindPoses(self, *, asInfluence: bool = ...) -> list[Nodes[DagPose]]:
         """各要素の :meth:`~mlib.nodes.dagNode.DagNode.getBindPoses` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def mpath(self) -> list[om2.MDagPath]:
@@ -1263,7 +1263,7 @@ class Joints(Nodes[Joint]):
     def getDisplayType(self) -> list[str]:
         """各要素の :meth:`~mlib.nodes.dagNode.DagNode.getDisplayType` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def setDisplayType(self, kind: str, *, fast: bool = ..., check: bool = ...) -> list[None]:
+    def setDisplayType(self, displayType: str, *, fast: bool = ..., check: bool = ...) -> list[None]:
         """各要素の :meth:`~mlib.nodes.dagNode.DagNode.setDisplayType` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def setShadingOverride(self, state: bool = ..., *, fast: bool = ..., check: bool = ...) -> list[None]:
@@ -1296,7 +1296,7 @@ class Joints(Nodes[Joint]):
     def getType(self, *, inherited: bool = ...) -> list[str | list[str]]:
         """各要素の :meth:`~mlib.nodes.node.Node.getType` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def hasFn(self, fn: int) -> list[bool]:
+    def hasFn(self, fnType: int) -> list[bool]:
         """各要素の :meth:`~mlib.nodes.node.Node.hasFn` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def getClassification(self) -> list[list[str]]:
@@ -1305,7 +1305,7 @@ class Joints(Nodes[Joint]):
     def isClassified(self, classification: str) -> list[bool]:
         """各要素の :meth:`~mlib.nodes.node.Node.isClassified` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def isType(self, type: str) -> list[bool]:
+    def isType(self, nodeType: str) -> list[bool]:
         """各要素の :meth:`~mlib.nodes.node.Node.isType` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def isLocked(self) -> list[bool]:

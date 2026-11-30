@@ -138,7 +138,7 @@ def _expect_area(case, call):
 def _expect_connected(case, call):
     """type の種類のコンポーネントの集まりを返す。"""
     names = {"face": "Faces", "edge": "Edges", "vertex": "Vertices"}
-    case.assertEqual(type(call.result).__name__, names[call.kwargs.get("type", "face")])
+    case.assertEqual(type(call.result).__name__, names[call.kwargs.get("componentType", "face")])
 
 
 def _expect_color(case, call):
@@ -235,7 +235,7 @@ class FaceArgumentSweepTest(ArgumentSweepCase):
             expect=_expect_area,
             plural=_face_pair,
         ),
-        Method("getConnected", _face, invalid={"type": (1.5, "bogus", None)}, expect=_expect_connected),
+        Method("getConnected", _face, invalid={"componentType": (1.5, "bogus", None)}, expect=_expect_connected),
         Method("getVertexFaces", _face),
         Method("getUVs", _face),
         Method("getUVSetNames", _face, expect=lambda case, call: case.assertEqual(sorted(call.result), ["map1", "map2"])),

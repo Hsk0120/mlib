@@ -1,7 +1,7 @@
 """既存のMayaノードを指す新しいオブジェクトを、ノードの型に合ったクラスで返す。"""
 
 
-def getNode(value):
+def getNode(target):
     """既存のMayaノードを指す新しいオブジェクトを取得する。
 
     Nodeを渡しても、同じMayaノードを指す新しいオブジェクトを作る。シーンのノードを作ったり複製したりはしない。
@@ -13,7 +13,7 @@ def getNode(value):
     - Mayaが知らない型名の場合だけNode。
 
     Args:
-        value (str | Node | Plug | Component | Components | om2.MObject | om2.MDagPath | om2.MPlug):
+        target (str | Node | Plug | Component | Components | om2.MObject | om2.MDagPath | om2.MPlug):
             ノード名、mlibのオブジェクト、またはMaya API 2.0のオブジェクト。Plug・MPlugは
             持ち主のノード、Component・Componentsは持ち主のシェイプとして扱う。
 
@@ -35,7 +35,7 @@ def getNode(value):
     # 循環参照の回避: nodesはcmdsを参照するため、使う時点で読み込む。
     from ..nodes.node import Node
 
-    if isinstance(value, str):
+    if isinstance(target, str):
         # Node(value)と同じ解決・型選択を、生成の入口の再判定なしで行う。
-        return Node._from_name(value)
-    return Node(value)
+        return Node._from_name(target)
+    return Node(target)

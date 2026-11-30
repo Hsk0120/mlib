@@ -149,7 +149,7 @@ def _expect_axis(case, call):
 def _expect_extract(case, call):
     source = om2.MMatrix(call.target)
     tm = om2.MTransformationMatrix(source)
-    part = call.kwargs["what"]
+    part = call.kwargs["component"]
     if part == "translate":
         expected = om2.MMatrix()
         for column in range(3):
@@ -203,13 +203,13 @@ def _expect_blend(case, call):
 
 
 def _expect_point(case, call):
-    point = om2.MPoint(_mv(call.kwargs["value"])) * om2.MMatrix(call.target)
+    point = om2.MPoint(_mv(call.kwargs["point"])) * om2.MMatrix(call.target)
     case.assertIsInstance(call.result, Translate)
     case.assertSequenceAlmostEqual(call.result, [point.x, point.y, point.z])
 
 
 def _expect_vector(case, call):
-    vector = _mv(call.kwargs["value"]) * om2.MMatrix(call.target)
+    vector = _mv(call.kwargs["vector"]) * om2.MMatrix(call.target)
     case.assertIs(type(call.result), Vector)
     case.assertSequenceAlmostEqual(call.result, vector)
 
@@ -376,9 +376,9 @@ METHODS = (
         "extract",
         _matrix,
         args=("translate",),
-        values={"what": ("translate", "rotate", "scale", "3x3")},
-        replace=("what",),
-        invalid={"what": ("Translate", "shear", "", 1, None)},
+        values={"component": ("translate", "rotate", "scale", "3x3")},
+        replace=("component",),
+        invalid={"component": ("Translate", "shear", "", 1, None)},
         expect=_expect_extract,
         state=_value,
         writes=False,
@@ -429,9 +429,9 @@ METHODS = (
         "transformPoint",
         _matrix,
         args=((1.0, 0.0, 0.0),),
-        values={"value": XYZ},
-        replace=("value",),
-        invalid={"value": XYZ_INVALID[:5]},
+        values={"point": XYZ},
+        replace=("point",),
+        invalid={"point": XYZ_INVALID[:5]},
         expect=_expect_point,
         state=_value,
         writes=False,
@@ -440,9 +440,9 @@ METHODS = (
         "transformVector",
         _matrix,
         args=((1.0, 0.0, 0.0),),
-        values={"value": XYZ},
-        replace=("value",),
-        invalid={"value": XYZ_INVALID[:5]},
+        values={"vector": XYZ},
+        replace=("vector",),
+        invalid={"vector": XYZ_INVALID[:5]},
         expect=_expect_vector,
         state=_value,
         writes=False,

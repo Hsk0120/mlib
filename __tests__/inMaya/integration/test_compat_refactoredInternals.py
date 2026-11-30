@@ -77,14 +77,14 @@ class SkinClusterPeriodicCvTest(_Case):
         for vertices, expected in cases:
             with self.subTest(vertices=str(vertices)):
                 self.assertEqual(
-                    self.skin.getWeights(self.joints, vertices=vertices, rows=True), self.skin.getWeights(self.joints, vertices=expected, rows=True)
+                    self.skin.getWeights(self.joints, components=vertices, rows=True), self.skin.getWeights(self.joints, components=expected, rows=True)
                 )
 
     def test_duplicate_cv_number_writes_the_independent_cv(self):
         """重なるCVの番号へ書くと、独立CVの要素へ書かれる。"""
-        self.skin.setWeights(self.joints, [[0.3, 0.7]], vertices=[9], rows=True)
+        self.skin.setWeights(self.joints, [[0.3, 0.7]], components=[9], rows=True)
         self.assertSequenceAlmostEqual(cmds.getAttr(f"{self.skin}.weightList[1].weights[*]"), [0.3, 0.7])
-        self.assertSequenceAlmostEqual(self.skin.getWeights(self.joints, vertices=[1]), [0.3, 0.7])
+        self.assertSequenceAlmostEqual(self.skin.getWeights(self.joints, components=[1]), [0.3, 0.7])
 
     def test_errors_name_the_folded_or_given_number(self):
         """写した後に重なればValueError(写した後の番号)、範囲外はIndexError(指定した番号)。値は変えない。"""
@@ -98,7 +98,7 @@ class SkinClusterPeriodicCvTest(_Case):
         for vertices, error, message in cases:
             with self.subTest(vertices=vertices):
                 with self.assertRaises(error) as context:
-                    self.skin.setWeights(self.joints, [0.5, 0.5], vertices=vertices, broadcast=True)
+                    self.skin.setWeights(self.joints, [0.5, 0.5], components=vertices, broadcast=True)
                 self.assertIn(message, str(context.exception))
                 self.assertEqual(self.skin.getWeights(self.joints, rows=True), before)
 
@@ -142,7 +142,7 @@ class SkinClusterWeightWriteTest(_Case):
         order = [self.joints[2], self.joints[0], self.joints[3], self.joints[1]]
         logical = [self.skin.getInfluenceIndex(joint) for joint in order]
         rows = [[0.01 * v + 0.1 * c for c in range(4)] for v in (1, 3)]
-        self.skin.setWeights(order, rows, vertices=[1, 3], rows=True)
+        self.skin.setWeights(order, rows, components=[1, 3], rows=True)
         for vertex, row in zip((1, 3), rows):
             for index, value in zip(logical, row):
                 with self.subTest(vertex=vertex, index=index):
@@ -154,7 +154,7 @@ class SkinClusterWeightWriteTest(_Case):
         cmds.setAttr(prefix + "[2]", lock=True)
         try:
             with self.assertRaises(RuntimeError):
-                self.skin.setWeights(self.joints, [[0.9, 0.8, 0.7, 0.6]], vertices=[2], rows=True)
+                self.skin.setWeights(self.joints, [[0.9, 0.8, 0.7, 0.6]], components=[2], rows=True)
             values = [cmds.getAttr(f"{prefix}[{index}]") for index in range(4)]
             self.assertSequenceAlmostEqual(values[:2], [0.9, 0.8], places=6)
             self.assertSequenceAlmostEqual(values[2:], self.rows[2][2:], places=6)
@@ -235,7 +235,7 @@ class ConvertedInputTest(_Case):
         cube = cmds.polyCube(name=self.name("cube"), constructionHistory=False)[0]
         uvs = mlib.getNode(cube).getShape().getUVs([2, 3])
         before = [tuple(row) for row in uvs.getPosition()]
-        uvs.setPosition([0.1, 0.9], axis="u", each=True)
+        uvs.setPosition([0.1, 0.9], axis="u", perComponent=True)
         after = [tuple(row) for row in uvs.getPosition()]
         self.assertSequenceAlmostEqual([row[0] for row in after], [0.1, 0.9], places=6)
         self.assertSequenceAlmostEqual([row[1] for row in after], [row[1] for row in before], places=6)
@@ -373,16 +373,16 @@ class ConvertedInputTest(_Case):
         self.assertSequenceAlmostEqual(shape.getAtParam(1, 0), list(fn.getPointAtParam(1.0, 0.0, om2.MSpace.kObject))[:3], places=6)
         for second, count in ((False, 3), (True, 6)):
             with self.subTest(secondOrder=second):
-                values = shape.getAtParam(1, 0, what="derivatives", secondOrder=second)
+                values = shape.getAtParam(1, 0, resultType="derivatives", secondOrder=second)
                 self.assertIs(type(values), tuple)
                 self.assertEqual(len(values), count)
                 self.assertTrue(all(isinstance(value, mlib.Vector) for value in values))
         matrix = shape.mpath().inclusiveMatrix()
-        for derivative, actual in zip(fn.tangents(0.5, 0.25, om2.MSpace.kObject), shape.getAtParam(0.5, 0.25, what="tangents", ws=True)):
+        for derivative, actual in zip(fn.tangents(0.5, 0.25, om2.MSpace.kObject), shape.getAtParam(0.5, 0.25, resultType="tangents", ws=True)):
             expected = (om2.MVector(derivative) * matrix).normal()
             self.assertSequenceAlmostEqual(actual, expected, places=6)
         curve = cmds.curve(name=self.name("curve"), degree=3, point=[(0, 0, 0), (1, 1, 0), (2, -1, 0), (3, 0, 0)])
-        values = mlib.getNode(curve).getShape().getAtParam(0.5, what="derivatives", secondOrder=True)
+        values = mlib.getNode(curve).getShape().getAtParam(0.5, resultType="derivatives", secondOrder=True)
         self.assertIs(type(values), tuple)
         self.assertEqual(len(values), 3)
         self.assertTrue(all(isinstance(value, mlib.Vector) for value in values))

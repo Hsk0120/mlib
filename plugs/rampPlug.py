@@ -159,12 +159,12 @@ class RampPlug(MultiPlug):
         return om2.MRampAttribute(self._mplug)
 
     @staticmethod
-    def _validated_entries(entries, color):
+    def _validated_entries(entries, is_color):
         """setEntriesの点を検証し、(位置, 値, 補間の番号)のリストで返す。
 
         Args:
             entries (list[tuple[float, float | tuple[float, float, float], str]]): 検証する点の並び。
-            color (bool): 色のランプならTrue。
+            is_color (bool): 色のランプならTrue。
 
         Returns:
             list[tuple[float, float | tuple[float, float, float], int]]: 検証済みの点。
@@ -187,7 +187,7 @@ class RampPlug(MultiPlug):
                 raise TypeError("各項目は(position, value, interpolation)のタプルで指定してください")
             position, value, interpolation = entry
             position = _require_number(position, "position")
-            if color:
+            if is_color:
                 if isinstance(value, (str, bytes)) or not isinstance(value, (tuple, list)) or len(value) != 3:
                     raise TypeError("カラーランプのvalueは3つの数値(r, g, b)で指定してください")
                 value = tuple(_require_number(item, "value") for item in value)

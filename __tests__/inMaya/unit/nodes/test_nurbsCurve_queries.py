@@ -80,11 +80,11 @@ class ParamTest(_CurveCase):
                     point = self.curve.getAtParam(param, worldSpace=world)
                     self.assertIsInstance(point, Vector)
                     self.assertVector(point, cmds.getAttr(node + ".position")[0])
-                    tangent = self.curve.getAtParam(param, worldSpace=world, what="tangent")
+                    tangent = self.curve.getAtParam(param, worldSpace=world, resultType="tangent")
                     self.assertIsInstance(tangent, Vector)
                     self.assertAlmostEqual(tangent.length(), 1.0, places=9)
                     self.assertVector(tangent, cmds.getAttr(node + ".normalizedTangent")[0])
-                    normal = self.curve.getAtParam(param, worldSpace=world, what="normal")
+                    normal = self.curve.getAtParam(param, worldSpace=world, resultType="normal")
                     self.assertIsInstance(normal, Vector)
                     self.assertVector(normal, cmds.getAttr(node + ".normalizedNormal")[0], places=4)
 
@@ -151,7 +151,7 @@ class ParamTest(_CurveCase):
         cmds.flushUndo()
         before = set(cmds.ls())
         self.curve.getClosestPoint((1, 1, 1), True)
-        self.curve.getAtParam(1.0, True, what="normal")
+        self.curve.getAtParam(1.0, True, resultType="normal")
         self.curve.getParam(length=1.0, worldSpace=True)
         self.curve.getMatricesAlong(4, worldSpace=True)
         self.curve.getMatricesAlong(4, up=(0, 0, 1))
@@ -164,7 +164,7 @@ class ParamTest(_CurveCase):
         total = self.curve.getLength()
         cases = [
             (ValueError, self.curve.getAtParam, (end + 0.1,), {}),
-            (ValueError, self.curve.getAtParam, (-0.1,), {"what": "tangent"}),
+            (ValueError, self.curve.getAtParam, (-0.1,), {"resultType": "tangent"}),
             (ValueError, self.curve.getLength, (float("nan"),), {}),
             (TypeError, self.curve.getAtParam, ("1",), {}),
             (TypeError, self.curve.getAtParam, (True,), {}),
@@ -198,11 +198,11 @@ class ParamTest(_CurveCase):
             ("param length+tolerance", TypeError, self.curve.getParam, (), {"length": 1.0, "tolerance": 1e-3}),
             ("param point+distanceUnit", TypeError, self.curve.getParam, (), {"point": point, "distanceUnit": "mm"}),
             ("param positional", TypeError, self.curve.getParam, (point,), {}),
-            ("atParam unknown what", ValueError, self.curve.getAtParam, (1.0,), {"what": "binormal"}),
-            ("atParam what type", TypeError, self.curve.getAtParam, (1.0,), {"what": 1}),
+            ("atParam unknown what", ValueError, self.curve.getAtParam, (1.0,), {"resultType": "binormal"}),
+            ("atParam what type", TypeError, self.curve.getAtParam, (1.0,), {"resultType": 1}),
             ("atParam point+secondOrder", TypeError, self.curve.getAtParam, (1.0,), {"secondOrder": True}),
-            ("atParam tangent+secondOrder", TypeError, self.curve.getAtParam, (1.0,), {"what": "tangent", "secondOrder": True}),
-            ("atParam normal+secondOrder", TypeError, self.curve.getAtParam, (1.0,), {"what": "normal", "secondOrder": True}),
+            ("atParam tangent+secondOrder", TypeError, self.curve.getAtParam, (1.0,), {"resultType": "tangent", "secondOrder": True}),
+            ("atParam normal+secondOrder", TypeError, self.curve.getAtParam, (1.0,), {"resultType": "normal", "secondOrder": True}),
         ]
         for label, error, method, args, kwargs in cases:
             with self.subTest(label=label):
@@ -211,8 +211,8 @@ class ParamTest(_CurveCase):
         # 指定できる組み合わせは、今までどおりの値を返す。
         self.assertAlmostEqual(self.curve.getParam(point=point, tolerance=1e-4), 1.0, places=6)
         self.assertAlmostEqual(self.curve.getLength(tolerance=1e-3), self.curve.getLength(), places=2)
-        self.assertEqual(len(self.curve.getAtParam(1.0, what="derivatives", secondOrder=True)), 3)
-        self.assertVector(self.curve.getAtParam(1.0, what="point"), self.curve.getAtParam(1.0))
+        self.assertEqual(len(self.curve.getAtParam(1.0, resultType="derivatives", secondOrder=True)), 3)
+        self.assertVector(self.curve.getAtParam(1.0, resultType="point"), self.curve.getAtParam(1.0))
 
     def test_normal_undefined_on_straight_curve(self):
         """直線は次数1・3とも ValueError。"""
@@ -220,11 +220,11 @@ class ParamTest(_CurveCase):
             with self.subTest(degree=degree):
                 transform = cmds.curve(name=self.name("line#"), degree=degree, point=points)
                 curve = mlib.getNode(cmds.listRelatives(transform, shapes=True, fullPath=True)[0])
-                self.assertRaises(ValueError, curve.getAtParam, 0.5, what="normal")
-                self.assertVector(curve.getAtParam(0.5, what="tangent"), Vector(points[-1]).normal())
+                self.assertRaises(ValueError, curve.getAtParam, 0.5, resultType="normal")
+                self.assertVector(curve.getAtParam(0.5, resultType="tangent"), Vector(points[-1]).normal())
         transform = cmds.curve(name=self.name("poly#"), degree=1, point=[(0, 0, 0), (1, 0, 0), (1, 0, 1)])
         curve = mlib.getNode(cmds.listRelatives(transform, shapes=True, fullPath=True)[0])
-        self.assertAlmostEqual(curve.getAtParam(0.5, what="normal").length(), 1.0, places=9)
+        self.assertAlmostEqual(curve.getAtParam(0.5, resultType="normal").length(), 1.0, places=9)
 
 
 class MatricesAlongTest(_CurveCase):
@@ -237,7 +237,7 @@ class MatricesAlongTest(_CurveCase):
                 self.assertAlmostEqual(_dot(rows[index], rows[(index + 1) % 3]), 0.0, places=9)
             self.assertAlmostEqual(matrix.det3x3(), 1.0, places=9)
             self.assertVector(_row(matrix, 3), curve.getAtParam(param, world))
-            self.assertVector([value * aim_sign for value in rows[aim_index]], curve.getAtParam(param, world, what="tangent"))
+            self.assertVector([value * aim_sign for value in rows[aim_index]], curve.getAtParam(param, world, resultType="tangent"))
 
     def test_parallel_transport_on_planar_circle(self):
         """XZ 平面の円は最初の上方向が Y で、平行移動しても全点で Y のまま。"""
@@ -273,7 +273,7 @@ class MatricesAlongTest(_CurveCase):
                 up_sign = -1.0 if upAxis.startswith("-") else 1.0
                 self.check_frames(self.curve, matrices, params, False, aim_index, aim_sign)
                 for matrix, param in zip(matrices, params):
-                    tangent = self.curve.getAtParam(param, what="tangent")
+                    tangent = self.curve.getAtParam(param, resultType="tangent")
                     expected = Vector(up) - tangent * _dot(up, tangent)
                     expected.normalize()
                     self.assertVector([value * up_sign for value in _row(matrix, up_index)], expected)
@@ -296,7 +296,7 @@ class MatricesAlongTest(_CurveCase):
         shape = mlib.getNode(cmds.listRelatives(transform, shapes=True, fullPath=True)[0])
         for param in (0.5, 1.5):
             with self.subTest(param=param), self.assertRaises(ValueError):
-                shape.getAtParam(param, what="normal")
+                shape.getAtParam(param, resultType="normal")
 
 
 if __name__ == "__main__":

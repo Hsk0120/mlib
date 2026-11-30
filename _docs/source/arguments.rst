@@ -81,7 +81,7 @@
    * - :ref:`check <argument-check>`
      - キーワード専用
      - ``False``
-     - 書き込む前に、値と書き込み先を確かめる。
+     - 操作ごとの追加の事前検査を有効にする。
    * - :ref:`children <argument-children>`
      - キーワード専用
      - ``True``
@@ -90,6 +90,14 @@
      - キーワード専用
      - ``None``
      - カラーセットの名前。None は今のカラーセット。
+   * - :ref:`components <argument-components>`
+     - キーワード専用
+     - ``None``
+     - 対象のコンポーネント。
+   * - :ref:`componentType <argument-componentType>`
+     - キーワード専用
+     - メソッドごと
+     - 返すコンポーネントの種類。
    * - :ref:`curve <argument-curve>`
      - 位置でも渡せる
      - メソッドごと
@@ -132,7 +140,7 @@
      - ウェイトが1のときの値。
    * - :ref:`geometry <argument-geometry>`
      - 位置でも渡せる
-     - 
+     -
      - 対象の形状。
    * - :ref:`geometryIndex <argument-geometryIndex>`
      - キーワード専用
@@ -156,7 +164,7 @@
      - 対象の番号。None は全部。
    * - :ref:`influence <argument-influence>`
      - キーワード専用
-     - 
+     -
      - インフルエンス(対象として渡すとき)、またはインフルエンスとして使う側を調べる指定(bool)。
    * - :ref:`influenceAssociation <argument-influenceAssociation>`
      - キーワード専用
@@ -164,7 +172,7 @@
      - インフルエンスを対応付ける方法の並び。
    * - :ref:`input <argument-input>`
      - キーワード専用
-     - 
+     -
      - 入力側を対象にする(``AnimCurve`` ではカーブの入力の位置で、主な値として位置で渡す)。
    * - :ref:`inTangentType <argument-inTangentType>`
      - 位置でも渡せる
@@ -192,7 +200,7 @@
      - 対象の種類を名前で選ぶ。
    * - :ref:`layer <argument-layer>`
      - 位置でも渡せる
-     - 
+     -
      - アニメーションレイヤー。None はレイヤーを通さない。
    * - :ref:`leaves <argument-leaves>`
      - キーワード専用
@@ -218,10 +226,6 @@
      - キーワード専用
      - メソッドごと
      - 処理の方法を名前で選ぶ。
-   * - :ref:`missing <argument-missing>`
-     - キーワード専用
-     - 
-     - 無くなった対象の扱い。
    * - :ref:`mode <argument-mode>`
      - キーワード専用
      - メソッドごと
@@ -262,6 +266,10 @@
      - キーワード専用
      - ``True``
      - ウェイトを正規化する。
+   * - :ref:`onMissing <argument-onMissing>`
+     - キーワード専用
+     -
+     - 無くなった対象の扱い。
    * - :ref:`order <argument-order>`
      - 位置でも渡せる
      - メソッドごと
@@ -284,7 +292,7 @@
      - 親。None はワールド直下・指定しない。
    * - :ref:`path <argument-path>`
      - 
-     - 
+     -
      - ファイルのパス。
    * - :ref:`perFace <argument-perFace>`
      - キーワード専用
@@ -300,7 +308,7 @@
      - 変えたあとも見た目(ワールドの姿勢)を保つ。
    * - :ref:`radius <argument-radius>`
      - 位置でも渡せる
-     - 
+     -
      - 半径。
    * - :ref:`relative <argument-relative>`
      - キーワード専用
@@ -308,7 +316,7 @@
      - 今の値からの相対で変える。
    * - :ref:`removeInfluence <argument-removeInfluence>`
      - キーワード専用
-     - 
+     -
      - skinCluster のインフルエンスから外してから削除する。
    * - :ref:`removeNamespace <argument-removeNamespace>`
      - キーワード専用
@@ -322,6 +330,10 @@
      - キーワード専用
      - ``None``
      - 順に当てる文字列の置き換え(``select`` では今の選択を置き換える指定)。
+   * - :ref:`resultType <argument-resultType>`
+     - キーワード専用
+     - メソッドごと
+     - 取得するものを名前で選ぶ。
    * - :ref:`rotate <argument-rotate>`
      - 位置でも渡せる
      - メソッドごと
@@ -366,6 +378,10 @@
      - 位置でも渡せる
      - ``True``
      - オン・オフを設定する値。
+   * - :ref:`targets <argument-targets>`
+     - 位置でも渡せる
+     - メソッドごと
+     - 操作の対象。
    * - :ref:`threshold <argument-threshold>`
      - 位置でも渡せる
      - メソッドごと
@@ -383,9 +399,9 @@
      - ``'frame'``
      - 時間の数値の単位(``"frame"`` は今のUIの時間単位のフレーム、``"sec"`` は秒)。
    * - :ref:`to <argument-to>`
-     - 位置でも渡せる
-     - 
-     - 終わりのノード・移す先。
+     - キーワード専用
+     -
+     - duplicateのtransformsOnlyの短縮名。
    * - :ref:`tolerance <argument-tolerance>`
      - キーワード専用
      - メソッドごと
@@ -449,11 +465,7 @@
    * - :ref:`weights <argument-weights>`
      - 位置でも渡せる
      - ``None``
-     - ウェイトの値、またはウェイトのファイル。
-   * - :ref:`what <argument-what>`
-     - キーワード専用
-     - メソッドごと
-     - 取得するものを名前で選ぶ。
+     - ウェイトの値。
    * - :ref:`width <argument-width>`
      - 位置でも渡せる
      - メソッドごと
@@ -464,11 +476,11 @@
      - Trueならワールド空間、Falseならローカル(オブジェクト)空間。
    * - :ref:`ws <argument-ws>`
      - キーワード専用
-     - 
+     -
      - worldSpace の短縮名。
    * - :ref:`zeroScaleOrient <argument-zeroScaleOrient>`
      - キーワード専用
-     - 
+     -
      - scaleOrient を0にする。
 
 引数ごとの決まり
@@ -588,7 +600,7 @@ Plug でなくノードで返す。
 
 - 受け方: 位置でも渡せる
 - 既定値: メソッドごとに違う(軸の名前を受けるものと、向きのベクトルを受けるものがある)
-- 使う所(23): :meth:`BlendShape.mirrorTarget <mlib.nodes.blendShape.BlendShape.mirrorTarget>`、:meth:`EulerRotate.mirror <mlib.maths.eulerRotate.EulerRotate.mirror>`、:meth:`Matrix.getAxis <mlib.maths.matrix.Matrix.getAxis>`、:meth:`Matrix.mirror <mlib.maths.matrix.Matrix.mirror>`、:meth:`Mesh.getMirrorVertexMap <mlib.nodes.mesh.Mesh.getMirrorVertexMap>`、:meth:`PointComponent.setPosition <mlib.components.pointComponent.PointComponent.setPosition>`、:meth:`PointComponents.mirror <mlib.components.pointComponent.PointComponents.mirror>`、:meth:`PointComponents.setPosition <mlib.components.pointComponent.PointComponents.setPosition>`、:meth:`Quaternion.asSwingTwist <mlib.maths.quaternion.Quaternion.asSwingTwist>`、:meth:`Quaternion.fromAxisAngle <mlib.maths.quaternion.Quaternion.fromAxisAngle>`、:meth:`Quaternion.mirror <mlib.maths.quaternion.Quaternion.mirror>`、:meth:`Transform.mirrorGeometry <mlib.nodes.transform.Transform.mirrorGeometry>`、:meth:`Transform.mirrorTransform <mlib.nodes.transform.Transform.mirrorTransform>`、:meth:`UV.setPosition <mlib.components.uv.UV.setPosition>`、:meth:`UVs.setPosition <mlib.components.uv.UVs.setPosition>`、:meth:`Vector.fromAxis <mlib.maths.vector.Vector.fromAxis>`、:meth:`Vector.mirror <mlib.maths.vector.Vector.mirror>`、:meth:`Vector.orthogonal <mlib.maths.vector.Vector.orthogonal>`、:meth:`Vector.projected <mlib.maths.vector.Vector.projected>`、``_ControlPointShape.mirror``、:func:`createNurbsPlane <mlib.cmds.createNurbsPlane.createNurbsPlane>`、:func:`createPoly <mlib.cmds.createPoly.createPoly>`、:func:`mirrorArguments <mlib.util.mirrorArguments>`
+- 使う所(22): :meth:`BlendShape.mirrorTarget <mlib.nodes.blendShape.BlendShape.mirrorTarget>`、:meth:`EulerRotate.mirror <mlib.maths.eulerRotate.EulerRotate.mirror>`、:meth:`Matrix.getAxis <mlib.maths.matrix.Matrix.getAxis>`、:meth:`Matrix.mirror <mlib.maths.matrix.Matrix.mirror>`、:meth:`Mesh.getMirrorVertexMap <mlib.nodes.mesh.Mesh.getMirrorVertexMap>`、:meth:`PointComponent.setPosition <mlib.components.pointComponent.PointComponent.setPosition>`、:meth:`PointComponents.mirror <mlib.components.pointComponent.PointComponents.mirror>`、:meth:`PointComponents.setPosition <mlib.components.pointComponent.PointComponents.setPosition>`、:meth:`Quaternion.asSwingTwist <mlib.maths.quaternion.Quaternion.asSwingTwist>`、:meth:`Quaternion.fromAxisAngle <mlib.maths.quaternion.Quaternion.fromAxisAngle>`、:meth:`Quaternion.mirror <mlib.maths.quaternion.Quaternion.mirror>`、:meth:`Transform.mirrorGeometry <mlib.nodes.transform.Transform.mirrorGeometry>`、:meth:`Transform.mirrorTransform <mlib.nodes.transform.Transform.mirrorTransform>`、:meth:`UV.setPosition <mlib.components.uv.UV.setPosition>`、:meth:`UVs.setPosition <mlib.components.uv.UVs.setPosition>`、:meth:`Vector.fromAxis <mlib.maths.vector.Vector.fromAxis>`、:meth:`Vector.mirror <mlib.maths.vector.Vector.mirror>`、:meth:`Vector.orthogonal <mlib.maths.vector.Vector.orthogonal>`、:meth:`Vector.projected <mlib.maths.vector.Vector.projected>`、:func:`createNurbsPlane <mlib.cmds.createNurbsPlane.createNurbsPlane>`、:func:`createPoly <mlib.cmds.createPoly.createPoly>`、:func:`mirrorArguments <mlib.util.mirrorArguments>`
 
 .. _argument-base:
 
@@ -618,13 +630,13 @@ blendShape のベースの形状。None は最初のベース。
 ``check``
 ~~~~~~~~~
 
-書き込む前に、値と書き込み先を確かめる。
+操作ごとの追加の事前検査を有効にする。
 
 - 受け方: キーワード専用
 - 既定値: ``False``
 - 型: ``bool``
-- 説明の決まり文句: Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。
-- 使う所(88): :meth:`AimConstraint.setRestRotate <mlib.nodes.aimConstraint.AimConstraint.setRestRotate>`、:meth:`AnimCurve.addKey <mlib.nodes.animCurve.AnimCurve.addKey>`、:meth:`AnimCurve.addKeys <mlib.nodes.animCurve.AnimCurve.addKeys>`、:meth:`AnimCurve.setInfinity <mlib.nodes.animCurve.AnimCurve.setInfinity>`、:meth:`BlendShape.resetTargetVertices <mlib.nodes.blendShape.BlendShape.resetTargetVertices>`、:meth:`BlendShape.setTargetDeltas <mlib.nodes.blendShape.BlendShape.setTargetDeltas>`、:meth:`BlendShape.setTargetWeights <mlib.nodes.blendShape.BlendShape.setTargetWeights>`、:meth:`Camera.copyViewFrom <mlib.nodes.camera.Camera.copyViewFrom>`、:meth:`Camera.setPoint <mlib.nodes.camera.Camera.setPoint>`、:meth:`Camera.setView <mlib.nodes.camera.Camera.setView>`、:meth:`Constraint.setWeight <mlib.nodes.constraint.Constraint.setWeight>`、:meth:`DagNode.setColor <mlib.nodes.dagNode.DagNode.setColor>`、:meth:`DagNode.setDisplayType <mlib.nodes.dagNode.DagNode.setDisplayType>`、:meth:`DagNode.setShadingOverride <mlib.nodes.dagNode.DagNode.setShadingOverride>`、:meth:`DagNode.setVisibility <mlib.nodes.dagNode.DagNode.setVisibility>`、:meth:`Double3Plug.set <mlib.plugs.double3Plug.Double3Plug.set>`、:meth:`DrivenKey.setKey <mlib.common.drivenKey.DrivenKey.setKey>`、:meth:`GeometryFilter.copyDeformerWeightsTo <mlib.nodes.geometryFilter.GeometryFilter.copyDeformerWeightsTo>`、:meth:`GeometryFilter.loadDeformerWeights <mlib.nodes.geometryFilter.GeometryFilter.loadDeformerWeights>`、:meth:`GeometryFilter.setDeformerWeights <mlib.nodes.geometryFilter.GeometryFilter.setDeformerWeights>`、:meth:`Joint.resetAttrs <mlib.nodes.joint.Joint.resetAttrs>`、:meth:`Joint.setDegreesOfFreedom <mlib.nodes.joint.Joint.setDegreesOfFreedom>`、:meth:`Joint.setInfluenceLocked <mlib.nodes.joint.Joint.setInfluenceLocked>`、:meth:`Joint.setJointOrient <mlib.nodes.joint.Joint.setJointOrient>`、:meth:`Joint.setPreferredAngle <mlib.nodes.joint.Joint.setPreferredAngle>`、:meth:`Joint.setRadius <mlib.nodes.joint.Joint.setRadius>`、:meth:`Joint.setSegmentScaleCompensate <mlib.nodes.joint.Joint.setSegmentScaleCompensate>`、:meth:`Joints.setRadius <mlib.nodes.joint.Joints.setRadius>`、:meth:`Joints.setSegmentScaleCompensate <mlib.nodes.joint.Joints.setSegmentScaleCompensate>`、:meth:`Keyframe.delete <mlib.common.keyframe.Keyframe.delete>`、:meth:`Keyframe.setTangent <mlib.common.keyframe.Keyframe.setTangent>`、:meth:`Keyframe.setValue <mlib.common.keyframe.Keyframe.setValue>`、:meth:`Keyframes.delete <mlib.common.keyframe.Keyframes.delete>`、:meth:`Keyframes.setTangent <mlib.common.keyframe.Keyframes.setTangent>`、:meth:`Keyframes.setValue <mlib.common.keyframe.Keyframes.setValue>`、:meth:`Mesh.setFaceVertexNormals <mlib.nodes.mesh.Mesh.setFaceVertexNormals>`、:meth:`Mesh.setNormals <mlib.nodes.mesh.Mesh.setNormals>`、:meth:`Mesh.setVertexColors <mlib.nodes.mesh.Mesh.setVertexColors>`、:meth:`Node.resetAttrs <mlib.nodes.node.Node.resetAttrs>`、:meth:`Node.setAttrFlags <mlib.nodes.node.Node.setAttrFlags>`、:meth:`Node.setLocked <mlib.nodes.node.Node.setLocked>`、:meth:`Nodes.resetAttrs <mlib.nodes.node.Nodes.resetAttrs>`、:meth:`Nodes.setColor <mlib.nodes.node.Nodes.setColor>`、:meth:`Nodes.setColors <mlib.nodes.node.Nodes.setColors>`、:meth:`Nodes.setParent <mlib.nodes.node.Nodes.setParent>`、:meth:`Nodes.setVisibility <mlib.nodes.node.Nodes.setVisibility>`、:meth:`Plug.reset <mlib.plugs.plug.Plug.reset>`、:meth:`Plug.set <mlib.plugs.plug.Plug.set>`、:meth:`Plug.setIfChanged <mlib.plugs.plug.Plug.setIfChanged>`、:meth:`PointComponent.setPosition <mlib.components.pointComponent.PointComponent.setPosition>`、:meth:`PointComponents.mirror <mlib.components.pointComponent.PointComponents.mirror>`、:meth:`PointComponents.setPosition <mlib.components.pointComponent.PointComponents.setPosition>`、:meth:`Shape.scaleGeometry <mlib.nodes.shape.Shape.scaleGeometry>`、:meth:`Shape.setParent <mlib.nodes.shape.Shape.setParent>`、:meth:`SkinCluster.importWeights <mlib.nodes.skinCluster.SkinCluster.importWeights>`、:meth:`SkinCluster.limitInfluences <mlib.nodes.skinCluster.SkinCluster.limitInfluences>`、:meth:`SkinCluster.normalizeWeights <mlib.nodes.skinCluster.SkinCluster.normalizeWeights>`、:meth:`SkinCluster.pruneWeights <mlib.nodes.skinCluster.SkinCluster.pruneWeights>`、:meth:`SkinCluster.removeInvalidWeights <mlib.nodes.skinCluster.SkinCluster.removeInvalidWeights>`、:meth:`SkinCluster.roundWeights <mlib.nodes.skinCluster.SkinCluster.roundWeights>`、:meth:`SkinCluster.setBlendWeights <mlib.nodes.skinCluster.SkinCluster.setBlendWeights>`、:meth:`SkinCluster.setInfluencesLocked <mlib.nodes.skinCluster.SkinCluster.setInfluencesLocked>`、:meth:`SkinCluster.setMaxInfluences <mlib.nodes.skinCluster.SkinCluster.setMaxInfluences>`、:meth:`SkinCluster.setWeights <mlib.nodes.skinCluster.SkinCluster.setWeights>`、:meth:`SkinCluster.setWeightsData <mlib.nodes.skinCluster.SkinCluster.setWeightsData>`、:meth:`SkinCluster.transferWeights <mlib.nodes.skinCluster.SkinCluster.transferWeights>`、:meth:`Transform.centerPivot <mlib.nodes.transform.Transform.centerPivot>`、:meth:`Transform.mirrorGeometry <mlib.nodes.transform.Transform.mirrorGeometry>`、:meth:`Transform.mirrorTransform <mlib.nodes.transform.Transform.mirrorTransform>`、:meth:`Transform.scaleGeometry <mlib.nodes.transform.Transform.scaleGeometry>`、:meth:`Transform.setMatrix <mlib.nodes.transform.Transform.setMatrix>`、:meth:`Transform.setOffsetParentMatrix <mlib.nodes.transform.Transform.setOffsetParentMatrix>`、:meth:`Transform.setParent <mlib.nodes.transform.Transform.setParent>`、:meth:`Transform.setPivot <mlib.nodes.transform.Transform.setPivot>`、:meth:`Transform.setQuaternion <mlib.nodes.transform.Transform.setQuaternion>`、:meth:`Transform.setRotate <mlib.nodes.transform.Transform.setRotate>`、:meth:`Transform.setRotateOrder <mlib.nodes.transform.Transform.setRotateOrder>`、:meth:`Transform.setScale <mlib.nodes.transform.Transform.setScale>`、:meth:`Transform.setShear <mlib.nodes.transform.Transform.setShear>`、:meth:`Transform.setTransformation <mlib.nodes.transform.Transform.setTransformation>`、:meth:`Transform.setTranslation <mlib.nodes.transform.Transform.setTranslation>`、:meth:`UV.setPosition <mlib.components.uv.UV.setPosition>`、:meth:`UVs.setPosition <mlib.components.uv.UVs.setPosition>`、:meth:`Vertex.setColor <mlib.components.vertex.Vertex.setColor>`、:meth:`VertexFace.setColor <mlib.components.vertexFace.VertexFace.setColor>`、:meth:`VertexFace.setNormal <mlib.components.vertexFace.VertexFace.setNormal>`、``_ControlPointShape.mirror``、``_ControlPointShape.setPoints``
+- 説明の決まり文句: Trueなら、この操作の追加の事前検査を行う。既定はFalse。
+- 使う所(86): :meth:`AimConstraint.setRestRotate <mlib.nodes.aimConstraint.AimConstraint.setRestRotate>`、:meth:`AnimCurve.addKey <mlib.nodes.animCurve.AnimCurve.addKey>`、:meth:`AnimCurve.addKeys <mlib.nodes.animCurve.AnimCurve.addKeys>`、:meth:`AnimCurve.setInfinity <mlib.nodes.animCurve.AnimCurve.setInfinity>`、:meth:`BlendShape.resetTargetVertices <mlib.nodes.blendShape.BlendShape.resetTargetVertices>`、:meth:`BlendShape.setTargetDeltas <mlib.nodes.blendShape.BlendShape.setTargetDeltas>`、:meth:`BlendShape.setTargetWeights <mlib.nodes.blendShape.BlendShape.setTargetWeights>`、:meth:`Camera.copyViewFrom <mlib.nodes.camera.Camera.copyViewFrom>`、:meth:`Camera.setPoint <mlib.nodes.camera.Camera.setPoint>`、:meth:`Camera.setView <mlib.nodes.camera.Camera.setView>`、:meth:`Constraint.setWeight <mlib.nodes.constraint.Constraint.setWeight>`、:meth:`DagNode.setColor <mlib.nodes.dagNode.DagNode.setColor>`、:meth:`DagNode.setDisplayType <mlib.nodes.dagNode.DagNode.setDisplayType>`、:meth:`DagNode.setShadingOverride <mlib.nodes.dagNode.DagNode.setShadingOverride>`、:meth:`DagNode.setVisibility <mlib.nodes.dagNode.DagNode.setVisibility>`、:meth:`Double3Plug.set <mlib.plugs.double3Plug.Double3Plug.set>`、:meth:`DrivenKey.setKey <mlib.common.drivenKey.DrivenKey.setKey>`、:meth:`GeometryFilter.copyDeformerWeightsTo <mlib.nodes.geometryFilter.GeometryFilter.copyDeformerWeightsTo>`、:meth:`GeometryFilter.loadDeformerWeights <mlib.nodes.geometryFilter.GeometryFilter.loadDeformerWeights>`、:meth:`GeometryFilter.setDeformerWeights <mlib.nodes.geometryFilter.GeometryFilter.setDeformerWeights>`、:meth:`Joint.resetAttrs <mlib.nodes.joint.Joint.resetAttrs>`、:meth:`Joint.setDegreesOfFreedom <mlib.nodes.joint.Joint.setDegreesOfFreedom>`、:meth:`Joint.setInfluenceLocked <mlib.nodes.joint.Joint.setInfluenceLocked>`、:meth:`Joint.setJointOrient <mlib.nodes.joint.Joint.setJointOrient>`、:meth:`Joint.setPreferredAngle <mlib.nodes.joint.Joint.setPreferredAngle>`、:meth:`Joint.setRadius <mlib.nodes.joint.Joint.setRadius>`、:meth:`Joint.setSegmentScaleCompensate <mlib.nodes.joint.Joint.setSegmentScaleCompensate>`、:meth:`Joints.setRadius <mlib.nodes.joint.Joints.setRadius>`、:meth:`Joints.setSegmentScaleCompensate <mlib.nodes.joint.Joints.setSegmentScaleCompensate>`、:meth:`Keyframe.delete <mlib.common.keyframe.Keyframe.delete>`、:meth:`Keyframe.setTangent <mlib.common.keyframe.Keyframe.setTangent>`、:meth:`Keyframe.setValue <mlib.common.keyframe.Keyframe.setValue>`、:meth:`Keyframes.delete <mlib.common.keyframe.Keyframes.delete>`、:meth:`Keyframes.setTangent <mlib.common.keyframe.Keyframes.setTangent>`、:meth:`Keyframes.setValue <mlib.common.keyframe.Keyframes.setValue>`、:meth:`Mesh.setFaceVertexNormals <mlib.nodes.mesh.Mesh.setFaceVertexNormals>`、:meth:`Mesh.setNormals <mlib.nodes.mesh.Mesh.setNormals>`、:meth:`Mesh.setVertexColors <mlib.nodes.mesh.Mesh.setVertexColors>`、:meth:`Node.resetAttrs <mlib.nodes.node.Node.resetAttrs>`、:meth:`Node.setAttrFlags <mlib.nodes.node.Node.setAttrFlags>`、:meth:`Node.setLocked <mlib.nodes.node.Node.setLocked>`、:meth:`Nodes.resetAttrs <mlib.nodes.node.Nodes.resetAttrs>`、:meth:`Nodes.setColor <mlib.nodes.node.Nodes.setColor>`、:meth:`Nodes.setColors <mlib.nodes.node.Nodes.setColors>`、:meth:`Nodes.setParent <mlib.nodes.node.Nodes.setParent>`、:meth:`Nodes.setVisibility <mlib.nodes.node.Nodes.setVisibility>`、:meth:`Plug.reset <mlib.plugs.plug.Plug.reset>`、:meth:`Plug.set <mlib.plugs.plug.Plug.set>`、:meth:`Plug.setIfChanged <mlib.plugs.plug.Plug.setIfChanged>`、:meth:`PointComponent.setPosition <mlib.components.pointComponent.PointComponent.setPosition>`、:meth:`PointComponents.mirror <mlib.components.pointComponent.PointComponents.mirror>`、:meth:`PointComponents.setPosition <mlib.components.pointComponent.PointComponents.setPosition>`、:meth:`Shape.scaleGeometry <mlib.nodes.shape.Shape.scaleGeometry>`、:meth:`Shape.setParent <mlib.nodes.shape.Shape.setParent>`、:meth:`SkinCluster.importWeights <mlib.nodes.skinCluster.SkinCluster.importWeights>`、:meth:`SkinCluster.limitInfluences <mlib.nodes.skinCluster.SkinCluster.limitInfluences>`、:meth:`SkinCluster.normalizeWeights <mlib.nodes.skinCluster.SkinCluster.normalizeWeights>`、:meth:`SkinCluster.pruneWeights <mlib.nodes.skinCluster.SkinCluster.pruneWeights>`、:meth:`SkinCluster.removeInvalidWeights <mlib.nodes.skinCluster.SkinCluster.removeInvalidWeights>`、:meth:`SkinCluster.roundWeights <mlib.nodes.skinCluster.SkinCluster.roundWeights>`、:meth:`SkinCluster.setBlendWeights <mlib.nodes.skinCluster.SkinCluster.setBlendWeights>`、:meth:`SkinCluster.setInfluencesLocked <mlib.nodes.skinCluster.SkinCluster.setInfluencesLocked>`、:meth:`SkinCluster.setMaxInfluences <mlib.nodes.skinCluster.SkinCluster.setMaxInfluences>`、:meth:`SkinCluster.setWeights <mlib.nodes.skinCluster.SkinCluster.setWeights>`、:meth:`SkinCluster.setWeightsData <mlib.nodes.skinCluster.SkinCluster.setWeightsData>`、:meth:`SkinCluster.transferWeights <mlib.nodes.skinCluster.SkinCluster.transferWeights>`、:meth:`Transform.centerPivot <mlib.nodes.transform.Transform.centerPivot>`、:meth:`Transform.mirrorGeometry <mlib.nodes.transform.Transform.mirrorGeometry>`、:meth:`Transform.mirrorTransform <mlib.nodes.transform.Transform.mirrorTransform>`、:meth:`Transform.scaleGeometry <mlib.nodes.transform.Transform.scaleGeometry>`、:meth:`Transform.setMatrix <mlib.nodes.transform.Transform.setMatrix>`、:meth:`Transform.setOffsetParentMatrix <mlib.nodes.transform.Transform.setOffsetParentMatrix>`、:meth:`Transform.setParent <mlib.nodes.transform.Transform.setParent>`、:meth:`Transform.setPivot <mlib.nodes.transform.Transform.setPivot>`、:meth:`Transform.setQuaternion <mlib.nodes.transform.Transform.setQuaternion>`、:meth:`Transform.setRotate <mlib.nodes.transform.Transform.setRotate>`、:meth:`Transform.setRotateOrder <mlib.nodes.transform.Transform.setRotateOrder>`、:meth:`Transform.setScale <mlib.nodes.transform.Transform.setScale>`、:meth:`Transform.setShear <mlib.nodes.transform.Transform.setShear>`、:meth:`Transform.setTransformation <mlib.nodes.transform.Transform.setTransformation>`、:meth:`Transform.setTranslation <mlib.nodes.transform.Transform.setTranslation>`、:meth:`UV.setPosition <mlib.components.uv.UV.setPosition>`、:meth:`UVs.setPosition <mlib.components.uv.UVs.setPosition>`、:meth:`Vertex.setColor <mlib.components.vertex.Vertex.setColor>`、:meth:`VertexFace.setColor <mlib.components.vertexFace.VertexFace.setColor>`、:meth:`VertexFace.setNormal <mlib.components.vertexFace.VertexFace.setNormal>`
 
 .. _argument-children:
 
@@ -651,6 +663,29 @@ blendShape のベースの形状。None は最初のベース。
 - 既定値: ``None``
 - 型: ``str | None``
 - 使う所(9): :meth:`Face.getColor <mlib.components.face.Face.getColor>`、:meth:`Mesh.getVertexColors <mlib.nodes.mesh.Mesh.getVertexColors>`、:meth:`Mesh.removeFaceVertexColors <mlib.nodes.mesh.Mesh.removeFaceVertexColors>`、:meth:`Mesh.setVertexColors <mlib.nodes.mesh.Mesh.setVertexColors>`、:meth:`Vertex.getColor <mlib.components.vertex.Vertex.getColor>`、:meth:`Vertex.setColor <mlib.components.vertex.Vertex.setColor>`、:meth:`VertexFace.getColor <mlib.components.vertexFace.VertexFace.getColor>`、:meth:`VertexFace.removeColor <mlib.components.vertexFace.VertexFace.removeColor>`、:meth:`VertexFace.setColor <mlib.components.vertexFace.VertexFace.setColor>`
+
+.. _argument-components:
+
+``components``
+~~~~~~~~~~~~~~
+
+対象のコンポーネント。
+
+- 受け方: キーワード専用
+- 既定値: ``None``
+- 受け方の例外: ``Transform.centerPivot`` — ピボットの中心を求める主対象
+- 使う所(5): :meth:`SkinCluster.getBlendWeights <mlib.nodes.skinCluster.SkinCluster.getBlendWeights>`、:meth:`SkinCluster.getWeights <mlib.nodes.skinCluster.SkinCluster.getWeights>`、:meth:`SkinCluster.setBlendWeights <mlib.nodes.skinCluster.SkinCluster.setBlendWeights>`、:meth:`SkinCluster.setWeights <mlib.nodes.skinCluster.SkinCluster.setWeights>`、:meth:`Transform.centerPivot <mlib.nodes.transform.Transform.centerPivot>`
+
+.. _argument-componentType:
+
+``componentType``
+~~~~~~~~~~~~~~~~~
+
+返すコンポーネントの種類。
+
+- 受け方: キーワード専用
+- 既定値: メソッドごとに違う(各メソッドの既定は自身と同じ種類)
+- 使う所(3): :meth:`Edge.getConnected <mlib.components.edge.Edge.getConnected>`、:meth:`Face.getConnected <mlib.components.face.Face.getConnected>`、:meth:`Vertex.getConnected <mlib.components.vertex.Vertex.getConnected>`
 
 .. _argument-curve:
 
@@ -684,7 +719,7 @@ blendShape のベースの形状。None は最初のベース。
 
 - 受け方: 位置でも渡せる
 - 既定値: メソッドごとに違う(接続の向きの bool と、移す先の指定)
-- 使う所(7): :meth:`Namespace.delete <mlib.common.namespace.Namespace.delete>`、:meth:`Node.getConnections <mlib.nodes.node.Node.getConnections>`、:meth:`Plug.connectTo <mlib.plugs.plug.Plug.connectTo>`、:meth:`Plug.disconnectAll <mlib.plugs.plug.Plug.disconnectAll>`、:meth:`Plug.getConnections <mlib.plugs.plug.Plug.getConnections>`、:meth:`Plug.isConnected <mlib.plugs.plug.Plug.isConnected>`、:func:`bakeDeformer <mlib.cmds.bakeDeformer.bakeDeformer>`
+- 使う所(6): :meth:`Namespace.delete <mlib.common.namespace.Namespace.delete>`、:meth:`Node.getConnections <mlib.nodes.node.Node.getConnections>`、:meth:`Plug.connectTo <mlib.plugs.plug.Plug.connectTo>`、:meth:`Plug.disconnectAll <mlib.plugs.plug.Plug.disconnectAll>`、:meth:`Plug.getConnections <mlib.plugs.plug.Plug.getConnections>`、:meth:`Plug.isConnected <mlib.plugs.plug.Plug.isConnected>`
 
 .. _argument-distanceUnit:
 
@@ -731,7 +766,7 @@ TrueならUndoなしのOpenMaya更新。
 - 既定値: ``False``
 - 型: ``bool``
 - 説明の決まり文句: TrueならUndoなしのOpenMaya更新。既定はFalse。
-- 使う所(122): :meth:`AimConstraint.setRestRotate <mlib.nodes.aimConstraint.AimConstraint.setRestRotate>`、:meth:`AnimCurve.addKey <mlib.nodes.animCurve.AnimCurve.addKey>`、:meth:`AnimCurve.setInfinity <mlib.nodes.animCurve.AnimCurve.setInfinity>`、:meth:`BlendShape.resetTargetVertices <mlib.nodes.blendShape.BlendShape.resetTargetVertices>`、:meth:`BlendShape.setTargetDeltas <mlib.nodes.blendShape.BlendShape.setTargetDeltas>`、:meth:`BlendShape.setTargetWeights <mlib.nodes.blendShape.BlendShape.setTargetWeights>`、:meth:`BoolPlug.toggle <mlib.plugs.boolPlug.BoolPlug.toggle>`、:meth:`Camera.copyViewFrom <mlib.nodes.camera.Camera.copyViewFrom>`、:meth:`Camera.setPoint <mlib.nodes.camera.Camera.setPoint>`、:meth:`Camera.setView <mlib.nodes.camera.Camera.setView>`、:meth:`Constraint.setWeight <mlib.nodes.constraint.Constraint.setWeight>`、:meth:`DagNode.setColor <mlib.nodes.dagNode.DagNode.setColor>`、:meth:`DagNode.setDisplayType <mlib.nodes.dagNode.DagNode.setDisplayType>`、:meth:`DagNode.setShadingOverride <mlib.nodes.dagNode.DagNode.setShadingOverride>`、:meth:`DagNode.setVisibility <mlib.nodes.dagNode.DagNode.setVisibility>`、:meth:`Double3Plug.set <mlib.plugs.double3Plug.Double3Plug.set>`、:meth:`DrivenKey.setKey <mlib.common.drivenKey.DrivenKey.setKey>`、:meth:`GeometryFilter.copyDeformerWeightsTo <mlib.nodes.geometryFilter.GeometryFilter.copyDeformerWeightsTo>`、:meth:`GeometryFilter.loadDeformerWeights <mlib.nodes.geometryFilter.GeometryFilter.loadDeformerWeights>`、:meth:`GeometryFilter.setDeformerWeights <mlib.nodes.geometryFilter.GeometryFilter.setDeformerWeights>`、:meth:`Joint.connectInverseScale <mlib.nodes.joint.Joint.connectInverseScale>`、:meth:`Joint.delete <mlib.nodes.joint.Joint.delete>`、:meth:`Joint.disconnectInverseScale <mlib.nodes.joint.Joint.disconnectInverseScale>`、:meth:`Joint.resetAttrs <mlib.nodes.joint.Joint.resetAttrs>`、:meth:`Joint.setDegreesOfFreedom <mlib.nodes.joint.Joint.setDegreesOfFreedom>`、:meth:`Joint.setInfluenceLocked <mlib.nodes.joint.Joint.setInfluenceLocked>`、:meth:`Joint.setJointOrient <mlib.nodes.joint.Joint.setJointOrient>`、:meth:`Joint.setPreferredAngle <mlib.nodes.joint.Joint.setPreferredAngle>`、:meth:`Joint.setRadius <mlib.nodes.joint.Joint.setRadius>`、:meth:`Joint.setSegmentScaleCompensate <mlib.nodes.joint.Joint.setSegmentScaleCompensate>`、:meth:`Joints.delete <mlib.nodes.joint.Joints.delete>`、:meth:`Joints.setRadius <mlib.nodes.joint.Joints.setRadius>`、:meth:`Joints.setSegmentScaleCompensate <mlib.nodes.joint.Joints.setSegmentScaleCompensate>`、:meth:`Keyframe.delete <mlib.common.keyframe.Keyframe.delete>`、:meth:`Keyframe.setTangent <mlib.common.keyframe.Keyframe.setTangent>`、:meth:`Keyframe.setValue <mlib.common.keyframe.Keyframe.setValue>`、:meth:`Keyframes.delete <mlib.common.keyframe.Keyframes.delete>`、:meth:`Keyframes.setTangent <mlib.common.keyframe.Keyframes.setTangent>`、:meth:`Keyframes.setValue <mlib.common.keyframe.Keyframes.setValue>`、:meth:`Mesh.removeFaceVertexColors <mlib.nodes.mesh.Mesh.removeFaceVertexColors>`、:meth:`Mesh.reorderVertices <mlib.nodes.mesh.Mesh.reorderVertices>`、:meth:`Mesh.setFaceVertexNormals <mlib.nodes.mesh.Mesh.setFaceVertexNormals>`、:meth:`Mesh.setNormals <mlib.nodes.mesh.Mesh.setNormals>`、:meth:`Mesh.setUVData <mlib.nodes.mesh.Mesh.setUVData>`、:meth:`Mesh.setVertexColors <mlib.nodes.mesh.Mesh.setVertexColors>`、:meth:`MultiPlug.appendMessage <mlib.plugs.multiPlug.MultiPlug.appendMessage>`、:meth:`MultiPlug.removeElement <mlib.plugs.multiPlug.MultiPlug.removeElement>`、:meth:`Node.addAttr <mlib.nodes.node.Node.addAttr>`、:meth:`Node.delete <mlib.nodes.node.Node.delete>`、:meth:`Node.rename <mlib.nodes.node.Node.rename>`、:meth:`Node.resetAttrs <mlib.nodes.node.Node.resetAttrs>`、:meth:`Node.setAttrFlags <mlib.nodes.node.Node.setAttrFlags>`、:meth:`Node.setLocked <mlib.nodes.node.Node.setLocked>`、:meth:`Node.setNamespace <mlib.nodes.node.Node.setNamespace>`、:meth:`Nodes.resetAttrs <mlib.nodes.node.Nodes.resetAttrs>`、:meth:`Nodes.setColor <mlib.nodes.node.Nodes.setColor>`、:meth:`Nodes.setColors <mlib.nodes.node.Nodes.setColors>`、:meth:`Nodes.setParent <mlib.nodes.node.Nodes.setParent>`、:meth:`Nodes.setVisibility <mlib.nodes.node.Nodes.setVisibility>`、:meth:`NurbsSurface.setUVData <mlib.nodes.nurbsSurface.NurbsSurface.setUVData>`、:meth:`Place2dTexture.connectTexture <mlib.nodes.place2dTexture.Place2dTexture.connectTexture>`、:meth:`Plug.connect <mlib.plugs.plug.Plug.connect>`、:meth:`Plug.connectTo <mlib.plugs.plug.Plug.connectTo>`、:meth:`Plug.delete <mlib.plugs.plug.Plug.delete>`、:meth:`Plug.disconnect <mlib.plugs.plug.Plug.disconnect>`、:meth:`Plug.disconnectAll <mlib.plugs.plug.Plug.disconnectAll>`、:meth:`Plug.reset <mlib.plugs.plug.Plug.reset>`、:meth:`Plug.set <mlib.plugs.plug.Plug.set>`、:meth:`Plug.setAlias <mlib.plugs.plug.Plug.setAlias>`、:meth:`Plug.setDefault <mlib.plugs.plug.Plug.setDefault>`、:meth:`Plug.setFlags <mlib.plugs.plug.Plug.setFlags>`、:meth:`Plug.setIfChanged <mlib.plugs.plug.Plug.setIfChanged>`、:meth:`Plug.setLocked <mlib.plugs.plug.Plug.setLocked>`、:meth:`PointComponent.setPosition <mlib.components.pointComponent.PointComponent.setPosition>`、:meth:`PointComponents.mirror <mlib.components.pointComponent.PointComponents.mirror>`、:meth:`PointComponents.setPosition <mlib.components.pointComponent.PointComponents.setPosition>`、:meth:`ScalarGraph.condition <mlib.common.scalarGraph.ScalarGraph.condition>`、:meth:`ScalarGraph.multiply <mlib.common.scalarGraph.ScalarGraph.multiply>`、:meth:`ScalarGraph.sum <mlib.common.scalarGraph.ScalarGraph.sum>`、:meth:`ShadingEngine.setShader <mlib.nodes.shadingEngine.ShadingEngine.setShader>`、:meth:`Shape.scaleGeometry <mlib.nodes.shape.Shape.scaleGeometry>`、:meth:`Shape.setParent <mlib.nodes.shape.Shape.setParent>`、:meth:`SkinCluster.importWeights <mlib.nodes.skinCluster.SkinCluster.importWeights>`、:meth:`SkinCluster.limitInfluences <mlib.nodes.skinCluster.SkinCluster.limitInfluences>`、:meth:`SkinCluster.normalizeWeights <mlib.nodes.skinCluster.SkinCluster.normalizeWeights>`、:meth:`SkinCluster.pruneWeights <mlib.nodes.skinCluster.SkinCluster.pruneWeights>`、:meth:`SkinCluster.removeInvalidWeights <mlib.nodes.skinCluster.SkinCluster.removeInvalidWeights>`、:meth:`SkinCluster.roundWeights <mlib.nodes.skinCluster.SkinCluster.roundWeights>`、:meth:`SkinCluster.setBlendWeights <mlib.nodes.skinCluster.SkinCluster.setBlendWeights>`、:meth:`SkinCluster.setInfluencesLocked <mlib.nodes.skinCluster.SkinCluster.setInfluencesLocked>`、:meth:`SkinCluster.setMaxInfluences <mlib.nodes.skinCluster.SkinCluster.setMaxInfluences>`、:meth:`SkinCluster.setWeights <mlib.nodes.skinCluster.SkinCluster.setWeights>`、:meth:`SkinCluster.setWeightsData <mlib.nodes.skinCluster.SkinCluster.setWeightsData>`、:meth:`SkinCluster.transferWeights <mlib.nodes.skinCluster.SkinCluster.transferWeights>`、:meth:`Transform.addShape <mlib.nodes.transform.Transform.addShape>`、:meth:`Transform.centerPivot <mlib.nodes.transform.Transform.centerPivot>`、:meth:`Transform.deleteConstraints <mlib.nodes.transform.Transform.deleteConstraints>`、:meth:`Transform.deleteUnusedIntermediateShapes <mlib.nodes.transform.Transform.deleteUnusedIntermediateShapes>`、:meth:`Transform.mirrorGeometry <mlib.nodes.transform.Transform.mirrorGeometry>`、:meth:`Transform.mirrorTransform <mlib.nodes.transform.Transform.mirrorTransform>`、:meth:`Transform.scaleGeometry <mlib.nodes.transform.Transform.scaleGeometry>`、:meth:`Transform.setMatrix <mlib.nodes.transform.Transform.setMatrix>`、:meth:`Transform.setOffsetParentMatrix <mlib.nodes.transform.Transform.setOffsetParentMatrix>`、:meth:`Transform.setParent <mlib.nodes.transform.Transform.setParent>`、:meth:`Transform.setPivot <mlib.nodes.transform.Transform.setPivot>`、:meth:`Transform.setQuaternion <mlib.nodes.transform.Transform.setQuaternion>`、:meth:`Transform.setRotate <mlib.nodes.transform.Transform.setRotate>`、:meth:`Transform.setRotateOrder <mlib.nodes.transform.Transform.setRotateOrder>`、:meth:`Transform.setScale <mlib.nodes.transform.Transform.setScale>`、:meth:`Transform.setShear <mlib.nodes.transform.Transform.setShear>`、:meth:`Transform.setTransformation <mlib.nodes.transform.Transform.setTransformation>`、:meth:`Transform.setTranslation <mlib.nodes.transform.Transform.setTranslation>`、:meth:`UV.setPosition <mlib.components.uv.UV.setPosition>`、:meth:`UVs.setPosition <mlib.components.uv.UVs.setPosition>`、:meth:`Vertex.setColor <mlib.components.vertex.Vertex.setColor>`、:meth:`VertexFace.removeColor <mlib.components.vertexFace.VertexFace.removeColor>`、:meth:`VertexFace.setColor <mlib.components.vertexFace.VertexFace.setColor>`、:meth:`VertexFace.setNormal <mlib.components.vertexFace.VertexFace.setNormal>`、``_ControlPointShape.mirror``、``_ControlPointShape.setPoints``、:func:`createNode <mlib.cmds.createNode.createNode>`、:func:`delete <mlib.cmds.delete.delete>`
+- 使う所(120): :meth:`AimConstraint.setRestRotate <mlib.nodes.aimConstraint.AimConstraint.setRestRotate>`、:meth:`AnimCurve.addKey <mlib.nodes.animCurve.AnimCurve.addKey>`、:meth:`AnimCurve.setInfinity <mlib.nodes.animCurve.AnimCurve.setInfinity>`、:meth:`BlendShape.resetTargetVertices <mlib.nodes.blendShape.BlendShape.resetTargetVertices>`、:meth:`BlendShape.setTargetDeltas <mlib.nodes.blendShape.BlendShape.setTargetDeltas>`、:meth:`BlendShape.setTargetWeights <mlib.nodes.blendShape.BlendShape.setTargetWeights>`、:meth:`BoolPlug.toggle <mlib.plugs.boolPlug.BoolPlug.toggle>`、:meth:`Camera.copyViewFrom <mlib.nodes.camera.Camera.copyViewFrom>`、:meth:`Camera.setPoint <mlib.nodes.camera.Camera.setPoint>`、:meth:`Camera.setView <mlib.nodes.camera.Camera.setView>`、:meth:`Constraint.setWeight <mlib.nodes.constraint.Constraint.setWeight>`、:meth:`DagNode.setColor <mlib.nodes.dagNode.DagNode.setColor>`、:meth:`DagNode.setDisplayType <mlib.nodes.dagNode.DagNode.setDisplayType>`、:meth:`DagNode.setShadingOverride <mlib.nodes.dagNode.DagNode.setShadingOverride>`、:meth:`DagNode.setVisibility <mlib.nodes.dagNode.DagNode.setVisibility>`、:meth:`Double3Plug.set <mlib.plugs.double3Plug.Double3Plug.set>`、:meth:`DrivenKey.setKey <mlib.common.drivenKey.DrivenKey.setKey>`、:meth:`GeometryFilter.copyDeformerWeightsTo <mlib.nodes.geometryFilter.GeometryFilter.copyDeformerWeightsTo>`、:meth:`GeometryFilter.loadDeformerWeights <mlib.nodes.geometryFilter.GeometryFilter.loadDeformerWeights>`、:meth:`GeometryFilter.setDeformerWeights <mlib.nodes.geometryFilter.GeometryFilter.setDeformerWeights>`、:meth:`Joint.connectInverseScale <mlib.nodes.joint.Joint.connectInverseScale>`、:meth:`Joint.delete <mlib.nodes.joint.Joint.delete>`、:meth:`Joint.disconnectInverseScale <mlib.nodes.joint.Joint.disconnectInverseScale>`、:meth:`Joint.resetAttrs <mlib.nodes.joint.Joint.resetAttrs>`、:meth:`Joint.setDegreesOfFreedom <mlib.nodes.joint.Joint.setDegreesOfFreedom>`、:meth:`Joint.setInfluenceLocked <mlib.nodes.joint.Joint.setInfluenceLocked>`、:meth:`Joint.setJointOrient <mlib.nodes.joint.Joint.setJointOrient>`、:meth:`Joint.setPreferredAngle <mlib.nodes.joint.Joint.setPreferredAngle>`、:meth:`Joint.setRadius <mlib.nodes.joint.Joint.setRadius>`、:meth:`Joint.setSegmentScaleCompensate <mlib.nodes.joint.Joint.setSegmentScaleCompensate>`、:meth:`Joints.delete <mlib.nodes.joint.Joints.delete>`、:meth:`Joints.setRadius <mlib.nodes.joint.Joints.setRadius>`、:meth:`Joints.setSegmentScaleCompensate <mlib.nodes.joint.Joints.setSegmentScaleCompensate>`、:meth:`Keyframe.delete <mlib.common.keyframe.Keyframe.delete>`、:meth:`Keyframe.setTangent <mlib.common.keyframe.Keyframe.setTangent>`、:meth:`Keyframe.setValue <mlib.common.keyframe.Keyframe.setValue>`、:meth:`Keyframes.delete <mlib.common.keyframe.Keyframes.delete>`、:meth:`Keyframes.setTangent <mlib.common.keyframe.Keyframes.setTangent>`、:meth:`Keyframes.setValue <mlib.common.keyframe.Keyframes.setValue>`、:meth:`Mesh.removeFaceVertexColors <mlib.nodes.mesh.Mesh.removeFaceVertexColors>`、:meth:`Mesh.reorderVertices <mlib.nodes.mesh.Mesh.reorderVertices>`、:meth:`Mesh.setFaceVertexNormals <mlib.nodes.mesh.Mesh.setFaceVertexNormals>`、:meth:`Mesh.setNormals <mlib.nodes.mesh.Mesh.setNormals>`、:meth:`Mesh.setUVData <mlib.nodes.mesh.Mesh.setUVData>`、:meth:`Mesh.setVertexColors <mlib.nodes.mesh.Mesh.setVertexColors>`、:meth:`MultiPlug.appendMessage <mlib.plugs.multiPlug.MultiPlug.appendMessage>`、:meth:`MultiPlug.removeElement <mlib.plugs.multiPlug.MultiPlug.removeElement>`、:meth:`Node.addAttr <mlib.nodes.node.Node.addAttr>`、:meth:`Node.delete <mlib.nodes.node.Node.delete>`、:meth:`Node.rename <mlib.nodes.node.Node.rename>`、:meth:`Node.resetAttrs <mlib.nodes.node.Node.resetAttrs>`、:meth:`Node.setAttrFlags <mlib.nodes.node.Node.setAttrFlags>`、:meth:`Node.setLocked <mlib.nodes.node.Node.setLocked>`、:meth:`Node.setNamespace <mlib.nodes.node.Node.setNamespace>`、:meth:`Nodes.resetAttrs <mlib.nodes.node.Nodes.resetAttrs>`、:meth:`Nodes.setColor <mlib.nodes.node.Nodes.setColor>`、:meth:`Nodes.setColors <mlib.nodes.node.Nodes.setColors>`、:meth:`Nodes.setParent <mlib.nodes.node.Nodes.setParent>`、:meth:`Nodes.setVisibility <mlib.nodes.node.Nodes.setVisibility>`、:meth:`NurbsSurface.setUVData <mlib.nodes.nurbsSurface.NurbsSurface.setUVData>`、:meth:`Place2dTexture.connectTexture <mlib.nodes.place2dTexture.Place2dTexture.connectTexture>`、:meth:`Plug.connect <mlib.plugs.plug.Plug.connect>`、:meth:`Plug.connectTo <mlib.plugs.plug.Plug.connectTo>`、:meth:`Plug.delete <mlib.plugs.plug.Plug.delete>`、:meth:`Plug.disconnect <mlib.plugs.plug.Plug.disconnect>`、:meth:`Plug.disconnectAll <mlib.plugs.plug.Plug.disconnectAll>`、:meth:`Plug.reset <mlib.plugs.plug.Plug.reset>`、:meth:`Plug.set <mlib.plugs.plug.Plug.set>`、:meth:`Plug.setAlias <mlib.plugs.plug.Plug.setAlias>`、:meth:`Plug.setDefault <mlib.plugs.plug.Plug.setDefault>`、:meth:`Plug.setFlags <mlib.plugs.plug.Plug.setFlags>`、:meth:`Plug.setIfChanged <mlib.plugs.plug.Plug.setIfChanged>`、:meth:`Plug.setLocked <mlib.plugs.plug.Plug.setLocked>`、:meth:`PointComponent.setPosition <mlib.components.pointComponent.PointComponent.setPosition>`、:meth:`PointComponents.mirror <mlib.components.pointComponent.PointComponents.mirror>`、:meth:`PointComponents.setPosition <mlib.components.pointComponent.PointComponents.setPosition>`、:meth:`ScalarGraph.condition <mlib.common.scalarGraph.ScalarGraph.condition>`、:meth:`ScalarGraph.multiply <mlib.common.scalarGraph.ScalarGraph.multiply>`、:meth:`ScalarGraph.sum <mlib.common.scalarGraph.ScalarGraph.sum>`、:meth:`ShadingEngine.setShader <mlib.nodes.shadingEngine.ShadingEngine.setShader>`、:meth:`Shape.scaleGeometry <mlib.nodes.shape.Shape.scaleGeometry>`、:meth:`Shape.setParent <mlib.nodes.shape.Shape.setParent>`、:meth:`SkinCluster.importWeights <mlib.nodes.skinCluster.SkinCluster.importWeights>`、:meth:`SkinCluster.limitInfluences <mlib.nodes.skinCluster.SkinCluster.limitInfluences>`、:meth:`SkinCluster.normalizeWeights <mlib.nodes.skinCluster.SkinCluster.normalizeWeights>`、:meth:`SkinCluster.pruneWeights <mlib.nodes.skinCluster.SkinCluster.pruneWeights>`、:meth:`SkinCluster.removeInvalidWeights <mlib.nodes.skinCluster.SkinCluster.removeInvalidWeights>`、:meth:`SkinCluster.roundWeights <mlib.nodes.skinCluster.SkinCluster.roundWeights>`、:meth:`SkinCluster.setBlendWeights <mlib.nodes.skinCluster.SkinCluster.setBlendWeights>`、:meth:`SkinCluster.setInfluencesLocked <mlib.nodes.skinCluster.SkinCluster.setInfluencesLocked>`、:meth:`SkinCluster.setMaxInfluences <mlib.nodes.skinCluster.SkinCluster.setMaxInfluences>`、:meth:`SkinCluster.setWeights <mlib.nodes.skinCluster.SkinCluster.setWeights>`、:meth:`SkinCluster.setWeightsData <mlib.nodes.skinCluster.SkinCluster.setWeightsData>`、:meth:`SkinCluster.transferWeights <mlib.nodes.skinCluster.SkinCluster.transferWeights>`、:meth:`Transform.addShape <mlib.nodes.transform.Transform.addShape>`、:meth:`Transform.centerPivot <mlib.nodes.transform.Transform.centerPivot>`、:meth:`Transform.deleteConstraints <mlib.nodes.transform.Transform.deleteConstraints>`、:meth:`Transform.deleteUnusedIntermediateShapes <mlib.nodes.transform.Transform.deleteUnusedIntermediateShapes>`、:meth:`Transform.mirrorGeometry <mlib.nodes.transform.Transform.mirrorGeometry>`、:meth:`Transform.mirrorTransform <mlib.nodes.transform.Transform.mirrorTransform>`、:meth:`Transform.scaleGeometry <mlib.nodes.transform.Transform.scaleGeometry>`、:meth:`Transform.setMatrix <mlib.nodes.transform.Transform.setMatrix>`、:meth:`Transform.setOffsetParentMatrix <mlib.nodes.transform.Transform.setOffsetParentMatrix>`、:meth:`Transform.setParent <mlib.nodes.transform.Transform.setParent>`、:meth:`Transform.setPivot <mlib.nodes.transform.Transform.setPivot>`、:meth:`Transform.setQuaternion <mlib.nodes.transform.Transform.setQuaternion>`、:meth:`Transform.setRotate <mlib.nodes.transform.Transform.setRotate>`、:meth:`Transform.setRotateOrder <mlib.nodes.transform.Transform.setRotateOrder>`、:meth:`Transform.setScale <mlib.nodes.transform.Transform.setScale>`、:meth:`Transform.setShear <mlib.nodes.transform.Transform.setShear>`、:meth:`Transform.setTransformation <mlib.nodes.transform.Transform.setTransformation>`、:meth:`Transform.setTranslation <mlib.nodes.transform.Transform.setTranslation>`、:meth:`UV.setPosition <mlib.components.uv.UV.setPosition>`、:meth:`UVs.setPosition <mlib.components.uv.UVs.setPosition>`、:meth:`Vertex.setColor <mlib.components.vertex.Vertex.setColor>`、:meth:`VertexFace.removeColor <mlib.components.vertexFace.VertexFace.removeColor>`、:meth:`VertexFace.setColor <mlib.components.vertexFace.VertexFace.setColor>`、:meth:`VertexFace.setNormal <mlib.components.vertexFace.VertexFace.setNormal>`、:func:`createNode <mlib.cmds.createNode.createNode>`、:func:`delete <mlib.cmds.delete.delete>`
 
 .. _argument-force:
 
@@ -776,7 +811,7 @@ DAG のフルパスの名前にする。
 対象の形状。
 
 - 受け方: 位置でも渡せる
-- 使う所(6): :meth:`BlendShape.addBaseGeometry <mlib.nodes.blendShape.BlendShape.addBaseGeometry>`、:meth:`BlendShape.replaceTarget <mlib.nodes.blendShape.BlendShape.replaceTarget>`、:meth:`GeometryFilter.getGeometryIndices <mlib.nodes.geometryFilter.GeometryFilter.getGeometryIndices>`、:meth:`SkinCluster.deforms <mlib.nodes.skinCluster.SkinCluster.deforms>`、:func:`bindSkin <mlib.cmds.bindSkin.bindSkin>`、:func:`ls <mlib.cmds.ls.ls>`
+- 使う所(7): :meth:`BlendShape.addBaseGeometry <mlib.nodes.blendShape.BlendShape.addBaseGeometry>`、:meth:`BlendShape.addTarget <mlib.nodes.blendShape.BlendShape.addTarget>`、:meth:`BlendShape.replaceTarget <mlib.nodes.blendShape.BlendShape.replaceTarget>`、:meth:`GeometryFilter.getGeometryIndices <mlib.nodes.geometryFilter.GeometryFilter.getGeometryIndices>`、:meth:`SkinCluster.deforms <mlib.nodes.skinCluster.SkinCluster.deforms>`、:func:`bindSkin <mlib.cmds.bindSkin.bindSkin>`、:func:`ls <mlib.cmds.ls.ls>`
 
 .. _argument-geometryIndex:
 
@@ -787,7 +822,7 @@ DAG のフルパスの名前にする。
 
 - 受け方: キーワード専用
 - 既定値: ``None``
-- 使う所(9): :meth:`GeometryFilter.copyDeformerWeightsTo <mlib.nodes.geometryFilter.GeometryFilter.copyDeformerWeightsTo>`、:meth:`GeometryFilter.dumpDeformerWeights <mlib.nodes.geometryFilter.GeometryFilter.dumpDeformerWeights>`、:meth:`GeometryFilter.getDeformerWeights <mlib.nodes.geometryFilter.GeometryFilter.getDeformerWeights>`、:meth:`GeometryFilter.getGeometry <mlib.nodes.geometryFilter.GeometryFilter.getGeometry>`、:meth:`GeometryFilter.getGeometryComponents <mlib.nodes.geometryFilter.GeometryFilter.getGeometryComponents>`、:meth:`GeometryFilter.setDeformerWeights <mlib.nodes.geometryFilter.GeometryFilter.setDeformerWeights>`、:meth:`SkinCluster.getWeights <mlib.nodes.skinCluster.SkinCluster.getWeights>`、:meth:`SkinCluster.setWeights <mlib.nodes.skinCluster.SkinCluster.setWeights>`、:meth:`SkinCluster.smoothWeights <mlib.nodes.skinCluster.SkinCluster.smoothWeights>`
+- 使う所(8): :meth:`GeometryFilter.dumpDeformerWeights <mlib.nodes.geometryFilter.GeometryFilter.dumpDeformerWeights>`、:meth:`GeometryFilter.getDeformerWeights <mlib.nodes.geometryFilter.GeometryFilter.getDeformerWeights>`、:meth:`GeometryFilter.getGeometry <mlib.nodes.geometryFilter.GeometryFilter.getGeometry>`、:meth:`GeometryFilter.getGeometryComponents <mlib.nodes.geometryFilter.GeometryFilter.getGeometryComponents>`、:meth:`GeometryFilter.setDeformerWeights <mlib.nodes.geometryFilter.GeometryFilter.setDeformerWeights>`、:meth:`SkinCluster.getWeights <mlib.nodes.skinCluster.SkinCluster.getWeights>`、:meth:`SkinCluster.setWeights <mlib.nodes.skinCluster.SkinCluster.setWeights>`、:meth:`SkinCluster.smoothWeights <mlib.nodes.skinCluster.SkinCluster.smoothWeights>`
 
 .. _argument-get:
 
@@ -824,7 +859,7 @@ DAG のフルパスの名前にする。
 - 既定値: メソッドごとに違う(None は全部・自動、番号の既定は対象ごと)
 - 受け方の例外: ``Components.pop`` — list.pop と同じ
 - 受け方の例外: ``MultiPlug.getElement`` — 主な値(要素の番号)
-- 使う所(15): :meth:`AnimCurve.scaleKey <mlib.nodes.animCurve.AnimCurve.scaleKey>`、:meth:`BlendShape.addTarget <mlib.nodes.blendShape.BlendShape.addTarget>`、``Component.__init__``、:meth:`Components.insert <mlib.components.component.Components.insert>`、:meth:`Components.pop <mlib.components.component.Components.pop>`、:meth:`DagNode.getShape <mlib.nodes.dagNode.DagNode.getShape>`、:meth:`DagNode.reorder <mlib.nodes.dagNode.DagNode.reorder>`、``Keyframe.__init__``、:meth:`MultiPlug.getElement <mlib.plugs.multiPlug.MultiPlug.getElement>`、:meth:`MultiPlug.removeElement <mlib.plugs.multiPlug.MultiPlug.removeElement>`、:meth:`Node.getConnections <mlib.nodes.node.Node.getConnections>`、:meth:`Plug.getConnections <mlib.plugs.plug.Plug.getConnections>`、:meth:`Transform.getShape <mlib.nodes.transform.Transform.getShape>`、``_Directories.move``、``_Directories.parentOf``
+- 使う所(13): :meth:`AnimCurve.scaleKey <mlib.nodes.animCurve.AnimCurve.scaleKey>`、:meth:`BlendShape.addTarget <mlib.nodes.blendShape.BlendShape.addTarget>`、``Component.__init__``、:meth:`Components.insert <mlib.components.component.Components.insert>`、:meth:`Components.pop <mlib.components.component.Components.pop>`、:meth:`DagNode.getShape <mlib.nodes.dagNode.DagNode.getShape>`、:meth:`DagNode.reorder <mlib.nodes.dagNode.DagNode.reorder>`、``Keyframe.__init__``、:meth:`MultiPlug.getElement <mlib.plugs.multiPlug.MultiPlug.getElement>`、:meth:`MultiPlug.removeElement <mlib.plugs.multiPlug.MultiPlug.removeElement>`、:meth:`Node.getConnections <mlib.nodes.node.Node.getConnections>`、:meth:`Plug.getConnections <mlib.plugs.plug.Plug.getConnections>`、:meth:`Transform.getShape <mlib.nodes.transform.Transform.getShape>`
 
 .. _argument-indices:
 
@@ -835,7 +870,7 @@ DAG のフルパスの名前にする。
 
 - 受け方: 位置でも渡せる
 - 既定値: ``None``
-- 使う所(15): :meth:`AnimCurve.getKeyframes <mlib.nodes.animCurve.AnimCurve.getKeyframes>`、``Components.__init__``、:meth:`Mesh.getEdges <mlib.nodes.mesh.Mesh.getEdges>`、:meth:`Mesh.getFaces <mlib.nodes.mesh.Mesh.getFaces>`、:meth:`Mesh.getUVs <mlib.nodes.mesh.Mesh.getUVs>`、:meth:`Mesh.getVertexFaces <mlib.nodes.mesh.Mesh.getVertexFaces>`、:meth:`Mesh.getVertices <mlib.nodes.mesh.Mesh.getVertices>`、:meth:`Mesh.setUVData <mlib.nodes.mesh.Mesh.setUVData>`、:meth:`NurbsCurve.getCVs <mlib.nodes.nurbsCurve.NurbsCurve.getCVs>`、:meth:`NurbsSurface.getCVs <mlib.nodes.nurbsSurface.NurbsSurface.getCVs>`、:meth:`NurbsSurface.setUVData <mlib.nodes.nurbsSurface.NurbsSurface.setUVData>`、:meth:`Shape.scaleGeometry <mlib.nodes.shape.Shape.scaleGeometry>`、:meth:`Transform.mirrorGeometry <mlib.nodes.transform.Transform.mirrorGeometry>`、:meth:`Transform.scaleGeometry <mlib.nodes.transform.Transform.scaleGeometry>`、``_ControlPointShape.mirror``
+- 使う所(12): :meth:`AnimCurve.getKeyframes <mlib.nodes.animCurve.AnimCurve.getKeyframes>`、``Components.__init__``、:meth:`Mesh.getEdges <mlib.nodes.mesh.Mesh.getEdges>`、:meth:`Mesh.getFaces <mlib.nodes.mesh.Mesh.getFaces>`、:meth:`Mesh.getUVs <mlib.nodes.mesh.Mesh.getUVs>`、:meth:`Mesh.getVertexFaces <mlib.nodes.mesh.Mesh.getVertexFaces>`、:meth:`Mesh.getVertices <mlib.nodes.mesh.Mesh.getVertices>`、:meth:`NurbsCurve.getCVs <mlib.nodes.nurbsCurve.NurbsCurve.getCVs>`、:meth:`NurbsSurface.getCVs <mlib.nodes.nurbsSurface.NurbsSurface.getCVs>`、:meth:`Shape.scaleGeometry <mlib.nodes.shape.Shape.scaleGeometry>`、:meth:`Transform.mirrorGeometry <mlib.nodes.transform.Transform.mirrorGeometry>`、:meth:`Transform.scaleGeometry <mlib.nodes.transform.Transform.scaleGeometry>`
 
 .. _argument-influence:
 
@@ -845,7 +880,7 @@ DAG のフルパスの名前にする。
 インフルエンス(対象として渡すとき)、またはインフルエンスとして使う側を調べる指定(bool)。
 
 - 受け方: キーワード専用
-- 使う所(7): :meth:`DagNode.getBindPoses <mlib.nodes.dagNode.DagNode.getBindPoses>`、:meth:`DagNode.getSkinClusters <mlib.nodes.dagNode.DagNode.getSkinClusters>`、:meth:`Nodes.getSkinClusters <mlib.nodes.node.Nodes.getSkinClusters>`、:meth:`SkinCluster.getInfluenceIndex <mlib.nodes.skinCluster.SkinCluster.getInfluenceIndex>`、:meth:`SkinCluster.getInfluenceVertices <mlib.nodes.skinCluster.SkinCluster.getInfluenceVertices>`、:meth:`SkinCluster.hasInfluence <mlib.nodes.skinCluster.SkinCluster.hasInfluence>`、:meth:`SkinCluster.setDropoffRate <mlib.nodes.skinCluster.SkinCluster.setDropoffRate>`
+- 使う所(4): :meth:`SkinCluster.getInfluenceIndex <mlib.nodes.skinCluster.SkinCluster.getInfluenceIndex>`、:meth:`SkinCluster.getInfluenceVertices <mlib.nodes.skinCluster.SkinCluster.getInfluenceVertices>`、:meth:`SkinCluster.hasInfluence <mlib.nodes.skinCluster.SkinCluster.hasInfluence>`、:meth:`SkinCluster.setDropoffRate <mlib.nodes.skinCluster.SkinCluster.setDropoffRate>`
 
 .. _argument-influenceAssociation:
 
@@ -866,7 +901,7 @@ DAG のフルパスの名前にする。
 入力側を対象にする(``AnimCurve`` ではカーブの入力の位置で、主な値として位置で渡す)。
 
 - 受け方: キーワード専用
-- 使う所(7): :meth:`AnimCurve.addKey <mlib.nodes.animCurve.AnimCurve.addKey>`、:meth:`AnimCurve.evaluate <mlib.nodes.animCurve.AnimCurve.evaluate>`、:meth:`AnimCurve.findClosestIndex <mlib.nodes.animCurve.AnimCurve.findClosestIndex>`、:meth:`GeometryFilter.getGeometry <mlib.nodes.geometryFilter.GeometryFilter.getGeometry>`、:meth:`Keyframe.getValue <mlib.common.keyframe.Keyframe.getValue>`、:meth:`Keyframes.getValues <mlib.common.keyframe.Keyframes.getValues>`、:meth:`Plug.getConnections <mlib.plugs.plug.Plug.getConnections>`
+- 使う所(5): :meth:`AnimCurve.addKey <mlib.nodes.animCurve.AnimCurve.addKey>`、:meth:`AnimCurve.evaluate <mlib.nodes.animCurve.AnimCurve.evaluate>`、:meth:`AnimCurve.findClosestIndex <mlib.nodes.animCurve.AnimCurve.findClosestIndex>`、:meth:`GeometryFilter.getGeometry <mlib.nodes.geometryFilter.GeometryFilter.getGeometry>`、:meth:`Plug.getConnections <mlib.plugs.plug.Plug.getConnections>`
 
 .. _argument-inTangentType:
 
@@ -935,7 +970,7 @@ jointOrient の値、または jointOrient を対象にする指定。
 - 受け方: キーワード専用
 - 既定値: メソッドごとに違う(種類を選ぶ引数で、選べる種類と既定はメソッドごとに違う)
 - 型: ``str``
-- 使う所(26): :meth:`Camera.getDirection <mlib.nodes.camera.Camera.getDirection>`、:meth:`Camera.getFrustum <mlib.nodes.camera.Camera.getFrustum>`、:meth:`Camera.getPoint <mlib.nodes.camera.Camera.getPoint>`、:meth:`Camera.getProjectionMatrix <mlib.nodes.camera.Camera.getProjectionMatrix>`、:meth:`Camera.setDirection <mlib.nodes.camera.Camera.setDirection>`、:meth:`Camera.setPoint <mlib.nodes.camera.Camera.setPoint>`、:meth:`DagNode.getDrawColor <mlib.nodes.dagNode.DagNode.getDrawColor>`、:meth:`DagNode.setDisplayType <mlib.nodes.dagNode.DagNode.setDisplayType>`、:meth:`Face.isKind <mlib.components.face.Face.isKind>`、:meth:`Mesh.copySet <mlib.nodes.mesh.Mesh.copySet>`、:meth:`Mesh.createSet <mlib.nodes.mesh.Mesh.createSet>`、:meth:`Mesh.deleteSet <mlib.nodes.mesh.Mesh.deleteSet>`、:meth:`Mesh.getCurrentSet <mlib.nodes.mesh.Mesh.getCurrentSet>`、:meth:`Mesh.getSetNames <mlib.nodes.mesh.Mesh.getSetNames>`、:meth:`Mesh.renameSet <mlib.nodes.mesh.Mesh.renameSet>`、:meth:`Mesh.setCurrentSet <mlib.nodes.mesh.Mesh.setCurrentSet>`、:meth:`Node.getDgTimer <mlib.nodes.node.Node.getDgTimer>`、:meth:`Plug.getAttributeName <mlib.plugs.plug.Plug.getAttributeName>`、:meth:`ShadingEngine.getShader <mlib.nodes.shadingEngine.ShadingEngine.getShader>`、:meth:`ShadingEngine.setShader <mlib.nodes.shadingEngine.ShadingEngine.setShader>`、:meth:`SkinCluster.getMode <mlib.nodes.skinCluster.SkinCluster.getMode>`、:meth:`SkinCluster.setMode <mlib.nodes.skinCluster.SkinCluster.setMode>`、:meth:`Transform.getPivot <mlib.nodes.transform.Transform.getPivot>`、:meth:`Transform.setPivot <mlib.nodes.transform.Transform.setPivot>`、:func:`createDeformer <mlib.cmds.createDeformer.createDeformer>`、:func:`createPoly <mlib.cmds.createPoly.createPoly>`
+- 使う所(25): :meth:`Camera.getDirection <mlib.nodes.camera.Camera.getDirection>`、:meth:`Camera.getFrustum <mlib.nodes.camera.Camera.getFrustum>`、:meth:`Camera.getPoint <mlib.nodes.camera.Camera.getPoint>`、:meth:`Camera.getProjectionMatrix <mlib.nodes.camera.Camera.getProjectionMatrix>`、:meth:`Camera.setDirection <mlib.nodes.camera.Camera.setDirection>`、:meth:`Camera.setPoint <mlib.nodes.camera.Camera.setPoint>`、:meth:`DagNode.getDrawColor <mlib.nodes.dagNode.DagNode.getDrawColor>`、:meth:`Face.isKind <mlib.components.face.Face.isKind>`、:meth:`Mesh.copySet <mlib.nodes.mesh.Mesh.copySet>`、:meth:`Mesh.createSet <mlib.nodes.mesh.Mesh.createSet>`、:meth:`Mesh.deleteSet <mlib.nodes.mesh.Mesh.deleteSet>`、:meth:`Mesh.getCurrentSet <mlib.nodes.mesh.Mesh.getCurrentSet>`、:meth:`Mesh.getSetNames <mlib.nodes.mesh.Mesh.getSetNames>`、:meth:`Mesh.renameSet <mlib.nodes.mesh.Mesh.renameSet>`、:meth:`Mesh.setCurrentSet <mlib.nodes.mesh.Mesh.setCurrentSet>`、:meth:`Node.getDgTimer <mlib.nodes.node.Node.getDgTimer>`、:meth:`Plug.getAttributeName <mlib.plugs.plug.Plug.getAttributeName>`、:meth:`ShadingEngine.getShader <mlib.nodes.shadingEngine.ShadingEngine.getShader>`、:meth:`ShadingEngine.setShader <mlib.nodes.shadingEngine.ShadingEngine.setShader>`、:meth:`SkinCluster.getMode <mlib.nodes.skinCluster.SkinCluster.getMode>`、:meth:`SkinCluster.setMode <mlib.nodes.skinCluster.SkinCluster.setMode>`、:meth:`Transform.getPivot <mlib.nodes.transform.Transform.getPivot>`、:meth:`Transform.setPivot <mlib.nodes.transform.Transform.setPivot>`、:func:`createDeformer <mlib.cmds.createDeformer.createDeformer>`、:func:`createPoly <mlib.cmds.createPoly.createPoly>`
 
 .. _argument-layer:
 
@@ -990,7 +1025,7 @@ jointOrient の値、または jointOrient を対象にする指定。
 
 - 受け方: 位置でも渡せる
 - 既定値: ``None``
-- 使う所(2): :meth:`Mesh.intersect <mlib.nodes.mesh.Mesh.intersect>`、``_PointGrid.nearest``
+- 使う所(1): :meth:`Mesh.intersect <mlib.nodes.mesh.Mesh.intersect>`
 
 .. _argument-members:
 
@@ -1012,17 +1047,7 @@ jointOrient の値、または jointOrient を対象にする指定。
 
 - 受け方: キーワード専用
 - 既定値: メソッドごとに違う(種類を選ぶ引数で、選べる種類と既定はメソッドごとに違う)
-- 使う所(5): :meth:`Mesh.reorderVertices <mlib.nodes.mesh.Mesh.reorderVertices>`、:meth:`Nodes.callEach <mlib.nodes.node.Nodes.callEach>`、:meth:`SkinCluster.importWeights <mlib.nodes.skinCluster.SkinCluster.importWeights>`、:meth:`SkinCluster.setWeightsData <mlib.nodes.skinCluster.SkinCluster.setWeightsData>`、:func:`bindSkin <mlib.cmds.bindSkin.bindSkin>`
-
-.. _argument-missing:
-
-``missing``
-~~~~~~~~~~~
-
-無くなった対象の扱い。
-
-- 受け方: キーワード専用
-- 使う所(1): :meth:`Selection.select <mlib.common.selection.Selection.select>`
+- 使う所(4): :meth:`Mesh.reorderVertices <mlib.nodes.mesh.Mesh.reorderVertices>`、:meth:`SkinCluster.importWeights <mlib.nodes.skinCluster.SkinCluster.importWeights>`、:meth:`SkinCluster.setWeightsData <mlib.nodes.skinCluster.SkinCluster.setWeightsData>`、:func:`bindSkin <mlib.cmds.bindSkin.bindSkin>`
 
 .. _argument-mode:
 
@@ -1044,7 +1069,7 @@ jointOrient の値、または jointOrient を対象にする指定。
 
 - 受け方: 位置でも渡せる
 - 既定値: メソッドごとに違う(名前空間は ``":"`` (ルート)が既定)
-- 使う所(55): :meth:`BlendShape.addTarget <mlib.nodes.blendShape.BlendShape.addTarget>`、:meth:`Container.bindAttr <mlib.nodes.container.Container.bindAttr>`、:meth:`Container.createNode <mlib.nodes.container.Container.createNode>`、:meth:`Container.publishAndBind <mlib.nodes.container.Container.publishAndBind>`、:meth:`Container.publishName <mlib.nodes.container.Container.publishName>`、:meth:`Container.unbindAttr <mlib.nodes.container.Container.unbindAttr>`、:meth:`Container.unpublishName <mlib.nodes.container.Container.unpublishName>`、:meth:`DagContainer.bindAttr <mlib.nodes.dagContainer.DagContainer.bindAttr>`、:meth:`DagContainer.createNode <mlib.nodes.dagContainer.DagContainer.createNode>`、:meth:`DagContainer.publishAndBind <mlib.nodes.dagContainer.DagContainer.publishAndBind>`、:meth:`DagContainer.publishName <mlib.nodes.dagContainer.DagContainer.publishName>`、:meth:`DagContainer.unbindAttr <mlib.nodes.dagContainer.DagContainer.unbindAttr>`、:meth:`DagContainer.unpublishName <mlib.nodes.dagContainer.DagContainer.unpublishName>`、:meth:`Mesh.createSet <mlib.nodes.mesh.Mesh.createSet>`、:meth:`Mesh.deleteSet <mlib.nodes.mesh.Mesh.deleteSet>`、:meth:`Mesh.renameSet <mlib.nodes.mesh.Mesh.renameSet>`、:meth:`Mesh.setCurrentSet <mlib.nodes.mesh.Mesh.setCurrentSet>`、:meth:`NameMapping.convert <mlib.json.nameMapping.NameMapping.convert>`、``Namespace.__init__``、:meth:`Namespace.create <mlib.common.namespace.Namespace.create>`、:meth:`Namespace.getNode <mlib.common.namespace.Namespace.getNode>`、:meth:`Namespace.rename <mlib.common.namespace.Namespace.rename>`、:meth:`Node.duplicate <mlib.nodes.node.Node.duplicate>`、:meth:`Node.getPlug <mlib.nodes.node.Node.getPlug>`、:meth:`Node.hasAttr <mlib.nodes.node.Node.hasAttr>`、:meth:`Node.moveAttrOrder <mlib.nodes.node.Node.moveAttrOrder>`、:meth:`Node.rename <mlib.nodes.node.Node.rename>`、``NodeRef.__init__``、:meth:`Plug.getEnumNames <mlib.plugs.plug.Plug.getEnumNames>`、:meth:`Plug.setAlias <mlib.plugs.plug.Plug.setAlias>`、:meth:`Plug.setNiceName <mlib.plugs.plug.Plug.setNiceName>`、``PluginPackage.__init__``、:meth:`SkinCluster.invertShape <mlib.nodes.skinCluster.SkinCluster.invertShape>`、:meth:`Transform.addConstraint <mlib.nodes.transform.Transform.addConstraint>`、``_UndoChunk.__init__``、``_VersionedItem.__init__``、:func:`createBlendShape <mlib.cmds.createBlendShape.createBlendShape>`、:func:`createCircle <mlib.cmds.createCircle.createCircle>`、:func:`createContainer <mlib.cmds.createContainer.createContainer>`、:func:`createCurve <mlib.cmds.createCurve.createCurve>`、:func:`createDagPose <mlib.cmds.createDagPose.createDagPose>`、:func:`createDeformer <mlib.cmds.createDeformer.createDeformer>`、:func:`createExpression <mlib.cmds.createExpression.createExpression>`、:func:`createGroup <mlib.cmds.createGroup.createGroup>`、:func:`createIkHandle <mlib.cmds.createIkHandle.createIkHandle>`、:func:`createLocator <mlib.cmds.createLocator.createLocator>`、:func:`createMotionTrail <mlib.cmds.createMotionTrail.createMotionTrail>`、:func:`createNode <mlib.cmds.createNode.createNode>`、:func:`createNurbsPlane <mlib.cmds.createNurbsPlane.createNurbsPlane>`、:func:`createPoly <mlib.cmds.createPoly.createPoly>`、:func:`createShadingEngine <mlib.cmds.createShadingEngine.createShadingEngine>`、:func:`duplicate <mlib.cmds.duplicate.duplicate>`、:func:`legalizeName <mlib.util.legalizeName>`、:func:`undoChunk <mlib.decorator.undoChunk>`、:func:`undoTransaction <mlib.decorator.undoTransaction>`
+- 使う所(53): :meth:`BlendShape.addTarget <mlib.nodes.blendShape.BlendShape.addTarget>`、:meth:`Container.bindAttr <mlib.nodes.container.Container.bindAttr>`、:meth:`Container.createNode <mlib.nodes.container.Container.createNode>`、:meth:`Container.publishAndBind <mlib.nodes.container.Container.publishAndBind>`、:meth:`Container.publishName <mlib.nodes.container.Container.publishName>`、:meth:`Container.unbindAttr <mlib.nodes.container.Container.unbindAttr>`、:meth:`Container.unpublishName <mlib.nodes.container.Container.unpublishName>`、:meth:`DagContainer.bindAttr <mlib.nodes.dagContainer.DagContainer.bindAttr>`、:meth:`DagContainer.createNode <mlib.nodes.dagContainer.DagContainer.createNode>`、:meth:`DagContainer.publishAndBind <mlib.nodes.dagContainer.DagContainer.publishAndBind>`、:meth:`DagContainer.publishName <mlib.nodes.dagContainer.DagContainer.publishName>`、:meth:`DagContainer.unbindAttr <mlib.nodes.dagContainer.DagContainer.unbindAttr>`、:meth:`DagContainer.unpublishName <mlib.nodes.dagContainer.DagContainer.unpublishName>`、:meth:`Mesh.createSet <mlib.nodes.mesh.Mesh.createSet>`、:meth:`Mesh.deleteSet <mlib.nodes.mesh.Mesh.deleteSet>`、:meth:`Mesh.renameSet <mlib.nodes.mesh.Mesh.renameSet>`、:meth:`Mesh.setCurrentSet <mlib.nodes.mesh.Mesh.setCurrentSet>`、:meth:`NameMapping.convert <mlib.json.nameMapping.NameMapping.convert>`、``Namespace.__init__``、:meth:`Namespace.create <mlib.common.namespace.Namespace.create>`、:meth:`Namespace.getNode <mlib.common.namespace.Namespace.getNode>`、:meth:`Namespace.rename <mlib.common.namespace.Namespace.rename>`、:meth:`Node.duplicate <mlib.nodes.node.Node.duplicate>`、:meth:`Node.getPlug <mlib.nodes.node.Node.getPlug>`、:meth:`Node.hasAttr <mlib.nodes.node.Node.hasAttr>`、:meth:`Node.moveAttrOrder <mlib.nodes.node.Node.moveAttrOrder>`、:meth:`Node.rename <mlib.nodes.node.Node.rename>`、``NodeRef.__init__``、:meth:`Plug.getEnumNames <mlib.plugs.plug.Plug.getEnumNames>`、:meth:`Plug.setAlias <mlib.plugs.plug.Plug.setAlias>`、:meth:`Plug.setNiceName <mlib.plugs.plug.Plug.setNiceName>`、``PluginPackage.__init__``、:meth:`SkinCluster.invertShape <mlib.nodes.skinCluster.SkinCluster.invertShape>`、:meth:`Transform.addConstraint <mlib.nodes.transform.Transform.addConstraint>`、:func:`createBlendShape <mlib.cmds.createBlendShape.createBlendShape>`、:func:`createCircle <mlib.cmds.createCircle.createCircle>`、:func:`createContainer <mlib.cmds.createContainer.createContainer>`、:func:`createCurve <mlib.cmds.createCurve.createCurve>`、:func:`createDagPose <mlib.cmds.createDagPose.createDagPose>`、:func:`createDeformer <mlib.cmds.createDeformer.createDeformer>`、:func:`createExpression <mlib.cmds.createExpression.createExpression>`、:func:`createGroup <mlib.cmds.createGroup.createGroup>`、:func:`createIkHandle <mlib.cmds.createIkHandle.createIkHandle>`、:func:`createLocator <mlib.cmds.createLocator.createLocator>`、:func:`createMotionTrail <mlib.cmds.createMotionTrail.createMotionTrail>`、:func:`createNode <mlib.cmds.createNode.createNode>`、:func:`createNurbsPlane <mlib.cmds.createNurbsPlane.createNurbsPlane>`、:func:`createPoly <mlib.cmds.createPoly.createPoly>`、:func:`createShadingEngine <mlib.cmds.createShadingEngine.createShadingEngine>`、:func:`duplicate <mlib.cmds.duplicate.duplicate>`、:func:`legalizeName <mlib.util.legalizeName>`、:func:`undoChunk <mlib.decorator.undoChunk>`、:func:`undoTransaction <mlib.decorator.undoTransaction>`
 
 .. _argument-nameMap:
 
@@ -1068,7 +1093,7 @@ jointOrient の値、または jointOrient を対象にする指定。
 
 - 受け方: 位置でも渡せる
 - 既定値: ``None``
-- 使う所(4): ``Nodes.__init__``、:meth:`Plug.setEnumNames <mlib.plugs.plug.Plug.setEnumNames>`、:meth:`Plugin.removeUnknown <mlib.common.plugin.Plugin.removeUnknown>`、:func:`createJointChain <mlib.cmds.createJointChain.createJointChain>`
+- 使う所(3): :meth:`Plug.setEnumNames <mlib.plugs.plug.Plug.setEnumNames>`、:meth:`Plugin.removeUnknown <mlib.common.plugin.Plugin.removeUnknown>`、:func:`createJointChain <mlib.cmds.createJointChain.createJointChain>`
 
 .. _argument-namespace:
 
@@ -1114,7 +1139,7 @@ jointOrient の値、または jointOrient を対象にする指定。
 
 - 受け方: 位置でも渡せる
 - 既定値: ``None``
-- 使う所(6): :meth:`Scene.export <mlib.common.scene.Scene.export>`、:func:`bakeResults <mlib.cmds.bakeResults.bakeResults>`、:func:`createGroup <mlib.cmds.createGroup.createGroup>`、:func:`delete <mlib.cmds.delete.delete>`、:func:`findCycles <mlib.cmds.findCycles.findCycles>`、:func:`select <mlib.cmds.select.select>`
+- 使う所(4): ``Nodes.__init__``、:meth:`Scene.export <mlib.common.scene.Scene.export>`、:func:`bakeResults <mlib.cmds.bakeResults.bakeResults>`、:func:`createGroup <mlib.cmds.createGroup.createGroup>`
 
 .. _argument-normal:
 
@@ -1138,6 +1163,16 @@ jointOrient の値、または jointOrient を対象にする指定。
 - 既定値: ``True``
 - 型: ``bool``
 - 使う所(4): :meth:`SkinCluster.copyWeightsTo <mlib.nodes.skinCluster.SkinCluster.copyWeightsTo>`、:meth:`SkinCluster.mirrorWeights <mlib.nodes.skinCluster.SkinCluster.mirrorWeights>`、:meth:`SkinCluster.pruneWeights <mlib.nodes.skinCluster.SkinCluster.pruneWeights>`、:meth:`SkinCluster.setWeights <mlib.nodes.skinCluster.SkinCluster.setWeights>`
+
+.. _argument-onMissing:
+
+``onMissing``
+~~~~~~~~~~~~~
+
+無くなった対象の扱い。
+
+- 受け方: キーワード専用
+- 使う所(1): :meth:`Selection.select <mlib.common.selection.Selection.select>`
 
 .. _argument-order:
 
@@ -1171,7 +1206,7 @@ jointOrient の値、または jointOrient を対象にする指定。
 
 - 受け方: キーワード専用
 - 既定値: メソッドごとに違う(bool の指定と、出力のアトリビュートの名前)
-- 使う所(2): :meth:`Plug.getConnections <mlib.plugs.plug.Plug.getConnections>`、:meth:`ShadingEngine.setShader <mlib.nodes.shadingEngine.ShadingEngine.setShader>`
+- 使う所(1): :meth:`Plug.getConnections <mlib.plugs.plug.Plug.getConnections>`
 
 .. _argument-outTangentType:
 
@@ -1216,7 +1251,7 @@ jointOrient の値、または jointOrient を対象にする指定。
 - 受け方: キーワード専用
 - 既定値: ``False``
 - 型: ``bool``
-- 使う所(4): :meth:`Mesh.getShadingEngines <mlib.nodes.mesh.Mesh.getShadingEngines>`、:meth:`Mesh.getVertexColors <mlib.nodes.mesh.Mesh.getVertexColors>`、:meth:`Mesh.getVertexNormals <mlib.nodes.mesh.Mesh.getVertexNormals>`、:meth:`Mesh.setVertexColors <mlib.nodes.mesh.Mesh.setVertexColors>`
+- 使う所(1): :meth:`Mesh.getShadingEngines <mlib.nodes.mesh.Mesh.getShadingEngines>`
 
 .. _argument-position:
 
@@ -1305,7 +1340,19 @@ skinCluster のインフルエンスから外してから削除する。
 
 - 受け方: キーワード専用
 - 既定値: ``None``
-- 使う所(7): :meth:`BlendShape.importTargets <mlib.nodes.blendShape.BlendShape.importTargets>`、:meth:`BlendShape.setTargetsData <mlib.nodes.blendShape.BlendShape.setTargetsData>`、``NameMapping.__init__``、:meth:`SkinCluster.importWeights <mlib.nodes.skinCluster.SkinCluster.importWeights>`、:meth:`SkinCluster.setWeightsData <mlib.nodes.skinCluster.SkinCluster.setWeightsData>`、:func:`bindSkin <mlib.cmds.bindSkin.bindSkin>`、:func:`select <mlib.cmds.select.select>`
+- 使う所(6): :meth:`BlendShape.importTargets <mlib.nodes.blendShape.BlendShape.importTargets>`、:meth:`BlendShape.setTargetsData <mlib.nodes.blendShape.BlendShape.setTargetsData>`、:meth:`SkinCluster.importWeights <mlib.nodes.skinCluster.SkinCluster.importWeights>`、:meth:`SkinCluster.setWeightsData <mlib.nodes.skinCluster.SkinCluster.setWeightsData>`、:func:`bindSkin <mlib.cmds.bindSkin.bindSkin>`、:func:`select <mlib.cmds.select.select>`
+
+.. _argument-resultType:
+
+``resultType``
+~~~~~~~~~~~~~~
+
+取得するものを名前で選ぶ。
+
+- 受け方: キーワード専用
+- 既定値: メソッドごとに違う(種類を選ぶ引数で、選べる種類と既定はメソッドごとに違う)
+- 型: ``str``
+- 使う所(3): :meth:`Mesh.getClosestPoint <mlib.nodes.mesh.Mesh.getClosestPoint>`、:meth:`NurbsCurve.getAtParam <mlib.nodes.nurbsCurve.NurbsCurve.getAtParam>`、:meth:`NurbsSurface.getAtParam <mlib.nodes.nurbsSurface.NurbsSurface.getAtParam>`
 
 .. _argument-rotate:
 
@@ -1410,7 +1457,7 @@ rotateAxis の値、または rotateAxis を対象にする指定。
 
 - 受け方: 位置でも渡せる
 - 既定値: メソッドごとに違う(接続の向きの bool と、元になるものの指定)
-- 使う所(9): :meth:`Joint.connectInverseScale <mlib.nodes.joint.Joint.connectInverseScale>`、:meth:`Mesh.copySet <mlib.nodes.mesh.Mesh.copySet>`、:meth:`Node.getConnections <mlib.nodes.node.Node.getConnections>`、:meth:`Plug.connect <mlib.plugs.plug.Plug.connect>`、:meth:`Plug.disconnectAll <mlib.plugs.plug.Plug.disconnectAll>`、:meth:`Plug.getConnections <mlib.plugs.plug.Plug.getConnections>`、:meth:`Plug.isConnected <mlib.plugs.plug.Plug.isConnected>`、:meth:`Transform.replaceShapes <mlib.nodes.transform.Transform.replaceShapes>`、:func:`bakeDeformer <mlib.cmds.bakeDeformer.bakeDeformer>`
+- 使う所(9): :meth:`Joint.connectInverseScale <mlib.nodes.joint.Joint.connectInverseScale>`、:meth:`Mesh.copySet <mlib.nodes.mesh.Mesh.copySet>`、:meth:`Node.getConnections <mlib.nodes.node.Node.getConnections>`、:meth:`Plug.connect <mlib.plugs.plug.Plug.connect>`、:meth:`Plug.disconnect <mlib.plugs.plug.Plug.disconnect>`、:meth:`Plug.disconnectAll <mlib.plugs.plug.Plug.disconnectAll>`、:meth:`Plug.getConnections <mlib.plugs.plug.Plug.getConnections>`、:meth:`Plug.isConnected <mlib.plugs.plug.Plug.isConnected>`、:meth:`Transform.replaceShapes <mlib.nodes.transform.Transform.replaceShapes>`
 
 .. _argument-start:
 
@@ -1421,7 +1468,7 @@ rotateAxis の値、または rotateAxis を対象にする指定。
 
 - 受け方: 位置でも渡せる
 - 既定値: メソッドごとに違う(list.index の始まりと、空きを探し始める番号)
-- 使う所(4): :meth:`Components.index <mlib.components.component.Components.index>`、:meth:`MultiPlug.getNextAvailable <mlib.plugs.multiPlug.MultiPlug.getNextAvailable>`、:meth:`Time.setRange <mlib.common.sceneTime.Time.setRange>`、``_InterpCacheConstraint.createCache``
+- 使う所(2): :meth:`Components.index <mlib.components.component.Components.index>`、:meth:`Time.setRange <mlib.common.sceneTime.Time.setRange>`
 
 .. _argument-state:
 
@@ -1433,6 +1480,17 @@ rotateAxis の値、または rotateAxis を対象にする指定。
 - 受け方: 位置でも渡せる
 - 既定値: ``True``
 - 使う所(20): :meth:`BlendShape.targetEdit <mlib.nodes.blendShape.BlendShape.targetEdit>`、:meth:`Camera.setVerticalLocked <mlib.nodes.camera.Camera.setVerticalLocked>`、:meth:`DagNode.setShadingOverride <mlib.nodes.dagNode.DagNode.setShadingOverride>`、:meth:`DagNode.setVisibility <mlib.nodes.dagNode.DagNode.setVisibility>`、:meth:`Edge.setSmooth <mlib.components.edge.Edge.setSmooth>`、:meth:`Joint.setInfluenceLocked <mlib.nodes.joint.Joint.setInfluenceLocked>`、:meth:`Joint.setSegmentScaleCompensate <mlib.nodes.joint.Joint.setSegmentScaleCompensate>`、:meth:`Joints.setSegmentScaleCompensate <mlib.nodes.joint.Joints.setSegmentScaleCompensate>`、:meth:`Keyframe.setBreakdown <mlib.common.keyframe.Keyframe.setBreakdown>`、:meth:`Keyframes.setBreakdown <mlib.common.keyframe.Keyframes.setBreakdown>`、:meth:`Node.setDgTimer <mlib.nodes.node.Node.setDgTimer>`、:meth:`Node.setDgTimingEnabled <mlib.nodes.node.Node.setDgTimingEnabled>`、:meth:`Node.setLocked <mlib.nodes.node.Node.setLocked>`、:meth:`Nodes.setVisibility <mlib.nodes.node.Nodes.setVisibility>`、:meth:`Plug.setLocked <mlib.plugs.plug.Plug.setLocked>`、:meth:`Plug.setMuted <mlib.plugs.plug.Plug.setMuted>`、:meth:`Reference.setLoaded <mlib.nodes.reference.Reference.setLoaded>`、:meth:`Reference.setReferenceLocked <mlib.nodes.reference.Reference.setReferenceLocked>`、:meth:`SkinCluster.setInfluencesLocked <mlib.nodes.skinCluster.SkinCluster.setInfluencesLocked>`、:meth:`SkinCluster.setMoveJointsMode <mlib.nodes.skinCluster.SkinCluster.setMoveJointsMode>`
+
+.. _argument-targets:
+
+``targets``
+~~~~~~~~~~~
+
+操作の対象。
+
+- 受け方: 位置でも渡せる
+- 既定値: メソッドごとに違う(選択を使うコマンドはNone、ブレンドシェイプの初期ターゲットは空の並び)
+- 使う所(6): :meth:`ShadingEngine.assign <mlib.nodes.shadingEngine.ShadingEngine.assign>`、:func:`createBlendShape <mlib.cmds.createBlendShape.createBlendShape>`、:func:`createDeformer <mlib.cmds.createDeformer.createDeformer>`、:func:`delete <mlib.cmds.delete.delete>`、:func:`findCycles <mlib.cmds.findCycles.findCycles>`、:func:`select <mlib.cmds.select.select>`
 
 .. _argument-threshold:
 
@@ -1478,17 +1536,17 @@ rotateAxis の値、または rotateAxis を対象にする指定。
 - 既定値: ``'frame'``
 - 型: ``str``
 - 既定値の例外: ``CompoundPlug.get``・``Double3Plug.get``・``Double3Plug.set``・``MatrixPlug.get``・``MultiPlug.get``・``Plug.get``・``Plug.getDefault``・``Plug.getRange``・``Plug.moveKey``・``Plug.removeKey``・``Plug.set``・``Plug.setKey``・``Plug.setKeyTangent``・``Plug.setRange`` — None は「指定しない」。アトリビュートが時間ならフレーム(時間でないのに指定したら TypeError にするため)
-- 使う所(42): :meth:`AnimCurve.addKey <mlib.nodes.animCurve.AnimCurve.addKey>`、:meth:`AnimCurve.addKeys <mlib.nodes.animCurve.AnimCurve.addKeys>`、:meth:`AnimCurve.evaluate <mlib.nodes.animCurve.AnimCurve.evaluate>`、:meth:`AnimCurve.findClosestIndex <mlib.nodes.animCurve.AnimCurve.findClosestIndex>`、:meth:`AnimCurve.getKeyInputs <mlib.nodes.animCurve.AnimCurve.getKeyInputs>`、:meth:`AnimCurve.getKeyValues <mlib.nodes.animCurve.AnimCurve.getKeyValues>`、:meth:`AnimCurve.getKeyframes <mlib.nodes.animCurve.AnimCurve.getKeyframes>`、:meth:`AnimCurve.reduceKeys <mlib.nodes.animCurve.AnimCurve.reduceKeys>`、:meth:`AnimCurve.replaceKeys <mlib.nodes.animCurve.AnimCurve.replaceKeys>`、:meth:`AnimCurve.scaleKey <mlib.nodes.animCurve.AnimCurve.scaleKey>`、:meth:`Callbacks.addTimeChangeCallback <mlib.common.callbacks.Callbacks.addTimeChangeCallback>`、:meth:`CompoundPlug.get <mlib.plugs.compoundPlug.CompoundPlug.get>`、:meth:`Double3Plug.get <mlib.plugs.double3Plug.Double3Plug.get>`、:meth:`Double3Plug.set <mlib.plugs.double3Plug.Double3Plug.set>`、:meth:`DrivenKey.setKey <mlib.common.drivenKey.DrivenKey.setKey>`、:meth:`Keyframe.getValue <mlib.common.keyframe.Keyframe.getValue>`、:meth:`Keyframe.move <mlib.common.keyframe.Keyframe.move>`、:meth:`Keyframe.setValue <mlib.common.keyframe.Keyframe.setValue>`、:meth:`Keyframes.getValues <mlib.common.keyframe.Keyframes.getValues>`、:meth:`Keyframes.move <mlib.common.keyframe.Keyframes.move>`、:meth:`Keyframes.setValue <mlib.common.keyframe.Keyframes.setValue>`、:meth:`MatrixPlug.get <mlib.plugs.matrixPlug.MatrixPlug.get>`、:meth:`MultiPlug.get <mlib.plugs.multiPlug.MultiPlug.get>`、:meth:`Node.addAttr <mlib.nodes.node.Node.addAttr>`、:meth:`Node.moveKey <mlib.nodes.node.Node.moveKey>`、:meth:`Node.removeKey <mlib.nodes.node.Node.removeKey>`、:meth:`Node.setKey <mlib.nodes.node.Node.setKey>`、:meth:`Node.setKeyTangent <mlib.nodes.node.Node.setKeyTangent>`、:meth:`Plug.get <mlib.plugs.plug.Plug.get>`、:meth:`Plug.getDefault <mlib.plugs.plug.Plug.getDefault>`、:meth:`Plug.getRange <mlib.plugs.plug.Plug.getRange>`、:meth:`Plug.moveKey <mlib.plugs.plug.Plug.moveKey>`、:meth:`Plug.removeKey <mlib.plugs.plug.Plug.removeKey>`、:meth:`Plug.set <mlib.plugs.plug.Plug.set>`、:meth:`Plug.setKey <mlib.plugs.plug.Plug.setKey>`、:meth:`Plug.setKeyTangent <mlib.plugs.plug.Plug.setKeyTangent>`、:meth:`Plug.setRange <mlib.plugs.plug.Plug.setRange>`、:meth:`Time.getCurrent <mlib.common.sceneTime.Time.getCurrent>`、:meth:`Time.getRange <mlib.common.sceneTime.Time.getRange>`、:meth:`Time.setCurrent <mlib.common.sceneTime.Time.setCurrent>`、:meth:`Time.setRange <mlib.common.sceneTime.Time.setRange>`、``_InterpCacheConstraint.createCache``
+- 使う所(41): :meth:`AnimCurve.addKey <mlib.nodes.animCurve.AnimCurve.addKey>`、:meth:`AnimCurve.addKeys <mlib.nodes.animCurve.AnimCurve.addKeys>`、:meth:`AnimCurve.evaluate <mlib.nodes.animCurve.AnimCurve.evaluate>`、:meth:`AnimCurve.findClosestIndex <mlib.nodes.animCurve.AnimCurve.findClosestIndex>`、:meth:`AnimCurve.getKeyInputs <mlib.nodes.animCurve.AnimCurve.getKeyInputs>`、:meth:`AnimCurve.getKeyValues <mlib.nodes.animCurve.AnimCurve.getKeyValues>`、:meth:`AnimCurve.getKeyframes <mlib.nodes.animCurve.AnimCurve.getKeyframes>`、:meth:`AnimCurve.reduceKeys <mlib.nodes.animCurve.AnimCurve.reduceKeys>`、:meth:`AnimCurve.replaceKeys <mlib.nodes.animCurve.AnimCurve.replaceKeys>`、:meth:`AnimCurve.scaleKey <mlib.nodes.animCurve.AnimCurve.scaleKey>`、:meth:`Callbacks.addTimeChangeCallback <mlib.common.callbacks.Callbacks.addTimeChangeCallback>`、:meth:`CompoundPlug.get <mlib.plugs.compoundPlug.CompoundPlug.get>`、:meth:`Double3Plug.get <mlib.plugs.double3Plug.Double3Plug.get>`、:meth:`Double3Plug.set <mlib.plugs.double3Plug.Double3Plug.set>`、:meth:`DrivenKey.setKey <mlib.common.drivenKey.DrivenKey.setKey>`、:meth:`Keyframe.getValue <mlib.common.keyframe.Keyframe.getValue>`、:meth:`Keyframe.move <mlib.common.keyframe.Keyframe.move>`、:meth:`Keyframe.setValue <mlib.common.keyframe.Keyframe.setValue>`、:meth:`Keyframes.getValues <mlib.common.keyframe.Keyframes.getValues>`、:meth:`Keyframes.move <mlib.common.keyframe.Keyframes.move>`、:meth:`Keyframes.setValue <mlib.common.keyframe.Keyframes.setValue>`、:meth:`MatrixPlug.get <mlib.plugs.matrixPlug.MatrixPlug.get>`、:meth:`MultiPlug.get <mlib.plugs.multiPlug.MultiPlug.get>`、:meth:`Node.addAttr <mlib.nodes.node.Node.addAttr>`、:meth:`Node.moveKey <mlib.nodes.node.Node.moveKey>`、:meth:`Node.removeKey <mlib.nodes.node.Node.removeKey>`、:meth:`Node.setKey <mlib.nodes.node.Node.setKey>`、:meth:`Node.setKeyTangent <mlib.nodes.node.Node.setKeyTangent>`、:meth:`Plug.get <mlib.plugs.plug.Plug.get>`、:meth:`Plug.getDefault <mlib.plugs.plug.Plug.getDefault>`、:meth:`Plug.getRange <mlib.plugs.plug.Plug.getRange>`、:meth:`Plug.moveKey <mlib.plugs.plug.Plug.moveKey>`、:meth:`Plug.removeKey <mlib.plugs.plug.Plug.removeKey>`、:meth:`Plug.set <mlib.plugs.plug.Plug.set>`、:meth:`Plug.setKey <mlib.plugs.plug.Plug.setKey>`、:meth:`Plug.setKeyTangent <mlib.plugs.plug.Plug.setKeyTangent>`、:meth:`Plug.setRange <mlib.plugs.plug.Plug.setRange>`、:meth:`Time.getCurrent <mlib.common.sceneTime.Time.getCurrent>`、:meth:`Time.getRange <mlib.common.sceneTime.Time.getRange>`、:meth:`Time.setCurrent <mlib.common.sceneTime.Time.setCurrent>`、:meth:`Time.setRange <mlib.common.sceneTime.Time.setRange>`
 
 .. _argument-to:
 
 ``to``
 ~~~~~~
 
-終わりのノード・移す先。
+duplicateのtransformsOnlyの短縮名。
 
-- 受け方: 位置でも渡せる
-- 使う所(2): :meth:`Joint.getChainFromHere <mlib.nodes.joint.Joint.getChainFromHere>`、:func:`duplicate <mlib.cmds.duplicate.duplicate>`
+- 受け方: キーワード専用
+- 使う所(1): :func:`duplicate <mlib.cmds.duplicate.duplicate>`
 
 .. _argument-tolerance:
 
@@ -1546,7 +1604,7 @@ Transform でなく、その Shape の色を扱う。
 
 - 受け方: キーワード専用
 - 既定値: メソッドごとに違う(絞り込みの None と、返す種類の既定がメソッドごとに違う)
-- 使う所(23): :meth:`Container.createNode <mlib.nodes.container.Container.createNode>`、:meth:`DagContainer.createNode <mlib.nodes.dagContainer.DagContainer.createNode>`、:meth:`DagNode.getChildren <mlib.nodes.dagNode.DagNode.getChildren>`、:meth:`Edge.getConnected <mlib.components.edge.Edge.getConnected>`、:meth:`Face.getConnected <mlib.components.face.Face.getConnected>`、:meth:`Mesh.getBorder <mlib.nodes.mesh.Mesh.getBorder>`、:meth:`Namespace.getNodes <mlib.common.namespace.Namespace.getNodes>`、:meth:`Node.addAttr <mlib.nodes.node.Node.addAttr>`、:meth:`Node.getConnections <mlib.nodes.node.Node.getConnections>`、:meth:`Node.getHistory <mlib.nodes.node.Node.getHistory>`、:meth:`Node.getSets <mlib.nodes.node.Node.getSets>`、:meth:`Node.isType <mlib.nodes.node.Node.isType>`、``NodeRef.__init__``、:meth:`Plug.getConnections <mlib.plugs.plug.Plug.getConnections>`、:meth:`Plugin.ensureNodePlugin <mlib.common.plugin.Plugin.ensureNodePlugin>`、:meth:`Selection.filter <mlib.common.selection.Selection.filter>`、:meth:`Selection.getNodes <mlib.common.selection.Selection.getNodes>`、:meth:`Transform.addConstraint <mlib.nodes.transform.Transform.addConstraint>`、:meth:`Transform.getChildren <mlib.nodes.transform.Transform.getChildren>`、:meth:`Vertex.getConnected <mlib.components.vertex.Vertex.getConnected>`、:func:`createNode <mlib.cmds.createNode.createNode>`、:func:`isNodeType <mlib.cmds.isNodeType.isNodeType>`、:func:`ls <mlib.cmds.ls.ls>`
+- 使う所(17): :meth:`Container.createNode <mlib.nodes.container.Container.createNode>`、:meth:`DagContainer.createNode <mlib.nodes.dagContainer.DagContainer.createNode>`、:meth:`DagNode.getChildren <mlib.nodes.dagNode.DagNode.getChildren>`、:meth:`Mesh.getBorder <mlib.nodes.mesh.Mesh.getBorder>`、:meth:`Namespace.getNodes <mlib.common.namespace.Namespace.getNodes>`、:meth:`Node.addAttr <mlib.nodes.node.Node.addAttr>`、:meth:`Node.getConnections <mlib.nodes.node.Node.getConnections>`、:meth:`Node.getHistory <mlib.nodes.node.Node.getHistory>`、:meth:`Node.getSets <mlib.nodes.node.Node.getSets>`、``NodeRef.__init__``、:meth:`Plug.getConnections <mlib.plugs.plug.Plug.getConnections>`、:meth:`Selection.filter <mlib.common.selection.Selection.filter>`、:meth:`Selection.getNodes <mlib.common.selection.Selection.getNodes>`、:meth:`Transform.addConstraint <mlib.nodes.transform.Transform.addConstraint>`、:meth:`Transform.getChildren <mlib.nodes.transform.Transform.getChildren>`、:func:`createNode <mlib.cmds.createNode.createNode>`、:func:`ls <mlib.cmds.ls.ls>`
 
 .. _argument-uiUnits:
 
@@ -1607,7 +1665,7 @@ Transform でなく、その Shape の色を扱う。
 
 - 受け方: 位置でも渡せる
 - 既定値: メソッドごとに違う(None は自動で決める)
-- 使う所(4): :meth:`Camera.setView <mlib.nodes.camera.Camera.setView>`、:meth:`Matrix.fromAim <mlib.maths.matrix.Matrix.fromAim>`、:meth:`NurbsCurve.getMatricesAlong <mlib.nodes.nurbsCurve.NurbsCurve.getMatricesAlong>`、:func:`createJointChain <mlib.cmds.createJointChain.createJointChain>`
+- 使う所(3): :meth:`Camera.setView <mlib.nodes.camera.Camera.setView>`、:meth:`Matrix.fromAim <mlib.maths.matrix.Matrix.fromAim>`、:meth:`NurbsCurve.getMatricesAlong <mlib.nodes.nurbsCurve.NurbsCurve.getMatricesAlong>`
 
 .. _argument-upAxis:
 
@@ -1641,7 +1699,7 @@ UVセットの名前。None は今のUVセット。
 
 - 受け方: 位置でも渡せる
 - 既定値: メソッドごとに違う(そのメソッドの主な値。何を指すかはメソッドごとに違う)
-- 使う所(44): :meth:`AimConstraint.setRestRotate <mlib.nodes.aimConstraint.AimConstraint.setRestRotate>`、:meth:`AnimCurve.addKey <mlib.nodes.animCurve.AnimCurve.addKey>`、:meth:`Camera.setAspectRatio <mlib.nodes.camera.Camera.setAspectRatio>`、:meth:`Components.append <mlib.components.component.Components.append>`、:meth:`Components.count <mlib.components.component.Components.count>`、:meth:`Components.index <mlib.components.component.Components.index>`、:meth:`Components.insert <mlib.components.component.Components.insert>`、:meth:`Components.remove <mlib.components.component.Components.remove>`、:meth:`Double3Plug.set <mlib.plugs.double3Plug.Double3Plug.set>`、:meth:`DrivenKey.setKey <mlib.common.drivenKey.DrivenKey.setKey>`、:meth:`Joint.setJointOrient <mlib.nodes.joint.Joint.setJointOrient>`、:meth:`Joint.setPreferredAngle <mlib.nodes.joint.Joint.setPreferredAngle>`、:meth:`Joint.setRadius <mlib.nodes.joint.Joint.setRadius>`、:meth:`Joints.setRadius <mlib.nodes.joint.Joints.setRadius>`、:meth:`Keyframe.setValue <mlib.common.keyframe.Keyframe.setValue>`、:meth:`Keyframes.setValue <mlib.common.keyframe.Keyframes.setValue>`、:meth:`Matrix.transformPoint <mlib.maths.matrix.Matrix.transformPoint>`、:meth:`Matrix.transformVector <mlib.maths.matrix.Matrix.transformVector>`、:meth:`Plug.getEnumNames <mlib.plugs.plug.Plug.getEnumNames>`、:meth:`Plug.set <mlib.plugs.plug.Plug.set>`、:meth:`Plug.setDefault <mlib.plugs.plug.Plug.setDefault>`、:meth:`Plug.setIfChanged <mlib.plugs.plug.Plug.setIfChanged>`、:meth:`PointComponent.setPosition <mlib.components.pointComponent.PointComponent.setPosition>`、:meth:`PointComponents.setPosition <mlib.components.pointComponent.PointComponents.setPosition>`、:meth:`SkinCluster.setDropoffRate <mlib.nodes.skinCluster.SkinCluster.setDropoffRate>`、:meth:`SkinCluster.setMode <mlib.nodes.skinCluster.SkinCluster.setMode>`、:meth:`Time.setCurrent <mlib.common.sceneTime.Time.setCurrent>`、:meth:`Transform.setPivot <mlib.nodes.transform.Transform.setPivot>`、:meth:`Transform.setQuaternion <mlib.nodes.transform.Transform.setQuaternion>`、:meth:`Transform.setRotate <mlib.nodes.transform.Transform.setRotate>`、:meth:`Transform.setScale <mlib.nodes.transform.Transform.setScale>`、:meth:`Transform.setShear <mlib.nodes.transform.Transform.setShear>`、:meth:`Transform.setTransformation <mlib.nodes.transform.Transform.setTransformation>`、:meth:`Transform.setTranslation <mlib.nodes.transform.Transform.setTranslation>`、``Transformation.__init__``、:meth:`UV.setPosition <mlib.components.uv.UV.setPosition>`、:meth:`UVs.setPosition <mlib.components.uv.UVs.setPosition>`、``Version.__init__``、:meth:`Version.parse <mlib.common.version.Version.parse>`、:func:`convertAngle <mlib.common.units.convertAngle>`、:func:`convertDistance <mlib.common.units.convertDistance>`、:func:`convertTime <mlib.common.units.convertTime>`、:func:`getNode <mlib.cmds.getNode.getNode>`、:func:`getPlug <mlib.cmds.getPlug.getPlug>`
+- 使う所(39): :meth:`AimConstraint.setRestRotate <mlib.nodes.aimConstraint.AimConstraint.setRestRotate>`、:meth:`AnimCurve.addKey <mlib.nodes.animCurve.AnimCurve.addKey>`、:meth:`Camera.setAspectRatio <mlib.nodes.camera.Camera.setAspectRatio>`、:meth:`Components.append <mlib.components.component.Components.append>`、:meth:`Components.count <mlib.components.component.Components.count>`、:meth:`Components.index <mlib.components.component.Components.index>`、:meth:`Components.insert <mlib.components.component.Components.insert>`、:meth:`Components.remove <mlib.components.component.Components.remove>`、:meth:`Double3Plug.set <mlib.plugs.double3Plug.Double3Plug.set>`、:meth:`Joint.setJointOrient <mlib.nodes.joint.Joint.setJointOrient>`、:meth:`Joint.setPreferredAngle <mlib.nodes.joint.Joint.setPreferredAngle>`、:meth:`Joint.setRadius <mlib.nodes.joint.Joint.setRadius>`、:meth:`Joints.setRadius <mlib.nodes.joint.Joints.setRadius>`、:meth:`Keyframe.setValue <mlib.common.keyframe.Keyframe.setValue>`、:meth:`Keyframes.setValue <mlib.common.keyframe.Keyframes.setValue>`、:meth:`Plug.getEnumNames <mlib.plugs.plug.Plug.getEnumNames>`、:meth:`Plug.set <mlib.plugs.plug.Plug.set>`、:meth:`Plug.setDefault <mlib.plugs.plug.Plug.setDefault>`、:meth:`Plug.setIfChanged <mlib.plugs.plug.Plug.setIfChanged>`、:meth:`PointComponent.setPosition <mlib.components.pointComponent.PointComponent.setPosition>`、:meth:`PointComponents.setPosition <mlib.components.pointComponent.PointComponents.setPosition>`、:meth:`SkinCluster.setDropoffRate <mlib.nodes.skinCluster.SkinCluster.setDropoffRate>`、:meth:`SkinCluster.setMode <mlib.nodes.skinCluster.SkinCluster.setMode>`、:meth:`Time.setCurrent <mlib.common.sceneTime.Time.setCurrent>`、:meth:`Transform.setPivot <mlib.nodes.transform.Transform.setPivot>`、:meth:`Transform.setQuaternion <mlib.nodes.transform.Transform.setQuaternion>`、:meth:`Transform.setRotate <mlib.nodes.transform.Transform.setRotate>`、:meth:`Transform.setScale <mlib.nodes.transform.Transform.setScale>`、:meth:`Transform.setShear <mlib.nodes.transform.Transform.setShear>`、:meth:`Transform.setTransformation <mlib.nodes.transform.Transform.setTransformation>`、:meth:`Transform.setTranslation <mlib.nodes.transform.Transform.setTranslation>`、``Transformation.__init__``、:meth:`UV.setPosition <mlib.components.uv.UV.setPosition>`、:meth:`UVs.setPosition <mlib.components.uv.UVs.setPosition>`、``Version.__init__``、:meth:`Version.parse <mlib.common.version.Version.parse>`、:func:`convertAngle <mlib.common.units.convertAngle>`、:func:`convertDistance <mlib.common.units.convertDistance>`、:func:`convertTime <mlib.common.units.convertTime>`
 
 .. _argument-valueOffset:
 
@@ -1664,30 +1722,18 @@ UVセットの名前。None は今のUVセット。
 - 受け方: キーワード専用
 - 既定値: ``None``
 - 受け方の例外: ``BlendShape.resetTargetVertices`` — 主な値を2通りで受ける(vertices か tolerance=)
-- 使う所(12): :meth:`BlendShape.resetTargetVertices <mlib.nodes.blendShape.BlendShape.resetTargetVertices>`、:meth:`GeometryFilter.setDeformerWeights <mlib.nodes.geometryFilter.GeometryFilter.setDeformerWeights>`、:meth:`Mesh.setVertexColors <mlib.nodes.mesh.Mesh.setVertexColors>`、:meth:`SkinCluster.getBlendWeights <mlib.nodes.skinCluster.SkinCluster.getBlendWeights>`、:meth:`SkinCluster.getWeights <mlib.nodes.skinCluster.SkinCluster.getWeights>`、:meth:`SkinCluster.limitInfluences <mlib.nodes.skinCluster.SkinCluster.limitInfluences>`、:meth:`SkinCluster.redistributeWeights <mlib.nodes.skinCluster.SkinCluster.redistributeWeights>`、:meth:`SkinCluster.roundWeights <mlib.nodes.skinCluster.SkinCluster.roundWeights>`、:meth:`SkinCluster.setBlendWeights <mlib.nodes.skinCluster.SkinCluster.setBlendWeights>`、:meth:`SkinCluster.setWeights <mlib.nodes.skinCluster.SkinCluster.setWeights>`、:meth:`SkinCluster.smoothWeights <mlib.nodes.skinCluster.SkinCluster.smoothWeights>`、:meth:`SkinCluster.transferWeights <mlib.nodes.skinCluster.SkinCluster.transferWeights>`
+- 使う所(8): :meth:`BlendShape.resetTargetVertices <mlib.nodes.blendShape.BlendShape.resetTargetVertices>`、:meth:`GeometryFilter.setDeformerWeights <mlib.nodes.geometryFilter.GeometryFilter.setDeformerWeights>`、:meth:`Mesh.setVertexColors <mlib.nodes.mesh.Mesh.setVertexColors>`、:meth:`SkinCluster.limitInfluences <mlib.nodes.skinCluster.SkinCluster.limitInfluences>`、:meth:`SkinCluster.redistributeWeights <mlib.nodes.skinCluster.SkinCluster.redistributeWeights>`、:meth:`SkinCluster.roundWeights <mlib.nodes.skinCluster.SkinCluster.roundWeights>`、:meth:`SkinCluster.smoothWeights <mlib.nodes.skinCluster.SkinCluster.smoothWeights>`、:meth:`SkinCluster.transferWeights <mlib.nodes.skinCluster.SkinCluster.transferWeights>`
 
 .. _argument-weights:
 
 ``weights``
 ~~~~~~~~~~~
 
-ウェイトの値、またはウェイトのファイル。
+ウェイトの値。
 
 - 受け方: 位置でも渡せる
 - 既定値: ``None``
-- 使う所(5): :meth:`BlendShape.setTargetWeights <mlib.nodes.blendShape.BlendShape.setTargetWeights>`、:meth:`GeometryFilter.setDeformerWeights <mlib.nodes.geometryFilter.GeometryFilter.setDeformerWeights>`、:meth:`SkinCluster.setBlendWeights <mlib.nodes.skinCluster.SkinCluster.setBlendWeights>`、:meth:`SkinCluster.setWeights <mlib.nodes.skinCluster.SkinCluster.setWeights>`、:func:`bindSkin <mlib.cmds.bindSkin.bindSkin>`
-
-.. _argument-what:
-
-``what``
-~~~~~~~~
-
-取得するものを名前で選ぶ。
-
-- 受け方: キーワード専用
-- 既定値: メソッドごとに違う(種類を選ぶ引数で、選べる種類と既定はメソッドごとに違う)
-- 型: ``str``
-- 使う所(5): :meth:`Matrix.extract <mlib.maths.matrix.Matrix.extract>`、:meth:`Mesh.getClosestPoint <mlib.nodes.mesh.Mesh.getClosestPoint>`、:meth:`NurbsCurve.getAtParam <mlib.nodes.nurbsCurve.NurbsCurve.getAtParam>`、:meth:`NurbsSurface.getAtParam <mlib.nodes.nurbsSurface.NurbsSurface.getAtParam>`、:meth:`Reference.getEdits <mlib.nodes.reference.Reference.getEdits>`
+- 使う所(4): :meth:`BlendShape.setTargetWeights <mlib.nodes.blendShape.BlendShape.setTargetWeights>`、:meth:`GeometryFilter.setDeformerWeights <mlib.nodes.geometryFilter.GeometryFilter.setDeformerWeights>`、:meth:`SkinCluster.setBlendWeights <mlib.nodes.skinCluster.SkinCluster.setBlendWeights>`、:meth:`SkinCluster.setWeights <mlib.nodes.skinCluster.SkinCluster.setWeights>`
 
 .. _argument-width:
 
@@ -1698,7 +1744,7 @@ UVセットの名前。None は今のUVセット。
 
 - 受け方: 位置でも渡せる
 - 既定値: メソッドごとに違う(形状の大きさと、進捗の表示の桁数)
-- 使う所(5): ``_MainProgressBar.__init__``、``_ProgressLine.__init__``、:func:`createNurbsPlane <mlib.cmds.createNurbsPlane.createNurbsPlane>`、:func:`createPoly <mlib.cmds.createPoly.createPoly>`、:func:`progressBar <mlib.common.progress.progressBar>`
+- 使う所(3): :func:`createNurbsPlane <mlib.cmds.createNurbsPlane.createNurbsPlane>`、:func:`createPoly <mlib.cmds.createPoly.createPoly>`、:func:`progressBar <mlib.common.progress.progressBar>`
 
 .. _argument-worldSpace:
 
@@ -1712,7 +1758,7 @@ Trueならワールド空間、Falseならローカル(オブジェクト)空間
 - 型: ``bool``
 - 既定値の例外: ``Joint.getBoneSegments`` — ボーンの線分はワールドのマトリクスが元の値で、ローカルで使う場面がほぼ無い
 - 既定値の例外: ``SkinCluster.restoreBindPose`` — バインドポーズはワールドのマトリクスで保存してある
-- 使う所(75): :meth:`Camera.getDirection <mlib.nodes.camera.Camera.getDirection>`、:meth:`Camera.getPoint <mlib.nodes.camera.Camera.getPoint>`、:meth:`Camera.setPoint <mlib.nodes.camera.Camera.setPoint>`、:meth:`DagNode.getBoundingBox <mlib.nodes.dagNode.DagNode.getBoundingBox>`、:meth:`DagPose.getMatrix <mlib.nodes.dagPose.DagPose.getMatrix>`、:meth:`DagPose.restore <mlib.nodes.dagPose.DagPose.restore>`、:meth:`Edge.getCenter <mlib.components.edge.Edge.getCenter>`、:meth:`Edge.getLength <mlib.components.edge.Edge.getLength>`、:meth:`Face.getArea <mlib.components.face.Face.getArea>`、:meth:`Face.getCenter <mlib.components.face.Face.getCenter>`、:meth:`Face.getNormal <mlib.components.face.Face.getNormal>`、:meth:`Face.getPointAtUV <mlib.components.face.Face.getPointAtUV>`、:meth:`Face.getUVAtPoint <mlib.components.face.Face.getUVAtPoint>`、:meth:`Joint.getBoneSegments <mlib.nodes.joint.Joint.getBoneSegments>`、:meth:`Mesh.getClosestPoint <mlib.nodes.mesh.Mesh.getClosestPoint>`、:meth:`Mesh.getClosestVertices <mlib.nodes.mesh.Mesh.getClosestVertices>`、:meth:`Mesh.getFaceVertexTangents <mlib.nodes.mesh.Mesh.getFaceVertexTangents>`、:meth:`Mesh.getMirrorVertexMap <mlib.nodes.mesh.Mesh.getMirrorVertexMap>`、:meth:`Mesh.getNormalData <mlib.nodes.mesh.Mesh.getNormalData>`、:meth:`Mesh.getPointsAtUV <mlib.nodes.mesh.Mesh.getPointsAtUV>`、:meth:`Mesh.getTangentData <mlib.nodes.mesh.Mesh.getTangentData>`、:meth:`Mesh.getVertexAdjacency <mlib.nodes.mesh.Mesh.getVertexAdjacency>`、:meth:`Mesh.getVertexNormals <mlib.nodes.mesh.Mesh.getVertexNormals>`、:meth:`Mesh.intersect <mlib.nodes.mesh.Mesh.intersect>`、:meth:`Mesh.reorderVertices <mlib.nodes.mesh.Mesh.reorderVertices>`、:meth:`Mesh.setFaceVertexNormals <mlib.nodes.mesh.Mesh.setFaceVertexNormals>`、:meth:`Mesh.setNormals <mlib.nodes.mesh.Mesh.setNormals>`、:meth:`Node.addAttr <mlib.nodes.node.Node.addAttr>`、:meth:`NurbsCurve.getArea <mlib.nodes.nurbsCurve.NurbsCurve.getArea>`、:meth:`NurbsCurve.getAtParam <mlib.nodes.nurbsCurve.NurbsCurve.getAtParam>`、:meth:`NurbsCurve.getClosestPoint <mlib.nodes.nurbsCurve.NurbsCurve.getClosestPoint>`、:meth:`NurbsCurve.getCollocatedCVGroups <mlib.nodes.nurbsCurve.NurbsCurve.getCollocatedCVGroups>`、:meth:`NurbsCurve.getLength <mlib.nodes.nurbsCurve.NurbsCurve.getLength>`、:meth:`NurbsCurve.getMatricesAlong <mlib.nodes.nurbsCurve.NurbsCurve.getMatricesAlong>`、:meth:`NurbsCurve.getParam <mlib.nodes.nurbsCurve.NurbsCurve.getParam>`、:meth:`NurbsCurve.getParamsAlong <mlib.nodes.nurbsCurve.NurbsCurve.getParamsAlong>`、:meth:`NurbsCurve.isPointOnCurve <mlib.nodes.nurbsCurve.NurbsCurve.isPointOnCurve>`、:meth:`NurbsSurface.getArea <mlib.nodes.nurbsSurface.NurbsSurface.getArea>`、:meth:`NurbsSurface.getAtParam <mlib.nodes.nurbsSurface.NurbsSurface.getAtParam>`、:meth:`NurbsSurface.getClosestPoint <mlib.nodes.nurbsSurface.NurbsSurface.getClosestPoint>`、:meth:`NurbsSurface.getRayIntersection <mlib.nodes.nurbsSurface.NurbsSurface.getRayIntersection>`、:meth:`NurbsSurface.isPointOnSurface <mlib.nodes.nurbsSurface.NurbsSurface.isPointOnSurface>`、:meth:`PointComponent.getPosition <mlib.components.pointComponent.PointComponent.getPosition>`、:meth:`PointComponent.setPosition <mlib.components.pointComponent.PointComponent.setPosition>`、:meth:`PointComponents.getCenter <mlib.components.pointComponent.PointComponents.getCenter>`、:meth:`PointComponents.getPosition <mlib.components.pointComponent.PointComponents.getPosition>`、:meth:`PointComponents.mirror <mlib.components.pointComponent.PointComponents.mirror>`、:meth:`PointComponents.setPosition <mlib.components.pointComponent.PointComponents.setPosition>`、:meth:`Shape.scaleGeometry <mlib.nodes.shape.Shape.scaleGeometry>`、:meth:`SkinCluster.restoreBindPose <mlib.nodes.skinCluster.SkinCluster.restoreBindPose>`、:meth:`Transform.getMatrix <mlib.nodes.transform.Transform.getMatrix>`、:meth:`Transform.getPivot <mlib.nodes.transform.Transform.getPivot>`、:meth:`Transform.getQuaternion <mlib.nodes.transform.Transform.getQuaternion>`、:meth:`Transform.getRotate <mlib.nodes.transform.Transform.getRotate>`、:meth:`Transform.getScale <mlib.nodes.transform.Transform.getScale>`、:meth:`Transform.getShear <mlib.nodes.transform.Transform.getShear>`、:meth:`Transform.getTranslation <mlib.nodes.transform.Transform.getTranslation>`、:meth:`Transform.mirrorGeometry <mlib.nodes.transform.Transform.mirrorGeometry>`、:meth:`Transform.mirrorTransform <mlib.nodes.transform.Transform.mirrorTransform>`、:meth:`Transform.replaceShapes <mlib.nodes.transform.Transform.replaceShapes>`、:meth:`Transform.scaleGeometry <mlib.nodes.transform.Transform.scaleGeometry>`、:meth:`Transform.setMatrix <mlib.nodes.transform.Transform.setMatrix>`、:meth:`Transform.setPivot <mlib.nodes.transform.Transform.setPivot>`、:meth:`Transform.setQuaternion <mlib.nodes.transform.Transform.setQuaternion>`、:meth:`Transform.setRotate <mlib.nodes.transform.Transform.setRotate>`、:meth:`Transform.setScale <mlib.nodes.transform.Transform.setScale>`、:meth:`Transform.setShear <mlib.nodes.transform.Transform.setShear>`、:meth:`Transform.setTranslation <mlib.nodes.transform.Transform.setTranslation>`、:meth:`Vertex.getNormal <mlib.components.vertex.Vertex.getNormal>`、:meth:`VertexFace.getNormal <mlib.components.vertexFace.VertexFace.getNormal>`、:meth:`VertexFace.getTangent <mlib.components.vertexFace.VertexFace.getTangent>`、:meth:`VertexFace.setNormal <mlib.components.vertexFace.VertexFace.setNormal>`、``_ControlPointShape.getPoints``、``_ControlPointShape.mirror``、``_ControlPointShape.setPoints``
+- 使う所(72): :meth:`Camera.getDirection <mlib.nodes.camera.Camera.getDirection>`、:meth:`Camera.getPoint <mlib.nodes.camera.Camera.getPoint>`、:meth:`Camera.setPoint <mlib.nodes.camera.Camera.setPoint>`、:meth:`DagNode.getBoundingBox <mlib.nodes.dagNode.DagNode.getBoundingBox>`、:meth:`DagPose.getMatrix <mlib.nodes.dagPose.DagPose.getMatrix>`、:meth:`DagPose.restore <mlib.nodes.dagPose.DagPose.restore>`、:meth:`Edge.getCenter <mlib.components.edge.Edge.getCenter>`、:meth:`Edge.getLength <mlib.components.edge.Edge.getLength>`、:meth:`Face.getArea <mlib.components.face.Face.getArea>`、:meth:`Face.getCenter <mlib.components.face.Face.getCenter>`、:meth:`Face.getNormal <mlib.components.face.Face.getNormal>`、:meth:`Face.getPointAtUV <mlib.components.face.Face.getPointAtUV>`、:meth:`Face.getUVAtPoint <mlib.components.face.Face.getUVAtPoint>`、:meth:`Joint.getBoneSegments <mlib.nodes.joint.Joint.getBoneSegments>`、:meth:`Mesh.getClosestPoint <mlib.nodes.mesh.Mesh.getClosestPoint>`、:meth:`Mesh.getClosestVertices <mlib.nodes.mesh.Mesh.getClosestVertices>`、:meth:`Mesh.getFaceVertexTangents <mlib.nodes.mesh.Mesh.getFaceVertexTangents>`、:meth:`Mesh.getMirrorVertexMap <mlib.nodes.mesh.Mesh.getMirrorVertexMap>`、:meth:`Mesh.getNormalData <mlib.nodes.mesh.Mesh.getNormalData>`、:meth:`Mesh.getPointsAtUV <mlib.nodes.mesh.Mesh.getPointsAtUV>`、:meth:`Mesh.getTangentData <mlib.nodes.mesh.Mesh.getTangentData>`、:meth:`Mesh.getVertexAdjacency <mlib.nodes.mesh.Mesh.getVertexAdjacency>`、:meth:`Mesh.getVertexNormals <mlib.nodes.mesh.Mesh.getVertexNormals>`、:meth:`Mesh.intersect <mlib.nodes.mesh.Mesh.intersect>`、:meth:`Mesh.reorderVertices <mlib.nodes.mesh.Mesh.reorderVertices>`、:meth:`Mesh.setFaceVertexNormals <mlib.nodes.mesh.Mesh.setFaceVertexNormals>`、:meth:`Mesh.setNormals <mlib.nodes.mesh.Mesh.setNormals>`、:meth:`Node.addAttr <mlib.nodes.node.Node.addAttr>`、:meth:`NurbsCurve.getArea <mlib.nodes.nurbsCurve.NurbsCurve.getArea>`、:meth:`NurbsCurve.getAtParam <mlib.nodes.nurbsCurve.NurbsCurve.getAtParam>`、:meth:`NurbsCurve.getClosestPoint <mlib.nodes.nurbsCurve.NurbsCurve.getClosestPoint>`、:meth:`NurbsCurve.getCollocatedCVGroups <mlib.nodes.nurbsCurve.NurbsCurve.getCollocatedCVGroups>`、:meth:`NurbsCurve.getLength <mlib.nodes.nurbsCurve.NurbsCurve.getLength>`、:meth:`NurbsCurve.getMatricesAlong <mlib.nodes.nurbsCurve.NurbsCurve.getMatricesAlong>`、:meth:`NurbsCurve.getParam <mlib.nodes.nurbsCurve.NurbsCurve.getParam>`、:meth:`NurbsCurve.getParamsAlong <mlib.nodes.nurbsCurve.NurbsCurve.getParamsAlong>`、:meth:`NurbsCurve.isPointOnCurve <mlib.nodes.nurbsCurve.NurbsCurve.isPointOnCurve>`、:meth:`NurbsSurface.getArea <mlib.nodes.nurbsSurface.NurbsSurface.getArea>`、:meth:`NurbsSurface.getAtParam <mlib.nodes.nurbsSurface.NurbsSurface.getAtParam>`、:meth:`NurbsSurface.getClosestPoint <mlib.nodes.nurbsSurface.NurbsSurface.getClosestPoint>`、:meth:`NurbsSurface.getRayIntersection <mlib.nodes.nurbsSurface.NurbsSurface.getRayIntersection>`、:meth:`NurbsSurface.isPointOnSurface <mlib.nodes.nurbsSurface.NurbsSurface.isPointOnSurface>`、:meth:`PointComponent.getPosition <mlib.components.pointComponent.PointComponent.getPosition>`、:meth:`PointComponent.setPosition <mlib.components.pointComponent.PointComponent.setPosition>`、:meth:`PointComponents.getCenter <mlib.components.pointComponent.PointComponents.getCenter>`、:meth:`PointComponents.getPosition <mlib.components.pointComponent.PointComponents.getPosition>`、:meth:`PointComponents.mirror <mlib.components.pointComponent.PointComponents.mirror>`、:meth:`PointComponents.setPosition <mlib.components.pointComponent.PointComponents.setPosition>`、:meth:`Shape.scaleGeometry <mlib.nodes.shape.Shape.scaleGeometry>`、:meth:`SkinCluster.restoreBindPose <mlib.nodes.skinCluster.SkinCluster.restoreBindPose>`、:meth:`Transform.getMatrix <mlib.nodes.transform.Transform.getMatrix>`、:meth:`Transform.getPivot <mlib.nodes.transform.Transform.getPivot>`、:meth:`Transform.getQuaternion <mlib.nodes.transform.Transform.getQuaternion>`、:meth:`Transform.getRotate <mlib.nodes.transform.Transform.getRotate>`、:meth:`Transform.getScale <mlib.nodes.transform.Transform.getScale>`、:meth:`Transform.getShear <mlib.nodes.transform.Transform.getShear>`、:meth:`Transform.getTranslation <mlib.nodes.transform.Transform.getTranslation>`、:meth:`Transform.mirrorGeometry <mlib.nodes.transform.Transform.mirrorGeometry>`、:meth:`Transform.mirrorTransform <mlib.nodes.transform.Transform.mirrorTransform>`、:meth:`Transform.replaceShapes <mlib.nodes.transform.Transform.replaceShapes>`、:meth:`Transform.scaleGeometry <mlib.nodes.transform.Transform.scaleGeometry>`、:meth:`Transform.setMatrix <mlib.nodes.transform.Transform.setMatrix>`、:meth:`Transform.setPivot <mlib.nodes.transform.Transform.setPivot>`、:meth:`Transform.setQuaternion <mlib.nodes.transform.Transform.setQuaternion>`、:meth:`Transform.setRotate <mlib.nodes.transform.Transform.setRotate>`、:meth:`Transform.setScale <mlib.nodes.transform.Transform.setScale>`、:meth:`Transform.setShear <mlib.nodes.transform.Transform.setShear>`、:meth:`Transform.setTranslation <mlib.nodes.transform.Transform.setTranslation>`、:meth:`Vertex.getNormal <mlib.components.vertex.Vertex.getNormal>`、:meth:`VertexFace.getNormal <mlib.components.vertexFace.VertexFace.getNormal>`、:meth:`VertexFace.getTangent <mlib.components.vertexFace.VertexFace.getTangent>`、:meth:`VertexFace.setNormal <mlib.components.vertexFace.VertexFace.setNormal>`
 
 .. _argument-ws:
 
@@ -1724,7 +1770,7 @@ worldSpace の短縮名。
 - 受け方: キーワード専用
 - 型: ``bool``
 - 説明の決まり文句: worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
-- 使う所(75): :meth:`Camera.getDirection <mlib.nodes.camera.Camera.getDirection>`、:meth:`Camera.getPoint <mlib.nodes.camera.Camera.getPoint>`、:meth:`Camera.setPoint <mlib.nodes.camera.Camera.setPoint>`、:meth:`DagNode.getBoundingBox <mlib.nodes.dagNode.DagNode.getBoundingBox>`、:meth:`DagPose.getMatrix <mlib.nodes.dagPose.DagPose.getMatrix>`、:meth:`DagPose.restore <mlib.nodes.dagPose.DagPose.restore>`、:meth:`Edge.getCenter <mlib.components.edge.Edge.getCenter>`、:meth:`Edge.getLength <mlib.components.edge.Edge.getLength>`、:meth:`Face.getArea <mlib.components.face.Face.getArea>`、:meth:`Face.getCenter <mlib.components.face.Face.getCenter>`、:meth:`Face.getNormal <mlib.components.face.Face.getNormal>`、:meth:`Face.getPointAtUV <mlib.components.face.Face.getPointAtUV>`、:meth:`Face.getUVAtPoint <mlib.components.face.Face.getUVAtPoint>`、:meth:`Joint.getBoneSegments <mlib.nodes.joint.Joint.getBoneSegments>`、:meth:`Mesh.getClosestPoint <mlib.nodes.mesh.Mesh.getClosestPoint>`、:meth:`Mesh.getClosestVertices <mlib.nodes.mesh.Mesh.getClosestVertices>`、:meth:`Mesh.getFaceVertexTangents <mlib.nodes.mesh.Mesh.getFaceVertexTangents>`、:meth:`Mesh.getMirrorVertexMap <mlib.nodes.mesh.Mesh.getMirrorVertexMap>`、:meth:`Mesh.getNormalData <mlib.nodes.mesh.Mesh.getNormalData>`、:meth:`Mesh.getPointsAtUV <mlib.nodes.mesh.Mesh.getPointsAtUV>`、:meth:`Mesh.getTangentData <mlib.nodes.mesh.Mesh.getTangentData>`、:meth:`Mesh.getVertexAdjacency <mlib.nodes.mesh.Mesh.getVertexAdjacency>`、:meth:`Mesh.getVertexNormals <mlib.nodes.mesh.Mesh.getVertexNormals>`、:meth:`Mesh.intersect <mlib.nodes.mesh.Mesh.intersect>`、:meth:`Mesh.reorderVertices <mlib.nodes.mesh.Mesh.reorderVertices>`、:meth:`Mesh.setFaceVertexNormals <mlib.nodes.mesh.Mesh.setFaceVertexNormals>`、:meth:`Mesh.setNormals <mlib.nodes.mesh.Mesh.setNormals>`、:meth:`Node.addAttr <mlib.nodes.node.Node.addAttr>`、:meth:`NurbsCurve.getArea <mlib.nodes.nurbsCurve.NurbsCurve.getArea>`、:meth:`NurbsCurve.getAtParam <mlib.nodes.nurbsCurve.NurbsCurve.getAtParam>`、:meth:`NurbsCurve.getClosestPoint <mlib.nodes.nurbsCurve.NurbsCurve.getClosestPoint>`、:meth:`NurbsCurve.getCollocatedCVGroups <mlib.nodes.nurbsCurve.NurbsCurve.getCollocatedCVGroups>`、:meth:`NurbsCurve.getLength <mlib.nodes.nurbsCurve.NurbsCurve.getLength>`、:meth:`NurbsCurve.getMatricesAlong <mlib.nodes.nurbsCurve.NurbsCurve.getMatricesAlong>`、:meth:`NurbsCurve.getParam <mlib.nodes.nurbsCurve.NurbsCurve.getParam>`、:meth:`NurbsCurve.getParamsAlong <mlib.nodes.nurbsCurve.NurbsCurve.getParamsAlong>`、:meth:`NurbsCurve.isPointOnCurve <mlib.nodes.nurbsCurve.NurbsCurve.isPointOnCurve>`、:meth:`NurbsSurface.getArea <mlib.nodes.nurbsSurface.NurbsSurface.getArea>`、:meth:`NurbsSurface.getAtParam <mlib.nodes.nurbsSurface.NurbsSurface.getAtParam>`、:meth:`NurbsSurface.getClosestPoint <mlib.nodes.nurbsSurface.NurbsSurface.getClosestPoint>`、:meth:`NurbsSurface.getRayIntersection <mlib.nodes.nurbsSurface.NurbsSurface.getRayIntersection>`、:meth:`NurbsSurface.isPointOnSurface <mlib.nodes.nurbsSurface.NurbsSurface.isPointOnSurface>`、:meth:`PointComponent.getPosition <mlib.components.pointComponent.PointComponent.getPosition>`、:meth:`PointComponent.setPosition <mlib.components.pointComponent.PointComponent.setPosition>`、:meth:`PointComponents.getCenter <mlib.components.pointComponent.PointComponents.getCenter>`、:meth:`PointComponents.getPosition <mlib.components.pointComponent.PointComponents.getPosition>`、:meth:`PointComponents.mirror <mlib.components.pointComponent.PointComponents.mirror>`、:meth:`PointComponents.setPosition <mlib.components.pointComponent.PointComponents.setPosition>`、:meth:`Shape.scaleGeometry <mlib.nodes.shape.Shape.scaleGeometry>`、:meth:`SkinCluster.restoreBindPose <mlib.nodes.skinCluster.SkinCluster.restoreBindPose>`、:meth:`Transform.getMatrix <mlib.nodes.transform.Transform.getMatrix>`、:meth:`Transform.getPivot <mlib.nodes.transform.Transform.getPivot>`、:meth:`Transform.getQuaternion <mlib.nodes.transform.Transform.getQuaternion>`、:meth:`Transform.getRotate <mlib.nodes.transform.Transform.getRotate>`、:meth:`Transform.getScale <mlib.nodes.transform.Transform.getScale>`、:meth:`Transform.getShear <mlib.nodes.transform.Transform.getShear>`、:meth:`Transform.getTranslation <mlib.nodes.transform.Transform.getTranslation>`、:meth:`Transform.mirrorGeometry <mlib.nodes.transform.Transform.mirrorGeometry>`、:meth:`Transform.mirrorTransform <mlib.nodes.transform.Transform.mirrorTransform>`、:meth:`Transform.replaceShapes <mlib.nodes.transform.Transform.replaceShapes>`、:meth:`Transform.scaleGeometry <mlib.nodes.transform.Transform.scaleGeometry>`、:meth:`Transform.setMatrix <mlib.nodes.transform.Transform.setMatrix>`、:meth:`Transform.setPivot <mlib.nodes.transform.Transform.setPivot>`、:meth:`Transform.setQuaternion <mlib.nodes.transform.Transform.setQuaternion>`、:meth:`Transform.setRotate <mlib.nodes.transform.Transform.setRotate>`、:meth:`Transform.setScale <mlib.nodes.transform.Transform.setScale>`、:meth:`Transform.setShear <mlib.nodes.transform.Transform.setShear>`、:meth:`Transform.setTranslation <mlib.nodes.transform.Transform.setTranslation>`、:meth:`Vertex.getNormal <mlib.components.vertex.Vertex.getNormal>`、:meth:`VertexFace.getNormal <mlib.components.vertexFace.VertexFace.getNormal>`、:meth:`VertexFace.getTangent <mlib.components.vertexFace.VertexFace.getTangent>`、:meth:`VertexFace.setNormal <mlib.components.vertexFace.VertexFace.setNormal>`、``_ControlPointShape.getPoints``、``_ControlPointShape.mirror``、``_ControlPointShape.setPoints``
+- 使う所(72): :meth:`Camera.getDirection <mlib.nodes.camera.Camera.getDirection>`、:meth:`Camera.getPoint <mlib.nodes.camera.Camera.getPoint>`、:meth:`Camera.setPoint <mlib.nodes.camera.Camera.setPoint>`、:meth:`DagNode.getBoundingBox <mlib.nodes.dagNode.DagNode.getBoundingBox>`、:meth:`DagPose.getMatrix <mlib.nodes.dagPose.DagPose.getMatrix>`、:meth:`DagPose.restore <mlib.nodes.dagPose.DagPose.restore>`、:meth:`Edge.getCenter <mlib.components.edge.Edge.getCenter>`、:meth:`Edge.getLength <mlib.components.edge.Edge.getLength>`、:meth:`Face.getArea <mlib.components.face.Face.getArea>`、:meth:`Face.getCenter <mlib.components.face.Face.getCenter>`、:meth:`Face.getNormal <mlib.components.face.Face.getNormal>`、:meth:`Face.getPointAtUV <mlib.components.face.Face.getPointAtUV>`、:meth:`Face.getUVAtPoint <mlib.components.face.Face.getUVAtPoint>`、:meth:`Joint.getBoneSegments <mlib.nodes.joint.Joint.getBoneSegments>`、:meth:`Mesh.getClosestPoint <mlib.nodes.mesh.Mesh.getClosestPoint>`、:meth:`Mesh.getClosestVertices <mlib.nodes.mesh.Mesh.getClosestVertices>`、:meth:`Mesh.getFaceVertexTangents <mlib.nodes.mesh.Mesh.getFaceVertexTangents>`、:meth:`Mesh.getMirrorVertexMap <mlib.nodes.mesh.Mesh.getMirrorVertexMap>`、:meth:`Mesh.getNormalData <mlib.nodes.mesh.Mesh.getNormalData>`、:meth:`Mesh.getPointsAtUV <mlib.nodes.mesh.Mesh.getPointsAtUV>`、:meth:`Mesh.getTangentData <mlib.nodes.mesh.Mesh.getTangentData>`、:meth:`Mesh.getVertexAdjacency <mlib.nodes.mesh.Mesh.getVertexAdjacency>`、:meth:`Mesh.getVertexNormals <mlib.nodes.mesh.Mesh.getVertexNormals>`、:meth:`Mesh.intersect <mlib.nodes.mesh.Mesh.intersect>`、:meth:`Mesh.reorderVertices <mlib.nodes.mesh.Mesh.reorderVertices>`、:meth:`Mesh.setFaceVertexNormals <mlib.nodes.mesh.Mesh.setFaceVertexNormals>`、:meth:`Mesh.setNormals <mlib.nodes.mesh.Mesh.setNormals>`、:meth:`Node.addAttr <mlib.nodes.node.Node.addAttr>`、:meth:`NurbsCurve.getArea <mlib.nodes.nurbsCurve.NurbsCurve.getArea>`、:meth:`NurbsCurve.getAtParam <mlib.nodes.nurbsCurve.NurbsCurve.getAtParam>`、:meth:`NurbsCurve.getClosestPoint <mlib.nodes.nurbsCurve.NurbsCurve.getClosestPoint>`、:meth:`NurbsCurve.getCollocatedCVGroups <mlib.nodes.nurbsCurve.NurbsCurve.getCollocatedCVGroups>`、:meth:`NurbsCurve.getLength <mlib.nodes.nurbsCurve.NurbsCurve.getLength>`、:meth:`NurbsCurve.getMatricesAlong <mlib.nodes.nurbsCurve.NurbsCurve.getMatricesAlong>`、:meth:`NurbsCurve.getParam <mlib.nodes.nurbsCurve.NurbsCurve.getParam>`、:meth:`NurbsCurve.getParamsAlong <mlib.nodes.nurbsCurve.NurbsCurve.getParamsAlong>`、:meth:`NurbsCurve.isPointOnCurve <mlib.nodes.nurbsCurve.NurbsCurve.isPointOnCurve>`、:meth:`NurbsSurface.getArea <mlib.nodes.nurbsSurface.NurbsSurface.getArea>`、:meth:`NurbsSurface.getAtParam <mlib.nodes.nurbsSurface.NurbsSurface.getAtParam>`、:meth:`NurbsSurface.getClosestPoint <mlib.nodes.nurbsSurface.NurbsSurface.getClosestPoint>`、:meth:`NurbsSurface.getRayIntersection <mlib.nodes.nurbsSurface.NurbsSurface.getRayIntersection>`、:meth:`NurbsSurface.isPointOnSurface <mlib.nodes.nurbsSurface.NurbsSurface.isPointOnSurface>`、:meth:`PointComponent.getPosition <mlib.components.pointComponent.PointComponent.getPosition>`、:meth:`PointComponent.setPosition <mlib.components.pointComponent.PointComponent.setPosition>`、:meth:`PointComponents.getCenter <mlib.components.pointComponent.PointComponents.getCenter>`、:meth:`PointComponents.getPosition <mlib.components.pointComponent.PointComponents.getPosition>`、:meth:`PointComponents.mirror <mlib.components.pointComponent.PointComponents.mirror>`、:meth:`PointComponents.setPosition <mlib.components.pointComponent.PointComponents.setPosition>`、:meth:`Shape.scaleGeometry <mlib.nodes.shape.Shape.scaleGeometry>`、:meth:`SkinCluster.restoreBindPose <mlib.nodes.skinCluster.SkinCluster.restoreBindPose>`、:meth:`Transform.getMatrix <mlib.nodes.transform.Transform.getMatrix>`、:meth:`Transform.getPivot <mlib.nodes.transform.Transform.getPivot>`、:meth:`Transform.getQuaternion <mlib.nodes.transform.Transform.getQuaternion>`、:meth:`Transform.getRotate <mlib.nodes.transform.Transform.getRotate>`、:meth:`Transform.getScale <mlib.nodes.transform.Transform.getScale>`、:meth:`Transform.getShear <mlib.nodes.transform.Transform.getShear>`、:meth:`Transform.getTranslation <mlib.nodes.transform.Transform.getTranslation>`、:meth:`Transform.mirrorGeometry <mlib.nodes.transform.Transform.mirrorGeometry>`、:meth:`Transform.mirrorTransform <mlib.nodes.transform.Transform.mirrorTransform>`、:meth:`Transform.replaceShapes <mlib.nodes.transform.Transform.replaceShapes>`、:meth:`Transform.scaleGeometry <mlib.nodes.transform.Transform.scaleGeometry>`、:meth:`Transform.setMatrix <mlib.nodes.transform.Transform.setMatrix>`、:meth:`Transform.setPivot <mlib.nodes.transform.Transform.setPivot>`、:meth:`Transform.setQuaternion <mlib.nodes.transform.Transform.setQuaternion>`、:meth:`Transform.setRotate <mlib.nodes.transform.Transform.setRotate>`、:meth:`Transform.setScale <mlib.nodes.transform.Transform.setScale>`、:meth:`Transform.setShear <mlib.nodes.transform.Transform.setShear>`、:meth:`Transform.setTranslation <mlib.nodes.transform.Transform.setTranslation>`、:meth:`Vertex.getNormal <mlib.components.vertex.Vertex.getNormal>`、:meth:`VertexFace.getNormal <mlib.components.vertexFace.VertexFace.getNormal>`、:meth:`VertexFace.getTangent <mlib.components.vertexFace.VertexFace.getTangent>`、:meth:`VertexFace.setNormal <mlib.components.vertexFace.VertexFace.setNormal>`
 
 .. _argument-zeroScaleOrient:
 

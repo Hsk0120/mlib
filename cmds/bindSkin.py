@@ -17,7 +17,9 @@ _REJECTED_FLAGS = frozenset(("query", "q", "edit", "e"))
 _FILE_FLAGS = (("normalizeWeights", "nw", "normalizeWeights"), ("obeyMaxInfluences", "omi", "maintainMaxInfluences"), ("skinMethod", "sm", "skinningMethod"))
 
 
-def bindSkin(joints, geometry, *, maximumInfluences=_UNSET, mi=_UNSET, weights=None, nameMap=None, replace=None, namespaceMap=None, method="index", **kwargs):
+def bindSkin(
+    influences, geometry, *, maximumInfluences=_UNSET, mi=_UNSET, weightsFile=None, nameMap=None, replace=None, namespaceMap=None, method="index", **kwargs
+):
     """形状を指定したインフルエンスへバインドする。
 
     MayaのBind Skinと同じく ``cmds.skinCluster`` でバインドする。既定では、指定したjointだけを
@@ -25,14 +27,14 @@ def bindSkin(joints, geometry, *, maximumInfluences=_UNSET, mi=_UNSET, weights=N
     選択状態は使わない。形状がすでにskinClusterで変形されている場合は、何もせずエラーにする。
     fast引数は無い(OpenMayaにバインドと同じ機能が無いため)。Undoが有効なら1回で戻せる。
 
-    ``weights`` に :meth:`SkinCluster.exportWeights <mlib.nodes.skinCluster.SkinCluster.exportWeights>` で
+    ``weightsFile`` に :meth:`SkinCluster.exportWeights <mlib.nodes.skinCluster.SkinCluster.exportWeights>` で
     書き出したファイルを指定すると、バインドしたあとにファイルの内容を書き込む。書き込むのは、ウェイト・
     DQブレンドウェイト・設定・ロック・ngSkinTools2のレイヤーで、規則は :meth:`SkinCluster.setWeightsData
     <mlib.nodes.skinCluster.SkinCluster.setWeightsData>` と同じ。
 
-    - ``joints`` がNoneなら、ファイルのインフルエンスのうち、シーンにあるものでバインドする。
+    - ``influences`` がNoneなら、ファイルのインフルエンスのうち、シーンにあるものでバインドする。
       ファイルの名前とシーンの名前は ``nameMap``・``replace``・``namespaceMap`` で対応付ける。
-    - ``joints`` を指定した場合も、ファイルのインフルエンスでシーンにあるものは、
+    - ``influences`` を指定した場合も、ファイルのインフルエンスでシーンにあるものは、
       ウェイト0で追加してから書き込む。
     - 設定(最大インフルエンス数・その維持・正規化・スキニングの方法)は、引数で指定しなければ
       ファイルの値でバインドする。書き込んだあとはファイルの値になる。
@@ -41,13 +43,13 @@ def bindSkin(joints, geometry, *, maximumInfluences=_UNSET, mi=_UNSET, weights=N
     書き込みの途中で失敗した場合は、バインドも含めて元へ戻す。
 
     Args:
-        joints (Node | str | Iterable[Node | str] | None): インフルエンスにするtransform(jointなど)。
-            Noneなら ``weights`` のファイルのインフルエンスを使う(``weights`` が必要)。
-        geometry (str | Node): Mayaがバインドできる形状、またはそのtransform。``weights`` を使うときはMesh。
+        influences (Node | str | Iterable[Node | str] | None): インフルエンスにするtransform(jointなど)。
+            Noneなら ``weightsFile`` のファイルのインフルエンスを使う(``weightsFile`` が必要)。
+        geometry (str | Node): Mayaがバインドできる形状、またはそのtransform。``weightsFile`` を使うときはMesh。
         maximumInfluences (int | None): 1つの頂点に割り当てるインフルエンスの最大数。正の整数。
-            Noneなら ``weights`` のファイルの値を使い、ファイルが無ければ4にする。既定はNone。
+            Noneなら ``weightsFile`` のファイルの値を使い、ファイルが無ければ4にする。既定はNone。
         mi (int | None): maximumInfluencesの短縮名。maximumInfluencesと同時には指定できない。
-        weights (str | os.PathLike | None): ``mlib.skinWeights`` 形式のファイル。Noneなら読み込まない。既定はNone。
+        weightsFile (str | os.PathLike | None): ``mlib.skinWeights`` 形式のファイル。Noneなら読み込まない。既定はNone。
         nameMap (dict[str, str] | None): ファイルのインフルエンスの名前(名前空間を除いたもの)の対応表。既定はNone。
         replace (Iterable[tuple[str, str]] | None): ファイルのインフルエンスの名前へ、順に当てる文字列の置換。既定はNone。
         namespaceMap (dict[str, str] | None): ファイルのインフルエンスの名前空間の対応。既定はNone。
@@ -62,9 +64,9 @@ def bindSkin(joints, geometry, *, maximumInfluences=_UNSET, mi=_UNSET, weights=N
 
     Raises:
         TypeError: maximumInfluencesと短縮名 ``mi`` を同時に指定した場合、query・editフラグを渡した場合、
-            または ``weights`` なしで対応付けの引数を渡した場合。
+            または ``weightsFile`` なしで対応付けの引数を渡した場合。
         ValueError: インフルエンスが空の場合、maximumInfluencesが正の整数でない場合、
-            形状がすでにスキニングされている場合、``joints`` と ``weights`` が両方Noneの場合、
+            形状がすでにスキニングされている場合、``influences`` と ``weightsFile`` が両方Noneの場合、
             またはファイルの形式・頂点数・インフルエンスが合わない場合。
         OSError: ファイルを読み込めない場合。
         RuntimeError: 名前からノードが見つからない場合、またはMayaがバインドを拒否した場合。
@@ -72,11 +74,11 @@ def bindSkin(joints, geometry, *, maximumInfluences=_UNSET, mi=_UNSET, weights=N
     Examples:
         >>> import mlib
         >>> skin = mlib.bindSkin([hip, knee, ankle], "leg_geo", maximumInfluences=3)
-        >>> skin = mlib.bindSkin(None, "leg_geo", weights="leg_weights.json", namespaceMap={"chrA": "chrB"})
+        >>> skin = mlib.bindSkin(None, "leg_geo", weightsFile="leg_weights.json", namespaceMap={"chrA": "chrB"})
 
         >>> skin.exportWeights("body_weights.json")
         >>> cmds.delete(skin)
-        >>> skin = mlib.bindSkin(None, "body_geo", weights="body_weights.json")
+        >>> skin = mlib.bindSkin(None, "body_geo", weightsFile="body_weights.json")
     """
     # nodesはcmdsを参照するため、循環importを避けて関数内で読み込む。
     from ..nodes.node import Node, Nodes
@@ -89,17 +91,17 @@ def bindSkin(joints, geometry, *, maximumInfluences=_UNSET, mi=_UNSET, weights=N
     if maximumInfluences is not None and (isinstance(maximumInfluences, bool) or not isinstance(maximumInfluences, int) or maximumInfluences < 1):
         raise ValueError("maximumInfluencesは正のintで指定してください")
     saved = None
-    if weights is None:
+    if weightsFile is None:
         if nameMap is not None or replace is not None or namespaceMap is not None or method != "index":
-            raise TypeError("nameMap・replace・namespaceMap・methodを使うにはweightsが必要です")
-        if joints is None:
-            raise ValueError("weightsを指定しない場合はjointsが必要です")
-        influences = [Node(name) for name in Nodes._resolve_inputs(joints)]
+            raise TypeError("nameMap・replace・namespaceMap・methodを使うにはweightsFileが必要です")
+        if influences is None:
+            raise ValueError("weightsFileを指定しない場合はinfluencesが必要です")
+        resolved_influences = [Node(name) for name in Nodes._resolve_inputs(influences)]
     else:
-        saved, influences = _load_weights(weights, geometry, nameMap, replace, namespaceMap, method)
-        if joints is not None:
-            influences = [Node(name) for name in Nodes._resolve_inputs(joints)]
-    if not influences:
+        saved, resolved_influences = _load_weights(weightsFile, geometry, nameMap, replace, namespaceMap, method)
+        if influences is not None:
+            resolved_influences = [Node(name) for name in Nodes._resolve_inputs(influences)]
+    if not resolved_influences:
         raise ValueError("インフルエンスを1つ以上指定してください")
     target = Node(Object._input_name(geometry))
     if SkinCluster._geometry_skin_uuids(target):
@@ -114,7 +116,7 @@ def bindSkin(joints, geometry, *, maximumInfluences=_UNSET, mi=_UNSET, weights=N
     for long, short, default in _DEFAULT_FLAGS:
         if long not in flags and short not in flags:
             flags[long] = default
-    names = [node._full_name() for node in influences]
+    names = [node._full_name() for node in resolved_influences]
     if saved is None:
         with undoChunk("mlibBindSkin"):
             result = cmds.skinCluster(names, target._full_name(), **flags)
@@ -124,7 +126,7 @@ def bindSkin(joints, geometry, *, maximumInfluences=_UNSET, mi=_UNSET, weights=N
 
     with undoTransaction("mlibBindSkin"):
         skin = Node(cmds.skinCluster(names, target._full_name(), **flags)[0])
-        data, nodes, report = skin._prepare_weights_data(saved["data"], NameMapping(nameMap, replace=replace, namespaceMap=namespaceMap), method)
+        data, nodes, report = skin._prepare_weights_data(saved["data"], NameMapping(nameMap, replacements=replace, namespaceMap=namespaceMap), method)
         skin._apply_weights_data(data, nodes, method, report, False)
     report.warn(f"SkinCluster {skin.getName()}")
     return skin
@@ -185,7 +187,7 @@ def _load_weights(path, geometry, nameMap, replace, namespaceMap, method):
     from ..nodes.skinCluster import SkinCluster
 
     SkinCluster._require_choice(method, "method", ("index", "position"))
-    mapping = NameMapping(nameMap, replace=replace, namespaceMap=namespaceMap)
+    mapping = NameMapping(nameMap, replacements=replace, namespaceMap=namespaceMap)
     _, data = file._load(path, SkinCluster._WEIGHTS_FORMAT, SkinCluster._WEIGHTS_VERSION)
     saved = SkinCluster._parse_weights_data(data)
     shape = Node(Object._input_name(geometry)).mpath()

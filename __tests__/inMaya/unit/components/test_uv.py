@@ -205,7 +205,7 @@ class UVTest(_Case):
         before = _uvs(name)
         uvs.setPosition((0.5, 0.5), relative=True)
         self.assertPointsAlmostEqual([_uvs(name)[0], _uvs(name)[1]], [(u + 0.5, v + 0.5) for u, v in before[:2]])
-        uvs.setPosition([(1.0, 0.0), (0.0, 1.0)], relative=True, each=True, check=True)
+        uvs.setPosition([(1.0, 0.0), (0.0, 1.0)], relative=True, perComponent=True, check=True)
         self.assertPointsAlmostEqual([_uvs(name)[0], _uvs(name)[1]], [(before[0][0] + 1.5, before[0][1] + 0.5), (before[1][0] + 0.5, before[1][1] + 1.5)])
         with self.assertRaises(TypeError):
             uv.setPosition((0.0, 0.0), relative=1)
@@ -215,23 +215,23 @@ class UVTest(_Case):
         shape = self.cube()
         name = shape.getName(full=True)
         uvs = shape.getUVs([0, 5, 2])
-        self.assertIsNone(uvs.setPosition([(0.1, 0.2), (0.3, 0.4), (0.5, 0.6)], each=True))
+        self.assertIsNone(uvs.setPosition([(0.1, 0.2), (0.3, 0.4), (0.5, 0.6)], perComponent=True))
         values = _uvs(name)
         self.assertPointsAlmostEqual([values[0], values[5], values[2]], [(0.1, 0.2), (0.3, 0.4), (0.5, 0.6)])
         uvs.setPosition(0.75, axis="u")
-        uvs.setPosition([1, 2, 3], axis="v", each=True)
+        uvs.setPosition([1, 2, 3], axis="v", perComponent=True)
         values = _uvs(name)
         self.assertPointsAlmostEqual([values[0], values[5], values[2]], [(0.75, 1), (0.75, 2), (0.75, 3)])
         uvs.setPosition((0.5, 0.5))
         values = _uvs(name)
         self.assertPointsAlmostEqual([values[0], values[5], values[2]], [(0.5, 0.5)] * 3)
-        uvs.setPosition(uvs.getPosition(), each=True)  # getPositionの結果をそのまま渡せる
+        uvs.setPosition(uvs.getPosition(), perComponent=True)  # getPositionの結果をそのまま渡せる
         # 空の集まりは、入力を確かめるだけで何もしない。
         empty = shape.getUVs([])
         self.flushUndo()
-        self.assertIsNone(empty.setPosition([], each=True))
+        self.assertIsNone(empty.setPosition([], perComponent=True))
         self.assertIsNone(empty.setPosition(0.5, axis="u"))
-        self.assertIsNone(empty.setPosition([], axis="v", each=True))
+        self.assertIsNone(empty.setPosition([], axis="v", perComponent=True))
         self.assertUndoEmpty()
         with self.assertRaises(ValueError):
             empty.setPosition(0.5, axis="x")
@@ -258,9 +258,9 @@ class UVTest(_Case):
         self.check_undo(name, lambda: shape.getUVs(1).setPosition(0.7, axis="u"), uv=True)
         self.check_undo(name, lambda: shape.getUVs(1).setPosition(0.7, axis="v"), uv=True)
         uvs = shape.getUVs([2, 3])
-        self.check_undo(name, lambda: uvs.setPosition([(0.1, 0.1), (0.2, 0.2)], each=True), uv=True)
+        self.check_undo(name, lambda: uvs.setPosition([(0.1, 0.1), (0.2, 0.2)], perComponent=True), uv=True)
         self.check_undo(name, lambda: uvs.setPosition((0.3, 0.3)), uv=True)
-        self.check_undo(name, lambda: uvs.setPosition([0.4, 0.5], axis="u", each=True), uv=True)
+        self.check_undo(name, lambda: uvs.setPosition([0.4, 0.5], axis="u", perComponent=True), uv=True)
         self.check_undo(name, lambda: uvs.setPosition(0.6, axis="v"), uv=True)
 
     def test_fast_matches_normal_without_undo(self):
@@ -269,9 +269,9 @@ class UVTest(_Case):
             ("UV.setPosition", lambda shape, fast: shape.getUVs(4).setPosition((0.3, 0.7), fast=fast)),
             ("UV axis=u", lambda shape, fast: shape.getUVs(4).setPosition(0.3, fast=fast, axis="u")),
             ("UV axis=v", lambda shape, fast: shape.getUVs(4).setPosition(0.3, fast=fast, axis="v")),
-            ("UVs each", lambda shape, fast: shape.getUVs([1, 4]).setPosition([(0, 1), (1, 0)], fast=fast, each=True)),
+            ("UVs each", lambda shape, fast: shape.getUVs([1, 4]).setPosition([(0, 1), (1, 0)], fast=fast, perComponent=True)),
             ("UVs.setPosition", lambda shape, fast: shape.getUVs([1, 4]).setPosition((0.2, 0.4), fast=fast)),
-            ("UVs axis=u each", lambda shape, fast: shape.getUVs([1, 4]).setPosition([0.1, 0.9], fast=fast, axis="u", each=True)),
+            ("UVs axis=u each", lambda shape, fast: shape.getUVs([1, 4]).setPosition([0.1, 0.9], fast=fast, axis="u", perComponent=True)),
             ("UVs axis=v", lambda shape, fast: shape.getUVs([1, 4]).setPosition(0.6, fast=fast, axis="v")),
         )
         for label, action in actions:
@@ -297,19 +297,19 @@ class UVTest(_Case):
                 (ValueError, lambda: uv.setPosition(0.5, axis="x")),
                 (ValueError, lambda: uv.setPosition(0.5, axis="uv")),
                 (ValueError, lambda: uv.setPosition(float("nan"), axis="v")),
-                (ValueError, lambda: uvs.setPosition([(0, 0)], each=True)),
-                (TypeError, lambda: uvs.setPosition([(0, 0), (0, "a")], each=True)),
-                (TypeError, lambda: uvs.setPosition("abcd", each=True)),
-                (ValueError, lambda: uvs.setPosition([1, 2, 3], axis="u", each=True)),
+                (ValueError, lambda: uvs.setPosition([(0, 0)], perComponent=True)),
+                (TypeError, lambda: uvs.setPosition([(0, 0), (0, "a")], perComponent=True)),
+                (TypeError, lambda: uvs.setPosition("abcd", perComponent=True)),
+                (ValueError, lambda: uvs.setPosition([1, 2, 3], axis="u", perComponent=True)),
                 (TypeError, lambda: uvs.setPosition("ab", axis="v")),
-                (TypeError, lambda: uvs.setPosition("ab", axis="v", each=True)),
+                (TypeError, lambda: uvs.setPosition("ab", axis="v", perComponent=True)),
                 # each と値の形の食い違いは TypeError(1組・数値1つを each=True、並びを each=False)。
-                (TypeError, lambda: uvs.setPosition((0.5, 0.5), each=True)),
+                (TypeError, lambda: uvs.setPosition((0.5, 0.5), perComponent=True)),
                 (TypeError, lambda: uvs.setPosition([(0.1, 0.2), (0.3, 0.4)])),
-                (TypeError, lambda: uvs.setPosition(0.5, axis="u", each=True)),
+                (TypeError, lambda: uvs.setPosition(0.5, axis="u", perComponent=True)),
                 (TypeError, lambda: uvs.setPosition([0.1, 0.2], axis="u")),
-                (TypeError, lambda: uvs.setPosition([(0, 0), (1, 1)], each=1)),
-                (TypeError, lambda: uvs.setPosition(0.5, axis=None, each=True)),
+                (TypeError, lambda: uvs.setPosition([(0, 0), (1, 1)], perComponent=1)),
+                (TypeError, lambda: uvs.setPosition(0.5, axis=None, perComponent=True)),
                 (TypeError, lambda: uvs.setPosition(0.5, axis=1)),
                 (ValueError, lambda: uvs.setPosition(0.5, axis="z")),
             ),

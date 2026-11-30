@@ -34,12 +34,12 @@ class DetailQueryTest(NamespaceCase):
         node = mlib.getNode(cmds.createNode("plusMinusAverage", name=self.ns + ":sum"))
         element = node.getPlug("input3D")[13]
         self.assertTrue(element.isValid())
-        self.assertFalse(element.isValid(elements=True))
-        self.assertFalse(element.getChildren()[0].isValid(elements=True))
+        self.assertFalse(element.isValid(checkElementExists=True))
+        self.assertFalse(element.getChildren()[0].isValid(checkElementExists=True))
         self.assertEqual(node.getPlug("input3D").getIndices(), [])
         element.set((1, 2, 3))
-        self.assertTrue(element.isValid(elements=True))
-        self.assertTrue(element.getChildren()[0].isValid(elements=True))
+        self.assertTrue(element.isValid(checkElementExists=True))
+        self.assertTrue(element.getChildren()[0].isValid(checkElementExists=True))
 
     def test_container_connections(self):
         """getContainerはメンバーだけコンテナを返し、getExternalConnectionsは外のノードとつながるPlugを返す。"""

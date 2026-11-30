@@ -55,14 +55,14 @@ def _require_bool(value: bool, name: str) -> bool:
     """
     ...
 
-def _pick_alias(long: object, short: object, longName: str, shortName: str, default: object = ...) -> Any:
+def _pick_alias(long_value: object, short_value: object, long_name: str, short_name: str, default: object = ...) -> Any:
     """長い名前と短縮名の引数から、指定された方の値を選ぶ。
 
     Args:
-        long (object): 長い名前の引数の値。指定されていなければ ``_UNSET``。
-        short (object): 短縮名の引数の値。指定されていなければ ``_UNSET``。
-        longName (str): 長い名前の引数名。例外メッセージに使う。
-        shortName (str): 短縮名の引数名。例外メッセージに使う。
+        long_value (object): 長い名前の引数の値。指定されていなければ ``_UNSET``。
+        short_value (object): 短縮名の引数の値。指定されていなければ ``_UNSET``。
+        long_name (str): 長い名前の引数名。例外メッセージに使う。
+        short_name (str): 短縮名の引数名。例外メッセージに使う。
         default (object): どちらも指定されていないときに返す値。``_UNSET`` なら、必須の引数として例外にする。
 
     Returns:

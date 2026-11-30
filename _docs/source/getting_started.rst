@@ -185,7 +185,7 @@ Mayaのコマンドのフラグを受け取る入口(``mlib.ls`` 等)は、Maya�
 .. code-block:: python
 
    mesh.getSetNames(kind="color")                    # 対象の種類(UVセットかカラーセットか)
-   curve.getAtParam(0.5, what="tangent")             # 取得するもの
+   curve.getAtParam(0.5, resultType="tangent")             # 取得するもの
    mesh.getBorder(type="vertex")                     # 返すコンポーネントの種類
    node.getShape(all=True)                           # 全部
 

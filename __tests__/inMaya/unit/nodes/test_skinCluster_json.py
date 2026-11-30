@@ -396,7 +396,7 @@ class BindSkinTest(SkinWeightsCase):
     """bindSkin のファイルからの作成。"""
 
     def test_bind_from_file(self):
-        """bindSkinのweightsにファイルを渡すと、ファイルのインフルエンス・ウェイト・設定でバインドし、1回のUndoでskinClusterが消える。"""
+        """bindSkinのweightsFileにファイルを渡すと、ファイルのインフルエンス・ウェイト・設定でバインドし、1回のUndoでskinClusterが消える。"""
         self.skin.setMode("dualQuaternion", kind="skinning")
         self.skin.setMaxInfluences(3, maintain=False)
         cmds.setAttr(self.joints[1] + ".liw", True)
@@ -404,7 +404,7 @@ class BindSkinTest(SkinWeightsCase):
         self.skin.exportWeights(self.path)
         mesh = self.makePlane(self.ns, "fresh", 4)
         self.flushUndo()
-        skin = mlib.bindSkin(None, mesh, weights=self.path)
+        skin = mlib.bindSkin(None, mesh, weightsFile=self.path)
         self.assertIsInstance(skin, SkinCluster)
         self.assertEqual([node.getName(full=True) for node in skin.getInfluences()], self.joints)
         actual = skin.getWeightsData()
@@ -414,7 +414,7 @@ class BindSkinTest(SkinWeightsCase):
         self.assertFalse(cmds.ls(cmds.listHistory(mesh) or [], type="skinCluster"))
 
     def test_bind_from_file_with_namespace_and_position(self):
-        """bindSkinのweightsはnamespaceMapとmethod="position"を受け、別の名前空間のジョイントへ同じウェイトでバインドする。"""
+        """bindSkinのweightsFileはnamespaceMapとmethod="position"を受け、別の名前空間のジョイントへ同じウェイトでバインドする。"""
         expected = self.allWeights()
         self.skin.exportWeights(self.path)
         other = self.ns + "B"
@@ -422,7 +422,7 @@ class BindSkinTest(SkinWeightsCase):
         self.extra_namespaces.append(other)
         joints = self.makeJoints(other)
         mesh = self.makePlane(other, "mesh", 4)
-        skin = mlib.bindSkin(None, mesh, weights=self.path, namespaceMap={self.ns: other}, method="position")
+        skin = mlib.bindSkin(None, mesh, weightsFile=self.path, namespaceMap={self.ns: other}, method="position")
         self.assertEqual([node.getName(full=True) for node in skin.getInfluences()], joints)
         self.assertRowsAlmostEqual(self.allWeights(skin, joints), expected, places=12)
 
@@ -431,7 +431,7 @@ class BindSkinTest(SkinWeightsCase):
         self.skin.exportWeights(self.path)
         mesh = self.makePlane(self.ns, "dense", 8)
         with self.assertRaises(ValueError):
-            mlib.bindSkin(None, mesh, weights=self.path)
+            mlib.bindSkin(None, mesh, weightsFile=self.path)
         self.assertFalse(cmds.ls(cmds.listHistory(mesh) or [], type="skinCluster"))
         with self.assertRaises(ValueError):
             mlib.bindSkin(None, mesh)
@@ -439,7 +439,7 @@ class BindSkinTest(SkinWeightsCase):
             mlib.bindSkin(self.joints, mesh, namespaceMap={"a": "b"})
 
     def test_bind_without_file_is_unchanged(self):
-        """weightsを渡さないbindSkinは、maxInfluencesが4で正規化がinteractiveの既定のままバインドする。"""
+        """weightsFileを渡さないbindSkinは、maxInfluencesが4で正規化がinteractiveの既定のままバインドする。"""
         mesh = self.makePlane(self.ns, "plain", 2)
         skin = mlib.bindSkin(self.joints[:2], mesh)
         self.assertEqual(skin.getMaxInfluences(), 4)

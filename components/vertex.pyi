@@ -43,16 +43,16 @@ class Vertex(PointComponent):
         """
         ...
     @overload
-    def getConnected(self, *, type: Literal["face"]) -> Faces: ...
+    def getConnected(self, *, componentType: Literal["face"]) -> Faces: ...
     @overload
-    def getConnected(self, *, type: Literal["edge"]) -> Edges: ...
+    def getConnected(self, *, componentType: Literal["edge"]) -> Edges: ...
     @overload
-    def getConnected(self, *, type: Literal["vertex"] = ...) -> Vertices: ...
+    def getConnected(self, *, componentType: Literal["vertex"] = ...) -> Vertices: ...
     @overload
-    def getConnected(self, *, type: str = ...) -> Vertices | Edges | Faces:
+    def getConnected(self, *, componentType: str = ...) -> Vertices | Edges | Faces:
         """この頂点の隣にあるコンポーネントを取得する。
 
-        ``type`` で、取得する種類を選ぶ。:meth:`Face.getConnected <mlib.components.face.Face.getConnected>` と同じく、
+        ``componentType`` で、取得する種類を選ぶ。:meth:`Face.getConnected <mlib.components.face.Face.getConnected>` と同じく、
         自身は含めない。頂点を形づくる要素は頂点自身だけなので、集まるエッジ・触れている面はそのまま含める。
 
         - ``"vertex"``: エッジでつながった隣の頂点(``MItMeshVertex.getConnectedVertices``)。
@@ -60,14 +60,14 @@ class Vertex(PointComponent):
         - ``"face"``: この頂点に触れている面(``MItMeshVertex.getConnectedFaces``。:meth:`getFaces` と同じ)。
 
         Args:
-            type (str): 取得する種類。``"vertex"``・``"edge"``・``"face"``。既定は ``"vertex"``。
+            componentType (str): 取得する種類。``"vertex"``・``"edge"``・``"face"``。既定は ``"vertex"``。
 
         Returns:
-            Vertices | Edges | Faces: ``type`` に合う集まり。番号の小さい順に並び、重なりは無い。
+            Vertices | Edges | Faces: ``componentType`` に合う集まり。番号の小さい順に並び、重なりは無い。
 
         Raises:
-            TypeError: typeが文字列でない場合。
-            ValueError: typeが ``"vertex"``・``"edge"``・``"face"`` のどれでもない場合。
+            TypeError: componentTypeが文字列でない場合。
+            ValueError: componentTypeが ``"vertex"``・``"edge"``・``"face"`` のどれでもない場合。
             IndexError: 番号が今の範囲の外にある場合。
             RuntimeError: Shapeが無効な場合。
         """
@@ -145,7 +145,7 @@ class Vertex(PointComponent):
             colorSet (str | None): カラーセットの名前。Noneなら現在のカラーセット(無ければMayaが ``colorSet1`` を作る)。
                 名前を指定する場合は、そのカラーセットがすでにある必要がある。既定はNone。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -247,7 +247,7 @@ class Vertices(PointComponents):
     def getEdges(self) -> list[Edges]:
         """各要素の :meth:`~mlib.components.vertex.Vertex.getEdges` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def getConnected(self, *, type: str = ...) -> list[Vertices | Edges | Faces]:
+    def getConnected(self, *, componentType: str = ...) -> list[Vertices | Edges | Faces]:
         """各要素の :meth:`~mlib.components.vertex.Vertex.getConnected` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def getVertexFaces(self) -> list[VertexFaces]:

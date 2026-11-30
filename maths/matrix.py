@@ -1129,7 +1129,7 @@ class Matrix(om2.MMatrix):
         result.z = _GET(self, index * 4 + 2) * sign
         return result
 
-    def extract(self, what):
+    def extract(self, component):
         """成分の1つだけを持つマトリクスを返す。
 
         - ``"translate"``: 平行移動(番号12〜14)だけ。3x3部分は単位マトリクス。分解しない。
@@ -1143,14 +1143,14 @@ class Matrix(om2.MMatrix):
         ``extract("scale") * extract("rotate") * extract("translate")`` が自身(誤差の範囲)になる。
 
         Args:
-            what (str): 取り出す成分。``"translate"``・``"rotate"``・``"scale"``・``"3x3"`` のどれか。
+            component (str): 取り出す成分。``"translate"``・``"rotate"``・``"scale"``・``"3x3"`` のどれか。
 
         Returns:
             Matrix: 自身と同じクラスの新しいマトリクス。
 
         Raises:
-            TypeError: whatが文字列でない場合。
-            ValueError: whatが上のどれでもない場合、または ``"rotate"``・``"scale"`` で分解できない場合
+            TypeError: componentが文字列でない場合。
+            ValueError: componentが上のどれでもない場合、または ``"rotate"``・``"scale"`` で分解できない場合
                 (いずれかのスケール軸がゼロなど)。
 
         Note:
@@ -1158,20 +1158,20 @@ class Matrix(om2.MMatrix):
             ときにスケール・シアーを含んだ3x3(平行移動だけを除いたもの)を返し、正規直交にならない(Maya 2027で確認)。
             スケールやシアーのあるマトリクスでは、``extract("rotate")`` と結果が違う。
         """
-        what = _require_choice(what, "what", _EXTRACT_PARTS)
+        component = _require_choice(component, "component", _EXTRACT_PARTS)
         result = _new(type(self))
-        if what == "translate":
+        if component == "translate":
             _SET(result, 12, _GET(self, 12))
             _SET(result, 13, _GET(self, 13))
             _SET(result, 14, _GET(self, 14))
             return result
-        if what == "3x3":
+        if component == "3x3":
             for row in range(3):
                 for column in range(3):
                     _SET(result, row * 4 + column, _GET(self, row * 4 + column))
             return result
         tm = self._checked_transformation()
-        if what == "rotate":
+        if component == "rotate":
             return type(self)._wrap(_MQuaternion.asMatrix(tm.rotation(asQuaternion=True)))
         return _compose_into(result, None, None, tuple(tm.scale(_K_TRANSFORM)), tuple(tm.shear(_K_TRANSFORM)))
 
@@ -1310,7 +1310,7 @@ class Matrix(om2.MMatrix):
         rotation = _MQuaternion.slerp(start.rotation(asQuaternion=True), end.rotation(asQuaternion=True), weight)
         return _compose_into(_new(type(self)), translate, _rotate_matrix(rotation), scale, shear)
 
-    def transformPoint(self, value):
+    def transformPoint(self, point):
         """位置をこのマトリクスで変換する。平行移動も含めて変換する。
 
         入力のXYZをw=1として扱う。MPointを渡した場合も、元のwは無視する。
@@ -1319,20 +1319,20 @@ class Matrix(om2.MMatrix):
         位置とマトリクスの平行移動は同じ距離の単位として扱い、UIの単位へは換算しない。
 
         Args:
-            value (om2.MVector | om2.MPoint | Iterable[float]): 変換するXYZの位置。MPointのwは使わない。
+            point (om2.MVector | om2.MPoint | Iterable[float]): 変換するXYZの位置。MPointのwは使わない。
 
         Returns:
             Translate: 変換した位置の新しい値。入力の型が派生クラスでも引き継がず、派生クラスで足したPythonの状態も引き継がない。
 
         Raises:
-            TypeError: valueが3つの数値の並びでない場合。
-            ValueError: valueの成分の数が3でない場合。
+            TypeError: pointが3つの数値の並びでない場合。
+            ValueError: pointの成分の数が3でない場合。
         """
         result = _zero(Translate)
-        if isinstance(value, _MVector):
-            _MVector.__iadd__(result, value)
+        if isinstance(point, _MVector):
+            _MVector.__iadd__(result, point)
         else:
-            x, y, z = _xyz(value)
+            x, y, z = _xyz(point)
             result.x = x
             result.y = y
             result.z = z
@@ -1342,28 +1342,28 @@ class Matrix(om2.MMatrix):
         result.z += _GET(self, 14)
         return result
 
-    def transformVector(self, value):
+    def transformVector(self, vector):
         """方向をこのマトリクスで変換する。平行移動は含めない。
 
-        XYZをw=0として扱い、``Vector(value) * matrix`` と同じ変換をする。MPointのwは無視する。
+        XYZをw=0として扱い、``Vector(vector) * matrix`` と同じ変換をする。MPointのwは無視する。
         正規化・法線向けの逆転置での変換・UIの単位への換算はしない。
         スケールやシアーで長さが変わる分も、そのまま結果に入る。自身と入力値は変更しない。
 
         Args:
-            value (om2.MVector | om2.MPoint | Iterable[float]): 変換するXYZの方向。
+            vector (om2.MVector | om2.MPoint | Iterable[float]): 変換するXYZの方向。
 
         Returns:
             Vector: 変換した方向の新しい値。入力の型が派生クラスでも引き継がず、派生クラスで足したPythonの状態も引き継がない。
 
         Raises:
-            TypeError: valueが3つの数値の並びでない場合。
-            ValueError: valueの成分の数が3でない場合。
+            TypeError: vectorが3つの数値の並びでない場合。
+            ValueError: vectorの成分の数が3でない場合。
         """
         result = _zero(Vector)
-        if isinstance(value, _MVector):
-            _MVector.__iadd__(result, value)
+        if isinstance(vector, _MVector):
+            _MVector.__iadd__(result, vector)
         else:
-            x, y, z = _xyz(value)
+            x, y, z = _xyz(vector)
             result.x = x
             result.y = y
             result.z = z

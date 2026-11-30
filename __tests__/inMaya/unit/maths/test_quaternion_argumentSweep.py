@@ -109,7 +109,7 @@ def _expect_roll_bend(case, call):
     """作った回転で aimAxis を回すと、om2 で roll・曲げを順に当てた向きになり、asRollBend で同じ角度に戻る。"""
     kwargs = call.kwargs
     unit = _unit(kwargs)
-    angles = [_radians(kwargs[name], unit) for name in ("roll", "bendH", "bendV")]
+    angles = [_radians(kwargs[name], unit) for name in ("roll", "horizontalBend", "verticalBend")]
     q = _mq(call.result)
     case.assertAlmostEqual(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w, 1.0, places=9)
     if all(abs(angle) < math.pi * 0.99 for angle in angles):
@@ -332,12 +332,19 @@ METHODS = (
         "fromRollBend",
         _classes,
         args=(0.1, 0.2, 0.3),
-        values={"roll": (0.0, 0.5, -1.0, 90), "bendH": (0.0, 0.3, -0.7, 45), "bendV": (0.0, 0.4, -0.2, -30), "aimAxis": AXES, "upAxis": AXES, "unit": UNITS},
-        replace=("roll", "bendH", "bendV", "aimAxis", "upAxis", "unit"),
+        values={
+            "roll": (0.0, 0.5, -1.0, 90),
+            "horizontalBend": (0.0, 0.3, -0.7, 45),
+            "verticalBend": (0.0, 0.4, -0.2, -30),
+            "aimAxis": AXES,
+            "upAxis": AXES,
+            "unit": UNITS,
+        },
+        replace=("roll", "horizontalBend", "verticalBend", "aimAxis", "upAxis", "unit"),
         invalid={
             "roll": ("a", None, float("nan"), float("inf")),
-            "bendH": ("a", None, float("nan")),
-            "bendV": ("a", None, float("inf")),
+            "horizontalBend": ("a", None, float("nan")),
+            "verticalBend": ("a", None, float("inf")),
             "aimAxis": ("w", "y", 0, None),
             "upAxis": ("w", "x", "-x", 1, None),
             "unit": UNIT_INVALID,

@@ -71,7 +71,7 @@ def createIkHandle(startJoint: str | Node = ..., endJoint: str | Node = ..., *, 
     """
     ...
 
-def _record_chain_angles(start: str, end: str) -> None:
+def _record_chain_angles(start_joint: str, end_joint: str) -> None:
     """IKチェーンのjointの角度アトリビュートを、Undoで戻せるようにする。
 
     ``cmds.ikHandle`` はpreferredAngleなどを、Undoに記録せずに書き換える。そのため作成の前に、
@@ -79,8 +79,8 @@ def _record_chain_angles(start: str, end: str) -> None:
     ロックされたアトリビュートと、入力の接続があるアトリビュートは対象にしない。
 
     Args:
-        start (str): 開始jointの完全パス。
-        end (str): 末端jointの完全パス。
+        start_joint (str): 開始jointの完全パス。
+        end_joint (str): 末端jointの完全パス。
 
     Returns:
         None: 値を返さない。

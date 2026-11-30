@@ -139,11 +139,11 @@ class PluginPackage:
             場合は、版が取れるか、モジュールかプラグインが1つでも登録されていればTrue。
         """
         ...
-    def getMessage(self, found: Version | None = ...) -> str:
+    def getMessage(self, foundVersion: Version | None = ...) -> str:
         """製品を入れる必要があるときの、警告の文を作る。
 
         Args:
-            found (Version | None): 見つかった版。既定はNoneで、今入っているものから求める。
+            foundVersion (Version | None): 見つかった版。既定はNoneで、今入っているものから求める。
 
         Returns:
             str: 日本語と英語の警告の文。

@@ -144,7 +144,7 @@ def _expect_version(case, call):
 
 
 def _expect_message(case, call):
-    found = call.kwargs.get("found")
+    found = call.kwargs.get("foundVersion")
     text = str(found) if found is not None else str(Version(cmds.pluginInfo(NAME, query=True, version=True)))
     case.assertIsInstance(call.result, str)
     case.assertIn("QuatNodes", call.result)
@@ -202,9 +202,9 @@ METHODS = (
     Method(
         "getMessage",
         _package,
-        values={"found": (None, Version("1.0"), Version("2.5.1-beta"))},
-        replace=("found",),
-        invalid={"found": ()},
+        values={"foundVersion": (None, Version("1.0"), Version("2.5.1-beta"))},
+        replace=("foundVersion",),
+        invalid={"foundVersion": ()},
         expect=_expect_message,
         writes=False,
     ),

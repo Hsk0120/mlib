@@ -338,19 +338,19 @@ def _color_value(color: int | Sequence[float] | None) -> tuple[int | None, tuple
     """
     ...
 
-def _checked_tolerance(value: numbers.Real, *, positive: bool = ...) -> float:
+def _checked_tolerance(value: numbers.Real, *, require_positive: bool = ...) -> float:
     """許容誤差を検証し、floatへ変換する。
 
     Args:
         value (numbers.Real): 許容誤差。
-        positive (bool): Trueなら0を拒否し、正の値だけを受け付ける。既定は0以上。
+        require_positive (bool): Trueなら0を拒否し、正の値だけを受け付ける。既定は0以上。
 
     Returns:
         float: 変換済みの許容誤差。
 
     Raises:
         TypeError: 実数以外(boolを含む)の場合。
-        ValueError: 無限大・NaN・負、またはpositive=Trueで0の場合。
+        ValueError: 無限大・NaN・負、またはrequire_positive=Trueで0の場合。
     """
     ...
 
@@ -480,15 +480,15 @@ class _PointGrid:
         points (Sequence[Sequence[float]]): 3成分の点の並び。空でないこと。
     """
     def __init__(self, points) -> None: ...
-    def nearest(self, point: Sequence[float], *, maxDistance: float | None = ...) -> tuple[int | None, float]:
+    def nearest(self, point: Sequence[float], *, max_distance: float | None = ...) -> tuple[int | None, float]:
         """最も近い点の番号と距離を返す。
 
         Args:
             point (Sequence[float]): 3成分の問い合わせ点。
-            maxDistance (float | None): これより遠い点は探さない。Noneは制限なし。既定はNone。
+            max_distance (float | None): これより遠い点は探さない。Noneは制限なし。既定はNone。
 
         Returns:
-            tuple[int | None, float]: 点の番号と距離。maxDistance内に無ければ ``(None, inf)``。
+            tuple[int | None, float]: 点の番号と距離。max_distance内に無ければ ``(None, inf)``。
         """
         ...
     def _cell(self, point):

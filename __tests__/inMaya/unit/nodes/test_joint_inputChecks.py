@@ -84,10 +84,10 @@ class JointInputTest(_Case):
         self.assertIsNone(cmds.listConnections(str(self.other) + ".inverseScale", source=True))
 
     def test_chain_to_non_descendant(self):
-        """getChainFromHere(to=)に子孫でないジョイントを渡すとValueError。"""
-        self.assertEqual(self.root.getChainFromHere(to=self.end), Joints([self.root, self.middle, self.end]))
+        """getChainFromHere(endJoint=)に子孫でないジョイントを渡すとValueError。"""
+        self.assertEqual(self.root.getChainFromHere(endJoint=self.end), Joints([self.root, self.middle, self.end]))
         with self.assertRaises(ValueError):
-            self.root.getChainFromHere(to=self.other)
+            self.root.getChainFromHere(endJoint=self.other)
 
     def test_pole_position_collinear(self):
         """3つのジョイントが一直線上か、孫が自身と同じ位置へ折り返しているならValueError。"""
@@ -102,7 +102,7 @@ class JointInputTest(_Case):
     def test_skin_clusters_of_deleted_joint(self):
         """削除したジョイントのgetSkinClustersは空のSkinClusters。"""
         cmds.delete(str(self.other))
-        result = self.other.getSkinClusters(influence=True)
+        result = self.other.getSkinClusters(asInfluence=True)
         self.assertIs(type(result), SkinClusters)
         self.assertEqual(len(result), 0)
 
@@ -293,7 +293,7 @@ class JointSkinRejectTest(_Case):
         """skinClusterへほかのアトリビュートでつながるだけのジョイントは、インフルエンスとして扱わない。"""
         extra = self.joint("extra", (0, 0, 3))
         cmds.connectAttr(f"{extra}.translateX", f"{self.skin}.envelope")
-        self.assertEqual(len(extra.getSkinClusters(influence=True)), 0)
+        self.assertEqual(len(extra.getSkinClusters(asInfluence=True)), 0)
         Joints([self.tip, extra]).removeInfluence()
         self.assertEqual(self.influences(), {joint.getUuid() for joint in (self.root, self.mid, self.other)})
         self.assertEqual(cmds.listConnections(f"{self.skin}.envelope", source=True), [extra.getName()])

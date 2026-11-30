@@ -122,7 +122,7 @@ class NurbsSurface(_ControlPointShape):
             NotImplementedError: ヒストリ・トリム・明示UV・参照・CVロックや接続がある場合。
         """
         ...
-    def removeKnot(self, parameter: float, *, direction: str = ..., all: bool = ...) -> None:
+    def removeKnot(self, knotValue: float, *, direction: str = ..., all: bool = ...) -> None:
         """曲面の内側のノットを削除する。
 
         指定方向が開いた曲面だけを扱う。形状とCV数が変わる場合がある。
@@ -130,7 +130,7 @@ class NurbsSurface(_ControlPointShape):
         fast引数は持たない(独立コピーで編集し、1回のcmdsで更新するため)。
 
         Args:
-            parameter (float): 削除する内側のノットのパラメーター値。
+            knotValue (float): 削除する内側のノットのパラメーター値。
             direction (str): "u"または"v"。既定"u"。
             all (bool): Trueなら同じ値のノットをすべて、Falseなら1つ削除する。既定はFalse。
 
@@ -167,7 +167,7 @@ class NurbsSurface(_ControlPointShape):
             RuntimeError: 明示的なUVデータが無いか、形状データが無効な場合。
         """
         ...
-    def setUVData(self, uvs: Iterable[Iterable[float]], counts: Iterable[int], indices: Iterable[int], *, fast: bool = ...) -> None:
+    def setUVData(self, uvs: Iterable[Iterable[float]], uvCounts: Iterable[int], uvIndices: Iterable[int], *, fast: bool = ...) -> None:
         """曲面の明示テクスチャUVとパッチへの割り当てを置き換える。
 
         getUVDataと同じ並び順。曲面パラメーターとは別のUVを設定する。既存UV数の縮小には対応しない。
@@ -176,8 +176,8 @@ class NurbsSurface(_ControlPointShape):
 
         Args:
             uvs (Iterable[Iterable[float]]): UV番号順の(U, V)。空の表と既存UV表の縮小は未対応。
-            counts (Iterable[int]): パッチ番号順の割当数。各値は0または4。
-            indices (Iterable[int]): コーナー順のUV番号。長さはcountsの合計。
+            uvCounts (Iterable[int]): パッチ番号順の割当数。各値は0または4。
+            uvIndices (Iterable[int]): コーナー順のUV番号。長さはuvCountsの合計。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
 
         Returns:
@@ -345,20 +345,20 @@ class NurbsSurface(_ControlPointShape):
         """
         ...
     @overload
-    def getAtParam(self, u: float, v: float, worldSpace: bool = ..., *, what: Literal["point"] = ..., secondOrder: bool = ..., aimAxis: str = ..., upAxis: str = ..., ws: bool = ...) -> Vector: ...
+    def getAtParam(self, u: float, v: float, worldSpace: bool = ..., *, resultType: Literal["point"] = ..., secondOrder: bool = ..., aimAxis: str = ..., upAxis: str = ..., ws: bool = ...) -> Vector: ...
     @overload
-    def getAtParam(self, u: float, v: float, worldSpace: bool = ..., *, what: Literal["normal"], secondOrder: bool = ..., aimAxis: str = ..., upAxis: str = ..., ws: bool = ...) -> Vector: ...
+    def getAtParam(self, u: float, v: float, worldSpace: bool = ..., *, resultType: Literal["normal"], secondOrder: bool = ..., aimAxis: str = ..., upAxis: str = ..., ws: bool = ...) -> Vector: ...
     @overload
-    def getAtParam(self, u: float, v: float, worldSpace: bool = ..., *, what: Literal["tangents"], secondOrder: bool = ..., aimAxis: str = ..., upAxis: str = ..., ws: bool = ...) -> tuple[Vector, Vector]: ...
+    def getAtParam(self, u: float, v: float, worldSpace: bool = ..., *, resultType: Literal["tangents"], secondOrder: bool = ..., aimAxis: str = ..., upAxis: str = ..., ws: bool = ...) -> tuple[Vector, Vector]: ...
     @overload
-    def getAtParam(self, u: float, v: float, worldSpace: bool = ..., *, what: Literal["matrix"], secondOrder: bool = ..., aimAxis: str = ..., upAxis: str = ..., ws: bool = ...) -> Matrix: ...
+    def getAtParam(self, u: float, v: float, worldSpace: bool = ..., *, resultType: Literal["matrix"], secondOrder: bool = ..., aimAxis: str = ..., upAxis: str = ..., ws: bool = ...) -> Matrix: ...
     @overload
-    def getAtParam(self, u: float, v: float, worldSpace: bool = ..., *, what: Literal["derivatives"], secondOrder: bool = ..., aimAxis: str = ..., upAxis: str = ..., ws: bool = ...) -> tuple[Vector, ...]: ...
+    def getAtParam(self, u: float, v: float, worldSpace: bool = ..., *, resultType: Literal["derivatives"], secondOrder: bool = ..., aimAxis: str = ..., upAxis: str = ..., ws: bool = ...) -> tuple[Vector, ...]: ...
     @overload
-    def getAtParam(self, u: float, v: float, worldSpace: bool = ..., *, what: str = ..., secondOrder: bool = ..., aimAxis: str = ..., upAxis: str = ..., ws: bool = ...) -> Vector | tuple[Vector, ...] | Matrix:
+    def getAtParam(self, u: float, v: float, worldSpace: bool = ..., *, resultType: str = ..., secondOrder: bool = ..., aimAxis: str = ..., upAxis: str = ..., ws: bool = ...) -> Vector | tuple[Vector, ...] | Matrix:
         """パラメーター(u, v)の位置での値(位置・法線・接線・マトリクス・微分)を取得する。
 
-        ``what`` で取得するものを選ぶ。
+        ``resultType`` で取得するものを選ぶ。
 
         - ``"point"`` (既定): 位置(cm)。``pointOnSurfaceInfo`` の ``position`` と同じ。
         - ``"normal"``: 長さ1の法線。``pointOnSurfaceInfo`` の ``normalizedNormal`` と同じ向き。
@@ -376,10 +376,10 @@ class NurbsSurface(_ControlPointShape):
             v (float): :meth:`getParamRange` のVの範囲内のパラメーター。
             worldSpace (bool): Trueならワールド空間、Falseならローカル(オブジェクト)空間。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
-            what (str): 取得するもの。``"point"``・``"normal"``・``"tangents"``・``"matrix"``・``"derivatives"``。既定は ``"point"``。
-            secondOrder (bool): Trueなら二次微分も返す。既定はFalse。``what="derivatives"`` のときだけ指定できる。
-            aimAxis (str): U方向の接線へ向ける軸。"x"・"y"・"z"・"-x"・"-y"・"-z"。既定は"x"。``what="matrix"`` のときだけ指定できる。
-            upAxis (str): 法線へ向ける軸。aimAxisとは別の軸を指定する。既定は"y"。``what="matrix"`` のときだけ指定できる。
+            resultType (str): 取得するもの。``"point"``・``"normal"``・``"tangents"``・``"matrix"``・``"derivatives"``。既定は ``"point"``。
+            secondOrder (bool): Trueなら二次微分も返す。既定はFalse。``resultType="derivatives"`` のときだけ指定できる。
+            aimAxis (str): U方向の接線へ向ける軸。"x"・"y"・"z"・"-x"・"-y"・"-z"。既定は"x"。``resultType="matrix"`` のときだけ指定できる。
+            upAxis (str): 法線へ向ける軸。aimAxisとは別の軸を指定する。既定は"y"。``resultType="matrix"`` のときだけ指定できる。
 
         Returns:
             Vector | tuple[Vector, ...] | Matrix: ``"point"``・``"normal"`` はVector。``"tangents"`` は(U方向, V方向)。
@@ -387,10 +387,10 @@ class NurbsSurface(_ControlPointShape):
                 ``"derivatives"`` は(位置, dU, dV)、または(位置, dU, dV, dUU, dVV, dUV)。
 
         Raises:
-            TypeError: u・vが数値でない場合、whatが文字列でない場合、aimAxis・upAxisがstr以外の場合、
+            TypeError: u・vが数値でない場合、resultTypeが文字列でない場合、aimAxis・upAxisがstr以外の場合、
                 worldSpace・secondOrderがbool以外の場合、worldSpaceとwsを同時に指定した場合、
-                what="derivatives"以外でsecondOrder=Trueを指定した場合、またはwhat="matrix"以外でaimAxis・upAxisを指定した場合。
-            ValueError: u・vが有限でないか範囲外の場合、whatが対応していない名前の場合、
+                resultType="derivatives"以外でsecondOrder=Trueを指定した場合、またはresultType="matrix"以外でaimAxis・upAxisを指定した場合。
+            ValueError: u・vが有限でないか範囲外の場合、resultTypeが対応していない名前の場合、
                 形がつぶれた位置で法線が0になる場合(``"normal"``)、重なったCVなどで接線が0になる位置の場合(``"tangents"``)、
                 軸の名前が対応していないかaimAxisとupAxisが同じ軸の場合、
                 またはU方向の接線や法線が0か、互いに平行で向きを決められない場合(``"matrix"``)。
@@ -414,11 +414,11 @@ class NurbsSurface(_ControlPointShape):
             RuntimeError: 形状データを持たない空のシェイプの場合。
         """
         ...
-    def _raw_points(self, worldSpace: bool) -> om2.MPointArray:
+    def _raw_points(self, world_space: bool) -> om2.MPointArray:
         """全CVの位置をom2の点列で返す。
 
         Args:
-            worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間で扱う。
+            world_space (bool): Trueならワールド空間、Falseならオブジェクト空間で扱う。
 
         Returns:
             om2.MPointArray: ``u * numCVsInV + v`` の順の位置。有理曲面のウェイト(w)では割らない。

@@ -158,15 +158,15 @@ class ScalarGraph:
             self._feed(right, node.getPlug("input2X"), fast)
             return node.getPlug("outputX")
 
-    def condition(self, role, left, right, yes, no, *, fast=False):
+    def condition(self, role, left, right, ifTrue, ifFalse, *, fast=False):
         """大きさを比べて、値を選ぶノードを組み立てる。
 
         Args:
             role (str): 計算の名前。
             left (float | str | Plug): 比較の左辺。
             right (float | str | Plug): 比較の右辺。
-            yes (float | str | Plug): 左辺が右辺より大きい場合の値。
-            no (float | str | Plug): それ以外の場合の値。
+            ifTrue (float | str | Plug): 左辺が右辺より大きい場合の値。
+            ifFalse (float | str | Plug): それ以外の場合の値。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
 
         Returns:
@@ -181,11 +181,11 @@ class ScalarGraph:
             NotImplementedError: containerを持ち主にして、fast=Trueを指定した場合。
         """
         _require_role(role)
-        left, right, yes, no = _operand(left, "left"), _operand(right, "right"), _operand(yes, "yes"), _operand(no, "no")
+        left, right, ifTrue, ifFalse = _operand(left, "left"), _operand(right, "right"), _operand(ifTrue, "ifTrue"), _operand(ifFalse, "ifFalse")
         with self._edit("mlibScalarGraphCondition", fast):
             node = self._node("condition", role, fast)
             node.getPlug("operation").set(2, fast=fast)
-            for value, attr in ((left, "firstTerm"), (right, "secondTerm"), (yes, "colorIfTrueR"), (no, "colorIfFalseR")):
+            for value, attr in ((left, "firstTerm"), (right, "secondTerm"), (ifTrue, "colorIfTrueR"), (ifFalse, "colorIfFalseR")):
                 self._feed(value, node.getPlug(attr), fast)
             return node.getPlug("outColorR")
 

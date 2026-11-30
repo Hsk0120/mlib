@@ -23,8 +23,8 @@ class FaceNeighboursTest(NamespaceCase):
         face = shape.getFaces(0)
         iterator = om2.MItMeshPolygon(shape.mpath())
         iterator.setIndex(0)
-        edges = [x.index for x in face.getConnected(type="edge")]
-        vertices = [x.index for x in face.getConnected(type="vertex")]
+        edges = [x.index for x in face.getConnected(componentType="edge")]
+        vertices = [x.index for x in face.getConnected(componentType="vertex")]
         self.assertEqual(edges, sorted(iterator.getConnectedEdges()))
         self.assertEqual(vertices, sorted(iterator.getConnectedVertices()))
         self.assertTrue(edges)
@@ -37,15 +37,15 @@ class FaceNeighboursTest(NamespaceCase):
         """フェース1枚だけのメッシュではgetConnectedがどのtypeでも空で、メッシュを削除した後はRuntimeErrorになる。"""
         node = cmds.polyCreateFacet(point=[(0, 0, 0), (2, 0, 0), (1, 0, 1)], name=self.ns + ":triangle")[0]
         face = mlib.getNode(node).getShape().getFaces(0)
-        self.assertEqual(len(face.getConnected(type="edge")), 0)
-        self.assertEqual(len(face.getConnected(type="vertex")), 0)
+        self.assertEqual(len(face.getConnected(componentType="edge")), 0)
+        self.assertEqual(len(face.getConnected(componentType="vertex")), 0)
         self.assertEqual(len(face.getConnected()), 0)
         self.assertTrue(face.isKind("starlike"))
         cmds.delete(node)
         for kind in ("face", "edge", "vertex"):
             with self.subTest(type=kind):
                 with self.assertRaises(RuntimeError):
-                    face.getConnected(type=kind)
+                    face.getConnected(componentType=kind)
 
     def test_connected_types_match_openmaya(self):
         """type ごとに Faces・Edges・Vertices を返し、番号は MItMeshPolygon の結果を小さい順に並べたものと同じ。"""
@@ -62,13 +62,13 @@ class FaceNeighboursTest(NamespaceCase):
             iterator.setIndex(index)
             for kind, cls, native in cases:
                 with self.subTest(face=index, type=kind):
-                    result = face.getConnected(type=kind)
+                    result = face.getConnected(componentType=kind)
                     self.assertIs(type(result), cls)
                     self.assertEqual(list(result.indices), sorted(set(native())))
-            self.assertEqual(face.getConnected().indices, face.getConnected(type="face").indices)
+            self.assertEqual(face.getConnected().indices, face.getConnected(componentType="face").indices)
         # 複数形は各要素へ転送し、要素ごとの集まりの list を返す。
-        many = shape.getFaces([0, 4]).getConnected(type="vertex")
-        self.assertEqual([list(item.indices) for item in many], [list(shape.getFaces(i).getConnected(type="vertex").indices) for i in (0, 4)])
+        many = shape.getFaces([0, 4]).getConnected(componentType="vertex")
+        self.assertEqual([list(item.indices) for item in many], [list(shape.getFaces(i).getConnected(componentType="vertex").indices) for i in (0, 4)])
         # エッジ・頂点は引数なし。
         self.assertIs(type(shape.getEdges(0).getConnected()), mlib.Edges)
         self.assertIs(type(shape.getVertices(0).getConnected()), mlib.Vertices)
@@ -80,11 +80,11 @@ class FaceNeighboursTest(NamespaceCase):
         for value in (None, 1, True, ["face"], b"face"):
             with self.subTest(type=value):
                 with self.assertRaises(TypeError):
-                    face.getConnected(type=value)
+                    face.getConnected(componentType=value)
         for value in ("faces", "Face", "uv", ""):
             with self.subTest(type=value):
                 with self.assertRaises(ValueError):
-                    face.getConnected(type=value)
+                    face.getConnected(componentType=value)
         with self.assertRaises(TypeError):
             face.getConnected("edge")
 

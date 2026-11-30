@@ -89,7 +89,7 @@ class Face(Component):
         name = self.shape._resolve_color_set(colorSet, fn)
         if name is None:
             return None
-        values = self.shape.getVertexColors(perFace=True, colorSet=name, faceVertices=self.getVertexFaces())
+        values = self.shape.getVertexColors(perFaceVertex=True, colorSet=name, faceVertices=self.getVertexFaces())
         if all(value is None for value in values):
             return None
         return tuple(self._iterator().getColor(name))
@@ -184,39 +184,39 @@ class Face(Component):
         it.setIndex(self.index)
         return it.getArea(space)
 
-    def getConnected(self, *, type="face"):
+    def getConnected(self, *, componentType="face"):
         """このフェースの隣にあるコンポーネントを取得する。
 
-        ``type`` で、取得する種類を選ぶ。どれも自身(このフェースのエッジ・頂点)は含めない。
+        ``componentType`` で、取得する種類を選ぶ。どれも自身(このフェースのエッジ・頂点)は含めない。
 
         - ``"face"``: このフェースとエッジを共有するフェース(``MItMeshPolygon.getConnectedFaces``)。
         - ``"edge"``: このフェースの頂点につながる、フェース外のエッジ。フェース自身のエッジは :meth:`getEdges` で取得する。
         - ``"vertex"``: このフェースとエッジでつながる、フェース外の頂点。フェース自身の頂点は :meth:`getVertices` で取得する。
 
         Args:
-            type (str): 取得する種類。``"face"``・``"edge"``・``"vertex"``。既定は ``"face"``。
+            componentType (str): 取得する種類。``"face"``・``"edge"``・``"vertex"``。既定は ``"face"``。
 
         Returns:
-            Faces | Edges | Vertices: ``type`` に合う集まり。番号の小さい順に並び、重なりは無い。
+            Faces | Edges | Vertices: ``componentType`` に合う集まり。番号の小さい順に並び、重なりは無い。
 
         Raises:
-            TypeError: typeが文字列でない場合。
-            ValueError: typeが ``"face"``・``"edge"``・``"vertex"`` のどれでもない場合。
+            TypeError: componentTypeが文字列でない場合。
+            ValueError: componentTypeが ``"face"``・``"edge"``・``"vertex"`` のどれでもない場合。
             IndexError: 番号が今の範囲の外にある場合。
             RuntimeError: Shapeが無効な場合。
         """
-        if not isinstance(type, str):
-            raise TypeError(f"typeは文字列で指定してください: {type.__class__.__name__}")
-        if type == "face":
+        if not isinstance(componentType, str):
+            raise TypeError(f"componentTypeは文字列で指定してください: {componentType.__class__.__name__}")
+        if componentType == "face":
             return Faces(self.shape, sorted(set(self._iterator().getConnectedFaces())))
-        if type == "edge":
+        if componentType == "edge":
             # edge.pyがFaceを参照するため、循環を避けて呼出し時に読む。
             from .edge import Edges
 
             return Edges(self.shape, sorted(set(self._iterator().getConnectedEdges())))
-        if type == "vertex":
+        if componentType == "vertex":
             return Vertices(self.shape, sorted(set(self._iterator().getConnectedVertices())))
-        raise ValueError(f'typeは"face"・"edge"・"vertex"のどれかで指定してください: {type}')
+        raise ValueError(f'componentTypeは"face"・"edge"・"vertex"のどれかで指定してください: {componentType}')
 
     def getVertexFaces(self):
         """このフェースの頂点フェースを、フェースの頂点の順に取得する。

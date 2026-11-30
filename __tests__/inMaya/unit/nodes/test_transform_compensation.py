@@ -27,13 +27,13 @@ class CompensationTest(NamespaceCase):
                     plug = child.getPlug(kind + "PivotTranslate")
                     plug.set((0, 0, 0))
                     self.flushUndo()
-                    self.assertIsNone(child.setPivot((2, 4, 6), worldSpace=world, kind=kind, translation=True))
-                    self.assertSequenceAlmostEqual(child.getPivot(ws=world, kind=kind, translation=True), (2, 4, 6))
+                    self.assertIsNone(child.setPivot((2, 4, 6), worldSpace=world, kind=kind, pivotTranslate=True))
+                    self.assertSequenceAlmostEqual(child.getPivot(ws=world, kind=kind, pivotTranslate=True), (2, 4, 6))
                     cmds.undo()
                     self.assertSequenceAlmostEqual(plug.get(), (0, 0, 0))
                     self.assertUndoEmpty()
                     cmds.redo()
-                    self.assertSequenceAlmostEqual(child.getPivot(ws=world, kind=kind, translation=True), (2, 4, 6))
+                    self.assertSequenceAlmostEqual(child.getPivot(ws=world, kind=kind, pivotTranslate=True), (2, 4, 6))
 
     def test_compensation_offset_parent_and_joint(self):
         """offsetParentMatrix・inheritsTransform・jointOrientがあっても、ワールドのピボット補正は書いた値のまま読める。"""
@@ -54,8 +54,8 @@ class CompensationTest(NamespaceCase):
                 node.getPlug("inheritsTransform").set(inherits)
                 for kind in ("rotate", "scale"):
                     with self.subTest(node_type=node_type, inherits=inherits, kind=kind):
-                        node.setPivot((2, 4, 6), worldSpace=True, kind=kind, translation=True)
-                        self.assertSequenceAlmostEqual(node.getPivot(ws=True, kind=kind, translation=True), (2, 4, 6))
+                        node.setPivot((2, 4, 6), worldSpace=True, kind=kind, pivotTranslate=True)
+                        self.assertSequenceAlmostEqual(node.getPivot(ws=True, kind=kind, pivotTranslate=True), (2, 4, 6))
 
     def test_shear_by_matches_function_set(self):
         """setShear(relative=True)はMFnTransform.shearByと同じ値になり、値を返さず、1回のUndoで戻る。"""
@@ -88,22 +88,24 @@ class CompensationTest(NamespaceCase):
                     node.getPlug("segmentScaleCompensate").set(compensated)
                 for kind in ("rotate", "scale"):
                     with self.subTest(node_type=node_type, compensated=compensated, kind=kind):
-                        node.setPivot((0, 0, 0), kind=kind, translation=True)
+                        node.setPivot((0, 0, 0), kind=kind, pivotTranslate=True)
                         before = tuple(node.getMatrix(worldSpace=True))[12:15]
-                        node.setPivot((1, 2, 3), kind=kind, translation=True)
+                        node.setPivot((1, 2, 3), kind=kind, pivotTranslate=True)
                         after = tuple(node.getMatrix(worldSpace=True))[12:15]
-                        self.assertSequenceAlmostEqual(node.getPivot(worldSpace=True, kind=kind, translation=True), tuple(b - a for a, b in zip(before, after)))
-                        node.setPivot((2, 4, 6), worldSpace=True, kind=kind, translation=True)
-                        self.assertSequenceAlmostEqual(node.getPivot(worldSpace=True, kind=kind, translation=True), (2, 4, 6))
+                        self.assertSequenceAlmostEqual(
+                            node.getPivot(worldSpace=True, kind=kind, pivotTranslate=True), tuple(b - a for a, b in zip(before, after))
+                        )
+                        node.setPivot((2, 4, 6), worldSpace=True, kind=kind, pivotTranslate=True)
+                        self.assertSequenceAlmostEqual(node.getPivot(worldSpace=True, kind=kind, pivotTranslate=True), (2, 4, 6))
 
     def test_invalid_inputs_leave_channels(self):
         """補正でkind="both"・NaNのシアーはValueError、getPivotへ位置でboolを渡すとTypeErrorで、Undoに何も残さない。"""
         node = mlib.Node(self.make())
         self.flushUndo()
         with self.assertRaises(ValueError):
-            node.setPivot((1, 2, 3), kind="both", translation=True)
+            node.setPivot((1, 2, 3), kind="both", pivotTranslate=True)
         with self.assertRaises(TypeError):
-            node.getPivot(True, ws=False, translation=True)
+            node.getPivot(True, ws=False, pivotTranslate=True)
         with self.assertRaises(ValueError):
             node.setShear((1, float("nan"), 2), relative=True)
         self.assertUndoEmpty()

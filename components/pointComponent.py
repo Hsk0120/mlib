@@ -296,7 +296,7 @@ def _set_grid_positions(shape, indices, rows, ws, fast, check=False):
     if fast:
         _require_editable(shape, list(local), check)
         if surface:
-            keys = component_class._multi_indices(shape, range(len(current)), command=True)
+            keys = component_class._multi_indices(shape, range(len(current)), for_command=True)
             targets = {keys[index]: point for index, point in local.items()}
             for index, key in enumerate(keys):
                 if key in targets:
@@ -315,7 +315,7 @@ def _set_grid_positions(shape, indices, rows, ws, fast, check=False):
         # cmds.xformはロックした点へ書かずに警告だけを出すので、ロックはcheckに関係なく書く前に確かめる。
         geometryEdit.require_control_points_unlocked(shape, local)
     prefix = f"{shape._full_name()}.{component_class.component_type}"
-    numbers = component_class._multi_indices(shape, list(local), command=True)
+    numbers = component_class._multi_indices(shape, list(local), for_command=True)
     unit = om2.MDistance.uiUnit()
     for point, number in zip(local.values(), numbers):
         coordinates = [om2.MDistance(value).asUnits(unit) for value in (point.x, point.y, point.z)]
@@ -383,7 +383,7 @@ class PointComponent(Component):
             axis (str | None): 書き込む成分。``"x"``・``"y"``・``"z"`` (大文字でもよい)。Noneなら3成分とも書き込む。既定はNone。
             relative (bool): Trueなら、今の位置にvalueを足す。既定はFalse(絶対座標)。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -451,20 +451,20 @@ class PointComponents(Components):
         self._require_valid()
         return _vectors(self._shape, self._indices, ws)
 
-    def setPosition(self, value, worldSpace=_UNSET, *, axis=None, relative=False, each=False, fast=False, check=False, ws=_UNSET):
+    def setPosition(self, value, worldSpace=_UNSET, *, axis=None, relative=False, perComponent=False, fast=False, check=False, ws=_UNSET):
         """持っている頂点/CVの位置を、cmの座標で設定する。
 
         既定では、**全要素を同じ位置(絶対座標)へ集める**。引数で、値の意味を次のように変える。
 
-        - ``each=True``: valueを、持っている順に並べた要素ごとの値として使う(数は要素と同じにする)。
+        - ``perComponent=True``: valueを、持っている順に並べた要素ごとの値として使う(数は要素と同じにする)。
           :meth:`getPosition` の結果をそのまま渡せる。
-        - ``relative=True``: 指定した空間での今の位置にvalueを足す。``each=False`` なら全要素を同じだけ動かす。
+        - ``relative=True``: 指定した空間での今の位置にvalueを足す。``perComponent=False`` なら全要素を同じだけ動かす。
         - ``axis``: その成分だけを書き込む。ほかの成分は、指定した空間での今の値のまま変えない。valueは成分の数値
-          (``each=True`` なら数値の並び)にする。
+          (``perComponent=True`` なら数値の並び)にする。
 
         ``setPosition(p)`` は全点を1か所へ集め、``setPosition(p, relative=True)`` は全点を同じだけ動かし、
-        ``setPosition(points, each=True)`` は点ごとに別の位置にする。``each`` と値の形が合わないときはTypeErrorになる
-        (1点を渡して ``each=True``、点の並びを渡して ``each=False`` のどちらも書き込まない)。
+        ``setPosition(points, perComponent=True)`` は点ごとに別の位置にする。``perComponent`` と値の形が合わないときはTypeErrorになる
+        (1点を渡して ``perComponent=True``、点の並びを渡して ``perComponent=False`` のどちらも書き込まない)。
 
         値の数、有限な値か、番号が今の範囲の中にあるかを先にすべて確かめる。問題があればシーンを変えない。
 
@@ -474,24 +474,24 @@ class PointComponents(Components):
 
         Args:
             value (Iterable[float] | om2.MPoint | om2.MVector | float | Iterable): 有限なXYZ(cm)。
-                ``each=True`` なら要素と同じ数のXYZの並び。``axis`` を指定したときは数値1つ(``each=True`` なら要素と同じ数の数値の並び)。
+                ``perComponent=True`` なら要素と同じ数のXYZの並び。``axis`` を指定したときは数値1つ(``perComponent=True`` なら要素と同じ数の数値の並び)。
                 ``relative=True`` のときは移動量。
             worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間。既定はFalse。
                 ワールド空間は、Shapeのオブジェクトが持つDAGパスで求める。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             axis (str | None): 書き込む成分。``"x"``・``"y"``・``"z"`` (大文字でもよい)。Noneなら3成分とも書き込む。既定はNone。
             relative (bool): Trueなら、今の位置にvalueを足す。既定はFalse(絶対座標)。
-            each (bool): Trueなら、valueを要素ごとの値の並びとして使う。既定はFalse(全要素に同じ値)。
+            perComponent (bool): Trueなら、valueを要素ごとの値の並びとして使う。既定はFalse(全要素に同じ値)。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。空の集まりでは、入力を確かめるだけで何もしない。
 
         Raises:
-            TypeError: worldSpace・relative・each・fast・checkがboolでない場合、axisが文字列でもNoneでもない場合、
-                値の形がaxis・eachの指定と合わない場合、またはworldSpaceとwsを同時に指定した場合。
-            ValueError: 値が有限な数値でない場合、成分が3つでない場合、each=Trueで値の数が要素の数と違う場合、
+            TypeError: worldSpace・relative・perComponent・fast・checkがboolでない場合、axisが文字列でもNoneでもない場合、
+                値の形がaxis・perComponentの指定と合わない場合、またはworldSpaceとwsを同時に指定した場合。
+            ValueError: 値が有限な数値でない場合、成分が3つでない場合、perComponent=Trueで値の数が要素の数と違う場合、
                 axisが ``"x"``・``"y"``・``"z"`` のどれでもない場合、または
                 worldSpace=Trueで、変換マトリクスがほぼ特異な(スケールがほぼ0などで、逆マトリクスを求められない)場合。
             IndexError: 持っている番号が、今の範囲の外にある場合。
@@ -500,15 +500,15 @@ class PointComponents(Components):
         """
         worldSpace = _pick_alias(worldSpace, ws, "worldSpace", "ws", default=False)
         _require_bool(relative, "relative")
-        _require_bool(each, "each")
+        _require_bool(perComponent, "perComponent")
         _require_bool(fast, "fast")
         _require_bool(check, "check")
         ws = _world_space(worldSpace)
         count = len(self._indices)
         column = None if axis is None else _axis_index(axis, "xyz")
         if column is not None:
-            entered = _axis_numbers(value, count, each)
-        elif each:
+            entered = _axis_numbers(value, count, perComponent)
+        elif perComponent:
             entered = geometryEdit.point_list(value)
             if len(entered) != count:
                 raise ValueError(f"点を{count}個指定してください: {len(entered)}個")
@@ -540,7 +540,7 @@ class PointComponents(Components):
             pivot (Iterable[float]): 反転の中心のXYZ(cm)。指定した空間で表す。既定は原点。
                 Transformのピボットとは関係しない。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。

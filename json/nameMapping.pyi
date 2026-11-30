@@ -4,11 +4,11 @@
 from collections.abc import Iterable
 
 
-def _replace_pairs(replace: Iterable[tuple[str, str]] | None) -> tuple[tuple[str, str], ...] | None:
-    """名前の置き換え(``replace``)を確かめて、``(旧, 新)`` の組のタプルにする。
+def _replace_pairs(replacements: Iterable[tuple[str, str]] | None) -> tuple[tuple[str, str], ...] | None:
+    """名前の置き換え(``replacements``)を確かめて、``(旧, 新)`` の組のタプルにする。
 
     Args:
-        replace (Iterable[tuple[str, str]] | None): 順に当てる文字列の置き換え。
+        replacements (Iterable[tuple[str, str]] | None): 順に当てる文字列の置き換え。
 
     Returns:
         tuple[tuple[str, str], ...] | None: 置き換えの組。NoneならNone。
@@ -51,23 +51,23 @@ class NameMapping:
 
     3つを同時に指定した場合は次の順に当てはめる。
 
-    1. ``nameMap``: 名前空間を除いた名前で引く。見つかれば置き換えた名前を使い、``replace`` は当てない。
-    2. ``replace``: ``(旧, 新)`` の組を順に当てて、文字列を置き換える。
+    1. ``nameMap``: 名前空間を除いた名前で引く。見つかれば置き換えた名前を使い、``replacements`` は当てない。
+    2. ``replacements``: ``(旧, 新)`` の組を順に当てて、文字列を置き換える。
     3. ``namespaceMap``: 名前空間を入れ替える。キー ``""`` は名前空間の無いノードを表す。
 
     ``NameMapping()`` は名前を変えない。
     """
-    def __init__(self, nameMap: dict[str, str] | None = ..., *, replace: Iterable[tuple[str, str]] | None = ..., namespaceMap: dict[str, str] | None = ...) -> None:
+    def __init__(self, nameMap: dict[str, str] | None = ..., *, replacements: Iterable[tuple[str, str]] | None = ..., namespaceMap: dict[str, str] | None = ...) -> None:
         """対応づけの規則を持たせる。
 
         Args:
             nameMap (dict[str, str] | None): 名前空間を除いた名前の対応表(``{"arm_L_jnt": "leftArm_jnt"}``)。既定はNone。
-            replace (Iterable[tuple[str, str]] | None): 順に当てる文字列の置き換え(``[("_L_", "_R_")]``)。既定はNone。
+            replacements (Iterable[tuple[str, str]] | None): 順に当てる文字列の置き換え(``[("_L_", "_R_")]``)。既定はNone。
             namespaceMap (dict[str, str] | None): 名前空間の対応(``{"chrA": "chrB"}``)。
                 先頭の ``":"`` は無視する。入れ子の名前空間では、一致する最も長い親を入れ替える。既定はNone。
 
         Raises:
-            TypeError: どれかの引数の型が正しくない場合(replaceが組の並びでない場合を含む)。
+            TypeError: どれかの引数の型が正しくない場合(replacementsが組の並びでない場合を含む)。
             ValueError: 置き換えの組が2つの要素でない場合、または置き換え前の文字列が空の場合。
         """
         ...
@@ -75,7 +75,7 @@ class NameMapping:
         """指定した規則を含む表記を返す。
 
         Returns:
-            str: ``NameMapping(nameMap=..., replace=..., namespaceMap=...)`` の形式。
+            str: ``NameMapping(nameMap=..., replacements=..., namespaceMap=...)`` の形式。
         """
         ...
     def convert(self, name: str) -> str:

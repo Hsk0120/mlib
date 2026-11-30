@@ -61,8 +61,8 @@ class SkinClusterCvWeightsTest(NamespaceCase):
                 for index, row in zip(indices, rows):
                     self.assertSequenceAlmostEqual(cmds.getAttr(f"{skin}.weightList[{index}].weights[*]"), row)
                 selected = [indices[-1], indices[0]]
-                skin.setWeights(joints, [[0.2, 0.8], [0.7, 0.3]], vertices=selected, rows=True, fast=True)
-                self.assertRowsEqual(skin.getWeights(joints, vertices=selected, rows=True), [[0.2, 0.8], [0.7, 0.3]])
+                skin.setWeights(joints, [[0.2, 0.8], [0.7, 0.3]], components=selected, rows=True, fast=True)
+                self.assertRowsEqual(skin.getWeights(joints, components=selected, rows=True), [[0.2, 0.8], [0.7, 0.3]])
 
     def test_components_names_and_periodic_aliases(self):
         """周期の形状で重なるCVはコンポーネントと名前のどちらでも同じ行を指し、同じ行を2回指定するとValueErrorで変更しない。"""
@@ -79,12 +79,12 @@ class SkinClusterCvWeightsTest(NamespaceCase):
                     duplicate = fn.numCVsInV - fn.degreeInV
                     component = SurfaceCV(shape, duplicate)
                     name = shape.getName(full=True) + ".cv[0][0]"
-                skin.setWeights({joints[0]: 0.4, joints[1]: 0.6}, vertex=component, normalize=True)
-                self.assertSequenceAlmostEqual(skin.getWeights(joints, vertices=name), [0.4, 0.6])
-                self.assertSequenceAlmostEqual(skin.getWeights(vertex=component).values(), [0.4, 0.6])
+                skin.setWeights({joints[0]: 0.4, joints[1]: 0.6}, component=component, normalize=True)
+                self.assertSequenceAlmostEqual(skin.getWeights(joints, components=name), [0.4, 0.6])
+                self.assertSequenceAlmostEqual(skin.getWeights(component=component).values(), [0.4, 0.6])
                 before = list(skin.getWeights(joints))
                 with self.assertRaises(ValueError):
-                    skin.setWeights(joints, [0.5, 0.5], vertices=[0, duplicate], broadcast=True)
+                    skin.setWeights(joints, [0.5, 0.5], components=[0, duplicate], broadcast=True)
                 self.assertEqual(list(skin.getWeights(joints)), before)
 
     def test_undo_and_fast_preserve_undo_queue(self):
@@ -100,20 +100,20 @@ class SkinClusterCvWeightsTest(NamespaceCase):
                 skin.setWeights(joints, [0.3, 0.7], broadcast=True, fast=True, check=True)
                 self.assertEqual(cmds.undoInfo(query=True, undoName=True), undo_name)
                 self.assertTrue(cmds.undoInfo(query=True, state=True))
-                self.assertSequenceAlmostEqual(skin.getWeights(joints, vertices=0), [0.3, 0.7])
+                self.assertSequenceAlmostEqual(skin.getWeights(joints, components=0), [0.3, 0.7])
 
     def test_blend_weights_order_and_undo(self):
         """setBlendWeightsはverticesの順に書けて1回のUndoで戻り、fastでも同じ値になる。"""
         skin, shape, _ = self.makeSkin("periodicSurface")
         indices = self.pointIndices(shape)
         selected = [indices[-1], indices[0]]
-        before = skin.getBlendWeights(vertices=selected)
-        skin.setBlendWeights([0.8, 0.2], vertices=selected)
-        self.assertSequenceAlmostEqual(skin.getBlendWeights(vertices=selected), [0.8, 0.2])
+        before = skin.getBlendWeights(components=selected)
+        skin.setBlendWeights([0.8, 0.2], components=selected)
+        self.assertSequenceAlmostEqual(skin.getBlendWeights(components=selected), [0.8, 0.2])
         cmds.undo()
-        self.assertSequenceAlmostEqual(skin.getBlendWeights(vertices=selected), before)
-        skin.setBlendWeights([0.6, 0.1], vertices=selected, fast=True)
-        self.assertSequenceAlmostEqual(skin.getBlendWeights(vertices=selected), [0.6, 0.1])
+        self.assertSequenceAlmostEqual(skin.getBlendWeights(components=selected), before)
+        skin.setBlendWeights([0.6, 0.1], components=selected, fast=True)
+        self.assertSequenceAlmostEqual(skin.getBlendWeights(components=selected), [0.6, 0.1])
         values = [order / len(indices) for order in range(len(indices))]
         skin.setBlendWeights(values, fast=True)
         self.assertSequenceAlmostEqual(skin.getBlendWeights(), values)
@@ -128,9 +128,9 @@ class SkinClusterCvWeightsTest(NamespaceCase):
         skin.setWeights(joints, [0.2, 0.3, 0.5], broadcast=True)
         cmds.setAttr(joints[1] + ".liw", True)
         for fast in (False, True):
-            skin.setWeights(joints[0], [0.4], vertices=indices[-1], normalize=True, fast=fast)
-            self.assertSequenceAlmostEqual(skin.getWeights(joints, vertices=indices[-1]), [0.4, 0.3, 0.3])
-            self.assertSequenceAlmostEqual(skin.getWeights(joints, vertices=indices[0]), [0.2, 0.3, 0.5])
+            skin.setWeights(joints[0], [0.4], components=indices[-1], normalize=True, fast=fast)
+            self.assertSequenceAlmostEqual(skin.getWeights(joints, components=indices[-1]), [0.4, 0.3, 0.3])
+            self.assertSequenceAlmostEqual(skin.getWeights(joints, components=indices[0]), [0.2, 0.3, 0.5])
         cmds.setAttr(joints[1] + ".liw", False)
         skin.setWeights(joints, [0.01, 0.4, 0.59], broadcast=True)
         skin.pruneWeights(0.1, normalize=False)
@@ -152,14 +152,14 @@ class SkinClusterCvWeightsTest(NamespaceCase):
                     name = shape.getName(full=True) + f".cv[{u}][{v}]"
                 skin.setWeights(joints, [1.0, 0.0], broadcast=True)
                 original = cmds.pointPosition(name, world=True)
-                skin.setWeights(joints, [0.0, 1.0], vertices=index)
+                skin.setWeights(joints, [0.0, 1.0], components=index)
                 cmds.setAttr(joints[1] + ".ty", 2.0)
                 actual = cmds.pointPosition(name, world=True)
                 self.assertSequenceAlmostEqual(actual, [original[0], original[1] + 2.0, original[2]], places=7)
                 skin.setMode("interactive", kind="normalize")
                 for fast in (False, True):
-                    skin.setWeights(joints, [2.0, 3.0], vertices=index, fast=fast)
-                    self.assertSequenceAlmostEqual(skin.getWeights(joints, vertices=index), [2.0, 3.0])
+                    skin.setWeights(joints, [2.0, 3.0], components=index, fast=fast)
+                    self.assertSequenceAlmostEqual(skin.getWeights(joints, components=index), [2.0, 3.0])
 
     def test_json_position_matching_uses_input_cv_coordinates(self):
         """setWeightsDataのmethod="position"は、行を逆順にしたデータでも保存位置で対応付けて元のウェイトへ戻す。"""
@@ -239,7 +239,7 @@ class SkinClusterCvWeightsTest(NamespaceCase):
         for value, error in ((True, TypeError), (-1, IndexError), (om2.MFnNurbsCurve(shape.mpath()).numCVs, IndexError), (CV(other_shape, 0), ValueError)):
             with self.subTest(value=str(value)):
                 with self.assertRaises(error):
-                    skin.setWeights(joints, [0.2, 0.8], vertices=value)
+                    skin.setWeights(joints, [0.2, 0.8], components=value)
                 self.assertEqual(list(skin.getWeights(joints)), before)
         self.assertTrue(other_skin.isValid())
 

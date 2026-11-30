@@ -207,10 +207,10 @@ class Reference(Node):
             bool: 親のリファレンスが無ければTrue。
         """
         ...
-    def getEdits(self, *, successful: bool = ..., failed: bool = ..., what: str = ..., editCommand: str | None = ..., onReferenceNode: Reference | str | None = ...) -> list[str]:
+    def getEdits(self, *, successful: bool = ..., failed: bool = ..., resultKind: str = ..., editCommand: str | None = ..., onReferenceNode: Reference | str | None = ...) -> list[str]:
         """このリファレンスに対するEditの一覧を取得する。
 
-        ``what`` で、Editの何を返すかを選ぶ。
+        ``resultKind`` で、Editの何を返すかを選ぶ。
 
         - ``"string"`` (既定): Editを表すMELコマンドの文字列。過去の名前を含む場合がある。
         - ``"node"``: Editに記録されたノード名。過去の名前や重複を含み、現在のDAGパスとは限らない。
@@ -221,7 +221,7 @@ class Reference(Node):
         Args:
             successful (bool): Trueなら、適用に成功したEditを含める。既定はTrue。
             failed (bool): Trueなら、適用に失敗したEditを含める。既定はFalse。
-            what (str): 返すもの。``"string"``・``"node"``・``"attr"``。既定は ``"string"``。
+            resultKind (str): 返すもの。``"string"``・``"node"``・``"attr"``。既定は ``"string"``。
             editCommand (str | None): addAttr・connectAttr・deleteAttr・disconnectAttr・parent・setAttr・lock・unlockの1種類。
                 Noneなら種類を絞らない。既定はNone。
             onReferenceNode (Reference | str | None): Editの保存元referenceノード。Noneなら保存元を絞らない。既定はNone。
@@ -230,8 +230,8 @@ class Reference(Node):
             list[str]: Editの文字列・ノード名・アトリビュート名。無ければ空リスト。
 
         Raises:
-            TypeError: successful・failedがboolでない場合、what・editCommandの型、またはonReferenceNodeのノード型が不正な場合。
-            ValueError: what・editCommandが未対応の名前の場合。
+            TypeError: successful・failedがboolでない場合、resultKind・editCommandの型、またはonReferenceNodeのノード型が不正な場合。
+            ValueError: resultKind・editCommandが未対応の名前の場合。
             RuntimeError: 指定ノードが無効か、Mayaが照会を拒否した場合。
         """
         ...

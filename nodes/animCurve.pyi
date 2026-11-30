@@ -186,7 +186,7 @@ class AnimCurve(Node):
             timeUnit (str): 入力が時間のカーブでのinputの単位と、出力が時間(TT・UT)のカーブでのvalueの単位。
                 ``"frame"`` は現在のUIの時間単位のフレーム、``"sec"`` は秒。既定は ``"frame"``。``"seconds"`` などの別名も使える。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。fixedの接線の角度やウェイトを指定するときは、:meth:`getKeyframes` が返すKeyframeのsetTangentを使う。
@@ -219,7 +219,7 @@ class AnimCurve(Node):
             timeUnit (str): 時間入力・時間出力の単位。frame(既定)またはsec。
             replaceExisting (bool): Trueなら同じ入力の既存キーを更新する。既定はFalseは拒否する。
             weightedTangents (bool | None): カーブ全体のウェイト付き接線。Noneは変更しない。既定はNone。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、カーブへ書き込めるか。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、カーブへ書き込めるか。
 
         Returns:
             None: 値を返さない。
@@ -280,7 +280,7 @@ class AnimCurve(Node):
                 Noneなら変えない。既定はNone。
             post (str | None): 最後のキーより後の外挿。preと同じ選択肢。Noneなら変えない。既定はNone。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -423,8 +423,7 @@ class AnimCurve(Node):
             timeUnit (str): 入力が時間のカーブでのtimeの単位。``"frame"`` / ``"sec"``。
             keepCurve (bool): Trueなら、すべてのキーを消してもカーブを残す。Falseなら、Mayaと同じく空のカーブを削除する。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら、書き込む前に、書き込めるか(ロック・入力の接続が無いか)を確かめて、問題があれば何も書かずに例外にする。
-                既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、キーを格納するアトリビュートへ書き込めるか。
 
         Returns:
             None: 値を返さない。keepCurve=Falseでカーブを削除した場合、このオブジェクトは無効になる。
@@ -495,8 +494,7 @@ class AnimCurve(Node):
             unit (str): inAngle・outAngleの単位。``"deg"`` は度、``"rad"`` はラジアン。既定は ``"deg"``。
                 ``"degree"`` などの別名も使える。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら、書き込む前に、書き込めるか(ロック・入力の接続が無いか)を確かめて、問題があれば何も書かずに例外にする。
-                既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、キーを格納するアトリビュートへ書き込めるか。
             **kwargs: _get_tangent()の辞書と同じ9種類のフラグ(長い名前)。角度はunitの単位、接線のウェイトはAPIの値で指定する。
                 fastの場合は次のように扱う。
 

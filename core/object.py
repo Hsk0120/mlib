@@ -135,7 +135,7 @@ def _selection_component(selection, index):
     return path, component
 
 
-def _missing_member_message(obj, name, what="メソッド"):
+def _missing_member_message(obj, name, member_kind="メソッド"):
     """無いメソッドやアトリビュートを参照したときの、AttributeErrorの文言を作る。
 
     クラスの公開メンバーから近い名前を候補に挙げる。
@@ -144,7 +144,7 @@ def _missing_member_message(obj, name, what="メソッド"):
     Args:
         obj (object): 参照した対象。
         name (str): 参照した名前。
-        what (str): 文言に使う種類(``"メソッドやMayaのアトリビュート"`` など)。
+        member_kind (str): 文言に使う種類(``"メソッドやMayaのアトリビュート"`` など)。
 
     Returns:
         str: 例外の文言。
@@ -153,7 +153,7 @@ def _missing_member_message(obj, name, what="メソッド"):
     import difflib
 
     cls = type(obj)
-    message = f"'{cls.__name__}'に{what}'{name}'はありません"
+    message = f"'{cls.__name__}'に{member_kind}'{name}'はありません"
     hint = _MEMBER_HINTS.get(name, ())
     for required, text in hint if hint and isinstance(hint[0], tuple) else (hint,) if hint else ():
         if required is None or hasattr(cls, required):

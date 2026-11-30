@@ -263,7 +263,7 @@ def _expect_reparent(case, call):
 
 
 def _expect_chain(case, call):
-    to = call.kwargs.get("to")
+    to = call.kwargs.get("endJoint")
     names = [joint.getName(short=True) for joint in call.result]
     case.assertEqual(names[0], call.target.getName(short=True))
     if to is not None:
@@ -517,8 +517,8 @@ METHODS = (
     Method(
         "getChainFromHere",
         _make_base,
-        values={"to": (TIP, _node("mid*"), _name("tip*"))},
-        invalid={"to": (OTHER, 1.5, DELETED_NODE, MISSING_NAME)},
+        values={"endJoint": (TIP, _node("mid*"), _name("tip*"))},
+        invalid={"endJoint": (OTHER, 1.5, DELETED_NODE, MISSING_NAME)},
         expect=_expect_chain,
     ),
     Method(

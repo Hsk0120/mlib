@@ -19,33 +19,33 @@ class CurveDerivativesTest(NamespaceCase):
         self.flushUndo()
         for world in (False, True):
             with self.subTest(world=world):
-                values = curve.getAtParam(0.4, world, secondOrder=True, what="derivatives")
+                values = curve.getAtParam(0.4, world, secondOrder=True, resultType="derivatives")
                 direct = curve.mfn().getDerivativesAtParam(0.4, space=om2.MSpace.kWorld if world else om2.MSpace.kObject, dUU=True)
                 self.assertEqual(len(values), 3)
                 for actual, expected in zip(values, direct):
                     self.assertSequenceAlmostEqual(actual, list(expected)[:3])
-                self.assertEqual(len(curve.getAtParam(0.4, what="derivatives")), 2)
+                self.assertEqual(len(curve.getAtParam(0.4, resultType="derivatives")), 2)
         self.assertUndoEmpty()
         with self.assertRaises(ValueError):
-            curve.getAtParam(-10, what="derivatives")
+            curve.getAtParam(-10, resultType="derivatives")
         with self.assertRaises(TypeError):
-            curve.getAtParam(0.4, False, ws=False, what="derivatives")
+            curve.getAtParam(0.4, False, ws=False, resultType="derivatives")
         with self.assertRaises(TypeError):
-            curve.getAtParam(0.4, secondOrder=1, what="derivatives")
+            curve.getAtParam(0.4, secondOrder=1, resultType="derivatives")
 
     def test_degenerate_derivative_is_zero(self):
         """2点が同じ位置のカーブでは、getAtParamのderivativesの1階微分の長さが0になる。"""
         name = cmds.curve(name=self.name("zero"), degree=1, point=[(1, 1, 1), (1, 1, 1)])
         curve = mlib.Node(name).getShape()
-        self.assertAlmostEqual(curve.getAtParam(0.5, what="derivatives")[1].length(), 0)
+        self.assertAlmostEqual(curve.getAtParam(0.5, resultType="derivatives")[1].length(), 0)
 
     def test_periodic_endpoint_derivatives(self):
         """周期カーブでは、パラメーター範囲の始点と終点でgetAtParamのderivativesが一致する。"""
         name = cmds.circle(name=self.name("periodic"), constructionHistory=False)[0]
         curve = mlib.Node(name).getShape()
         start, end = curve.getParamRange()
-        first = curve.getAtParam(start, secondOrder=True, what="derivatives")
-        last = curve.getAtParam(end, secondOrder=True, what="derivatives")
+        first = curve.getAtParam(start, secondOrder=True, resultType="derivatives")
+        last = curve.getAtParam(end, secondOrder=True, resultType="derivatives")
         for a, b in zip(first, last):
             self.assertSequenceAlmostEqual(a, b)
 

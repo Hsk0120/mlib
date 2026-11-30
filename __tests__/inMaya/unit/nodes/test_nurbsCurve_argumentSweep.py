@@ -162,12 +162,12 @@ def _expect_set_knots(case, call):
 def _expect_reduce(case, call):
     """重複ノット2が1つになる。"""
     case.assertIsNone(call.result)
-    case.assertEqual(list(_fn(call.target).knots()).count(call.kwargs["parameter"]), 1)
+    case.assertEqual(list(_fn(call.target).knots()).count(call.kwargs["knotValue"]), 1)
 
 
 def _expect_remove(case, call):
     case.assertIsNone(call.result)
-    case.assertNotIn(call.kwargs["parameter"], list(_fn(call.target).knots()))
+    case.assertNotIn(call.kwargs["knotValue"], list(_fn(call.target).knots()))
 
 
 def _expect_end_knots(case, call):
@@ -180,7 +180,7 @@ def _expect_end_knots(case, call):
 def _expect_length(case, call):
     """getLength を om2 の長さ(ワールドはローカルの2倍)と単位の係数で確かめる。"""
     fn = _fn(call.target)
-    param = call.kwargs.get("param")
+    param = call.kwargs.get("endParam")
     local = 0.0
     if param is None:
         local = fn.length(call.kwargs.get("tolerance", 1e-6))
@@ -279,7 +279,7 @@ def _expect_closest(case, call):
 
 def _expect_at_param(case, call):
     """getAtParam のローカル空間の値を om2 と比べる(ワールドは型と長さだけ)。"""
-    what = call.kwargs.get("what", "point")
+    what = call.kwargs.get("resultType", "point")
     result = call.result
     if what == "derivatives":
         case.assertEqual(len(result), 3 if call.kwargs.get("secondOrder") else 2)
@@ -326,8 +326,8 @@ def _expect_matrices(case, call):
 
 
 def _length_conflict(kwargs):
-    """param を渡したときは tolerance を指定できない。"""
-    return kwargs.get("param") is not None and "tolerance" in kwargs
+    """endParam を渡したときは tolerance を指定できない。"""
+    return kwargs.get("endParam") is not None and "tolerance" in kwargs
 
 
 def _param_conflict(kwargs):
@@ -340,7 +340,7 @@ def _param_conflict(kwargs):
 
 def _second_order(kwargs):
     """secondOrder=True は what="derivatives" のときだけ。"""
-    return kwargs.get("secondOrder") is True and kwargs.get("what", "point") != "derivatives"
+    return kwargs.get("secondOrder") is True and kwargs.get("resultType", "point") != "derivatives"
 
 
 #: 段2の数の引数の値(有限でない・型の違う値)。
@@ -388,8 +388,8 @@ METHODS = (
         "reduceKnotMultiplicity",
         _make_curve,
         args=(2.0,),
-        values={"parameter": (2.0, 2, 1.0, 0.0, 3.0)},
-        invalid={"parameter": NUMBER_INVALID},
+        values={"knotValue": (2.0, 2, 1.0, 0.0, 3.0)},
+        invalid={"knotValue": NUMBER_INVALID},
         expect=_expect_reduce,
         state=_shape_state,
     ),
@@ -397,8 +397,8 @@ METHODS = (
         "removeKnot",
         _make_curve,
         args=(1.0,),
-        values={"parameter": (1.0, 2.0, 2, 0.5, 0.0, 3.0)},
-        invalid={"parameter": NUMBER_INVALID},
+        values={"knotValue": (1.0, 2.0, 2, 0.5, 0.0, 3.0)},
+        invalid={"knotValue": NUMBER_INVALID},
         expect=_expect_remove,
         state=_shape_state,
     ),
@@ -406,9 +406,9 @@ METHODS = (
     Method(
         "getLength",
         _make_curve,
-        values={"param": (None, 0.0, 1.5, 3.0, 2), "tolerance": (1e-6, 1e-3, 0.0, -1.0), "distanceUnit": tuple(UNIT_FACTORS)},
-        replace=("param", "tolerance", "distanceUnit"),
-        invalid={"param": NUMBER_INVALID[:-2], "tolerance": ("a", float("nan"), float("inf"), 0.0), "distanceUnit": ("parsec", 1.5, "")},
+        values={"endParam": (None, 0.0, 1.5, 3.0, 2), "tolerance": (1e-6, 1e-3, 0.0, -1.0), "distanceUnit": tuple(UNIT_FACTORS)},
+        replace=("endParam", "tolerance", "distanceUnit"),
+        invalid={"endParam": NUMBER_INVALID[:-2], "tolerance": ("a", float("nan"), float("inf"), 0.0), "distanceUnit": ("parsec", 1.5, "")},
         conflicts=(SPACE, _length_conflict),
         expect=_expect_length,
         plural=_make_curves,
@@ -483,7 +483,7 @@ METHODS = (
         args=(1.5,),
         values={"param": (0.0, 0.5, 1.5, 2.5, 3.0, 2, -1.0, 1000.0)},
         replace=("param",),
-        invalid={"param": NUMBER_INVALID, "what": ("position", 1.5, None)},
+        invalid={"param": NUMBER_INVALID, "resultType": ("position", 1.5, None)},
         conflicts=(SPACE, _second_order),
         expect=_expect_at_param,
         limit=120,

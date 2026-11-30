@@ -144,7 +144,7 @@ class NativeFollowupTest(NamespaceCase):
         mesh.setNormals(values, fast=True)
         after = mesh.getNormalData()
         self.assertEqual(after[1:], (counts, indices))
-        self.assertTrue(all(mesh.getVertexNormals(perFace=True, lockedOnly=True)))
+        self.assertTrue(all(mesh.getVertexNormals(perFaceVertex=True, lockedOnly=True)))
         for actual, expected in zip(after[0], values):
             for a, b in zip(actual, expected):
                 self.assertAlmostEqual(a, b, places=5)

@@ -352,60 +352,60 @@ class Plug(Object):
                 ``<Plug invalid>`` のように、クラス名と無効であることを表示する。
         """
         ...
-    def __rshift__(self, dst: Plug | om2.MPlug | str) -> Plug:
-        """``self >> dst`` で、自身からdstへ接続する。
+    def __rshift__(self, destination: Plug | om2.MPlug | str) -> Plug:
+        """``self >> destination`` で、自身からdestinationへ接続する。
 
         :meth:`connectTo` の通常の処理と同じ。``a >> b.x`` は ``a >> (b.x)`` として評価される
         (属性の参照が演算子より先に行われる)。Undoに記録する通常の処理だけで、fastは無い。
         演算の結果として、接続先のPlugを返す。
 
         Args:
-            dst (Plug | om2.MPlug | str): 接続先。マルチアトリビュート全体は受け付けない(空いている要素を選ぶには
+            destination (Plug | om2.MPlug | str): 接続先。マルチアトリビュート全体は受け付けない(空いている要素を選ぶには
                 ``self.connectTo(multi, nextAvailable=True)`` を使う)。
 
         Returns:
-            Plug: 実際の接続先(dstから求めたPlug)。
+            Plug: 実際の接続先(destinationから求めたPlug)。
 
         Raises:
-            TypeError: dstが対応していない型の場合。
+            TypeError: destinationが対応していない型の場合。
             AttributeError: 文字列で渡した名前のアトリビュート(またはノード)が見つからない場合(``MissingAttributeError``)。
             RuntimeError: すでに同じ接続がある・すでに入力がある・ロックされている・Plugが無効な場合、
                 またはマルチアトリビュート全体へ接続しようとした場合(:meth:`connect` と同じ)。
         """
         ...
-    def __lshift__(self, src: Plug | om2.MPlug | str) -> Plug:
-        """``self << src`` で、srcから自身へ接続する。
+    def __lshift__(self, source: Plug | om2.MPlug | str) -> Plug:
+        """``self << source`` で、sourceから自身へ接続する。
 
         :meth:`connect` の通常の処理と同じ。自身を返す。
 
         Args:
-            src (Plug | om2.MPlug | str): 接続元。
+            source (Plug | om2.MPlug | str): 接続元。
 
         Returns:
             Plug: 自身。
 
         Raises:
-            TypeError: srcが対応していない型の場合。
+            TypeError: sourceが対応していない型の場合。
             AttributeError: 文字列で渡した名前のアトリビュート(またはノード)が見つからない場合(``MissingAttributeError``)。
             RuntimeError: すでに同じ接続がある・すでに入力がある・ロックされている・Plugが無効な場合
                 (:meth:`connect` と同じ)。
         """
         ...
-    def __floordiv__(self, dst: Plug | om2.MPlug | str) -> Plug:
-        """``self // dst`` で、自身からdstへの直接の接続を切る。
+    def __floordiv__(self, destination: Plug | om2.MPlug | str) -> Plug:
+        """``self // destination`` で、自身からdestinationへの直接の接続を切る。
 
-        :meth:`disconnect` の通常の処理と同じ。dstを返す。
+        :meth:`disconnect` の通常の処理と同じ。destinationを返す。
 
         Args:
-            dst (Plug | om2.MPlug | str): 接続先。
+            destination (Plug | om2.MPlug | str): 接続先。
 
         Returns:
-            Plug: dstから求めた接続先のPlug。
+            Plug: destinationから求めた接続先のPlug。
 
         Raises:
-            TypeError: dstが対応していない型の場合。
+            TypeError: destinationが対応していない型の場合。
             AttributeError: 文字列で渡した名前のアトリビュート(またはノード)が見つからない場合(``MissingAttributeError``)。
-            RuntimeError: 自身からdstへの接続が無い場合、またはPlugが無効な場合。
+            RuntimeError: 自身からdestinationへの接続が無い場合、またはPlugが無効な場合。
         """
         ...
     def __getattr__(self, name: str):
@@ -426,25 +426,25 @@ class Plug(Object):
             Node: このオブジェクトが持っているノードそのもの。新しいオブジェクトは作らない。
         """
         ...
-    def isValid(self, *, elements: bool = ...) -> bool:
+    def isValid(self, *, checkElementExists: bool = ...) -> bool:
         """ノードとアトリビュートが有効か判定する。
 
         ロック・接続・アトリビュートの定義によって読み書きできるかどうかは判定しない。
         既定では、まだ作られていないマルチアトリビュートの要素(``multi[5]`` で取得しただけの要素)も
-        ``True`` になる。``elements=True`` なら、自身と、上にあるマルチアトリビュートの要素が
+        ``True`` になる。``checkElementExists=True`` なら、自身と、上にあるマルチアトリビュートの要素が
         すべて実際にあることも確かめる。値の評価や要素の作成は行わない。
 
         Args:
-            elements (bool): Trueなら、通るマルチアトリビュートの要素がすべて実在することも確かめる。既定はFalse。
+            checkElementExists (bool): Trueなら、通るマルチアトリビュートの要素がすべて実在することも確かめる。既定はFalse。
 
         Returns:
             bool: ノードが有効で、アトリビュートがあれば ``True``
                 (動的アトリビュートは ``deleteAttr`` で削除されることがある)。
                 Undoでノードやアトリビュートが戻れば、再び ``True`` になる。
-                ``elements=True`` では、まだ無い要素を通る場合に ``False``。
+                ``checkElementExists=True`` では、まだ無い要素を通る場合に ``False``。
 
         Raises:
-            TypeError: elementsがboolでない場合。
+            TypeError: checkElementExistsがboolでない場合。
         """
         ...
     def isInstancedAttribute(self) -> bool:
@@ -716,14 +716,14 @@ class Plug(Object):
             RuntimeError: ノードかアトリビュートが削除されている場合。
         """
         ...
-    def getDescendants(self, *, levels: int | None = ..., leaves: bool = ...) -> Plugs:
+    def getDescendants(self, *, maxDepth: int | None = ..., leaves: bool = ...) -> Plugs:
         """子アトリビュートと既存のマルチ要素を再帰的に取得する。
 
         自身を含めず、深さ優先で返す。子は定義順、要素は論理番号順。
         値を評価せず、未作成要素も作らない。空のマルチアトリビュートは末端に含めない。
 
         Args:
-            levels (int | None): たどる深さ。1は直接の子と要素、0は空。Noneは制限なし。既定はNone。
+            maxDepth (int | None): たどる深さ。1は直接の子と要素、0は空。Noneは制限なし。既定はNone。
             leaves (bool): Trueなら子も要素も持たない定義のPlugだけを返す。
                 深さの上限で打ち切った親は含めない。既定はFalse。
 
@@ -731,8 +731,8 @@ class Plug(Object):
             Plugs: 保持順の新しい参照。値は読み取らない。
 
         Raises:
-            TypeError: levelsが整数・None以外(boolを含む)、またはleavesがboolでない場合。
-            ValueError: levelsが負の場合。
+            TypeError: maxDepthが整数・None以外(boolを含む)、またはleavesがboolでない場合。
+            ValueError: maxDepthが負の場合。
             RuntimeError: ノードまたはアトリビュートが無効な場合。
         """
         ...
@@ -1414,7 +1414,7 @@ class Plug(Object):
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。対応している型だけを直接更新し、Undoの設定は変えない。
                 値の意味と確かめ方は通常と同じ(整数型・enum・boolへの小数は四捨五入する。
                 数値型への文字列や、文字列型への数値はRuntimeError)。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、値が有限か(NaN・無限大でないか)と、書き込めるか(ロック・入力の接続・書き込めない定義が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、値が有限か(NaN・無限大でないか)と、書き込めるか(ロック・入力の接続・書き込めない定義が無いか)。
             safe (bool): Trueなら、失敗しても例外にしない。既定はFalse。失敗を数えて返す(数える失敗の種類はRaisesを参照)。Falseでは例外を送出する。
 
         Returns:
@@ -1451,7 +1451,7 @@ class Plug(Object):
             unlock (bool): Trueなら、このアトリビュート自身のロックを一時的に外す。書き込みが成功しても
                 失敗しても、あとでロックし直す。親のロックや入力の接続は外さない。既定はFalse。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。中で呼ぶsetや状態の更新にも同じ値を渡す。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             bool: 書き込んだらTrue。値が同じで書き込まなかったらFalse。
@@ -1478,7 +1478,7 @@ class Plug(Object):
 
         Args:
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。通常は、Undoが有効なら子の変更を同じチャンクに記録する。
@@ -1705,7 +1705,7 @@ class Plug(Object):
                 (接続元については、削除前のアトリビュートのパスを文言に入れる)。
         """
         ...
-    def disconnect(self, other: Plug | om2.MPlug | str | None = ..., *, unlock: bool = ..., nextAvailable: bool = ..., na: bool = ..., fast: bool = ...) -> Plug | list[Plug]:
+    def disconnect(self, source: Plug | om2.MPlug | str | None = ..., *, unlock: bool = ..., nextAvailable: bool = ..., na: bool = ..., fast: bool = ...) -> Plug | list[Plug]:
         """指定した入力元との、直接の接続を切る。
 
         子の接続まではたどらず、変換ノードも飛ばさない。変換ノードは削除しない。
@@ -1713,11 +1713,11 @@ class Plug(Object):
         ロックを戻すのに失敗したら、例外にしてそこで止める。切断し終えたものは戻さない。
 
         Args:
-            other (Plug | om2.MPlug | str | None): 入力元。省略するかNoneなら、今の直接の入力。
+            source (Plug | om2.MPlug | str | None): 入力元。省略するかNoneなら、今の直接の入力。
             unlock (bool): Trueなら、接続先とその上のロックを一時的に外し、逆の順にロックし直す。入力元のロックは変えない。
                 既定はFalse。
-            nextAvailable (bool): Trueなら、マルチアトリビュートの中で、otherへ直接つながっている要素の接続をすべて切る。
-                otherを指定したときだけ効く。``cmds.disconnectAttr(nextAvailable=True)`` は最初に見つかった1つだけを切るが、
+            nextAvailable (bool): Trueなら、マルチアトリビュートの中で、sourceへ直接つながっている要素の接続をすべて切る。
+                sourceを指定したときだけ効く。``cmds.disconnectAttr(nextAvailable=True)`` は最初に見つかった1つだけを切るが、
                 mlibではつながっている要素をすべて切る(Mayaとの違い)。既定はFalse。
             na (bool): nextAvailableの短縮名。nextAvailableとは同時に指定できない。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
@@ -1725,7 +1725,7 @@ class Plug(Object):
         Returns:
             Plug | list[Plug]: 1つだけ切ったときは、切った入力元のPlug(自身ではない)。
 
-                - otherを渡した場合は、そのPlug(Plugならそのオブジェクト、MPlug・名前なら、それから求めたPlug)。
+                - sourceを渡した場合は、そのPlug(Plugならそのオブジェクト、MPlug・名前なら、それから求めたPlug)。
                 - 省略した場合は、切る前に今の直接の入力として取得したPlug。名前から取得し直さない。
 
                 接続から得た(networkedの)MPlugを持っている場合は、切る前に、同じアトリビュートを指す
@@ -1733,7 +1733,7 @@ class Plug(Object):
                 マルチアトリビュートの中を探した場合は、接続先の要素のlist。
 
         Raises:
-            TypeError: otherがboolなど対応していない型の場合、unlock・fast・nextAvailable(na)がboolでない場合、
+            TypeError: sourceがboolなど対応していない型の場合、unlock・fast・nextAvailable(na)がboolでない場合、
                 またはnextAvailableとnaを同時に指定した場合(値に関係なく)。
             AttributeError: 文字列で渡した名前のアトリビュート(またはノード)が見つからない場合(``MissingAttributeError``)。
             RuntimeError: 入力や指定した接続が無い場合、または切断やロックの復元に失敗した場合。
@@ -2725,7 +2725,7 @@ class Plugs(_ListMethods):
     def getNode(self) -> list[Node]:
         """各要素の :meth:`~mlib.plugs.plug.Plug.getNode` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def isValid(self, *, elements: bool = ...) -> list[bool]:
+    def isValid(self, *, checkElementExists: bool = ...) -> list[bool]:
         """各要素の :meth:`~mlib.plugs.plug.Plug.isValid` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def isInstancedAttribute(self) -> list[bool]:
@@ -2782,7 +2782,7 @@ class Plugs(_ListMethods):
     def getSiblings(self) -> list[Plugs]:
         """各要素の :meth:`~mlib.plugs.plug.Plug.getSiblings` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def getDescendants(self, *, levels: int | None = ..., leaves: bool = ...) -> list[Plugs]:
+    def getDescendants(self, *, maxDepth: int | None = ..., leaves: bool = ...) -> list[Plugs]:
         """各要素の :meth:`~mlib.plugs.plug.Plug.getDescendants` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def isDirty(self) -> list[bool]:
@@ -2896,7 +2896,7 @@ class Plugs(_ListMethods):
     def connect(self, source: Plug | om2.MPlug | str, *, force: bool = ..., f: bool = ..., lock: bool = ..., l: bool = ..., nextAvailable: bool = ..., na: bool = ..., unlock: bool = ..., skipExisting: bool = ..., fast: bool = ...) -> list[Plug]:
         """各要素の :meth:`~mlib.plugs.plug.Plug.connect` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def disconnect(self, other: Plug | om2.MPlug | str | None = ..., *, unlock: bool = ..., nextAvailable: bool = ..., na: bool = ..., fast: bool = ...) -> list[Plug | list[Plug]]:
+    def disconnect(self, source: Plug | om2.MPlug | str | None = ..., *, unlock: bool = ..., nextAvailable: bool = ..., na: bool = ..., fast: bool = ...) -> list[Plug | list[Plug]]:
         """各要素の :meth:`~mlib.plugs.plug.Plug.disconnect` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def disconnectAll(self, *, source: bool = ..., destination: bool = ..., fast: bool = ...) -> list[None]:

@@ -157,18 +157,18 @@ class ArgumentTest(_SkinCase):
     def test_blend_weights_arguments(self):
         """ブレンドウェイトは数値の並びで渡し、空の頂点は何もしない。check=True はロックした要素で RuntimeError。"""
         before = self.skin.getBlendWeights()
-        self.assertEqual(self.skin.getBlendWeights(vertices=[]), [])
+        self.assertEqual(self.skin.getBlendWeights(components=[]), [])
         self.flushUndo()
-        self.assertIsNone(self.skin.setBlendWeights([], vertices=[], fast=True))
+        self.assertIsNone(self.skin.setBlendWeights([], components=[], fast=True))
         self.assertUndoEmpty()
         for value in (5, None):
             with self.subTest(value=value), self.assertRaises(TypeError):
                 self.skin.setBlendWeights(value)
-        self.skin.setBlendWeights([0.5], vertices=[3])
+        self.skin.setBlendWeights([0.5], components=[3])
         cmds.setAttr(f"{self.full}.blendWeights[3]", lock=True)
         for fast in (False, True):
             with self.subTest(fast=fast), self.assertRaises(RuntimeError):
-                self.skin.setBlendWeights([0.25, 0.25], vertices=[2, 3], fast=fast, check=True)
+                self.skin.setBlendWeights([0.25, 0.25], components=[2, 3], fast=fast, check=True)
         self.assertEqual(self.skin.getBlendWeights()[2], before[2])
         self.assertEqual(cmds.getAttr(f"{self.full}.blendWeights[3]"), 0.5)
 
@@ -297,15 +297,15 @@ class VertexSpecifierTest(_SkinCase):
     def test_mesh_vertex_specifiers(self):
         """頂点名・空の名前・頂点以外のコンポーネント・文字列のウェイトの扱い。"""
         shape = mlib.getNode(self.mesh).getShape()
-        by_index = list(self.skin.getWeights(self.joints, vertices=[1, 2]))
-        self.assertEqual(list(self.skin.getWeights(self.joints, vertices=f"{self.mesh}.vtx[1:2]")), by_index)
-        self.assertEqual(list(self.skin.getWeights(self.joints, vertices=shape.getName(full=True) + ".vtx[1:2]")), by_index)
+        by_index = list(self.skin.getWeights(self.joints, components=[1, 2]))
+        self.assertEqual(list(self.skin.getWeights(self.joints, components=f"{self.mesh}.vtx[1:2]")), by_index)
+        self.assertEqual(list(self.skin.getWeights(self.joints, components=shape.getName(full=True) + ".vtx[1:2]")), by_index)
         before = self.raw_rows()
         for vertices, error in (("", ValueError), (shape.getEdges([0]), TypeError), (1.5, TypeError), (object(), TypeError)):
             with self.subTest(vertices=repr(vertices)), self.assertRaises(error):
-                self.skin.getWeights(self.joints, vertices=vertices)
+                self.skin.getWeights(self.joints, components=vertices)
         with self.assertRaises(TypeError):
-            self.skin.setWeights(self.joints, "abc", vertices=[0])
+            self.skin.setWeights(self.joints, "abc", components=[0])
         self.assertEqual(self.raw_rows(), before)
 
     def test_cv_specifiers(self):
@@ -314,9 +314,9 @@ class VertexSpecifierTest(_SkinCase):
         other = cmds.curve(name=self.name("otherCurve"), degree=3, point=[(0, 0, 0), (1, 1, 0), (2, -1, 0), (3, 0, 0)])
         skin = mlib.getNode(cmds.skinCluster(self.joints[:2], curve, toSelectedBones=True, name=self.name("curveSkin"))[0])
         shape = mlib.getNode(curve).getShape()
-        expected = list(skin.getWeights(self.joints[:2], vertices=[1]))
-        self.assertEqual(list(skin.getWeights(self.joints[:2], vertices=f"{curve}.cv[1]")), expected)
-        self.assertEqual(list(skin.getWeights(self.joints[:2], vertices=[CV(shape, 1)])), expected)
+        expected = list(skin.getWeights(self.joints[:2], components=[1]))
+        self.assertEqual(list(skin.getWeights(self.joints[:2], components=f"{curve}.cv[1]")), expected)
+        self.assertEqual(list(skin.getWeights(self.joints[:2], components=[CV(shape, 1)])), expected)
         for vertices, error in (
             (mlib.getNode(self.mesh).getShape().getVertices([0]), TypeError),
             (f"{curve}.ep[0]", TypeError),
@@ -325,7 +325,7 @@ class VertexSpecifierTest(_SkinCase):
             (object(), TypeError),
         ):
             with self.subTest(vertices=repr(vertices)), self.assertRaises(error):
-                skin.getWeights(self.joints[:2], vertices=vertices)
+                skin.getWeights(self.joints[:2], components=vertices)
 
 
 class InvertShapeTest(_SkinCase):

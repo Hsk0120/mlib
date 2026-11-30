@@ -44,10 +44,10 @@ class Vertex(PointComponent):
         iterator = self._iterator()
         return Edges(self.shape, sorted(set(iterator.getConnectedEdges())))
 
-    def getConnected(self, *, type="vertex"):
+    def getConnected(self, *, componentType="vertex"):
         """この頂点の隣にあるコンポーネントを取得する。
 
-        ``type`` で、取得する種類を選ぶ。:meth:`Face.getConnected <mlib.components.face.Face.getConnected>` と同じく、
+        ``componentType`` で、取得する種類を選ぶ。:meth:`Face.getConnected <mlib.components.face.Face.getConnected>` と同じく、
         自身は含めない。頂点を形づくる要素は頂点自身だけなので、集まるエッジ・触れている面はそのまま含める。
 
         - ``"vertex"``: エッジでつながった隣の頂点(``MItMeshVertex.getConnectedVertices``)。
@@ -55,25 +55,25 @@ class Vertex(PointComponent):
         - ``"face"``: この頂点に触れている面(``MItMeshVertex.getConnectedFaces``。:meth:`getFaces` と同じ)。
 
         Args:
-            type (str): 取得する種類。``"vertex"``・``"edge"``・``"face"``。既定は ``"vertex"``。
+            componentType (str): 取得する種類。``"vertex"``・``"edge"``・``"face"``。既定は ``"vertex"``。
 
         Returns:
-            Vertices | Edges | Faces: ``type`` に合う集まり。番号の小さい順に並び、重なりは無い。
+            Vertices | Edges | Faces: ``componentType`` に合う集まり。番号の小さい順に並び、重なりは無い。
 
         Raises:
-            TypeError: typeが文字列でない場合。
-            ValueError: typeが ``"vertex"``・``"edge"``・``"face"`` のどれでもない場合。
+            TypeError: componentTypeが文字列でない場合。
+            ValueError: componentTypeが ``"vertex"``・``"edge"``・``"face"`` のどれでもない場合。
             IndexError: 番号が今の範囲の外にある場合。
             RuntimeError: Shapeが無効な場合。
         """
-        if not isinstance(type, str):
-            raise TypeError(f"typeは文字列で指定してください: {type.__class__.__name__}")
-        if type not in ("vertex", "edge", "face"):
-            raise ValueError(f'typeは"vertex"・"edge"・"face"のどれかで指定してください: {type}')
+        if not isinstance(componentType, str):
+            raise TypeError(f"componentTypeは文字列で指定してください: {componentType.__class__.__name__}")
+        if componentType not in ("vertex", "edge", "face"):
+            raise ValueError(f'componentTypeは"vertex"・"edge"・"face"のどれかで指定してください: {componentType}')
         iterator = self._iterator()
-        if type == "vertex":
+        if componentType == "vertex":
             return Vertices(self.shape, sorted(set(iterator.getConnectedVertices())))
-        if type == "face":
+        if componentType == "face":
             # face.pyがvertex.pyをimportするため、循環を避けて呼出し時に読む。
             from .face import Faces
 
@@ -167,7 +167,7 @@ class Vertex(PointComponent):
             colorSet (str | None): カラーセットの名前。Noneなら現在のカラーセット(無ければMayaが ``colorSet1`` を作る)。
                 名前を指定する場合は、そのカラーセットがすでにある必要がある。既定はNone。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。

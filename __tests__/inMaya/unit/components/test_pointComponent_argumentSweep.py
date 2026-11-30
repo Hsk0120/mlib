@@ -135,14 +135,14 @@ def _expect_set_position(case, call):
     if kwargs.get("relative") or kwargs.get("axis") is not None or point is None:
         return
     targets = list(call.target) if hasattr(call.target, "indices") else [call.target]
-    points = [_xyz(item) for item in kwargs["value"]] if kwargs.get("each") else [point] * len(targets)
+    points = [_xyz(item) for item in kwargs["value"]] if kwargs.get("perComponent") else [point] * len(targets)
     for component, expected in zip(targets, points):
         case.assertSequenceAlmostEqual(_position(component, _world(kwargs)), expected, places=4)
 
 
 def _skip_trip(kwargs):
     """相対・1成分・3成分でない値は、書いた値を読み直して比べない。"""
-    return kwargs.get("relative") or kwargs.get("axis") is not None or kwargs.get("each") or _xyz(kwargs.get("value")) is None
+    return kwargs.get("relative") or kwargs.get("axis") is not None or kwargs.get("perComponent") or _xyz(kwargs.get("value")) is None
 
 
 def _expect_mirror(case, call):

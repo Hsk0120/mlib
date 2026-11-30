@@ -59,12 +59,12 @@ def _transform_attribute(name: str) -> om2.MObject:
     """
     ...
 
-def _match_scale_signs(quaternion: om2.MQuaternion, scale: Iterable[float], shear: Iterable[float], references: Iterable[Iterable[float]]) -> tuple:
+def _match_scale_signs(quaternion: om2.MQuaternion, scale: Iterable[float], shear: Iterable[float], scale_references: Iterable[Iterable[float]]) -> tuple:
     """分解したスケールの符号の組み合わせを、基準のスケールの符号に揃える。
 
     2つの軸のスケールの符号を同時に反転し、残りの軸のまわりに180度回せば、マトリクスは変わらない
     (Dを2つの軸が-1の対角マトリクスとすると、S·Sh·R = (S·D)·(D·Sh·D)·(D·R))。
-    ただし、行列式(determinant)の符号は変えられない。そのため、referencesを先頭から順に調べ、
+    ただし、行列式(determinant)の符号は変えられない。そのため、scale_referencesを先頭から順に調べ、
     反転が必要な軸が0個か2個(行列式の符号と合う)の最初の基準に揃える。
     どの基準とも合わない(違う軸が奇数個の)場合は、入力(om2の決まり)のまま返す。
 
@@ -72,7 +72,7 @@ def _match_scale_signs(quaternion: om2.MQuaternion, scale: Iterable[float], shea
         quaternion (om2.MQuaternion): 分解した回転。
         scale (Iterable[float]): 分解したスケール。
         shear (Iterable[float]): 分解したシアー(XY、XZ、YZ)。
-        references (Iterable[Iterable[float]]): 符号を合わせる基準のスケールの候補。
+        scale_references (Iterable[Iterable[float]]): 符号を合わせる基準のスケールの候補。
             優先する順に並べる(setScaleで指定された値、今のscaleチャンネルの値など)。
 
     Returns:
@@ -168,16 +168,16 @@ def _checked_curve_shapes(data: dict) -> tuple[object, list[dict]]:
     """
     ...
 
-def _rotation_components(rotateAxis: bool, rotate: bool, jointOrient: bool) -> tuple[bool, bool, bool]:
+def _rotation_components(rotate_axis: bool, rotate: bool, joint_orient: bool) -> tuple[bool, bool, bool]:
     """getQuaternion・setQuaternionの回転の成分の指定を確かめる。
 
     Args:
-        rotateAxis (bool): rotateAxisを含めるか。
+        rotate_axis (bool): rotate_axisを含めるか。
         rotate (bool): rotateを含めるか。
-        jointOrient (bool): jointOrientを含めるか。
+        joint_orient (bool): joint_orientを含めるか。
 
     Returns:
-        tuple[bool, bool, bool]: (rotateAxis, rotate, jointOrient)。
+        tuple[bool, bool, bool]: (rotate_axis, rotate, joint_orient)。
 
     Raises:
         TypeError: どれかがboolでない場合。
@@ -409,7 +409,7 @@ class Transform(DagNode):
                 Noneならすべてが対象。サーフェスでは(U, V)の組で指定する。既定はNone。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。Trueで使えるのは、ヒストリの無いメッシュと周期的でないカーブだけ。
                 Falseなら通常の方法で書き込み、Undoが有効なら1回にまとめる。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -443,7 +443,7 @@ class Transform(DagNode):
             indices (Iterable[int] | None): 対象の頂点またはCVの番号。どのShapeにも同じ番号を使う。
                 Noneならすべてが対象。空なら何も変えない。既定はNone。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。Shapeが無ければ何もしない。
@@ -461,38 +461,38 @@ class Transform(DagNode):
         """
         ...
     @overload
-    def getPivot(self, worldSpace: bool = ..., *, kind: str = ..., translation: Literal[True], ws: bool = ...) -> Vector: ...
+    def getPivot(self, worldSpace: bool = ..., *, kind: str = ..., pivotTranslate: Literal[True], ws: bool = ...) -> Vector: ...
     @overload
-    def getPivot(self, worldSpace: bool = ..., *, kind: str = ..., translation: Literal[False] = ..., ws: bool = ...) -> Translate: ...
+    def getPivot(self, worldSpace: bool = ..., *, kind: str = ..., pivotTranslate: Literal[False] = ..., ws: bool = ...) -> Translate: ...
     @overload
-    def getPivot(self, worldSpace: bool = ..., *, kind: str = ..., translation: bool = ..., ws: bool = ...) -> Translate | Vector:
+    def getPivot(self, worldSpace: bool = ..., *, kind: str = ..., pivotTranslate: bool = ..., ws: bool = ...) -> Translate | Vector:
         """回転ピボットかスケールピボットの位置を、cmで取得する。
 
-        ``translation=True`` なら、ピボットの位置ではなく、ピボットを動かしたときの姿勢の補正値
+        ``pivotTranslate=True`` なら、ピボットの位置ではなく、ピボットを動かしたときの姿勢の補正値
         (rotatePivotTranslate・scalePivotTranslate)を取得する。ワールド空間では選んだチャンネルだけを換算し、
         ほかのピボットの補正は合算しない。JointではsegmentScaleCompensateが有効なときinverseScaleも反映する。
 
         Args:
             worldSpace (bool): Trueならワールド空間。Falseなら、xformのobjectSpaceに当たる
-                MSpace.kPreTransform(translation=Trueではローカル空間)。既定はFalse。
+                MSpace.kPreTransform(pivotTranslate=Trueではローカル空間)。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             kind (str): どのピボットか。rotateは回転ピボット、scaleはスケールピボット。既定は ``"rotate"``。
-            translation (bool): Trueなら、ピボットの補正値を取得する。既定はFalse。
+            pivotTranslate (bool): Trueなら、ピボットの補正値を取得する。既定はFalse。
 
         Returns:
             Translate | Vector: 位置の新しい値。ノードとは切り離されている。UIの距離の単位に関係なくcm。
-                translation=Trueなら、cm単位の補正のベクトル(Vector)。
+                pivotTranslate=Trueなら、cm単位の補正のベクトル(Vector)。
 
         Raises:
-            TypeError: worldSpace・translationがboolでない場合、またはworldSpaceとwsを同時に指定した場合。
-            ValueError: kindがrotateでもscaleでもない場合、またはtranslation=Trueで補正に使うJointのinverseScaleに0がある場合。
-            RuntimeError: translation=Trueで、ノードが無効な場合。
+            TypeError: worldSpace・pivotTranslateがboolでない場合、またはworldSpaceとwsを同時に指定した場合。
+            ValueError: kindがrotateでもscaleでもない場合、またはpivotTranslate=Trueで補正に使うJointのinverseScaleに0がある場合。
+            RuntimeError: pivotTranslate=Trueで、ノードが無効な場合。
         """
         ...
-    def setPivot(self, value: Iterable[float], worldSpace: bool = ..., *, kind: str = ..., translation: bool = ..., preserve: bool = ..., fast: bool = ..., check: bool = ..., ws: bool = ...) -> None:
+    def setPivot(self, value: Iterable[float], worldSpace: bool = ..., *, kind: str = ..., pivotTranslate: bool = ..., preserve: bool = ..., fast: bool = ..., check: bool = ..., ws: bool = ...) -> None:
         """ピボットを動かす。既定ではノードの姿勢を保つ。
 
-        ``translation=True`` なら、ピボットの位置ではなく、姿勢の補正値(rotatePivotTranslate・scalePivotTranslate)だけを
+        ``pivotTranslate=True`` なら、ピボットの位置ではなく、姿勢の補正値(rotatePivotTranslate・scalePivotTranslate)だけを
         書き換える。ピボットの位置・translate・rotate・scaleは変えないので、ノードの姿勢が変わることがある。
         ワールド空間でも、ほかのピボットの補正を含まない独立したベクトルを指定する。
         ピボット(rotatePivot等)と補正値(rotatePivotTranslate等)の成分のロック・入力の接続は、checkに関係なく
@@ -500,33 +500,33 @@ class Transform(DagNode):
 
         Args:
             value (Iterable[float]): 新しいピボットの位置。XYZの3つの値で、UIの距離の単位に関係なくcm。
-                translation=Trueなら、cm単位のXYZの補正のベクトル。
+                pivotTranslate=Trueなら、cm単位のXYZの補正のベクトル。
             worldSpace (bool): Trueならワールド空間。Falseなら、xformのobjectSpaceに当たる
-                MSpace.kPreTransform(translation=Trueではローカル空間)。既定はFalse。
+                MSpace.kPreTransform(pivotTranslate=Trueではローカル空間)。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             kind (str): どのピボットか。rotate・scale・bothのどれか。bothなら両方を同じ位置にする。
-                translation=Trueではrotateかscale。既定は ``"rotate"``。
-            translation (bool): Trueなら、ピボットの補正値を書き換える。既定はFalse。preserve・fastとは同時に指定できない。
+                pivotTranslate=Trueではrotateかscale。既定は ``"rotate"``。
+            pivotTranslate (bool): Trueなら、ピボットの補正値を書き換える。既定はFalse。preserve・fastとは同時に指定できない。
             preserve (bool): Trueなら、ピボットの補正値を調整してマトリクスを保つ。既定はTrue。
                 Falseなら補正しないので、姿勢が変わることがある。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
 
         Raises:
-            TypeError: preserve・translation・fast・checkがboolでない場合、対象がJointの場合、worldSpaceとwsを同時に指定した場合、
-                translation=Trueとpreserve・fastを同時に指定した場合、
-                またはtranslation=Trueでvalueが数値の並びでない(成分に数値以外がある)場合。
+            TypeError: preserve・pivotTranslate・fast・checkがboolでない場合、対象がJointの場合、worldSpaceとwsを同時に指定した場合、
+                pivotTranslate=Trueとpreserve・fastを同時に指定した場合、
+                またはpivotTranslate=Trueでvalueが数値の並びでない(成分に数値以外がある)場合。
             ValueError: kindが正しくない場合、座標の数や値(有限か)が正しくない場合、
-                またはtranslation=Trueで、空間の変換が特異な場合・JointのinverseScaleに0がある場合。
+                またはpivotTranslate=Trueで、空間の変換が特異な場合・JointのinverseScaleに0がある場合。
             RuntimeError: ノードが無効な場合、変えるピボットや補正値(preserve=Trueのとき)の成分が
                 ロックされている・入力が接続されている場合、またはMayaが設定を拒否した場合。
                 ロックは通常でもfastでも書き換える前に確かめ、そのときは何も変えない。
 
         Note:
-            Jointはピボットを単独で動かせないため、書き換える前に拒否する(translation=Trueは補正値だけなのでJointでも書ける)。
+            Jointはピボットを単独で動かせないため、書き換える前に拒否する(pivotTranslate=Trueは補正値だけなのでJointでも書ける)。
         """
         ...
     def centerPivot(self, components: str | PointComponents | Iterable[PointComponent] | None = ..., *, fast: bool = ..., check: bool = ...) -> None:
@@ -542,7 +542,7 @@ class Transform(DagNode):
             components (str | PointComponents | Iterable[PointComponent] | None): 中心を求める頂点・CV、またはその範囲。
                 直下のShapeのものを指定する。既定のNoneなら、ノードのバウンディングボックスの中心を使う。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -838,7 +838,7 @@ class Transform(DagNode):
                 Joint・インスタンス・親の追加には対応していない(NotImplementedError)。
                 通常の方法では、Jointはcmds.parentの動きに従う。relative=Falseのときだけ、
                 親のjointのscaleをinverseScaleへ接続する(relative=Trueでは接続しない。Mayaの仕様)。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -892,7 +892,7 @@ class Transform(DagNode):
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             pivot (Iterable[float]): 反転の中心。worldSpaceで選んだ空間での位置で、内部の距離の単位のcm。既定は ``(0.0, 0.0, 0.0)``。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -957,7 +957,7 @@ class Transform(DagNode):
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             get (bool): Trueなら書き込まずに、設定する予定のローカルの値を返す。既定はFalse。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
             safe (bool): Trueなら、失敗しても例外にしない。既定はFalse。書けない成分はそのままにして、書ける成分だけを変える。
 
         Returns:
@@ -1002,7 +1002,7 @@ class Transform(DagNode):
         Args:
             value (Transformation): 設定する値。距離はcm、角度はラジアン。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -1057,7 +1057,7 @@ class Transform(DagNode):
             relative (bool): Trueなら、今の位置にvalueを足す。既定はFalse。
             get (bool): Trueなら書き込まずに、設定する予定のローカルのtranslateの値だけを返す。既定はFalse。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
             safe (bool): Trueなら、失敗しても例外にしない。既定はFalse。書けない成分は無視して、書ける成分だけを変える。
 
         Returns:
@@ -1132,7 +1132,7 @@ class Transform(DagNode):
                 ラジアン(``"degree"``・``"radians"`` などの別名も使える)。EulerRotate・Quaternionは自分の
                 単位(rad)を持つので、unitに関係なく換算しない。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
             safe (bool): Trueなら、失敗しても例外にしない。既定はFalse。書けない成分はそのままにする。目標の回転と一致することは保証しない。
 
         Returns:
@@ -1177,7 +1177,7 @@ class Transform(DagNode):
             order (str | int): ``"xyz"`` などの名前(大文字・小文字は問わない)、またはMayaの番号(0〜5)。
             preserve (bool): Trueなら向きを保つ。FalseならrotateOrderだけを書き換える。省けない(回転順序だけを変えるのか、向きを保つのかで結果が大きく違うため)。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -1221,7 +1221,7 @@ class Transform(DagNode):
             relative (bool): Trueなら、今のscaleチャンネルにvalueを掛ける。既定はFalse。
             get (bool): Trueなら書き込まずに、チャンネルの値を返す。既定はFalse。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
             safe (bool): Trueなら、失敗しても例外にしない。既定はFalse。書けない成分は無視して、書ける成分だけを変える。
 
         Returns:
@@ -1273,7 +1273,7 @@ class Transform(DagNode):
             relative (bool): Trueなら、今のshearチャンネルにvalueを掛ける。既定はFalse。
             get (bool): Trueなら書き込まずに、チャンネルの値を返す。既定はFalse。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
             safe (bool): Trueなら、失敗しても例外にしない。既定はFalse。書けない成分は無視して、書ける成分だけを変える。
 
         Returns:
@@ -1334,7 +1334,7 @@ class Transform(DagNode):
                 safe=Trueでの部分更新には対応しない。get=Trueでは従来どおりrotateAxisの値だけ返す。
             get (bool): Trueなら書き込まずに、計算したオイラー角の値を返す。既定はFalse。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
             safe (bool): Trueなら、失敗しても例外にしない。既定はFalse。書けない成分は無視して、書ける成分だけを変える。
 
         Returns:
@@ -1406,7 +1406,7 @@ class Transform(DagNode):
         Args:
             matrix (Matrix | om2.MMatrix | Sequence[float]): 設定するマトリクス。16個の数値でもよい。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -1464,17 +1464,17 @@ class Transform(DagNode):
             RuntimeError: ノードが無効な場合、またはMayaがフィルターを拒否した場合。
         """
         ...
-    def getClosestAxisToVector(self, refVector: Vector | Iterable[float], *, includeNegative: bool = ...) -> str:
+    def getClosestAxisToVector(self, direction: Vector | Iterable[float], *, includeNegative: bool = ...) -> str:
         """自身のローカルの軸のうち、ワールド空間での向きがいちばん近いものを求める。
 
         各ローカルの軸をワールドマトリクス(回転とスケールだけ。移動は無視する)で変換し、
-        正規化してからrefVectorとの内積を比べ、いちばん大きいものを選ぶ。
+        正規化してからdirectionとの内積を比べ、いちばん大きいものを選ぶ。
         ワールドで長さ0になる軸(``offsetParentMatrix`` などで軸が0になった場合)は選ばない。
         すべての軸が長さ0なら ``"x"`` を返す。scaleの0は、Mayaがとても小さい値に置き換えるので長さ0にはならず、
         その軸の向きで比べる。
 
         Args:
-            refVector (Vector | Iterable[float]): 比べるワールド空間での向きのベクトル。
+            direction (Vector | Iterable[float]): 比べるワールド空間での向きのベクトル。
             includeNegative (bool): Trueなら、マイナス方向の軸(-x・-y・-z)も候補に入れる。既定はTrue。
 
         Returns:
@@ -1482,8 +1482,8 @@ class Transform(DagNode):
                 "-x"・"-y"・"-z" も返ることがある)。
 
         Raises:
-            TypeError: refVectorが3つの数値の並びでもベクトルでもない場合、またはincludeNegativeがboolでない場合。
-            ValueError: refVectorの値の数が3でない・有限でない場合、またはrefVectorが長さ0のベクトルの場合。
+            TypeError: directionが3つの数値の並びでもベクトルでもない場合、またはincludeNegativeがboolでない場合。
+            ValueError: directionの値の数が3でない・有限でない場合、またはdirectionが長さ0のベクトルの場合。
             RuntimeError: ノードが無効な場合。
         """
         ...
@@ -1539,12 +1539,12 @@ class Transform(DagNode):
             RuntimeError: ノードが無効な場合、またはMayaが設定を拒否した場合(最小が最大より大きい場合など)。
         """
         ...
-    def _set_pivot_translation(self, value: Iterable[float], worldSpace: bool, kind: str, check: bool) -> None:
-        """ピボットの姿勢の補正値を書き換える(``setPivot(translation=True)`` の本体)。
+    def _set_pivot_translation(self, value: Iterable[float], world_space: bool, kind: str, check: bool) -> None:
+        """ピボットの姿勢の補正値を書き換える(``setPivot(pivotTranslate=True)`` の本体)。
 
         Args:
             value (Iterable[float]): cm単位のXYZの補正のベクトル。
-            worldSpace (bool): 確かめ済みの空間。Trueならワールド空間。
+            world_space (bool): 確かめ済みの空間。Trueならワールド空間。
             kind (str): rotateかscale。
             check (bool): Trueなら値が有限かと書き込めるかを先に確かめる。
 
@@ -1557,14 +1557,14 @@ class Transform(DagNode):
             RuntimeError: ノードが無効な場合、ピボットか補正値の成分に書き込めない場合。
         """
         ...
-    def _color_targets(self, shape: bool) -> list[DagNode]:
+    def _color_targets(self, to_shape: bool) -> list[DagNode]:
         """表示色を読み書きするノードを返す。
 
         Args:
-            shape (bool): 確かめたshapeの指定。
+            to_shape (bool): 確かめたto_shapeの指定。
 
         Returns:
-            list[DagNode]: shapeがTrueなら直下の中間オブジェクトでないShape(無ければ自身)、Falseなら自身。
+            list[DagNode]: to_shapeがTrueなら直下の中間オブジェクトでないShape(無ければ自身)、Falseなら自身。
         """
         ...
     def _curve_shapes(self) -> list[Shape]:

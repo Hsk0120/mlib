@@ -11,16 +11,16 @@ from ..decorator import _require_bool
 _SEPARATOR = "|<mlibCycle>|"
 
 
-def findCycles(nodes=None, *, dag=False, timeLimit=None, firstOnly=False):
+def findCycles(targets=None, *, dag=False, timeLimit=None, firstOnly=False):
     """シーン全体、または指定したノード・アトリビュートから、DGの循環の候補を探す。
 
     ``cmds.cycleCheck(list=True, secondary=True)`` を1回実行し、見つかった経路ごとにPlugへ変換して返す。
     経路は ``cycleCheck`` が検出した順に並び、完全な循環とは限らない(部分経路も含む)。
-    1つのノードを通る単純な循環を流れの順に並べたいときは :meth:`Node.findCycles <mlib.nodes.node.Node.findCycles>` を使う。
+    1つのノードを通る単純な循環を流れの順に並べたいときは :meth:`Node.findCycles <mlib.targets.node.Node.findCycles>` を使う。
     シーンは変更しない。
 
     Args:
-        nodes (str | Node | Plug | Iterable[str | Node | Plug] | None): 調べる対象。Noneならシーン全体。既定はNone。
+        targets (str | Node | Plug | Iterable[str | Node | Plug] | None): 調べる対象。Noneならシーン全体。既定はNone。
         dag (bool): Trueなら、DAGの親子による依存も循環に含める(``cycleCheck`` の ``dag``)。既定はFalse。
         timeLimit (float | None): 探す時間の上限(秒)。Noneなら上限なし。上限に達すると、それまでに見つかった分を返す。既定はNone。
         firstOnly (bool): Trueなら、最初に見つかった完全な循環だけを探す(``cycleCheck`` の ``firstCycleOnly``)。既定はFalse。
@@ -29,9 +29,9 @@ def findCycles(nodes=None, *, dag=False, timeLimit=None, firstOnly=False):
         list[Plugs]: 経路ごとのアトリビュートの並び。見つからなければ空リスト。
 
     Raises:
-        TypeError: nodesの要素が名前・Node・Plugでない場合、dag・firstOnlyがboolでない場合、
+        TypeError: targetsの要素が名前・Node・Plugでない場合、dag・firstOnlyがboolでない場合、
             またはtimeLimitが数値・None以外の場合。
-        ValueError: nodesが空の場合、nodesに削除済みのNode・Plugがある場合、またはtimeLimitが0以下・有限でない場合。
+        ValueError: targetsが空の場合、targetsに削除済みのNode・Plugがある場合、またはtimeLimitが0以下・有限でない場合。
         RuntimeError: 名前の対象が見つからない場合(文言は ``ノードが見つかりません: <名前>``)、
             またはMayaが調査を拒否した場合。
 
@@ -54,17 +54,17 @@ def findCycles(nodes=None, *, dag=False, timeLimit=None, firstOnly=False):
         if not math.isfinite(timeLimit) or timeLimit <= 0:
             raise ValueError(f"timeLimitは0より大きい有限な秒数で指定してください: {timeLimit}")
         flags["timeLimit"] = f"{float(timeLimit)}sec"
-    if nodes is None:
+    if targets is None:
         names = []
         flags["all"] = True
     else:
-        items = [nodes] if isinstance(nodes, (str, Object)) else list(nodes)
+        items = [targets] if isinstance(targets, (str, Object)) else list(targets)
         if not items:
-            raise ValueError("nodesに調べる対象を1つ以上指定してください")
+            raise ValueError("targetsに調べる対象を1つ以上指定してください")
         names = []
         for item in items:
             if not isinstance(item, (str, Object)):
-                raise TypeError(f"nodesには名前・Node・Plugを指定してください: {type(item).__name__}")
+                raise TypeError(f"targetsには名前・Node・Plugを指定してください: {type(item).__name__}")
             if isinstance(item, Object):
                 # 削除済みのNode・Plugは、ほかのコマンドと同じくValueErrorにする。
                 names.append(Object._input_name(item))

@@ -55,12 +55,12 @@ def createNurbsPlane(width: float = ..., *, lengthRatio: float = ..., lr: float 
     """
     ...
 
-def _patch_count(value: int, name: str) -> int:
+def _patch_count(value: int, arg_name: str) -> int:
     """パッチの数を確かめる。
 
     Args:
         value (int): パッチの数。boolは受け付けない。
-        name (str): 例外メッセージに使う引数名。
+        arg_name (str): 例外メッセージに使う引数名。
 
     Returns:
         int: 確かめたパッチの数。

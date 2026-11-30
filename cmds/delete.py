@@ -7,7 +7,7 @@ from ..core.object import _selection_plug
 from ..decorator import _edit_context
 
 
-def delete(nodes, *, fast=False):
+def delete(targets, *, fast=False):
     """指定したノードやコンポーネントを削除する。
 
     Plug・MPlugは受け付けない。アトリビュートを削除するときは ``plug.delete()`` を、
@@ -26,7 +26,7 @@ def delete(nodes, *, fast=False):
     - Mayaが削除を拒否するノード(既定のノード・共有ノードなど。time1・persp・defaultLayerなど)
 
     Args:
-        nodes (Node | Component | Components | Selection | str | om2.MObject | om2.MDagPath | Iterable):
+        targets (Node | Component | Components | Selection | str | om2.MObject | om2.MDagPath | Iterable):
             削除する対象、またはその並び(入れ子になったコレクションも展開する)。
             同じノードを何度指定しても、親と子の両方を指定しても、1回だけ削除する(子は親と一緒に消える)。
             ワイルドカードは、一致したノードへ展開する。
@@ -40,7 +40,7 @@ def delete(nodes, *, fast=False):
             要素にPlug(MultiPlugを含む)・om2.MPlug、またはアトリビュートを指す文字列(``"node.tx"`` など)が
             含まれる場合もTypeErrorにし、何も削除しない(maya.cmds.deleteはアトリビュートを削除せず、
             エラーを表示するだけのため)。
-        ValueError: nodesが空の場合、または要素が空文字列か削除済みの対象の場合(何も削除しない)。
+        ValueError: targetsが空の場合、または要素が空文字列か削除済みの対象の場合(何も削除しない)。
         RuntimeError: 存在しない名前を含む場合(``getNode`` と同じ文言。何も削除しない)。
             ロックされたノード・リファレンスのノード・削除できないノードを含む場合(何も削除しない)。
             このときの文言はcmds.deleteと同じく要素ごとに示す。例えば ``ロックされたノード'x'は削除できません``、
@@ -56,7 +56,7 @@ def delete(nodes, *, fast=False):
 
         deleteを上書きした派生クラスのノードが含まれる場合だけは、これまでどおり各ノードの
         deleteを順に呼ぶ(親の削除ですでに消えた対象は飛ばす)。Jointはこれに含めない。
-        :meth:`Joint.delete <mlib.nodes.joint.Joint.delete>` のインフルエンスの解除は行わず、Maya標準で削除する。
+        :meth:`Joint.delete <mlib.targets.joint.Joint.delete>` のインフルエンスの解除は行わず、Maya標準で削除する。
 
         コンポーネントは、ノードを調べたあと、ノードより先に、別の1回の ``cmds.delete`` で削除する。
 
@@ -72,16 +72,16 @@ def delete(nodes, *, fast=False):
         from ..nodes.joint import Joint
         from ..nodes.node import Node
 
-        given = [nodes] if isinstance(nodes, Node) else nodes if isinstance(nodes, (list, tuple)) else None
+        given = [targets] if isinstance(targets, Node) else targets if isinstance(targets, (list, tuple)) else None
         if given and all(isinstance(node, Node) and node.isValid() for node in given):
             # 有効なNodeだけの入力は、名前へ直して作り直さず、そのまま使う。
             names = []
             direct = list(given)
         else:
             direct = []
-            names = Object._input_names(nodes, allow_plugs=False)
+            names = Object._input_names(targets, allow_plugs=False)
             if not names:
-                raise ValueError("nodesにはノードを1つ以上指定してください")
+                raise ValueError("targetsにはノードを1つ以上指定してください")
         # アトリビュート・コンポーネント文字列は所有ノードへ変換せず、標準の扱いを維持する。
         node_names = [name for name in names if "." not in name]
         components = [name for name in names if "." in name]
@@ -94,7 +94,7 @@ def delete(nodes, *, fast=False):
                 raise RuntimeError(f"ノードが見つかりません: {name}")
         if components and fast:
             raise NotImplementedError("fastはコンポーネントとトポロジーの削除に対応していません")
-        nodes = direct
+        targets = direct
         for name in node_names:
             # Maya標準のワイルドカード指定を実ノードへ展開してから検証する。
             if any(char in name for char in "*?["):
@@ -102,25 +102,25 @@ def delete(nodes, *, fast=False):
             else:
                 resolved = [name]
             # 名前はNode(value)と同じ解決・型選択を、生成の入口の再判定なしで行う。
-            nodes.extend(Node._from_name(value) for value in (resolved or [name]))
+            targets.extend(Node._from_name(value) for value in (resolved or [name]))
         # Joint.deleteの解除はメソッドの呼出しだけの動作で、ここではMaya標準の削除として扱う。
         standard = (Node.delete, Joint.delete)
-        batch = all(type(node).delete in standard for node in nodes)
+        batch = all(type(node).delete in standard for node in targets)
         checked = None
-        if nodes and (batch or fast):
+        if targets and (batch or fast):
             # コンポーネントを削除する前に検査し、拒否する場合は何も削除しない。
-            checked = check_deletion(nodes, fast=fast)
+            checked = check_deletion(targets, fast=fast)
         if components:
             cmds.delete(*components)
             # コンポーネントの削除で消えたノードは従来どおり飛ばし、残りを検査し直す。
-            nodes = [node for node in nodes if node.isValid()]
+            targets = [node for node in targets if node.isValid()]
             checked = None
-        if not nodes:
+        if not targets:
             return
         if batch:
-            delete_nodes(nodes, fast=fast, checked=checked)
+            delete_nodes(targets, fast=fast, checked_entries=checked)
             return
-        for node in nodes:
+        for node in targets:
             # 親・所有コンテナの削除や重複指定で既に消えた対象は再削除しない。
             if node.isValid():
                 (Node.delete if type(node).delete in standard else type(node).delete)(node, fast=fast)

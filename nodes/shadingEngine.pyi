@@ -58,7 +58,7 @@ class ShadingEngine(ObjectSet):
             RuntimeError: ノードが無効な場合。
         """
         ...
-    def setShader(self, shader: Node | Plug | str, *, kind: str = ..., output: str | None = ..., fast: bool = ...) -> None:
+    def setShader(self, shader: Node | Plug | str, *, kind: str = ..., outputAttr: str | None = ..., fast: bool = ...) -> None:
         """シェーダーを接続する。
 
         例えば ``engine.setShader(lambert)`` は、``lambert.outColor`` を ``surfaceShader`` へ接続する。
@@ -68,7 +68,7 @@ class ShadingEngine(ObjectSet):
         Args:
             shader (Node | Plug | str): シェーダーのノード、またはその出力のPlug。
             kind (str): シェーダーの種類。surface・volume・displacementのどれか。既定はsurface。
-            output (str | None): shaderにノードを渡したときに使う出力のアトリビュート名。
+            outputAttr (str | None): shaderにノードを渡したときに使う出力のアトリビュート名。
                 Noneならdisplacementではdisplacement、それ以外ではoutColorを使う。既定はNone。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
 
@@ -76,9 +76,9 @@ class ShadingEngine(ObjectSet):
             None: 値を返さない。
 
         Raises:
-            TypeError: fastがboolでない場合、またはshader・outputの型が不正な場合。
+            TypeError: fastがboolでない場合、またはshader・outputAttrの型が不正な場合。
             ValueError: kindが対応していない値の場合、またはshaderが無効な(削除された)か名前に一致するものが無い場合。
-            MissingAttributeError: 出力のアトリビュート(outputか、省いたときのoutColor・displacement)がシェーダーに無い場合
+            MissingAttributeError: 出力のアトリビュート(outputAttrか、省いたときのoutColor・displacement)がシェーダーに無い場合
                 (AttributeErrorの派生)。
             RuntimeError: 接続元と接続先が同じアトリビュートの場合(fastの指定に関係なく)、
                 またはMayaが接続を拒否した場合。

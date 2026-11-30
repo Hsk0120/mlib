@@ -118,7 +118,7 @@ def _expect_grow(case, call):
 def _expect_connected(case, call):
     """type の種類の集まりを返す(既定は頂点)。"""
     names = {"vertex": "Vertices", "edge": "Edges", "face": "Faces"}
-    case.assertEqual(type(call.result).__name__, names[call.kwargs.get("type", "vertex")])
+    case.assertEqual(type(call.result).__name__, names[call.kwargs.get("componentType", "vertex")])
 
 
 class VertexArgumentSweepTest(ArgumentSweepCase):
@@ -127,7 +127,7 @@ class VertexArgumentSweepTest(ArgumentSweepCase):
     METHODS = (
         Method("getFaces", _vertex),
         Method("getEdges", _vertex),
-        Method("getConnected", _vertex, invalid={"type": (1.5, "bogus", None)}, expect=_expect_connected),
+        Method("getConnected", _vertex, invalid={"componentType": (1.5, "bogus", None)}, expect=_expect_connected),
         Method("getVertexFaces", _vertex),
         Method("getUVs", _vertex),
         Method("isOnBoundary", _vertex),

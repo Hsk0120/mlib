@@ -11,7 +11,7 @@ from mlib.nodes.skinCluster import SkinCluster
 
 _REJECTED_FLAGS: frozenset
 
-def bakeDeformer(source: Node | str, skeleton: Joint | str, *, destination: Node | str | None = ..., destinationSkeleton: Joint | str | None = ..., maxInfluences: int = ..., mi: int = ..., **kwargs: object) -> SkinCluster:
+def bakeDeformer(sourceMesh: Node | str, sourceSkeleton: Joint | str, *, destinationMesh: Node | str | None = ..., destinationSkeleton: Joint | str | None = ..., maxInfluences: int = ..., mi: int = ..., **kwargs: object) -> SkinCluster:
     """元の形状の変形を、変形先の形状のskinClusterのウェイトへ焼き込む。
 
     MayaのBake Deformers to Skin Weightsと同じく ``cmds.bakeDeformer`` を使い、ジョイントを動かしたときの変形を
@@ -21,11 +21,11 @@ def bakeDeformer(source: Node | str, skeleton: Joint | str, *, destination: Node
     fast引数は無い(OpenMayaに同じ機能が無いため)。Undoが有効なら1回で戻せる。
 
     Args:
-        source (Node | str): 変形を測る元の形状(またはそのtransform)。デフォーマーで変形していること。
-        skeleton (Joint | str): 元の形状を動かすスケルトンの、ルートのjoint。
-        destination (Node | str | None): ウェイトを焼き込む形状。Noneならsourceそのものに焼き込む。
+        sourceMesh (Node | str): 変形を測る元の形状(またはそのtransform)。デフォーマーで変形していること。
+        sourceSkeleton (Joint | str): 元の形状を動かすスケルトンの、ルートのjoint。
+        destinationMesh (Node | str | None): ウェイトを焼き込む形状。NoneならsourceMeshそのものに焼き込む。
             このとき元のデフォーマーを取り除き、skinClusterだけで変形する形にする。既定はNone。
-        destinationSkeleton (Joint | str | None): 変形先のスケルトンのルート。Noneならskeletonと同じ。既定はNone。
+        destinationSkeleton (Joint | str | None): 変形先のスケルトンのルート。NoneならsourceSkeletonと同じ。既定はNone。
         maxInfluences (int): 1つの頂点に影響するインフルエンスの最大数。正の整数。既定は4。
         mi (int): maxInfluencesの短縮名。maxInfluencesと同時には指定できない。
         **kwargs (object): ``cmds.bakeDeformer`` のそのほかのフラグ。長い名前・短い名前のどちらでもよい。
@@ -45,6 +45,6 @@ def bakeDeformer(source: Node | str, skeleton: Joint | str, *, destination: Node
 
     Examples:
         >>> import mlib
-        >>> skin = mlib.bakeDeformer("body_geo", "root_JNT", "body_game_geo", maxInfluences=4)
+        >>> skin = mlib.bakeDeformer("body_geo", "root_JNT", destinationMesh="body_game_geo", maxInfluences=4)
     """
     ...

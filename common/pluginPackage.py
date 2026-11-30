@@ -207,21 +207,21 @@ class PluginPackage:
             return True
         return any(plugin.isRegistered() for plugin in self._plugins)
 
-    def getMessage(self, found=None):
+    def getMessage(self, foundVersion=None):
         """製品を入れる必要があるときの、警告の文を作る。
 
         Args:
-            found (Version | None): 見つかった版。既定はNoneで、今入っているものから求める。
+            foundVersion (Version | None): 見つかった版。既定はNoneで、今入っているものから求める。
 
         Returns:
             str: 日本語と英語の警告の文。
         """
-        if found is None:
-            found = self.getVersion()
+        if foundVersion is None:
+            foundVersion = self.getVersion()
         wanted = f"{self._name} {self._minimum_version}" if self._minimum_version else self._name
         year = self._maya_year()
         hint = self._install_hint or f"Autodesk アカウントなどから Maya {year} 用の {wanted} 以降を入手してインストールしてください。"
-        found_text = str(found) if found is not None else "なし"
+        found_text = str(foundVersion) if foundVersion is not None else "なし"
         return (
             f"{wanted} 以降が見つかりません(検出した版: {found_text})。\n\n{hint}\n"
             "インストール後に Maya を再起動すると、自動でロードされます。\n\n"

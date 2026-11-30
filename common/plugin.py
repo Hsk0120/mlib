@@ -53,22 +53,22 @@ class Plugin(_VersionedItem):
         return f"Plugin({self._name!r})"
 
     @classmethod
-    def ensureNodePlugin(cls, type):
+    def ensureNodePlugin(cls, nodeType):
         """指定したノード型に必要な、Maya標準のプラグインをロードする。
 
         Args:
-            type (str): 作るMayaのノード型。HumanIKの型でなければ何もしない。
+            nodeType (str): 作るMayaのノード型。HumanIKの型でなければ何もしない。
 
         Returns:
             None: 値を返さない。
 
         Raises:
-            TypeError: typeが文字列でない場合。
+            TypeError: nodeTypeが文字列でない場合。
             RuntimeError: Mayaがプラグインのロードを拒否した場合。
         """
-        if not isinstance(type, str):
-            raise TypeError(f"typeはstrで指定してください: {type.__class__.__name__}")
-        if type in cls._HIK_NODE_TYPES:
+        if not isinstance(nodeType, str):
+            raise TypeError(f"nodeTypeはstrで指定してください: {nodeType.__class__.__name__}")
+        if nodeType in cls._HIK_NODE_TYPES:
             cls("mayaHIK").load(skipExisting=True)
 
     @classmethod

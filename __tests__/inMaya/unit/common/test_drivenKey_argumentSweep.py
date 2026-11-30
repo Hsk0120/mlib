@@ -123,7 +123,7 @@ def _expect_set_key(case, call):
     keys = _keys(curves[0])
     case.assertEqual(len(keys), 1)
     case.assertAlmostEqual(keys[0][0] / max(1.0, abs(driver)), driver / max(1.0, abs(driver)), places=6)
-    case.assertAlmostEqual(keys[0][1], float(kwargs["value"]), places=5)
+    case.assertAlmostEqual(keys[0][1], float(kwargs["drivenValue"]), places=5)
     # 入力側の step は、om2 では kTangentStep と違う番号(11)で読める。step のときは番号を比べない。
     if kwargs.get("inTangentType", "linear") != "step":
         case.assertEqual(keys[0][2], TANGENT_TYPES[kwargs.get("inTangentType", "linear")])
@@ -250,16 +250,16 @@ METHODS = (
         args=(30.0, 2.0),
         values={
             "driverValue": (30.0, 0, -45.5, 720.0, 1),
-            "value": (2.0, 0, -1.5, 1000.0),
+            "drivenValue": (2.0, 0, -1.5, 1000.0),
             "inTangentType": TANGENTS,
             "outTangentType": TANGENTS,
             "unit": ("deg", "rad", "degree", "radians"),
             "timeUnit": ("frame", "sec"),
         },
-        replace=("driverValue", "value", "inTangentType", "outTangentType", "unit", "timeUnit"),
+        replace=("driverValue", "drivenValue", "inTangentType", "outTangentType", "unit", "timeUnit"),
         invalid={
             "driverValue": ("a", None, float("nan"), float("inf")),
-            "value": ("a", None, float("nan")),
+            "drivenValue": ("a", None, float("nan")),
             "inTangentType": ("nowhere", "", 1.5),
             "outTangentType": ("nowhere", "", 1.5),
             "unit": ("grad", "", 1.5),

@@ -125,7 +125,7 @@ class DeformerAndConstraintParityTest(NamespaceCase):
         self.assertEqual(
             [node.getName() for node in constraint.getTargets()], cmds.parentConstraint(constraint.getName(full=True), query=True, targetList=True)
         )
-        self.assertEqual(constraint.getWeightPlugs(aliases=True), cmds.parentConstraint(constraint.getName(full=True), query=True, weightAliasList=True))
+        self.assertEqual(constraint.getWeightPlugs(asAliasNames=True), cmds.parentConstraint(constraint.getName(full=True), query=True, weightAliasList=True))
         constraint.setWeight(0.3, a)
         self.assertAlmostEqual(constraint.getWeights(a)[0], 0.3)
         self.assertAlmostEqual(cmds.parentConstraint(a, constraint.getName(full=True), query=True, weight=True), 0.3)

@@ -151,27 +151,27 @@ class Keyframe:
         """
         return self._curve.isValid() and self._index < self._curve.getKeyCount()
 
-    def getValue(self, *, input=False, unit=_UNSET, timeUnit="frame"):
-        """キーの値を返す。``input=True`` なら、キーの入力(時刻、またはドリブンキーの入力の値)を返す。
+    def getValue(self, *, readInput=False, unit=_UNSET, timeUnit="frame"):
+        """キーの値を返す。``readInput=True`` なら、キーの入力(時刻、またはドリブンキーの入力の値)を返す。
 
         Args:
-            input (bool): Trueなら、値でなく入力を返す。既定はFalse。
-            unit (str): 出力が角度(A型)のときの値の単位。``"deg"`` / ``"rad"``。既定は ``"deg"``。``input=True`` では指定できない。
+            readInput (bool): Trueなら、値でなく入力を返す。既定はFalse。
+            unit (str): 出力が角度(A型)のときの値の単位。``"deg"`` / ``"rad"``。既定は ``"deg"``。``readInput=True`` では指定できない。
             timeUnit (str): 値では出力が時間のとき、入力では入力が時間(T型)のときの単位。``"frame"`` / ``"sec"``。既定は ``"frame"``。
 
         Returns:
             float: 値、または入力の値。
 
         Raises:
-            TypeError: inputがboolでない場合、input=Trueとunitを同時に指定した場合、またはunit・timeUnitが文字列でない場合。
+            TypeError: readInputがboolでない場合、readInput=Trueとunitを同時に指定した場合、またはunit・timeUnitが文字列でない場合。
             ValueError: unit・timeUnitに対応していない単位名の場合。
             IndexError: 番号がキーの数の範囲から外れた場合。
             RuntimeError: カーブが無効(削除済み)の場合。
         """
-        _require_bool(input, "input")
-        if input:
+        _require_bool(readInput, "readInput")
+        if readInput:
             if unit is not _UNSET:
-                raise TypeError("unitはinput=Trueと同時に指定できません(入力の単位はtimeUnitで指定します)")
+                raise TypeError("unitはreadInput=Trueと同時に指定できません(入力の単位はtimeUnitで指定します)")
             self._require_valid()
             return self._curve.getKeyInputs(timeUnit=timeUnit)[self._index]
         self._require_valid()
@@ -185,7 +185,7 @@ class Keyframe:
             unit (str): 出力が角度(A型)のときの単位。``"deg"`` / ``"rad"``。既定は ``"deg"``。
             timeUnit (str): 出力が時間のときの単位。``"frame"`` / ``"sec"``。既定は ``"frame"``。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -227,7 +227,7 @@ class Keyframe:
         Args:
             unit (str): 角度の単位。``"deg"`` / ``"rad"``。既定は ``"deg"``。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
             **kwargs: :meth:`getTangent` の辞書と同じ9種類のフラグ(長い名前)。角度はunitの単位、接線のウェイトはAPIの値。
 
         Returns:
@@ -307,7 +307,7 @@ class Keyframe:
         Args:
             keepCurve (bool): Trueなら、最後のキーを消してもカーブを残す。既定はTrue。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -444,28 +444,28 @@ class Keyframes:
                 return list(indices)
         return []
 
-    def getValues(self, *, input=False, unit=_UNSET, timeUnit="frame"):
-        """各キーの値を返す(並びはforで取り出す順と同じ)。``input=True`` なら、各キーの入力を返す。
+    def getValues(self, *, readInput=False, unit=_UNSET, timeUnit="frame"):
+        """各キーの値を返す(並びはforで取り出す順と同じ)。``readInput=True`` なら、各キーの入力を返す。
 
         Args:
-            input (bool): Trueなら、値でなく入力(時刻、またはドリブンキーの入力の値)を返す。既定はFalse。
-            unit (str): 出力が角度のときの値の単位。既定は ``"deg"``。``input=True`` では指定できない。
+            readInput (bool): Trueなら、値でなく入力(時刻、またはドリブンキーの入力の値)を返す。既定はFalse。
+            unit (str): 出力が角度のときの値の単位。既定は ``"deg"``。``readInput=True`` では指定できない。
             timeUnit (str): 値では出力が時間のとき、入力では入力が時間(T型)のときの単位。既定は ``"frame"``。
 
         Returns:
             list[float]: 値、または入力の値。
 
         Raises:
-            TypeError: inputがboolでない場合、input=Trueとunitを同時に指定した場合、またはunit・timeUnitが文字列でない場合。
+            TypeError: readInputがboolでない場合、readInput=Trueとunitを同時に指定した場合、またはunit・timeUnitが文字列でない場合。
             ValueError: unit・timeUnitに対応していない単位名の場合。
         """
-        _require_bool(input, "input")
-        if input and unit is not _UNSET:
-            raise TypeError("unitはinput=Trueと同時に指定できません(入力の単位はtimeUnitで指定します)")
+        _require_bool(readInput, "readInput")
+        if readInput and unit is not _UNSET:
+            raise TypeError("unitはreadInput=Trueと同時に指定できません(入力の単位はtimeUnitで指定します)")
         unit = "deg" if unit is _UNSET else unit
         result = []
         for curve, indices in self._groups:
-            values = curve.getKeyInputs(timeUnit=timeUnit) if input else curve.getKeyValues(unit=unit, timeUnit=timeUnit)
+            values = curve.getKeyInputs(timeUnit=timeUnit) if readInput else curve.getKeyValues(unit=unit, timeUnit=timeUnit)
             result.extend(values[index] for index in indices)
         return result
 
@@ -477,7 +477,7 @@ class Keyframes:
             unit (str): 出力が角度のときの単位。既定は ``"deg"``。
             timeUnit (str): 出力が時間のときの単位。既定は ``"frame"``。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -501,7 +501,7 @@ class Keyframes:
         Args:
             unit (str): 角度の単位。``"deg"`` / ``"rad"``。既定は ``"deg"``。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
             **kwargs: :meth:`Keyframe.setTangent` と同じフラグ。
 
         Returns:
@@ -587,7 +587,7 @@ class Keyframes:
         Args:
             keepCurve (bool): Trueなら、すべてのキーを消してもカーブを残す。既定はTrue。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、すべてのカーブが書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、すべてのカーブが書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。

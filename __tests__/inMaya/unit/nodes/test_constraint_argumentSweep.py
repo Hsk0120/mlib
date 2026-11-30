@@ -60,7 +60,7 @@ def _full(call):
 
 def _expect_weight_plugs(case, call):
     aliases = cmds.parentConstraint(_full(call), query=True, weightAliasList=True)
-    if call.kwargs.get("aliases"):
+    if call.kwargs.get("asAliasNames"):
         case.assertEqual(list(call.result), aliases)
     else:
         case.assertEqual([str(plug).rpartition(".")[0] for plug in call.result], [cmds.ls(_full(call))[0]] * len(aliases))

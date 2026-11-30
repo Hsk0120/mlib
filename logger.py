@@ -308,7 +308,7 @@ def error(message, *args, **kwargs):
     getLogger().error(message, *args, **kwargs)
 
 
-def raiseWithNotify(exceptionType, message, *args, fromException=_NO_CAUSE, **kwargs):
+def raiseWithNotify(exceptionType, message, *args, cause=_NO_CAUSE, **kwargs):
     """エラーを知らせてから、指定した型の例外を送り出す。
 
     利用者に知らせて処理を止めるツール(mlibを使う側のツール)の入口で使う。
@@ -317,7 +317,7 @@ def raiseWithNotify(exceptionType, message, *args, fromException=_NO_CAUSE, **kw
     Args:
         exceptionType (type[Exception]): 作る例外のクラス。
         message (str): 知らせる内容。例外の最初の引数にも使う。
-        fromException (BaseException | None): 指定すると ``raise ... from fromException`` として、
+        cause (BaseException | None): 指定すると ``raise ... from cause`` として、
             例外のつながりをはっきり示す(``None`` を渡すと、つながりを示さないようにする)。
             省略したときは、通常の ``raise`` と同じく、except節の中なら自動のつながりを保つ。
         *args (object): 例外のコンストラクタへ渡す、追加の位置引数。ログには渡さない。
@@ -328,16 +328,16 @@ def raiseWithNotify(exceptionType, message, *args, fromException=_NO_CAUSE, **kw
 
     Raises:
         Exception: exceptionTypeで指定した例外。コンストラクタが失敗した場合は、その例外。
-        TypeError: fromExceptionが例外でもNoneでもない場合。
+        TypeError: causeが例外でもNoneでもない場合。
     """
     error(message)
     exception = exceptionType(message, *args, **kwargs)
-    if fromException is _NO_CAUSE:
+    if cause is _NO_CAUSE:
         raise exception
-    if fromException is not None and not isinstance(fromException, BaseException):
+    if cause is not None and not isinstance(cause, BaseException):
         # raise ... fromが送り出すものと同じTypeError(型を絞ってつなげる)。
         raise TypeError("例外の原因はBaseExceptionの派生で指定してください")
-    raise exception from fromException
+    raise exception from cause
 
 
 _install_exception_formatter()

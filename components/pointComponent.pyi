@@ -253,7 +253,7 @@ class PointComponent(Component):
             axis (str | None): 書き込む成分。``"x"``・``"y"``・``"z"`` (大文字でもよい)。Noneなら3成分とも書き込む。既定はNone。
             relative (bool): Trueなら、今の位置にvalueを足す。既定はFalse(絶対座標)。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -308,20 +308,20 @@ class PointComponents(Components):
             RuntimeError: Shapeが無効な場合、またはMayaが座標の取得を受け付けなかった場合。
         """
         ...
-    def setPosition(self, value: Iterable[float] | om2.MPoint | om2.MVector | float | Iterable, worldSpace: bool = ..., *, axis: str | None = ..., relative: bool = ..., each: bool = ..., fast: bool = ..., check: bool = ..., ws: bool = ...) -> None:
+    def setPosition(self, value: Iterable[float] | om2.MPoint | om2.MVector | float | Iterable, worldSpace: bool = ..., *, axis: str | None = ..., relative: bool = ..., perComponent: bool = ..., fast: bool = ..., check: bool = ..., ws: bool = ...) -> None:
         """持っている頂点/CVの位置を、cmの座標で設定する。
 
         既定では、**全要素を同じ位置(絶対座標)へ集める**。引数で、値の意味を次のように変える。
 
-        - ``each=True``: valueを、持っている順に並べた要素ごとの値として使う(数は要素と同じにする)。
+        - ``perComponent=True``: valueを、持っている順に並べた要素ごとの値として使う(数は要素と同じにする)。
           :meth:`getPosition` の結果をそのまま渡せる。
-        - ``relative=True``: 指定した空間での今の位置にvalueを足す。``each=False`` なら全要素を同じだけ動かす。
+        - ``relative=True``: 指定した空間での今の位置にvalueを足す。``perComponent=False`` なら全要素を同じだけ動かす。
         - ``axis``: その成分だけを書き込む。ほかの成分は、指定した空間での今の値のまま変えない。valueは成分の数値
-          (``each=True`` なら数値の並び)にする。
+          (``perComponent=True`` なら数値の並び)にする。
 
         ``setPosition(p)`` は全点を1か所へ集め、``setPosition(p, relative=True)`` は全点を同じだけ動かし、
-        ``setPosition(points, each=True)`` は点ごとに別の位置にする。``each`` と値の形が合わないときはTypeErrorになる
-        (1点を渡して ``each=True``、点の並びを渡して ``each=False`` のどちらも書き込まない)。
+        ``setPosition(points, perComponent=True)`` は点ごとに別の位置にする。``perComponent`` と値の形が合わないときはTypeErrorになる
+        (1点を渡して ``perComponent=True``、点の並びを渡して ``perComponent=False`` のどちらも書き込まない)。
 
         値の数、有限な値か、番号が今の範囲の中にあるかを先にすべて確かめる。問題があればシーンを変えない。
 
@@ -331,24 +331,24 @@ class PointComponents(Components):
 
         Args:
             value (Iterable[float] | om2.MPoint | om2.MVector | float | Iterable): 有限なXYZ(cm)。
-                ``each=True`` なら要素と同じ数のXYZの並び。``axis`` を指定したときは数値1つ(``each=True`` なら要素と同じ数の数値の並び)。
+                ``perComponent=True`` なら要素と同じ数のXYZの並び。``axis`` を指定したときは数値1つ(``perComponent=True`` なら要素と同じ数の数値の並び)。
                 ``relative=True`` のときは移動量。
             worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間。既定はFalse。
                 ワールド空間は、Shapeのオブジェクトが持つDAGパスで求める。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             axis (str | None): 書き込む成分。``"x"``・``"y"``・``"z"`` (大文字でもよい)。Noneなら3成分とも書き込む。既定はNone。
             relative (bool): Trueなら、今の位置にvalueを足す。既定はFalse(絶対座標)。
-            each (bool): Trueなら、valueを要素ごとの値の並びとして使う。既定はFalse(全要素に同じ値)。
+            perComponent (bool): Trueなら、valueを要素ごとの値の並びとして使う。既定はFalse(全要素に同じ値)。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。空の集まりでは、入力を確かめるだけで何もしない。
 
         Raises:
-            TypeError: worldSpace・relative・each・fast・checkがboolでない場合、axisが文字列でもNoneでもない場合、
-                値の形がaxis・eachの指定と合わない場合、またはworldSpaceとwsを同時に指定した場合。
-            ValueError: 値が有限な数値でない場合、成分が3つでない場合、each=Trueで値の数が要素の数と違う場合、
+            TypeError: worldSpace・relative・perComponent・fast・checkがboolでない場合、axisが文字列でもNoneでもない場合、
+                値の形がaxis・perComponentの指定と合わない場合、またはworldSpaceとwsを同時に指定した場合。
+            ValueError: 値が有限な数値でない場合、成分が3つでない場合、perComponent=Trueで値の数が要素の数と違う場合、
                 axisが ``"x"``・``"y"``・``"z"`` のどれでもない場合、または
                 worldSpace=Trueで、変換マトリクスがほぼ特異な(スケールがほぼ0などで、逆マトリクスを求められない)場合。
             IndexError: 持っている番号が、今の範囲の外にある場合。
@@ -373,7 +373,7 @@ class PointComponents(Components):
             pivot (Iterable[float]): 反転の中心のXYZ(cm)。指定した空間で表す。既定は原点。
                 Transformのピボットとは関係しない。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。

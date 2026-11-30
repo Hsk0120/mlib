@@ -7,6 +7,7 @@ import os
 import runpy
 import subprocess
 import sys
+import tempfile
 import time
 import traceback
 from pathlib import Path
@@ -196,8 +197,10 @@ def main():
             exe = maya_executable(version, args.install_root)
             print("{}: {} ({})".format(version, exe, "installed" if exe.is_file() else "missing"))
         return 0
-    directory = args.output.resolve() / datetime.datetime.now().astimezone().strftime("%Y%m%d_%H%M%S_%f")
-    directory.mkdir(parents=True)
+    output = args.output.resolve()
+    output.mkdir(parents=True, exist_ok=True)
+    prefix = datetime.datetime.now().astimezone().strftime("%Y%m%d_%H%M%S_")
+    directory = Path(tempfile.mkdtemp(prefix=prefix, dir=str(output)))
     results = []
     print("Results: " + str(directory), flush=True)
     for version in versions:

@@ -167,13 +167,13 @@ def _require_dag_type_for_parent(node_type, flags):
         raise TypeError(f"DAGでない型({node_type})にはparentを指定できません")
 
 
-def _created_light_shape(node, node_type, before, node_class):
+def _created_light_shape(node, node_type, existing_light_names, node_class):
     """``cmds.shadingNode(asLight=True)`` が返したtransformから、作ったライトのshapeを求める。
 
     Args:
         node (Node): shadingNodeが返した名前のノード(ふつうはライトのtransform)。
         node_type (str): 作ったライトのノード型名。
-        before (set[str]): 作る前にあった、その型のノードの完全パス。
+        existing_light_names (set[str]): 作る前にあった、その型のノードの完全パス。
         node_class (type): Nodeクラス(循環importを避けるため呼出し側から渡す)。
 
     Returns:
@@ -181,7 +181,7 @@ def _created_light_shape(node, node_type, before, node_class):
     """
     if cmds.nodeType(node.getName(full=True)) == node_type:
         return node
-    created = [name for name in cmds.ls(type=node_type, long=True) or [] if name not in before]
+    created = [name for name in cmds.ls(type=node_type, long=True) or [] if name not in existing_light_names]
     if not created:
         # shared=Trueで既存のライトを使い回した場合は、返したtransformの下のshapeを使う。
         created = cmds.listRelatives(node.getName(full=True), shapes=True, fullPath=True, type=node_type) or []

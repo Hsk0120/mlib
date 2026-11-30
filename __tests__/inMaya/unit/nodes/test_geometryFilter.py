@@ -291,12 +291,12 @@ class CopyDeformerWeightsTest(_RigCase):
         sphere = cmds.polySphere(name=self.name("s"))[0]
         cluster = mlib.getNode(cmds.cluster(first, second, name=self.name("cl"))[0])
         cluster.setDeformerWeights([0.3] * 8, geometryIndex=0)
-        cluster.copyDeformerWeightsTo(cluster, geometryIndex=0, otherGeometryIndex=1)
+        cluster.copyDeformerWeightsTo(cluster, sourceGeometryIndex=0, targetGeometryIndex=1)
         self.assertSequenceAlmostEqual(cluster.getDeformerWeights(geometryIndex=1), [0.3] * 8, places=6)
         other = mlib.getNode(cmds.cluster(sphere, name=self.name("cls"))[0])
         self.assertRaises(ValueError, cluster.copyDeformerWeightsTo, other)
         self.assertRaises(TypeError, cluster.copyDeformerWeightsTo, first)
-        self.assertRaises(IndexError, cluster.copyDeformerWeightsTo, cluster, otherGeometryIndex=4)
+        self.assertRaises(IndexError, cluster.copyDeformerWeightsTo, cluster, targetGeometryIndex=4)
         self.assertRaises(TypeError, cluster.copyDeformerWeightsTo, cluster, fast=1)
 
 

@@ -13,13 +13,13 @@ from mlib.nodes.node import Node
 
 _AXES: dict
 
-def createJointChain(points: Iterable[Sequence[float]], *, aimAxis: str = ..., upAxis: str = ..., up: Sequence[float] = ..., names: Sequence[str] | None = ..., parent: Node | str | None = ...) -> Joints:
+def createJointChain(points: Iterable[Sequence[float]], *, aimAxis: str = ..., upAxis: str = ..., upVector: Sequence[float] = ..., names: Sequence[str] | None = ..., parent: Node | str | None = ...) -> Joints:
     """点を順につないだjointのチェーンを作る。
 
     1つ目のjointはparentの子に、2つ目からは1つ前のjointの子に作る。
 
     - 各jointのaimAxisを、次の点へ向ける。
-    - upAxisは、upをaimに垂直にした向きへ向ける。
+    - upAxisは、upVectorをaimに垂直にした向きへ向ける。
     - 最後のjointは、1つ前のjointと同じ向きにする。
 
     向きはjointOrientに入れ、rotate・rotateAxisは0のままにする。
@@ -30,8 +30,8 @@ def createJointChain(points: Iterable[Sequence[float]], *, aimAxis: str = ..., u
     Args:
         points (Iterable[Sequence[float]]): ワールド空間の位置(cm)の並び。2点以上で、隣り合う点は別の位置にする。
         aimAxis (str): 次の点へ向ける軸。``"x"`` (既定)・``"y"``・``"z"``・``"-x"``・``"-y"``・``"-z"``。
-        upAxis (str): upの向きへ向ける軸。aimAxisと別の軸にする。既定は ``"y"``。
-        up (Sequence[float]): ワールド空間で、上の向きの目安。既定は ``(0, 1, 0)``。
+        upAxis (str): upVectorの向きへ向ける軸。aimAxisと別の軸にする。既定は ``"y"``。
+        upVector (Sequence[float]): ワールド空間で、上の向きの目安。既定は ``(0, 1, 0)``。
         names (Sequence[str] | None): jointの名前。pointsと同じ数だけ指定する。
             Noneなら ``joint#`` (Mayaの連番)。既定はNone。
         parent (Node | str | None): 1つ目のjointの親のtransform。Noneならワールド。既定はNone。
@@ -40,11 +40,11 @@ def createJointChain(points: Iterable[Sequence[float]], *, aimAxis: str = ..., u
         Joints: 作ったjoint。pointsの順に並ぶ。
 
     Raises:
-        TypeError: points・upの成分が数値でない場合、aimAxis・upAxisが文字列でない場合、
+        TypeError: points・upVectorの成分が数値でない場合、aimAxis・upAxisが文字列でない場合、
             namesが文字列の並びでもNoneでもない場合、またはparentがtransformでない場合。
         ValueError: 点が2つ未満の場合、隣り合う点が同じ位置の場合、軸の名前が正しくないか同じ軸の場合、
-            namesの数がpointsと違うか空の名前を含む場合、upが0の場合、
-            またはupが向ける方向とほぼ平行な場合。
+            namesの数がpointsと違うか空の名前を含む場合、upVectorが0の場合、
+            またはupVectorが向ける方向とほぼ平行な場合。
         RuntimeError: parentの名前のノードが無い場合、またはMayaが作成を拒否した場合。
 
     Note:
@@ -54,7 +54,7 @@ def createJointChain(points: Iterable[Sequence[float]], *, aimAxis: str = ..., u
     Examples:
         >>> import mlib
         >>> joints = mlib.createJointChain([(0, 10, 0), (5, 10, -1), (10, 10, 0)], aimAxis="x", upAxis="y",
-        ...                                up=(0, 0, -1), names=["arm_JNT", "elbow_JNT", "wrist_JNT"])
+        ...                                upVector=(0, 0, -1), names=["arm_JNT", "elbow_JNT", "wrist_JNT"])
     """
     ...
 

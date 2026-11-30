@@ -386,7 +386,7 @@ class MeshComponentTest(_Case):
         expected = _flat(cmds.polyListComponentConversion([mesh.getName(full=True) + "." + part for part in self.convert(face, toEdge=True)], toFace=True))
         expected.discard(face.getName(full=True).rsplit(".", 1)[1])
         self.assertEqual(self.names(face.getConnected()), expected)
-        self.assertEqual(self.names(face.getConnected(type="face")), expected)
+        self.assertEqual(self.names(face.getConnected(componentType="face")), expected)
         # 複数形は単数のメソッドを要素ごとに呼ぶ。
         self.assertEqual([len(item) for item in mesh.getVertices([0, 1]).getEdges()], [3, 3])
 
@@ -700,9 +700,9 @@ class PointMoveTest(_CaseMethodAdditions):
             return result
 
         cases = (
-            ("each×relative", {"each": True, "relative": True}, offsets, lambda rows: moved(rows, offset_rows=offsets)),
+            ("each×relative", {"perComponent": True, "relative": True}, offsets, lambda rows: moved(rows, offset_rows=offsets)),
             ("axis×relative", {"axis": "y", "relative": True}, 0.5, lambda rows: moved(rows, 1, [0.5] * 3)),
-            ("each×axis×relative", {"axis": "Z", "each": True, "relative": True}, steps, lambda rows: moved(rows, 2, steps)),
+            ("each×axis×relative", {"axis": "Z", "perComponent": True, "relative": True}, steps, lambda rows: moved(rows, 2, steps)),
         )
         for label, flags, value, expect in cases:
             for worldSpace in (False, True):
@@ -720,7 +720,7 @@ class PointMoveTest(_CaseMethodAdditions):
         # 空の集まりは、入力を確かめるだけで何もしない。
         self.flushUndo()
         self.assertIsNone(shape.getVertices([]).setPosition(1.0, axis="x", relative=True))
-        self.assertIsNone(shape.getVertices([]).setPosition([], each=True, relative=True))
+        self.assertIsNone(shape.getVertices([]).setPosition([], perComponent=True, relative=True))
         self.assertUndoEmpty()
 
     def test_move_by_errors(self):
@@ -1004,16 +1004,16 @@ class PointComponentsTest(_CaseShapeEditing):
         name = shape.getName(full=True)
         vertices = shape.getVertices([5, 1, 3])
         rows = [(1, 0, 0), (0, 2, 0), (0, 0, 3)]
-        self.assertIsNone(vertices.setPosition(rows, each=True))
+        self.assertIsNone(vertices.setPosition(rows, perComponent=True))
         points = _points(name)
         self.assertPointsAlmostEqual([points[5], points[1], points[3]], rows)
-        vertices.setPosition(rows, worldSpace=True, each=True)
+        vertices.setPosition(rows, worldSpace=True, perComponent=True)
         points = _points(name, True)
         self.assertPointsAlmostEqual([points[5], points[1], points[3]], rows)
         vertices.setPosition((7, 7, 7), worldSpace=True)
         points = _points(name, True)
         self.assertPointsAlmostEqual([points[5], points[1], points[3]], [(7, 7, 7)] * 3)
-        vertices.setPosition(vertices.getPosition(), each=True)  # getPositionの結果をそのまま渡せる
+        vertices.setPosition(vertices.getPosition(), perComponent=True)  # getPositionの結果をそのまま渡せる
 
     def test_set_position_axis_accepts_a_scalar_or_values(self):
         """axisを指定した複数形のsetPositionは、数値1つを全要素へ、each=Trueの並びを要素ごとに書く。"""
@@ -1024,12 +1024,12 @@ class PointComponentsTest(_CaseShapeEditing):
             with self.subTest(worldSpace=worldSpace):
                 before = _points(name, worldSpace)
                 cvs.setPosition(1.5, worldSpace=worldSpace, axis="y")
-                cvs.setPosition([-1, -2], worldSpace=worldSpace, axis="z", each=True)
+                cvs.setPosition([-1, -2], worldSpace=worldSpace, axis="z", perComponent=True)
                 expected = [list(point) for point in before]
                 expected[0][1:] = [1.5, -1]
                 expected[2][1:] = [1.5, -2]
                 self.assertPointsAlmostEqual(_points(name, worldSpace), expected)
-        cvs.setPosition((3, 4), axis="x", each=True)
+        cvs.setPosition((3, 4), axis="x", perComponent=True)
         self.assertEqual([round(p.x, 6) for p in cvs.getPosition()], [3, 4])
 
     def test_values_are_cm_regardless_of_the_linear_unit(self):
@@ -1037,7 +1037,7 @@ class PointComponentsTest(_CaseShapeEditing):
         shape = self.cube()
         name = shape.getName(full=True)
         cmds.currentUnit(linear="m")
-        shape.getVertices([0, 1]).setPosition([(100, 0, 0), (0, 200, 0)], worldSpace=True, each=True)
+        shape.getVertices([0, 1]).setPosition([(100, 0, 0), (0, 200, 0)], worldSpace=True, perComponent=True)
         self.assertPointsAlmostEqual(_points(name, True)[:2], [(100, 0, 0), (0, 200, 0)])
         before = _points(name)
         shape.getVertices([2, 3]).mirror("x", pivot=(50, 0, 0))
@@ -1059,7 +1059,7 @@ class PointComponentsTest(_CaseShapeEditing):
         shape = self.cube()
         empty = shape.getVertices([])
         self.flushUndo()
-        self.assertIsNone(empty.setPosition([], each=True))
+        self.assertIsNone(empty.setPosition([], perComponent=True))
         self.assertIsNone(empty.setPosition((1, 2, 3)))
         self.assertIsNone(empty.mirror())
         self.assertUndoEmpty()
@@ -1073,12 +1073,12 @@ class PointComponentsTest(_CaseShapeEditing):
         shape = self.cube()
         name = shape.getName(full=True)
         vertices = shape.getVertices([0, 1, 6])
-        self.check_undo(name, lambda: vertices.setPosition([(1, 1, 1), (2, 2, 2), (3, 3, 3)], each=True))
+        self.check_undo(name, lambda: vertices.setPosition([(1, 1, 1), (2, 2, 2), (3, 3, 3)], perComponent=True))
         self.check_undo(name, lambda: vertices.setPosition((4, 4, 4), worldSpace=True))
         self.check_undo(name, lambda: vertices.setPosition(5, axis="x"))
-        self.check_undo(name, lambda: vertices.setPosition([1, 2, 3], worldSpace=True, axis="y", each=True))
+        self.check_undo(name, lambda: vertices.setPosition([1, 2, 3], worldSpace=True, axis="y", perComponent=True))
         self.check_undo(name, lambda: vertices.setPosition((0, 1, 0), relative=True))
-        self.check_undo(name, lambda: vertices.setPosition([(1, 0, 0), (0, 1, 0), (0, 0, 1)], worldSpace=True, each=True, relative=True))
+        self.check_undo(name, lambda: vertices.setPosition([(1, 0, 0), (0, 1, 0), (0, 0, 1)], worldSpace=True, perComponent=True, relative=True))
         self.check_undo(name, lambda: vertices.setPosition(-1, axis="z"))
         self.check_undo(name, lambda: vertices.mirror("z", pivot=(0, 0, 1)))
         curve = self.curve(periodic=True)
@@ -1087,14 +1087,17 @@ class PointComponentsTest(_CaseShapeEditing):
     def test_fast_matches_normal_without_undo(self):
         """複数形のfastのsetPosition・mirrorは通常と同じ結果になり、Undoに残らない。"""
         actions = (
-            ("each", lambda items, ws, fast: items.setPosition([(1, 2, 3), (4, 5, 6)], worldSpace=ws, fast=fast, each=True)),
+            ("each", lambda items, ws, fast: items.setPosition([(1, 2, 3), (4, 5, 6)], worldSpace=ws, fast=fast, perComponent=True)),
             ("全要素に同じ位置", lambda items, ws, fast: items.setPosition((1, 2, 3), worldSpace=ws, fast=fast)),
-            ("axis=x each", lambda items, ws, fast: items.setPosition([1, 2], worldSpace=ws, fast=fast, axis="x", each=True)),
+            ("axis=x each", lambda items, ws, fast: items.setPosition([1, 2], worldSpace=ws, fast=fast, axis="x", perComponent=True)),
             ("axis=y", lambda items, ws, fast: items.setPosition(3, worldSpace=ws, fast=fast, axis="y")),
             ("axis=z", lambda items, ws, fast: items.setPosition(-3, worldSpace=ws, fast=fast, axis="z")),
             ("relative", lambda items, ws, fast: items.setPosition((0.5, 1, -2), worldSpace=ws, fast=fast, relative=True)),
-            ("each relative", lambda items, ws, fast: items.setPosition([(1, 0, 0), (0, -1, 2)], worldSpace=ws, fast=fast, each=True, relative=True)),
-            ("axis=z each relative", lambda items, ws, fast: items.setPosition([0.5, -0.5], worldSpace=ws, fast=fast, axis="z", each=True, relative=True)),
+            ("each relative", lambda items, ws, fast: items.setPosition([(1, 0, 0), (0, -1, 2)], worldSpace=ws, fast=fast, perComponent=True, relative=True)),
+            (
+                "axis=z each relative",
+                lambda items, ws, fast: items.setPosition([0.5, -0.5], worldSpace=ws, fast=fast, axis="z", perComponent=True, relative=True),
+            ),
             ("mirror", lambda items, ws, fast: items.mirror("x", worldSpace=ws, pivot=(1, 0, 0), fast=fast)),
         )
         for label, action in actions:
@@ -1111,29 +1114,29 @@ class PointComponentsTest(_CaseShapeEditing):
         self.check_rejects(
             shape.getName(full=True),
             (
-                (ValueError, lambda: vertices.setPosition([(1, 2, 3)], each=True)),
-                (TypeError, lambda: vertices.setPosition([(1, 2, 3), (1, 2, "a")], each=True)),
-                (ValueError, lambda: vertices.setPosition([(1, 2, 3), (1, 2, float("inf"))], each=True)),
-                (TypeError, lambda: vertices.setPosition(5, each=True)),
+                (ValueError, lambda: vertices.setPosition([(1, 2, 3)], perComponent=True)),
+                (TypeError, lambda: vertices.setPosition([(1, 2, 3), (1, 2, "a")], perComponent=True)),
+                (ValueError, lambda: vertices.setPosition([(1, 2, 3), (1, 2, float("inf"))], perComponent=True)),
+                (TypeError, lambda: vertices.setPosition(5, perComponent=True)),
                 (ValueError, lambda: vertices.setPosition((1, 2, 3, 4))),
-                (ValueError, lambda: vertices.setPosition([1, 2, 3], axis="x", each=True)),
+                (ValueError, lambda: vertices.setPosition([1, 2, 3], axis="x", perComponent=True)),
                 (TypeError, lambda: vertices.setPosition("ab", axis="x")),
-                (TypeError, lambda: vertices.setPosition("ab", axis="x", each=True)),
-                (TypeError, lambda: vertices.setPosition([1, None], axis="y", each=True)),
-                (ValueError, lambda: vertices.setPosition([1, float("nan")], axis="y", each=True)),
+                (TypeError, lambda: vertices.setPosition("ab", axis="x", perComponent=True)),
+                (TypeError, lambda: vertices.setPosition([1, None], axis="y", perComponent=True)),
+                (ValueError, lambda: vertices.setPosition([1, float("nan")], axis="y", perComponent=True)),
                 # each と値の形の食い違いは TypeError(1点・数値1つを each=True、並びを each=False)。
-                (TypeError, lambda: vertices.setPosition((1, 2, 3), each=True)),
+                (TypeError, lambda: vertices.setPosition((1, 2, 3), perComponent=True)),
                 (TypeError, lambda: vertices.setPosition([(1, 2, 3), (4, 5, 6), (7, 8, 9)])),
                 (TypeError, lambda: vertices.setPosition([(1, 2, 3), (4, 5, 6), (7, 8, 9)], relative=True)),
-                (TypeError, lambda: vertices.setPosition(5.0, axis="x", each=True)),
+                (TypeError, lambda: vertices.setPosition(5.0, axis="x", perComponent=True)),
                 (TypeError, lambda: vertices.setPosition([1.0, 2.0], axis="x")),
                 (TypeError, lambda: vertices.setPosition((1, 2, 3), axis="x")),
-                (TypeError, lambda: vertices.setPosition([(1, 2, 3)] * 2, each=1)),
+                (TypeError, lambda: vertices.setPosition([(1, 2, 3)] * 2, perComponent=1)),
                 (TypeError, lambda: vertices.setPosition((1, 2, 3), relative=None)),
                 (TypeError, lambda: vertices.setPosition(1.0, axis=1)),
                 (ValueError, lambda: vertices.setPosition(1.0, axis="u")),
-                (TypeError, lambda: vertices.setPosition([(1, 2, 3)] * 2, worldSpace="yes", each=True)),
-                (TypeError, lambda: vertices.setPosition([(1, 2, 3)] * 2, fast=None, each=True)),
+                (TypeError, lambda: vertices.setPosition([(1, 2, 3)] * 2, worldSpace="yes", perComponent=True)),
+                (TypeError, lambda: vertices.setPosition([(1, 2, 3)] * 2, fast=None, perComponent=True)),
                 (ValueError, lambda: vertices.mirror("q")),
                 (TypeError, lambda: vertices.mirror(None)),
                 (ValueError, lambda: vertices.mirror("x", pivot=(1, 2))),
@@ -1149,7 +1152,7 @@ class PointComponentsTest(_CaseShapeEditing):
         self.check_rejects(
             shape.getName(full=True),
             (
-                (NotImplementedError, lambda: shape.getVertices([0, 1]).setPosition([(0, 0, 0)] * 2, fast=True, each=True)),
+                (NotImplementedError, lambda: shape.getVertices([0, 1]).setPosition([(0, 0, 0)] * 2, fast=True, perComponent=True)),
                 (NotImplementedError, lambda: shape.getVertices([0, 1]).mirror(fast=True)),
             ),
         )

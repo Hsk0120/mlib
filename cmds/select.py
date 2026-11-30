@@ -7,7 +7,7 @@ from ..util import _UNSET
 
 
 def select(
-    nodes=None,
+    targets=None,
     *,
     add=_UNSET,
     addFirst=_UNSET,
@@ -53,7 +53,7 @@ def select(
     Undoを始める前にエラーにする。その版のMayaに無いフラグは、Mayaがエラーにする。
 
     Args:
-        nodes (object): 選択する対象、またはその並び。NoneならフラグだけでMayaを呼ぶ。
+        targets (object): 選択する対象、またはその並び。NoneならフラグだけでMayaを呼ぶ。
             空の並びは、空の並びのまま渡す。既定はNone。
         add (bool): Trueなら、今の選択に追加する。
         addFirst (bool): Trueなら、今の選択の先頭へ追加する。
@@ -93,8 +93,8 @@ def select(
         None: 値を返さない。
 
     Raises:
-        TypeError: 長い名前と短い名前を同時に指定した場合、またはnodesの要素が対応していない型の場合。
-        ValueError: nodesの要素に空文字列、または削除済みの対象が含まれる場合。
+        TypeError: 長い名前と短い名前を同時に指定した場合、またはtargetsの要素が対応していない型の場合。
+        ValueError: targetsの要素に空文字列、または削除済みの対象が含まれる場合。
         RuntimeError: Mayaが選択を拒否した場合。
 
     Examples:
@@ -128,8 +128,8 @@ def select(
         # 循環参照の回避: coreはcmdsを参照するため、使う時点で読み込む。
         from ..core.object import Object
 
-        if nodes is None:
+        if targets is None:
             cmds.select(**kwargs)
             return
-        names = Object._input_names(nodes)
+        names = Object._input_names(targets)
         cmds.select(names, **kwargs)

@@ -332,7 +332,7 @@ class NurbsCurve(_ControlPointShape):
         fn.setKnots(values, 0, len(values) - 1)
         self._write_curve_data(fn)
 
-    def reduceKnotMultiplicity(self, parameter):
+    def reduceKnotMultiplicity(self, knotValue):
         """カーブの内側の重複ノットを1つへ減らす。
 
         開いたカーブの、同じ値が2つ以上あるノットだけを扱う。最後の1つは削除しない。
@@ -340,36 +340,36 @@ class NurbsCurve(_ControlPointShape):
         独立コピーで結果を確認してからcmdsで書き込み、通常Undoに対応する。
 
         Args:
-            parameter (float): 多重度を1へ減らす内側のノット値。
+            knotValue (float): 多重度を1へ減らす内側のノット値。
 
         Returns:
             None: 値を返さない。
 
         Raises:
-            TypeError: parameterが数値でない場合。
-            ValueError: parameterが非有限、内側の重複ノットでない場合。
+            TypeError: knotValueが数値でない場合。
+            ValueError: knotValueが非有限、内側の重複ノットでない場合。
             RuntimeError: カーブが無効、ロックされている、またはMayaが期待するノット列を返さない場合。
             NotImplementedError: 閉じたカーブ、周期カーブ、ヒストリ・参照・CVのロックや接続がある場合。
         """
-        parameter = _finite(parameter, "parameter")
+        knotValue = _finite(knotValue, "knotValue")
         self._require_knot_edit()
         source = self._geometry_fn()
         if source.form != om2.MFnNurbsCurve.kOpen:
             raise NotImplementedError("ノットの多重度変更は開いたカーブだけに対応しています")
         knots = list(source.knots())
         low, high = source.knotDomain
-        if not low < parameter < high or knots.count(parameter) < 2:
-            raise ValueError("parameterはパラメーター範囲の内側の重複ノット値で指定してください")
-        expected = sorted([value for value in knots if value != parameter] + [parameter])
+        if not low < knotValue < high or knots.count(knotValue) < 2:
+            raise ValueError("knotValueはパラメーター範囲の内側の重複ノット値で指定してください")
+        expected = sorted([value for value in knots if value != knotValue] + [knotValue])
         # シーン側を更新する前に、コピーの所有者を保持して削減結果を確かめる。
         data = om2.MFnNurbsCurveData().create()
         copied = om2.MFnNurbsCurve(om2.MFnNurbsCurve().copy(source.object(), data))
-        copied.removeKnot(parameter, False)
+        copied.removeKnot(knotValue, False)
         if list(copied.knots()) != expected:
             raise RuntimeError("Mayaが期待するノット列を返さなかったため、カーブを更新しません")
         self._write_curve_data(copied)
 
-    def removeKnot(self, parameter):
+    def removeKnot(self, knotValue):
         """指定した内側のノットを、対応するEPの削除で完全に除去する。
 
         同じ値の重複ノットもすべて除去する。CV数・形状が変わり、CV/EP番号も変わる。
@@ -378,18 +378,18 @@ class NurbsCurve(_ControlPointShape):
         通常Undoに対応する。fast引数は持たない(1回のcmds.deleteでEPを削除するため)。
 
         Args:
-            parameter (float): 完全に除去する、既存の内側のノット値。近い値への丸めは行わない。
+            knotValue (float): 完全に除去する、既存の内側のノット値。近い値への丸めは行わない。
 
         Returns:
             None: 値を返さない。
 
         Raises:
-            TypeError: parameterが数値でない場合。
-            ValueError: parameterが非有限、または内側のノット値でない場合。
+            TypeError: knotValueが数値でない場合。
+            ValueError: knotValueが非有限、または内側のノット値でない場合。
             RuntimeError: カーブが無効、ロックされている、またはMayaが削除を拒否した場合。
             NotImplementedError: カーブの形式・次数・編集状態が対応条件を満たさない場合。
         """
-        parameter = _finite(parameter, "parameter")
+        knotValue = _finite(knotValue, "knotValue")
         self._require_knot_edit()
         fn = self._geometry_fn()
         knots = list(fn.knots())
@@ -398,8 +398,8 @@ class NurbsCurve(_ControlPointShape):
             raise NotImplementedError("ノットの削除は次数1〜3の開いたカーブだけに対応しています")
         if knots[0] != low or knots[-1] != high or knots.count(low) != fn.degree or knots.count(high) != fn.degree:
             raise NotImplementedError("ノットの削除には、両端が最大多重度のカーブが必要です")
-        if not low < parameter < high or parameter not in knots:
-            raise ValueError("parameterはパラメーター範囲の内側の既存ノット値で指定してください")
+        if not low < knotValue < high or knotValue not in knots:
+            raise ValueError("knotValueはパラメーター範囲の内側の既存ノット値で指定してください")
         if self.mpath().isInstanced():
             raise NotImplementedError("インスタンスのカーブのノット削除には対応していません")
         geometry = om2.MFnGeometryData(self.getPlug("local").mplug().asMObject())
@@ -410,7 +410,7 @@ class NurbsCurve(_ControlPointShape):
                 if plug.getConnections(output=True):
                     raise NotImplementedError("CVから出力接続があるカーブのノット削除には対応していません")
         # 両端が最大多重度の開いたカーブでは、異なるノット値の順番がEP番号になる。
-        ep_index = sorted(set(knots)).index(parameter)
+        ep_index = sorted(set(knots)).index(knotValue)
         cmds.delete(f"{self._full_name()}.ep[{ep_index}]")
 
     def makeMultipleEndKnots(self):
@@ -433,17 +433,17 @@ class NurbsCurve(_ControlPointShape):
         fn.makeMultipleEndKnots()
         self._write_curve_data(fn)
 
-    def getLength(self, param=None, worldSpace=_UNSET, *, tolerance=_UNSET, distanceUnit="cm", ws=_UNSET):
-        """カーブの長さを取得する。``param`` を渡すと、カーブの始点からそのパラメーターの位置までの長さを取得する。
+    def getLength(self, endParam=None, worldSpace=_UNSET, *, tolerance=_UNSET, distanceUnit="cm", ws=_UNSET):
+        """カーブの長さを取得する。``endParam`` を渡すと、カーブの始点からそのパラメーターの位置までの長さを取得する。
 
-        計算用のノードをシーンに作らない。``param`` を渡したときの値は ``arcLengthDimension`` の ``arcLength`` にあたる。
+        計算用のノードをシーンに作らない。``endParam`` を渡したときの値は ``arcLengthDimension`` の ``arcLength`` にあたる。
 
         Args:
-            param (float | None): :meth:`getParamRange` の範囲内のパラメーター。Noneなら全長。既定はNone。
+            endParam (float | None): :meth:`getParamRange` の範囲内のパラメーター。Noneなら全長。既定はNone。
             worldSpace (bool): Trueならワールド空間、Falseならローカル空間。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             tolerance (float): 全長を計算するときの許容誤差。内部の距離単位で、正の有限な値を指定する。既定は1e-06。
-                ``param`` を渡したときは指定できない。
+                ``endParam`` を渡したときは指定できない。
             distanceUnit (str | None): 返す値の距離の単位。既定はcm。Noneなら、今のUIの距離単位。
                 mm/cm/m/km/in/ft/yd/mi、またはMayaのロング名で指定する。
 
@@ -452,20 +452,20 @@ class NurbsCurve(_ControlPointShape):
                 worldSpace=Trueでは、親の非均等スケール・シアーと、インスタンスのトランスフォームも反映する。
 
         Raises:
-            TypeError: paramが数値でない場合、単位の型が不正な場合、worldSpaceがboolでない場合、
-                worldSpaceとwsを同時に指定した場合、またはparamとtoleranceを同時に指定した場合。
-            ValueError: toleranceが正の有限な値でない場合、paramが有限でないか範囲外の場合、または単位の名前が対応していない場合。
+            TypeError: endParamが数値でない場合、単位の型が不正な場合、worldSpaceがboolでない場合、
+                worldSpaceとwsを同時に指定した場合、またはendParamとtoleranceを同時に指定した場合。
+            ValueError: toleranceが正の有限な値でない場合、endParamが有限でないか範囲外の場合、または単位の名前が対応していない場合。
             RuntimeError: カーブが無効な場合、またはMayaが評価を拒否した場合。
         """
         worldSpace = _pick_alias(worldSpace, ws, "worldSpace", "ws", default=False)
         ws = _world_space(worldSpace)
         # 単位は毎回照会する。係数を使うためシーンの単位設定は変更しない。
         factor = self._unit_factor(distanceUnit)
-        if param is not None:
+        if endParam is not None:
             if tolerance is not _UNSET:
-                raise TypeError("toleranceは全長(param=None)のときだけ指定できます")
+                raise TypeError("toleranceは全長(endParam=None)のときだけ指定できます")
             curve = self._space_curve(ws)
-            value = self._require_param(curve, param)
+            value = self._require_param(curve, endParam)
             if value <= curve.knotDomain[0]:
                 return 0.0
             return curve.findLengthFromParam(value) * factor
@@ -735,10 +735,10 @@ class NurbsCurve(_ControlPointShape):
         found, param = curve.closestPoint(om2.MPoint(x, y, z), tolerance=1e-7)
         return _vectors_of_points([found])[0], param
 
-    def getAtParam(self, param, worldSpace=_UNSET, *, what="point", secondOrder=False, ws=_UNSET):
+    def getAtParam(self, param, worldSpace=_UNSET, *, resultType="point", secondOrder=False, ws=_UNSET):
         """パラメーターの位置での値(位置・接線・法線・微分)を取得する。
 
-        ``what`` で取得するものを選ぶ。
+        ``resultType`` で取得するものを選ぶ。
 
         - ``"point"`` (既定): 位置(cm)。``pointOnCurveInfo`` の ``position`` と同じ。
         - ``"tangent"``: パラメーターが増える向きの、長さ1の接線。``pointOnCurveInfo`` の ``normalizedTangent`` と同じ。
@@ -751,35 +751,35 @@ class NurbsCurve(_ControlPointShape):
             param (float): :meth:`getParamRange` の範囲内のパラメーター。
             worldSpace (bool): Trueならワールド空間、Falseならローカル(オブジェクト)空間。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
-            what (str): 取得するもの。``"point"``・``"tangent"``・``"normal"``・``"derivatives"``。既定は ``"point"``。
-            secondOrder (bool): Trueなら二次微分も返す。既定はFalse。``what="derivatives"`` のときだけ指定できる。
+            resultType (str): 取得するもの。``"point"``・``"tangent"``・``"normal"``・``"derivatives"``。既定は ``"point"``。
+            secondOrder (bool): Trueなら二次微分も返す。既定はFalse。``resultType="derivatives"`` のときだけ指定できる。
 
         Returns:
             Vector | tuple[Vector, ...]: ``"point"``・``"tangent"``・``"normal"`` はVector。
                 ``"derivatives"`` は(位置, 一次微分)、または(位置, 一次微分, 二次微分)。
 
         Raises:
-            TypeError: paramが数値でない場合、whatが文字列でない場合、worldSpace・secondOrderがbool以外の場合、
-                worldSpaceとwsを同時に指定した場合、またはwhat="derivatives"以外でsecondOrder=Trueを指定した場合。
-            ValueError: paramが有限でないか範囲外の場合、whatが対応していない名前の場合、
+            TypeError: paramが数値でない場合、resultTypeが文字列でない場合、worldSpace・secondOrderがbool以外の場合、
+                worldSpaceとwsを同時に指定した場合、またはresultType="derivatives"以外でsecondOrder=Trueを指定した場合。
+            ValueError: paramが有限でないか範囲外の場合、resultTypeが対応していない名前の場合、
                 重なったCVで接線が0になる位置の場合(``"tangent"``)、または法線を決められない場合(``"normal"``)。
                 法線を決められないのは、次数2以上で曲率が0の位置(まっすぐな部分・変曲点)と、
                 次数1でCVがすべて一直線上にある場合。
             RuntimeError: 形状データを持たない空のシェイプの場合。
         """
-        what = _require_choice(what, "what", ("point", "tangent", "normal", "derivatives"))
+        resultType = _require_choice(resultType, "resultType", ("point", "tangent", "normal", "derivatives"))
         _require_bool(secondOrder, "secondOrder")
-        if secondOrder and what != "derivatives":
-            raise TypeError('secondOrderはwhat="derivatives"のときだけ指定できます')
+        if secondOrder and resultType != "derivatives":
+            raise TypeError('secondOrderはresultType="derivatives"のときだけ指定できます')
         worldSpace = _pick_alias(worldSpace, ws, "worldSpace", "ws", default=False)
         curve = self._space_curve(worldSpace)
         value = self._require_param(curve, param)
-        if what == "point":
+        if resultType == "point":
             return _vectors_of_points([curve.getPointAtParam(value)])[0]
-        if what == "derivatives":
+        if resultType == "derivatives":
             values = curve.getDerivativesAtParam(value, dUU=secondOrder)
             return (_vectors_of_points([values[0]])[0], *(Vector(item) for item in values[1:]))
-        if what == "tangent":
+        if resultType == "tangent":
             tangent = self._tangent(curve, value)
             if tangent is None:
                 raise ValueError(f"パラメータ{param}ではタンジェントが定義できません: {self._full_name()}")
@@ -1111,16 +1111,16 @@ class NurbsCurve(_ControlPointShape):
         self._geometry_fn()
         return _mirror_plan(CVs(self, indices), axis, ws, pivot, fast, check)
 
-    def _raw_points(self, worldSpace):
+    def _raw_points(self, world_space):
         """全CVの位置をom2の点列で返す。
 
         Args:
-            worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間で扱う。
+            world_space (bool): Trueならワールド空間、Falseならオブジェクト空間で扱う。
 
         Returns:
             om2.MPointArray: CVの順の位置。有理カーブのウェイト(w)では割らない。
         """
-        ws = _world_space(worldSpace)
+        ws = _world_space(world_space)
         return self._geometry_fn().cvPositions(om2.MSpace.kWorld if ws else om2.MSpace.kObject)
 
     def _set_points(self, values, ws, fast, check):

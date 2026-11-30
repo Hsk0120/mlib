@@ -150,14 +150,14 @@ class LoggerTest(unittest.TestCase):
         original = RuntimeError("original")
         with self.assertLogs(LOGGER_NAME, level="ERROR"):
             with self.assertRaises(ValueError) as context:
-                raiseWithNotify(ValueError, "boom", fromException=original)
+                raiseWithNotify(ValueError, "boom", cause=original)
         self.assertIs(context.exception.__cause__, original)
 
     def test_raise_with_notify_suppresses_chain_when_from_exception_is_none(self):
         """fromException=Noneなら__cause__はNoneで、__suppress_context__がTrueになる。"""
         with self.assertLogs(LOGGER_NAME, level="ERROR"):
             with self.assertRaises(ValueError) as context:
-                raiseWithNotify(ValueError, "boom", fromException=None)
+                raiseWithNotify(ValueError, "boom", cause=None)
         self.assertIsNone(context.exception.__cause__)
         self.assertTrue(context.exception.__suppress_context__)
 
@@ -262,13 +262,13 @@ class LoggerSpecTest(unittest.TestCase):
         self.assertEqual(self.records[-1].levelno, logging.ERROR)
         cause = ValueError("cause")
         with self.assertRaises(RuntimeError) as context:
-            logger.raiseWithNotify(RuntimeError, "chained", fromException=cause)
+            logger.raiseWithNotify(RuntimeError, "chained", cause=cause)
         self.assertIs(context.exception.__cause__, cause)
         try:
             raise ValueError("inner")
         except ValueError:
             with self.assertRaises(RuntimeError) as context:
-                logger.raiseWithNotify(RuntimeError, "plain", fromException=None)
+                logger.raiseWithNotify(RuntimeError, "plain", cause=None)
         self.assertTrue(context.exception.__suppress_context__)
         self.assertIsNone(context.exception.__cause__)
 

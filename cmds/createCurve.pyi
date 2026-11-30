@@ -62,12 +62,12 @@ def createCurve(points: Iterable[Sequence[float] | om2.MPoint | om2.MVector], *,
     """
     ...
 
-def _knot_list(knots: Sequence[float], count: int) -> list[float]:
+def _knot_list(knots: Sequence[float], expected_count: int) -> list[float]:
     """ノットの並びを確かめて、floatのリストにする。
 
     Args:
         knots (Sequence[float]): ノットの並び。
-        count (int): 必要な個数。
+        expected_count (int): 必要な個数。
 
     Returns:
         list[float]: 確かめたノットの並び。

@@ -207,13 +207,13 @@ def typed_data(mplug: om2.MPlug) -> om2.MObject:
     """
     ...
 
-def _read_array(mplug: om2.MPlug, factory: type, tuples: bool = ...) -> list | None:
+def _read_array(mplug: om2.MPlug, factory: type, as_tuples: bool = ...) -> list | None:
     """doubleArrayなどのデータ型の値を、要素の数にかかわらずlistで返す。
 
     Args:
         mplug (om2.MPlug): 読み取るプラグ。
         factory (type): データのfunction set。
-        tuples (bool): Trueなら、点・ベクトル・マトリクスの各要素をtupleへ変換する。既定はFalse。
+        as_tuples (bool): Trueなら、点・ベクトル・マトリクスの各要素をtupleへ変換する。既定はFalse。
 
     Returns:
         list | None: 値のコピー。要素が無ければ[]、初期化されていないデータならNone。

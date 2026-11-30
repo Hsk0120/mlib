@@ -129,7 +129,7 @@ def _expect_parent(case, call):
 
 def _expect_edits(case, call):
     kwargs = call.kwargs
-    flags = {EDIT_FLAGS[kwargs.get("what", "string")]: True}
+    flags = {EDIT_FLAGS[kwargs.get("resultKind", "string")]: True}
     if kwargs.get("editCommand") is not None:
         flags["editCommand"] = kwargs["editCommand"]
     if kwargs.get("onReferenceNode") is not None:

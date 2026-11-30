@@ -83,10 +83,10 @@ class GetWeightsTest(_SkinCase):
         }
         for label, (vertices, expected) in cases.items():
             with self.subTest(vertices=label):
-                values = self.skin.getWeights(self.joints[::-1], vertices=vertices)
+                values = self.skin.getWeights(self.joints[::-1], components=vertices)
                 flat = [value for vertex in expected for value in self.row(vertex)[::-1]]
                 self.assertSequenceAlmostEqual(list(values), flat)
-        self.assertEqual(list(self.skin.getWeights(self.joints, vertices=[])), [])
+        self.assertEqual(list(self.skin.getWeights(self.joints, components=[])), [])
         all_rows = [value for row in self.rows() for value in row]
         self.assertSequenceAlmostEqual(list(self.skin.getWeights(self.joints)), all_rows)
 
@@ -131,7 +131,7 @@ class GetWeightsTest(_SkinCase):
         for vertices, error in cases:
             with self.subTest(vertices=repr(vertices)):
                 with self.assertRaises(error):
-                    self.skin.getWeights(self.joints, vertices=vertices)
+                    self.skin.getWeights(self.joints, components=vertices)
 
 
 class SetWeightsTest(_SkinCase):
@@ -153,18 +153,18 @@ class SetWeightsTest(_SkinCase):
         self.assertIsNone(self.skin.setWeights(self.joints, [0.2, 0.3, 0.5], broadcast=True))
         self.assertRowsAlmostEqual(self.rows(), [[0.2, 0.3, 0.5]] * self.count)
         # 1 頂点なら K 個は V*K 個と同じなので broadcast は不要。
-        self.skin.setWeights(self.joints, [0.5, 0.5, 0.0], vertices=[3])
+        self.skin.setWeights(self.joints, [0.5, 0.5, 0.0], components=[3])
         self.assertSequenceAlmostEqual(self.row(3), [0.5, 0.5, 0.0])
 
     def test_vertices_follow_given_order_and_leave_others(self):
         """vertices= の指定順に値が入り、指定しない頂点・列は変わらない。"""
         before = self.rows()
-        self.skin.setWeights([self.joints[2], self.joints[0]], [0.1, 0.2, 0.3, 0.4], vertices=[7, 2])
+        self.skin.setWeights([self.joints[2], self.joints[0]], [0.1, 0.2, 0.3, 0.4], components=[7, 2])
         expected = [list(row) for row in before]
         expected[7][2], expected[7][0] = 0.1, 0.2
         expected[2][2], expected[2][0] = 0.3, 0.4
         self.assertRowsAlmostEqual(self.rows(), expected)
-        self.skin.setWeights(self.joints, [], vertices=[])
+        self.skin.setWeights(self.joints, [], components=[])
         self.assertRowsAlmostEqual(self.rows(), expected)
 
     def test_bool_flags_are_typed(self):
@@ -172,7 +172,7 @@ class SetWeightsTest(_SkinCase):
         for flag in ("normalize", "broadcast"):
             with self.subTest(flag=flag):
                 with self.assertRaises(TypeError):
-                    self.skin.setWeights(self.joints, [0.2, 0.3, 0.5], vertices=[0], **{flag: 1})
+                    self.skin.setWeights(self.joints, [0.2, 0.3, 0.5], components=[0], **{flag: 1})
 
     def normalized_by_skinPercent(self, vertex, pairs):
         """cmds.skinPercent(transformValue, normalize=True) の結果を読み、Undo で戻す。"""
@@ -204,7 +204,7 @@ class SetWeightsTest(_SkinCase):
                             before = self.row(vertex)
                             expected = self.normalized_by_skinPercent(vertex, list(zip(influences, values)))
                             self.assertSequenceAlmostEqual(self.row(vertex), before)
-                            self.skin.setWeights(influences, values, vertices=[vertex], normalize=True, fast=fast)
+                            self.skin.setWeights(influences, values, components=[vertex], normalize=True, fast=fast)
                             self.assertSequenceAlmostEqual(self.row(vertex), expected)
                             self.assertAlmostEqual(sum(self.row(vertex)), 1.0, places=9)
                             self.writeRow(vertex, before)
@@ -215,23 +215,23 @@ class SetWeightsTest(_SkinCase):
     def test_normalize_own_rules(self):
         """指定値の合計が空きを超える・他が全て0の場合は、指定値を比率で縮小・拡大して他を0にする。"""
         j0, j1, j2 = self.joints
-        self.skin.setWeights([j0, j1], [0.6, 0.6], vertices=[0], normalize=True)
+        self.skin.setWeights([j0, j1], [0.6, 0.6], components=[0], normalize=True)
         self.assertSequenceAlmostEqual(self.row(0), [0.5, 0.5, 0.0])
         self.writeRow(1, [0.0, 0.0, 0.0])
-        self.skin.setWeights([j0], [0.25], vertices=[1], normalize=True)
+        self.skin.setWeights([j0], [0.25], components=[1], normalize=True)
         self.assertSequenceAlmostEqual(self.row(1), [1.0, 0.0, 0.0])
         # 全列を指定すれば、各頂点の行を合計1へ正規化するだけになる。
-        self.skin.setWeights(self.joints, [1.0, 1.0, 2.0], vertices=[2, 3], broadcast=True, normalize=True)
+        self.skin.setWeights(self.joints, [1.0, 1.0, 2.0], components=[2, 3], broadcast=True, normalize=True)
         self.assertRowsAlmostEqual([self.row(2), self.row(3)], [[0.25, 0.25, 0.5]] * 2)
         # ロックした列は保ち、残りの空きへ指定値を縮める。
         self.writeRow(4, [0.2, 0.3, 0.5])
         cmds.setAttr(j2 + ".liw", True)
-        self.skin.setWeights([j0], [0.9], vertices=[4], normalize=True)
+        self.skin.setWeights([j0], [0.9], components=[4], normalize=True)
         self.assertSequenceAlmostEqual(self.row(4), [0.5, 0.0, 0.5])
         # 未指定が全てロックなら、指定値を空き(1 - ロック合計)へ合わせる。
         self.writeRow(6, [0.2, 0.3, 0.5])
         cmds.setAttr(j0 + ".liw", True)
-        self.skin.setWeights([j1], [0.2], vertices=[6], normalize=True)
+        self.skin.setWeights([j1], [0.2], components=[6], normalize=True)
         self.assertSequenceAlmostEqual(self.row(6), [0.2, 0.3, 0.5])
         cmds.setAttr(j0 + ".liw", False)
         cmds.setAttr(j2 + ".liw", False)
@@ -241,13 +241,13 @@ class SetWeightsTest(_SkinCase):
         j0, _j1, j2 = self.joints
         self.writeRow(0, [0.0, 0.0, 0.0])
         with self.assertRaisesRegex(ValueError, "合計が0のため"):
-            self.skin.setWeights([j0], [0.0], vertices=[0], normalize=True)
+            self.skin.setWeights([j0], [0.0], components=[0], normalize=True)
         with self.assertRaisesRegex(ValueError, "負の値"):
-            self.skin.setWeights([j0], [-0.5], vertices=[1], normalize=True)
+            self.skin.setWeights([j0], [-0.5], components=[1], normalize=True)
         self.writeRow(2, [0.2, 0.3, 1.5])
         cmds.setAttr(j2 + ".liw", True)
         with self.assertRaisesRegex(ValueError, "1.0を超えています"):
-            self.skin.setWeights([j0], [0.5], vertices=[2], normalize=True)
+            self.skin.setWeights([j0], [0.5], components=[2], normalize=True)
         cmds.setAttr(j2 + ".liw", False)
         self.assertSequenceAlmostEqual(self.row(0), [0.0, 0.0, 0.0])
         self.assertSequenceAlmostEqual(self.row(2), [0.2, 0.3, 1.5])
@@ -256,11 +256,11 @@ class SetWeightsTest(_SkinCase):
         """通常経路は Undo 1 回で戻り、fast は Undo キューに積まず、両者は同じ値になる。"""
         before = self.rows()
         self.flushUndo()
-        self.skin.setWeights([self.joints[1]], [0.7, 0.1], vertices=[3, 8], normalize=True)
+        self.skin.setWeights([self.joints[1]], [0.7, 0.1], components=[3, 8], normalize=True)
         after = self.rows()
         self.assertUndoesInOneStep(lambda: self.assertRowsAlmostEqual(self.rows(), before), lambda: self.assertRowsAlmostEqual(self.rows(), after))
         self.flushUndo()
-        self.skin.setWeights([self.joints[1]], [0.7, 0.1], vertices=[3, 8], normalize=True, fast=True)
+        self.skin.setWeights([self.joints[1]], [0.7, 0.1], components=[3, 8], normalize=True, fast=True)
         self.assertUndoEmpty()
         self.assertRowsAlmostEqual(self.rows(), after)
 
@@ -268,10 +268,10 @@ class SetWeightsTest(_SkinCase):
         """fast(一括の書き込み)は、通常の経路と同じ生の値を書き、指定していない列を変えない。"""
         j0, j1, j2 = self.joints
         cases = {
-            "all": {"joints": self.joints, "weights": [0.25, 0.5, 0.125] * self.count},
-            "subset_unsorted": {"joints": [j2, j0], "weights": [0.9, 0.3, 0.2, 0.6, 0.4, 0.1], "vertices": [8, 3, 5]},
-            "broadcast": {"joints": [j1], "weights": [0.75], "broadcast": True},
-            "not_normalized_sum": {"joints": [j0, j1], "weights": [2.0, 3.0, 0.0, 0.0], "vertices": [1, 2]},
+            "all": {"influences": self.joints, "weights": [0.25, 0.5, 0.125] * self.count},
+            "subset_unsorted": {"influences": [j2, j0], "weights": [0.9, 0.3, 0.2, 0.6, 0.4, 0.1], "components": [8, 3, 5]},
+            "broadcast": {"influences": [j1], "weights": [0.75], "broadcast": True},
+            "not_normalized_sum": {"influences": [j0, j1], "weights": [2.0, 3.0, 0.0, 0.0], "components": [1, 2]},
         }
         initial = self.rows()
         for locked, mode in ((False, 1), (True, 1), (False, 0), (True, 2)):
@@ -299,30 +299,30 @@ class VertexWeightsTest(_SkinCase):
         mesh_node = Node(self.mesh).getShape()
         for vertex in (0, 4, Vertex(mesh_node, 6), self.vtx(9)):
             with self.subTest(vertex=str(vertex)):
-                weights = self.skin.getWeights(vertex=vertex)
+                weights = self.skin.getWeights(component=vertex)
                 index = vertex if isinstance(vertex, int) else (vertex.index if isinstance(vertex, Vertex) else 9)
                 self.assertEqual([node.getUuid() for node in weights], [node.getUuid() for node in self.skin.getInfluences()])
                 self.assertTrue(all(isinstance(node, Joint) for node in weights))
                 self.assertSequenceAlmostEqual(list(weights.values()), self.row(index))
         self.writeRow(1, [0.0, 0.25, 0.75])
-        weights = self.skin.getWeights(vertex=1, nonzero=True)
+        weights = self.skin.getWeights(component=1, nonzero=True)
         self.assertEqual([node.getName() for node in weights], [cmds.ls(j)[0] for j in self.joints[1:]])
         with self.assertRaisesRegex(ValueError, "頂点を1つだけ指定してください"):
-            self.skin.getWeights(vertex=[0, 1])
+            self.skin.getWeights(component=[0, 1])
         with self.assertRaisesRegex(ValueError, "頂点を1つだけ指定してください"):
-            self.skin.getWeights(vertex=self.mesh + ".vtx[0:1]")
+            self.skin.getWeights(component=self.mesh + ".vtx[0:1]")
         with self.assertRaises(TypeError):
-            self.skin.getWeights(vertex=0, nonzero=1)
+            self.skin.getWeights(component=0, nonzero=1)
 
     def test_get_vertex_exclusive_arguments(self):
         """vertex は joints・vertices・rows と同時に指定できず、nonzero は vertex のときだけ使える(TypeError)。"""
         j0 = self.joints[0]
         cases = (
             ("no joints", lambda: self.skin.getWeights()),
-            ("vertex None", lambda: self.skin.getWeights(vertex=None)),
-            ("joints", lambda: self.skin.getWeights([j0], vertex=0)),
-            ("vertices", lambda: self.skin.getWeights(vertex=0, vertices=[0])),
-            ("rows", lambda: self.skin.getWeights(vertex=0, rows=True)),
+            ("vertex None", lambda: self.skin.getWeights(component=None)),
+            ("joints", lambda: self.skin.getWeights([j0], component=0)),
+            ("vertices", lambda: self.skin.getWeights(component=0, components=[0])),
+            ("rows", lambda: self.skin.getWeights(component=0, rows=True)),
             ("nonzero without vertex", lambda: self.skin.getWeights([j0], nonzero=True)),
         )
         for label, call in cases:
@@ -330,9 +330,9 @@ class VertexWeightsTest(_SkinCase):
                 with self.assertRaises(TypeError):
                     call()
         # geometryIndex は vertex の形でも使える(先頭の形状は 0)。
-        self.assertEqual(list(self.skin.getWeights(vertex=3, geometryIndex=0).values()), list(self.skin.getWeights(vertex=3).values()))
+        self.assertEqual(list(self.skin.getWeights(component=3, geometryIndex=0).values()), list(self.skin.getWeights(component=3).values()))
         # vertex の形は、joints・vertices で読んだ同じ頂点の行と一致する。
-        self.assertSequenceAlmostEqual(list(self.skin.getWeights(vertex=3).values()), list(self.skin.getWeights(self.joints, vertices=[3])))
+        self.assertSequenceAlmostEqual(list(self.skin.getWeights(component=3).values()), list(self.skin.getWeights(self.joints, components=[3])))
 
     def test_set_normalize_matches_skinPercent(self):
         """normalize=True は skinPercent(transformValue) と同じ値になり、False は指定列だけを書く。"""
@@ -342,15 +342,15 @@ class VertexWeightsTest(_SkinCase):
             cmds.skinPercent(self.skinName, self.vtx(5), transformValue=[(j1, 0.3)], normalize=True)
         expected = self.row(5)
         cmds.undo()
-        self.assertIsNone(self.skin.setWeights({j1: 0.3}, vertex=5, normalize=True))
+        self.assertIsNone(self.skin.setWeights({j1: 0.3}, component=5, normalize=True))
         self.assertSequenceAlmostEqual(self.row(5), expected)
-        self.skin.setWeights({j0: 0.05, j2: 0.05}, vertex=self.vtx(5), normalize=False)
+        self.skin.setWeights({j0: 0.05, j2: 0.05}, component=self.vtx(5), normalize=False)
         self.assertSequenceAlmostEqual(self.row(5), [0.05, expected[1], 0.05])
         # getWeights(vertex=) の辞書をそのまま戻せる。
         self.writeRow(5, before)
-        weights = self.skin.getWeights(vertex=5)
+        weights = self.skin.getWeights(component=5)
         self.writeRow(5, [1.0, 0.0, 0.0])
-        self.skin.setWeights(weights, vertex=5, normalize=True)
+        self.skin.setWeights(weights, component=5, normalize=True)
         self.assertSequenceAlmostEqual(self.row(5), before)
 
     def test_set_undo_fast_and_errors(self):
@@ -358,11 +358,11 @@ class VertexWeightsTest(_SkinCase):
         j0 = self.joints[0]
         before = self.row(2)
         self.flushUndo()
-        self.skin.setWeights({j0: 0.9}, vertex=2, normalize=True)
+        self.skin.setWeights({j0: 0.9}, component=2, normalize=True)
         after = self.row(2)
         self.assertUndoesInOneStep(lambda: self.assertSequenceAlmostEqual(self.row(2), before), lambda: self.assertSequenceAlmostEqual(self.row(2), after))
         self.flushUndo()
-        self.skin.setWeights({j0: 0.9}, vertex=2, normalize=True, fast=True)
+        self.skin.setWeights({j0: 0.9}, component=2, normalize=True, fast=True)
         self.assertUndoEmpty()
         self.assertSequenceAlmostEqual(self.row(2), after)
         cases = (
@@ -377,7 +377,7 @@ class VertexWeightsTest(_SkinCase):
             for fast in (False, True):
                 with self.subTest(args=repr((vertex, weights)), fast=fast):
                     with self.assertRaises(error):
-                        self.skin.setWeights(weights, vertex=vertex, normalize=True, fast=fast)
+                        self.skin.setWeights(weights, component=vertex, normalize=True, fast=fast)
         self.assertSequenceAlmostEqual(self.row(2), after)
 
     def test_set_vertex_requires_normalize_and_exclusive_arguments(self):
@@ -385,15 +385,15 @@ class VertexWeightsTest(_SkinCase):
         j0, j1, _ = self.joints
         before = self.row(2)
         cases = (
-            ("normalize omitted", lambda: self.skin.setWeights({j0: 0.5}, vertex=2)),
-            ("weights", lambda: self.skin.setWeights({j0: 0.5}, [0.5], vertex=2, normalize=True)),
-            ("vertices", lambda: self.skin.setWeights({j0: 0.5}, vertex=2, vertices=[2], normalize=True)),
-            ("broadcast", lambda: self.skin.setWeights({j0: 0.5}, vertex=2, broadcast=True, normalize=True)),
-            ("rows", lambda: self.skin.setWeights({j0: 0.5}, vertex=2, rows=True, normalize=True)),
-            ("normalize int", lambda: self.skin.setWeights({j0: 0.5}, vertex=2, normalize=1)),
+            ("normalize omitted", lambda: self.skin.setWeights({j0: 0.5}, component=2)),
+            ("weights", lambda: self.skin.setWeights({j0: 0.5}, [0.5], component=2, normalize=True)),
+            ("vertices", lambda: self.skin.setWeights({j0: 0.5}, component=2, components=[2], normalize=True)),
+            ("broadcast", lambda: self.skin.setWeights({j0: 0.5}, component=2, broadcast=True, normalize=True)),
+            ("rows", lambda: self.skin.setWeights({j0: 0.5}, component=2, rows=True, normalize=True)),
+            ("normalize int", lambda: self.skin.setWeights({j0: 0.5}, component=2, normalize=1)),
             ("mapping without vertex", lambda: self.skin.setWeights({j0: 0.5}, normalize=True)),
-            ("mapping with weights", lambda: self.skin.setWeights({j0: 0.5}, [0.5], vertices=[2])),
-            ("weights omitted", lambda: self.skin.setWeights([j0, j1], vertices=[2])),
+            ("mapping with weights", lambda: self.skin.setWeights({j0: 0.5}, [0.5], components=[2])),
+            ("weights omitted", lambda: self.skin.setWeights([j0, j1], components=[2])),
         )
         for label, call in cases:
             with self.subTest(label):
@@ -408,11 +408,11 @@ class VertexWeightsTest(_SkinCase):
             for fast in (False, True):
                 with self.subTest(normalize=normalize, fast=fast):
                     before = self.row(4)
-                    self.skin.setWeights([j0, j1], [0.2, 0.3], vertices=[4], normalize=normalize)
+                    self.skin.setWeights([j0, j1], [0.2, 0.3], components=[4], normalize=normalize)
                     expected = self.row(4)
                     self.writeRow(4, before)
                     self.flushUndo()
-                    self.assertIsNone(self.skin.setWeights({j0: 0.2, j1: 0.3}, vertex=4, normalize=normalize, fast=fast))
+                    self.assertIsNone(self.skin.setWeights({j0: 0.2, j1: 0.3}, component=4, normalize=normalize, fast=fast))
                     self.assertSequenceAlmostEqual(self.row(4), expected)
                     if fast:
                         self.assertUndoEmpty()
@@ -422,7 +422,7 @@ class VertexWeightsTest(_SkinCase):
                         )
                     self.writeRow(4, before)
         # geometryIndex も vertex の形で使える。
-        self.skin.setWeights({j0: 1.0}, vertex=4, normalize=True, geometryIndex=0)
+        self.skin.setWeights({j0: 1.0}, component=4, normalize=True, geometryIndex=0)
         self.assertSequenceAlmostEqual(self.row(4), [1.0, 0.0, 0.0])
 
 

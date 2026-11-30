@@ -343,7 +343,7 @@ def _pivot_flag(kwargs):
 def _expect_get_pivot(case, call):
     kwargs = call.kwargs
     node = _full(call)
-    if kwargs.get("translation"):
+    if kwargs.get("pivotTranslate"):
         attr = ".rotatePivotTranslate" if kwargs.get("kind", "rotate") == "rotate" else ".scalePivotTranslate"
         if not _world(kwargs):
             case.assertSequenceAlmostEqual(call.result, cmds.getAttr(node + attr)[0], places=5)
@@ -355,7 +355,7 @@ def _expect_get_pivot(case, call):
 
 def _set_pivot_conflict(kwargs):
     """translation=True と preserve・fast(False 以外)は同時に指定できない。"""
-    return kwargs.get("translation") is True and ("preserve" in kwargs or kwargs.get("fast", False) is not False)
+    return kwargs.get("pivotTranslate") is True and ("preserve" in kwargs or kwargs.get("fast", False) is not False)
 
 
 def _skip_pivot_trip(kwargs):
@@ -785,7 +785,7 @@ METHODS = (
         values={"value": ((1.0, 2.0, 3.0), [0, 0, 0], om2.MVector(-1.0, 0.5, 2.0))},
         invalid={"value": (*POSITION_INVALID, (float("nan"), 0.0, 0.0))},
         conflicts=(SPACE, _set_pivot_conflict),
-        roundTrip=RoundTrip("getPivot", shared=("worldSpace", "ws", "kind", "translation"), skip=_skip_pivot_trip, places=5),
+        roundTrip=RoundTrip("getPivot", shared=("worldSpace", "ws", "kind", "pivotTranslate"), skip=_skip_pivot_trip, places=5),
         plural=_make_children,
         limit=60,
     ),
@@ -1009,8 +1009,8 @@ METHODS = (
         "getClosestAxisToVector",
         _make_child,
         args=((1.0, 0.0, 0.0),),
-        values={"refVector": ((1.0, 0.0, 0.0), [0, -1, 0], om2.MVector(0.0, 0.0, -2.0), Vector(0.3, 0.3, 0.9))},
-        invalid={"refVector": ((0.0, 0.0, 0.0), (1.0, 2.0), "abc", None, (float("nan"), 0.0, 0.0))},
+        values={"direction": ((1.0, 0.0, 0.0), [0, -1, 0], om2.MVector(0.0, 0.0, -2.0), Vector(0.3, 0.3, 0.9))},
+        invalid={"direction": ((0.0, 0.0, 0.0), (1.0, 2.0), "abc", None, (float("nan"), 0.0, 0.0))},
         expect=_expect_closest_axis,
         plural=_make_children,
     ),

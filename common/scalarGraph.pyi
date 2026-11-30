@@ -115,15 +115,15 @@ class ScalarGraph:
             NotImplementedError: containerを持ち主にして、fast=Trueを指定した場合。
         """
         ...
-    def condition(self, role: str, left: float | str | Plug, right: float | str | Plug, yes: float | str | Plug, no: float | str | Plug, *, fast: bool = ...) -> Plug:
+    def condition(self, role: str, left: float | str | Plug, right: float | str | Plug, ifTrue: float | str | Plug, ifFalse: float | str | Plug, *, fast: bool = ...) -> Plug:
         """大きさを比べて、値を選ぶノードを組み立てる。
 
         Args:
             role (str): 計算の名前。
             left (float | str | Plug): 比較の左辺。
             right (float | str | Plug): 比較の右辺。
-            yes (float | str | Plug): 左辺が右辺より大きい場合の値。
-            no (float | str | Plug): それ以外の場合の値。
+            ifTrue (float | str | Plug): 左辺が右辺より大きい場合の値。
+            ifFalse (float | str | Plug): それ以外の場合の値。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
 
         Returns:

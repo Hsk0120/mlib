@@ -5,7 +5,7 @@ import maya.api.OpenMaya as om2
 from mlib.plugs.plug import Plug
 
 
-def getPlug(value: str | Plug | om2.MPlug) -> Plug:
+def getPlug(target: str | Plug | om2.MPlug) -> Plug:
     """アトリビュート名やAPIのオブジェクトからプラグを取得する。
 
     値は ``plug.get()`` で取得する。シーンは変更しない。まだ作られていないマルチアトリビュートの要素も取得でき、
@@ -13,7 +13,7 @@ def getPlug(value: str | Plug | om2.MPlug) -> Plug:
     クラスはアトリビュートの定義から選ぶ。クラスを選ぶために値を評価することはない。
 
     Args:
-        value (str | Plug | om2.MPlug): アトリビュート名、mlibのプラグ、またはMaya API 2.0のオブジェクト。
+        target (str | Plug | om2.MPlug): アトリビュート名、mlibのプラグ、またはMaya API 2.0のオブジェクト。
 
     Returns:
         Plug: アトリビュートの型に合ったオブジェクト。既存のPlugを渡すと、有効かどうかを調べ直さずに
@@ -33,6 +33,6 @@ def getPlug(value: str | Plug | om2.MPlug) -> Plug:
     Examples:
         >>> import mlib
         >>> translate_x = mlib.getPlug("pCube1.translateX")
-        >>> value = translate_x.get()
+        >>> target = translate_x.get()
     """
     ...

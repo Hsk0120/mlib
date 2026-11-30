@@ -61,7 +61,7 @@ class CreateJointChainTest(NamespaceCase):
         return [matrix[0:3], matrix[4:7], matrix[8:11]]
 
     def test_default_axes(self):
-        """x を次の点へ、y を up へ向け、rotate は0。最後は1つ前と同じ向き。Undo 1回。"""
+        """x を次の点へ、y を upVector へ向け、rotate は0。最後は1つ前と同じ向き。Undo 1回。"""
         points = [(0, 0, 0), (4, 0, -1), (8, 0, 0)]
         names = [self.name(n) for n in ("a", "b", "c")]
         self.flushUndo()
@@ -85,12 +85,12 @@ class CreateJointChainTest(NamespaceCase):
         self.assertUndoEmpty()
 
     def test_axes_and_parent(self):
-        """-y を向け z を up に、親(回転・移動した transform)の下でもワールドの位置・向きが合う。"""
+        """-y を向け z を upVector に、親(回転・移動した transform)の下でもワールドの位置・向きが合う。"""
         parent = cmds.createNode("transform", name=self.name("grp"), skipSelect=True)
         cmds.setAttr(parent + ".translate", 1, 2, 3)
         cmds.setAttr(parent + ".rotate", 10, 20, 30)
         points = [(0, 5, 0), (0, 0, 0)]
-        joints = createJointChain(points, aimAxis="-y", upAxis="z", up=(0, 0, 1), parent=parent)
+        joints = createJointChain(points, aimAxis="-y", upAxis="z", upVector=(0, 0, 1), parent=parent)
         self.assertEqual(joints[0].getParent().getUuid(), mlib.getNode(parent).getUuid())
         x_axis, y_axis, z_axis = self.axes(joints[0])
         self.assertSequenceAlmostEqual(y_axis, (0, 1, 0), places=6)
@@ -99,7 +99,7 @@ class CreateJointChainTest(NamespaceCase):
         self.assertSequenceAlmostEqual(cmds.xform(joints[1].getName(full=True), query=True, translation=True, worldSpace=True), (0, 0, 0), places=6)
 
     def test_errors(self):
-        """createJointChainは点の数・重なる点・軸・up・names・parentが不正ならValueError・TypeErrorで、ジョイントを作らない。"""
+        """createJointChainは点の数・重なる点・軸・upVector・names・parentが不正ならValueError・TypeErrorで、ジョイントを作らない。"""
         transform = cmds.createNode("joint", name=self.name("j"), skipSelect=True)
         cases = (
             (ValueError, lambda: createJointChain([(0, 0, 0)])),
@@ -109,8 +109,8 @@ class CreateJointChainTest(NamespaceCase):
             (ValueError, lambda: createJointChain([(0, 0, 0), (1, 0, 0)], aimAxis="w")),
             (TypeError, lambda: createJointChain([(0, 0, 0), (1, 0, 0)], aimAxis=0)),
             (ValueError, lambda: createJointChain([(0, 0, 0), (1, 0, 0)], aimAxis="x", upAxis="-x")),
-            (ValueError, lambda: createJointChain([(0, 0, 0), (1, 0, 0)], up=(1, 0, 0))),
-            (ValueError, lambda: createJointChain([(0, 0, 0), (1, 0, 0)], up=(0, 0, 0))),
+            (ValueError, lambda: createJointChain([(0, 0, 0), (1, 0, 0)], upVector=(1, 0, 0))),
+            (ValueError, lambda: createJointChain([(0, 0, 0), (1, 0, 0)], upVector=(0, 0, 0))),
             (ValueError, lambda: createJointChain([(0, 0, 0), (1, 0, 0)], names=["a"])),
             (TypeError, lambda: createJointChain([(0, 0, 0), (1, 0, 0)], names=["a", 1])),
             (TypeError, lambda: createJointChain([(0, 0, 0), (1, 0, 0)], parent=cmds.createNode("network", name=self.name("n"), skipSelect=True))),

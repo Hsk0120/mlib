@@ -104,16 +104,16 @@ class ReferenceTest(unittest.TestCase):
         """getEditsは編集が無ければ空で、setAttrの後は文字列・ノード名・アトリビュート名にその編集が現れる。"""
         reference = Node(self.ref_node_name)
         self.assertEqual(reference.getEdits(), [])
-        self.assertEqual(reference.getEdits(what="node"), [])
-        self.assertEqual(reference.getEdits(what="attr"), [])
+        self.assertEqual(reference.getEdits(resultKind="node"), [])
+        self.assertEqual(reference.getEdits(resultKind="attr"), [])
 
         node_name = f"{self.namespace_name}:mlibReferenceExportHelper"
         cmds.setAttr(node_name + ".translateX", 3.0)
 
         editStrings = reference.getEdits()
         self.assertTrue(any("translate" in edit for edit in editStrings))
-        self.assertIn("|" + node_name, reference.getEdits(what="node"))
-        self.assertIn("translate", reference.getEdits(what="attr"))
+        self.assertIn("|" + node_name, reference.getEdits(resultKind="node"))
+        self.assertIn("translate", reference.getEdits(resultKind="attr"))
 
     def test_unload_load_round_trip(self):
         """setLoadedは値を返さずに読み込みと解除を切り替え、同じ状態でも例外にせず、bool以外はTypeErrorになる。"""
@@ -287,8 +287,8 @@ class ReferenceSpecTest(unittest.TestCase):
         reference = Node(self.refs[0])
         self.assertEqual(len(reference.getEdits()), 1)
         self.assertEqual(reference.getEdits(successful=False, failed=True), [])
-        self.assertEqual(reference.getEdits(successful=False, what="attr"), [])
-        self.assertEqual(Node(self.refs[1]).getEdits(what="node"), [])
+        self.assertEqual(reference.getEdits(successful=False, resultKind="attr"), [])
+        self.assertEqual(Node(self.refs[1]).getEdits(resultKind="node"), [])
 
 
 class _Case(NamespaceCase):

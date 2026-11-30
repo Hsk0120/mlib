@@ -81,7 +81,7 @@ def _expect_set_position(case, call):
     if kwargs.get("relative") or kwargs.get("axis") is not None:
         return
     targets = list(call.target) if hasattr(call.target, "indices") else [call.target]
-    points = [_pair(item) for item in kwargs["value"]] if kwargs.get("each") else [_pair(kwargs["value"])] * len(targets)
+    points = [_pair(item) for item in kwargs["value"]] if kwargs.get("perComponent") else [_pair(kwargs["value"])] * len(targets)
     for component, expected in zip(targets, points):
         if expected is not None:
             case.assertSequenceAlmostEqual(_uv_of(component), expected, places=5)

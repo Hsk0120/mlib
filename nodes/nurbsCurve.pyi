@@ -232,7 +232,7 @@ class NurbsCurve(_ControlPointShape):
             NotImplementedError: ヒストリ・参照・CVのロックや接続がある場合。
         """
         ...
-    def reduceKnotMultiplicity(self, parameter: float) -> None:
+    def reduceKnotMultiplicity(self, knotValue: float) -> None:
         """カーブの内側の重複ノットを1つへ減らす。
 
         開いたカーブの、同じ値が2つ以上あるノットだけを扱う。最後の1つは削除しない。
@@ -240,19 +240,19 @@ class NurbsCurve(_ControlPointShape):
         独立コピーで結果を確認してからcmdsで書き込み、通常Undoに対応する。
 
         Args:
-            parameter (float): 多重度を1へ減らす内側のノット値。
+            knotValue (float): 多重度を1へ減らす内側のノット値。
 
         Returns:
             None: 値を返さない。
 
         Raises:
-            TypeError: parameterが数値でない場合。
-            ValueError: parameterが非有限、内側の重複ノットでない場合。
+            TypeError: knotValueが数値でない場合。
+            ValueError: knotValueが非有限、内側の重複ノットでない場合。
             RuntimeError: カーブが無効、ロックされている、またはMayaが期待するノット列を返さない場合。
             NotImplementedError: 閉じたカーブ、周期カーブ、ヒストリ・参照・CVのロックや接続がある場合。
         """
         ...
-    def removeKnot(self, parameter: float) -> None:
+    def removeKnot(self, knotValue: float) -> None:
         """指定した内側のノットを、対応するEPの削除で完全に除去する。
 
         同じ値の重複ノットもすべて除去する。CV数・形状が変わり、CV/EP番号も変わる。
@@ -261,14 +261,14 @@ class NurbsCurve(_ControlPointShape):
         通常Undoに対応する。fast引数は持たない(1回のcmds.deleteでEPを削除するため)。
 
         Args:
-            parameter (float): 完全に除去する、既存の内側のノット値。近い値への丸めは行わない。
+            knotValue (float): 完全に除去する、既存の内側のノット値。近い値への丸めは行わない。
 
         Returns:
             None: 値を返さない。
 
         Raises:
-            TypeError: parameterが数値でない場合。
-            ValueError: parameterが非有限、または内側のノット値でない場合。
+            TypeError: knotValueが数値でない場合。
+            ValueError: knotValueが非有限、または内側のノット値でない場合。
             RuntimeError: カーブが無効、ロックされている、またはMayaが削除を拒否した場合。
             NotImplementedError: カーブの形式・次数・編集状態が対応条件を満たさない場合。
         """
@@ -288,17 +288,17 @@ class NurbsCurve(_ControlPointShape):
             NotImplementedError: ヒストリ・参照・CVのロックや接続がある場合。
         """
         ...
-    def getLength(self, param: float | None = ..., worldSpace: bool = ..., *, tolerance: float = ..., distanceUnit: str | None = ..., ws: bool = ...) -> float:
-        """カーブの長さを取得する。``param`` を渡すと、カーブの始点からそのパラメーターの位置までの長さを取得する。
+    def getLength(self, endParam: float | None = ..., worldSpace: bool = ..., *, tolerance: float = ..., distanceUnit: str | None = ..., ws: bool = ...) -> float:
+        """カーブの長さを取得する。``endParam`` を渡すと、カーブの始点からそのパラメーターの位置までの長さを取得する。
 
-        計算用のノードをシーンに作らない。``param`` を渡したときの値は ``arcLengthDimension`` の ``arcLength`` にあたる。
+        計算用のノードをシーンに作らない。``endParam`` を渡したときの値は ``arcLengthDimension`` の ``arcLength`` にあたる。
 
         Args:
-            param (float | None): :meth:`getParamRange` の範囲内のパラメーター。Noneなら全長。既定はNone。
+            endParam (float | None): :meth:`getParamRange` の範囲内のパラメーター。Noneなら全長。既定はNone。
             worldSpace (bool): Trueならワールド空間、Falseならローカル空間。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             tolerance (float): 全長を計算するときの許容誤差。内部の距離単位で、正の有限な値を指定する。既定は1e-06。
-                ``param`` を渡したときは指定できない。
+                ``endParam`` を渡したときは指定できない。
             distanceUnit (str | None): 返す値の距離の単位。既定はcm。Noneなら、今のUIの距離単位。
                 mm/cm/m/km/in/ft/yd/mi、またはMayaのロング名で指定する。
 
@@ -307,9 +307,9 @@ class NurbsCurve(_ControlPointShape):
                 worldSpace=Trueでは、親の非均等スケール・シアーと、インスタンスのトランスフォームも反映する。
 
         Raises:
-            TypeError: paramが数値でない場合、単位の型が不正な場合、worldSpaceがboolでない場合、
-                worldSpaceとwsを同時に指定した場合、またはparamとtoleranceを同時に指定した場合。
-            ValueError: toleranceが正の有限な値でない場合、paramが有限でないか範囲外の場合、または単位の名前が対応していない場合。
+            TypeError: endParamが数値でない場合、単位の型が不正な場合、worldSpaceがboolでない場合、
+                worldSpaceとwsを同時に指定した場合、またはendParamとtoleranceを同時に指定した場合。
+            ValueError: toleranceが正の有限な値でない場合、endParamが有限でないか範囲外の場合、または単位の名前が対応していない場合。
             RuntimeError: カーブが無効な場合、またはMayaが評価を拒否した場合。
         """
         ...
@@ -472,18 +472,18 @@ class NurbsCurve(_ControlPointShape):
         """
         ...
     @overload
-    def getAtParam(self, param: float, worldSpace: bool = ..., *, what: Literal["point"] = ..., secondOrder: bool = ..., ws: bool = ...) -> Vector: ...
+    def getAtParam(self, param: float, worldSpace: bool = ..., *, resultType: Literal["point"] = ..., secondOrder: bool = ..., ws: bool = ...) -> Vector: ...
     @overload
-    def getAtParam(self, param: float, worldSpace: bool = ..., *, what: Literal["tangent"], secondOrder: bool = ..., ws: bool = ...) -> Vector: ...
+    def getAtParam(self, param: float, worldSpace: bool = ..., *, resultType: Literal["tangent"], secondOrder: bool = ..., ws: bool = ...) -> Vector: ...
     @overload
-    def getAtParam(self, param: float, worldSpace: bool = ..., *, what: Literal["normal"], secondOrder: bool = ..., ws: bool = ...) -> Vector: ...
+    def getAtParam(self, param: float, worldSpace: bool = ..., *, resultType: Literal["normal"], secondOrder: bool = ..., ws: bool = ...) -> Vector: ...
     @overload
-    def getAtParam(self, param: float, worldSpace: bool = ..., *, what: Literal["derivatives"], secondOrder: bool = ..., ws: bool = ...) -> tuple[Vector, ...]: ...
+    def getAtParam(self, param: float, worldSpace: bool = ..., *, resultType: Literal["derivatives"], secondOrder: bool = ..., ws: bool = ...) -> tuple[Vector, ...]: ...
     @overload
-    def getAtParam(self, param: float, worldSpace: bool = ..., *, what: str = ..., secondOrder: bool = ..., ws: bool = ...) -> Vector | tuple[Vector, ...]:
+    def getAtParam(self, param: float, worldSpace: bool = ..., *, resultType: str = ..., secondOrder: bool = ..., ws: bool = ...) -> Vector | tuple[Vector, ...]:
         """パラメーターの位置での値(位置・接線・法線・微分)を取得する。
 
-        ``what`` で取得するものを選ぶ。
+        ``resultType`` で取得するものを選ぶ。
 
         - ``"point"`` (既定): 位置(cm)。``pointOnCurveInfo`` の ``position`` と同じ。
         - ``"tangent"``: パラメーターが増える向きの、長さ1の接線。``pointOnCurveInfo`` の ``normalizedTangent`` と同じ。
@@ -496,17 +496,17 @@ class NurbsCurve(_ControlPointShape):
             param (float): :meth:`getParamRange` の範囲内のパラメーター。
             worldSpace (bool): Trueならワールド空間、Falseならローカル(オブジェクト)空間。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
-            what (str): 取得するもの。``"point"``・``"tangent"``・``"normal"``・``"derivatives"``。既定は ``"point"``。
-            secondOrder (bool): Trueなら二次微分も返す。既定はFalse。``what="derivatives"`` のときだけ指定できる。
+            resultType (str): 取得するもの。``"point"``・``"tangent"``・``"normal"``・``"derivatives"``。既定は ``"point"``。
+            secondOrder (bool): Trueなら二次微分も返す。既定はFalse。``resultType="derivatives"`` のときだけ指定できる。
 
         Returns:
             Vector | tuple[Vector, ...]: ``"point"``・``"tangent"``・``"normal"`` はVector。
                 ``"derivatives"`` は(位置, 一次微分)、または(位置, 一次微分, 二次微分)。
 
         Raises:
-            TypeError: paramが数値でない場合、whatが文字列でない場合、worldSpace・secondOrderがbool以外の場合、
-                worldSpaceとwsを同時に指定した場合、またはwhat="derivatives"以外でsecondOrder=Trueを指定した場合。
-            ValueError: paramが有限でないか範囲外の場合、whatが対応していない名前の場合、
+            TypeError: paramが数値でない場合、resultTypeが文字列でない場合、worldSpace・secondOrderがbool以外の場合、
+                worldSpaceとwsを同時に指定した場合、またはresultType="derivatives"以外でsecondOrder=Trueを指定した場合。
+            ValueError: paramが有限でないか範囲外の場合、resultTypeが対応していない名前の場合、
                 重なったCVで接線が0になる位置の場合(``"tangent"``)、または法線を決められない場合(``"normal"``)。
                 法線を決められないのは、次数2以上で曲率が0の位置(まっすぐな部分・変曲点)と、
                 次数1でCVがすべて一直線上にある場合。
@@ -701,11 +701,11 @@ class NurbsCurve(_ControlPointShape):
             tuple | None: ``(shape, indices, rows, ws)``。対象が無ければNone。
         """
         ...
-    def _raw_points(self, worldSpace: bool) -> om2.MPointArray:
+    def _raw_points(self, world_space: bool) -> om2.MPointArray:
         """全CVの位置をom2の点列で返す。
 
         Args:
-            worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間で扱う。
+            world_space (bool): Trueならワールド空間、Falseならオブジェクト空間で扱う。
 
         Returns:
             om2.MPointArray: CVの順の位置。有理カーブのウェイト(w)では割らない。

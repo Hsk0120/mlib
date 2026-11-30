@@ -181,34 +181,34 @@ class Mesh(_ControlPointShape):
         """
         ...
     @overload
-    def getVertexNormals(self, worldSpace: bool = ..., *, angleWeighted: bool = ..., perFace: Literal[True], faceVertices: VertexFace | VertexFaces | Iterable[int | tuple[int, int]] | None = ..., lockedOnly: Literal[True], ws: bool = ...) -> list[bool]: ...
+    def getVertexNormals(self, worldSpace: bool = ..., *, angleWeighted: bool = ..., perFaceVertex: Literal[True], faceVertices: VertexFace | VertexFaces | Iterable[int | tuple[int, int]] | None = ..., lockedOnly: Literal[True], ws: bool = ...) -> list[bool]: ...
     @overload
-    def getVertexNormals(self, worldSpace: bool = ..., *, angleWeighted: bool = ..., perFace: bool = ..., faceVertices: VertexFace | VertexFaces | Iterable[int | tuple[int, int]] | None = ..., lockedOnly: Literal[False] = ..., ws: bool = ...) -> list[Vector]: ...
+    def getVertexNormals(self, worldSpace: bool = ..., *, angleWeighted: bool = ..., perFaceVertex: bool = ..., faceVertices: VertexFace | VertexFaces | Iterable[int | tuple[int, int]] | None = ..., lockedOnly: Literal[False] = ..., ws: bool = ...) -> list[Vector]: ...
     @overload
-    def getVertexNormals(self, worldSpace: bool = ..., *, angleWeighted: bool = ..., perFace: bool = ..., faceVertices: VertexFace | VertexFaces | Iterable[int | tuple[int, int]] | None = ..., lockedOnly: bool = ..., ws: bool = ...) -> list[Vector] | list[bool]:
-        """頂点ごとの法線を取得する。``perFace=True`` なら、面頂点(フェースごとの頂点)の法線を取得する。
+    def getVertexNormals(self, worldSpace: bool = ..., *, angleWeighted: bool = ..., perFaceVertex: bool = ..., faceVertices: VertexFace | VertexFaces | Iterable[int | tuple[int, int]] | None = ..., lockedOnly: bool = ..., ws: bool = ...) -> list[Vector] | list[bool]:
+        """頂点ごとの法線を取得する。``perFaceVertex=True`` なら、面頂点(フェースごとの頂点)の法線を取得する。
 
         - 既定: 各頂点に接する面頂点の法線を平均した、頂点ごとの法線(``MFnMesh.getVertexNormals``)。
-        - ``perFace=True``: 平均しない、面頂点ごとの法線。``faceVertices`` で対象を絞れる。
-        - ``perFace=True, lockedOnly=True``: 法線の値でなく、面頂点の法線がロックされているかだけを返す。
+        - ``perFaceVertex=True``: 平均しない、面頂点ごとの法線。``faceVertices`` で対象を絞れる。
+        - ``perFaceVertex=True, lockedOnly=True``: 法線の値でなく、面頂点の法線がロックされているかだけを返す。
 
         Args:
             worldSpace (bool): Trueならワールド空間、Falseならローカル空間で扱う。既定はFalse。``lockedOnly=True`` では指定できない。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             angleWeighted (bool): Trueなら、隣り合う面の角度で重み付けした法線を取得する。既定はFalse。頂点ごとの法線だけに使える。
-            perFace (bool): Trueなら、面頂点ごとに取得する。既定はFalse。
-            faceVertices (VertexFace | VertexFaces | Iterable[int | tuple[int, int]] | None): ``perFace=True`` のときの対象。
+            perFaceVertex (bool): Trueなら、面頂点ごとに取得する。既定はFalse。
+            faceVertices (VertexFace | VertexFaces | Iterable[int | tuple[int, int]] | None): ``perFaceVertex=True`` のときの対象。
                 通し番号または(頂点, フェース)。Noneは全件。既定はNone。
-            lockedOnly (bool): Trueなら、``perFace=True`` のとき、法線の値でなくロック状態だけを返す。既定はFalse。
+            lockedOnly (bool): Trueなら、``perFaceVertex=True`` のとき、法線の値でなくロック状態だけを返す。既定はFalse。
 
         Returns:
             list[Vector] | list[bool]: 既定では、頂点番号の順に並ぶ、平均した法線。
-                ``perFace=True`` なら指定順の独立した法線(全件ではフェース番号順、その面の頂点順)。
+                ``perFaceVertex=True`` なら指定順の独立した法線(全件ではフェース番号順、その面の頂点順)。
                 ``lockedOnly=True`` なら同じ並びのロック状態。
 
         Raises:
-            TypeError: worldSpace・angleWeighted・perFace・lockedOnlyがbool以外の場合、worldSpaceとwsを同時に指定した場合、番号の型が不正な場合、
-                perFace=FalseでfaceVertices・lockedOnlyを指定した場合、perFace=TrueでangleWeightedを指定した場合、
+            TypeError: worldSpace・angleWeighted・perFaceVertex・lockedOnlyがbool以外の場合、worldSpaceとwsを同時に指定した場合、番号の型が不正な場合、
+                perFaceVertex=FalseでfaceVertices・lockedOnlyを指定した場合、perFaceVertex=TrueでangleWeightedを指定した場合、
                 またはlockedOnly=TrueでworldSpace(ws)を指定した場合。
             ValueError: 別のメッシュのコンポーネントの場合。
             IndexError: 番号が範囲外の場合。
@@ -225,7 +225,7 @@ class Mesh(_ControlPointShape):
             worldSpace (bool): Trueならワールド空間。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、``inMesh`` が書き込めるか(アトリビュートのロックが無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、``inMesh`` が書き込めるか(アトリビュートのロックが無いか)。
 
         Returns:
             None: 値を返さない。
@@ -274,7 +274,7 @@ class Mesh(_ControlPointShape):
             locked (bool | None): Trueならロック、Falseなら解除。Noneは ``normals`` を渡したときのロック(Trueと同じ)。既定はNone。
             faceVertices (VertexFace | VertexFaces | Iterable[int | tuple[int, int]] | None): 通し番号または(頂点, フェース)。Noneは全件。既定はNone。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、全法線が有限な数値か(成分の数はcheckに関係なく確かめる)。``normals`` を渡したときだけ指定できる。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、全法線が有限な数値か(成分の数はcheckに関係なく確かめる)。``normals`` を渡したときだけ指定できる。
 
         Returns:
             None: 値を返さない。
@@ -505,7 +505,7 @@ class Mesh(_ControlPointShape):
             ValueError: UVセットが無い場合。
         """
         ...
-    def setUVData(self, uvs: Iterable[Sequence[float]], counts: Iterable[int], indices: Iterable[int], *, uvSet: str | None = ..., fast: bool = ...) -> None:
+    def setUVData(self, uvs: Iterable[Sequence[float]], uvCounts: Iterable[int], uvIndices: Iterable[int], *, uvSet: str | None = ..., fast: bool = ...) -> None:
         """UVセットの全座標と、フェースの各コーナーへの割り当てを置き換える。
 
         UV番号は渡した座標の順になる。通常は一時形状からpolyTransferでUVを転送し、Undoに記録する。
@@ -515,8 +515,8 @@ class Mesh(_ControlPointShape):
 
         Args:
             uvs (Iterable[Sequence[float]]): UV番号順の(U, V)。有限な数値。未使用のUVも指定できる。
-            counts (Iterable[int]): フェース番号順のUV数。各値は0(未割当)、またはその面の頂点数。
-            indices (Iterable[int]): フェースの頂点順に連結したUV番号。長さはcountsの合計。
+            uvCounts (Iterable[int]): フェース番号順のUV数。各値は0(未割当)、またはその面の頂点数。
+            uvIndices (Iterable[int]): フェースの頂点順に連結したUV番号。長さはuvCountsの合計。
             uvSet (str | None): 既存のUVセット。Noneは現在のセット。現在のセットは変更しない。既定はNone。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
 
@@ -538,14 +538,14 @@ class Mesh(_ControlPointShape):
         """
         ...
     @overload
-    def getClosestPoint(self, point: Sequence[float] | om2.MPoint | om2.MVector, worldSpace: bool = ..., *, what: Literal["point"] = ..., uvSet: str | None = ..., ws: bool = ...) -> tuple[Vector, int]: ...
+    def getClosestPoint(self, point: Sequence[float] | om2.MPoint | om2.MVector, worldSpace: bool = ..., *, resultType: Literal["point"] = ..., uvSet: str | None = ..., ws: bool = ...) -> tuple[Vector, int]: ...
     @overload
-    def getClosestPoint(self, point: Sequence[float] | om2.MPoint | om2.MVector, worldSpace: bool = ..., *, what: Literal["normal"], uvSet: str | None = ..., ws: bool = ...) -> Vector: ...
+    def getClosestPoint(self, point: Sequence[float] | om2.MPoint | om2.MVector, worldSpace: bool = ..., *, resultType: Literal["normal"], uvSet: str | None = ..., ws: bool = ...) -> Vector: ...
     @overload
-    def getClosestPoint(self, point: Sequence[float] | om2.MPoint | om2.MVector, worldSpace: bool = ..., *, what: Literal["uv"], uvSet: str | None = ..., ws: bool = ...) -> tuple[float, float]: ...
+    def getClosestPoint(self, point: Sequence[float] | om2.MPoint | om2.MVector, worldSpace: bool = ..., *, resultType: Literal["uv"], uvSet: str | None = ..., ws: bool = ...) -> tuple[float, float]: ...
     @overload
-    def getClosestPoint(self, point: Sequence[float] | om2.MPoint | om2.MVector, worldSpace: bool = ..., *, what: str = ..., uvSet: str | None = ..., ws: bool = ...) -> tuple[Vector, int] | Vector | tuple[float, float]:
-        """指定した位置にいちばん近い、メッシュの面の上の点を取得する。``what`` で、その点の法線かUVを選べる。
+    def getClosestPoint(self, point: Sequence[float] | om2.MPoint | om2.MVector, worldSpace: bool = ..., *, resultType: str = ..., uvSet: str | None = ..., ws: bool = ...) -> tuple[Vector, int] | Vector | tuple[float, float]:
+        """指定した位置にいちばん近い、メッシュの面の上の点を取得する。``resultType`` で、その点の法線かUVを選べる。
 
         - ``"point"`` (既定): ``MFnMesh.getClosestPoint`` を使う。頂点だけを比べる :meth:`getClosestVertices` と違い、
           面の内部・エッジの上の点も返す。
@@ -560,8 +560,8 @@ class Mesh(_ControlPointShape):
             point (Sequence[float] | om2.MPoint | om2.MVector): 位置(cm)。
             worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間。入力と戻り値の両方に使う。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
-            what (str): 取得するもの。``"point"``・``"normal"``・``"uv"``。既定は ``"point"``。
-            uvSet (str | None): ``what="uv"`` のときのUVセットの名前。Noneなら今のUVセットを使う。既定はNone。
+            resultType (str): 取得するもの。``"point"``・``"normal"``・``"uv"``。既定は ``"point"``。
+            uvSet (str | None): ``resultType="uv"`` のときのUVセットの名前。Noneなら今のUVセットを使う。既定はNone。
 
         Returns:
             tuple[Vector, int] | Vector | tuple[float, float]: ``"point"`` は面の上でいちばん近い点(cm)と、その点を含む面の番号。
@@ -569,11 +569,11 @@ class Mesh(_ControlPointShape):
                 ``"uv"`` は(u, v)。
 
         Raises:
-            TypeError: 点の型や成分が不正な場合、whatが文字列でない場合、uvSetが文字列・None以外の場合、
-                what="uv"以外でuvSetを指定した場合、worldSpaceがbool以外の場合、またはworldSpaceとwsを同時に指定した場合。
-            ValueError: 成分の数が3でないか有限でない場合、whatが対応していない名前の場合、UVセットが無い場合、またはメッシュに面が無い場合。
+            TypeError: 点の型や成分が不正な場合、resultTypeが文字列でない場合、uvSetが文字列・None以外の場合、
+                resultType="uv"以外でuvSetを指定した場合、worldSpaceがbool以外の場合、またはworldSpaceとwsを同時に指定した場合。
+            ValueError: 成分の数が3でないか有限でない場合、resultTypeが対応していない名前の場合、UVセットが無い場合、またはメッシュに面が無い場合。
             RuntimeError: 形状のデータを持たない空のシェイプ(``mlib.createNode("mesh")`` の直後など)の場合、
-                またはwhat="uv"で、いちばん近い面にUVが割り当てられていない場合。
+                またはresultType="uv"で、いちばん近い面にUVが割り当てられていない場合。
 
         Note:
             ``"normal"``・``"uv"`` のいちばん近い点は、オブジェクト空間で探す(``MMeshIntersector``)。XYZで違うスケールが掛かった
@@ -631,7 +631,7 @@ class Mesh(_ControlPointShape):
     def removeFaceVertexColors(self, *, colorSet: str | None = ..., faceVertices: VertexFace | VertexFaces | Iterable[int | tuple[int, int]] | None = ..., fast: bool = ...) -> None:
         """指定した面頂点のカラー割り当てを解除する。
 
-        黒や透明を設定せず、getVertexColors(perFace=True)でNoneになる状態へ戻す。カラーセットと他のコーナーの色は残す。
+        黒や透明を設定せず、getVertexColors(perFaceVertex=True)でNoneになる状態へ戻す。カラーセットと他のコーナーの色は残す。
         通常はUndoに記録する。入力ヒストリがある場合は、指定セットのpolyColorPerVertexから
         メッシュまでがpolyMoveVertexだけの連鎖に限る。fastは入力ヒストリの無いメッシュに限る。
         現在のカラーセットは復元する。colorSet=Noneでセットが無い場合や対象が空の場合は何もしない。
@@ -652,56 +652,56 @@ class Mesh(_ControlPointShape):
             NotImplementedError: fastで入力ヒストリのあるメッシュを編集する場合。
         """
         ...
-    def getVertexColors(self, *, perFace: bool = ..., colorSet: str | None = ..., faceVertices: VertexFace | VertexFaces | Iterable[int | tuple[int, int]] | None = ...) -> list[tuple[float, float, float, float] | None]:
-        """頂点ごとの色を取得する。``perFace=True`` なら、面頂点(フェースごとの頂点)の色を平均せずに取得する。
+    def getVertexColors(self, *, perFaceVertex: bool = ..., colorSet: str | None = ..., faceVertices: VertexFace | VertexFaces | Iterable[int | tuple[int, int]] | None = ...) -> list[tuple[float, float, float, float] | None]:
+        """頂点ごとの色を取得する。``perFaceVertex=True`` なら、面頂点(フェースごとの頂点)の色を平均せずに取得する。
 
         既定では ``MFnMesh.getVertexColors`` を使う。面ごとに違う色を持つ頂点(面頂点の色)は、それらの平均になる。
 
         Args:
-            perFace (bool): Trueなら、面頂点ごとに取得する。既定はFalse。
+            perFaceVertex (bool): Trueなら、面頂点ごとに取得する。既定はFalse。
             colorSet (str | None): カラーセットの名前。Noneなら今のカラーセットを使う。既定はNone。
-            faceVertices (VertexFace | VertexFaces | Iterable[int | tuple[int, int]] | None): ``perFace=True`` のときの対象。Noneは全件。既定はNone。
+            faceVertices (VertexFace | VertexFaces | Iterable[int | tuple[int, int]] | None): ``perFaceVertex=True`` のときの対象。Noneは全件。既定はNone。
 
         Returns:
             list[tuple[float, float, float, float] | None]: (R, G, B, A)。色の無い要素はNone。
-                既定では頂点番号の順。``perFace=True`` なら指定順(全件ではフェース番号順、その面の頂点順)。
+                既定では頂点番号の順。``perFaceVertex=True`` なら指定順(全件ではフェース番号順、その面の頂点順)。
                 colorSetにNoneを指定し、カラーセットが1つも無い場合はすべてNone。
 
         Raises:
-            TypeError: perFaceがboolでない場合、colorSetが文字列・None以外の場合、番号の型が不正な場合、
-                またはperFace=FalseでfaceVerticesを指定した場合。
+            TypeError: perFaceVertexがboolでない場合、colorSetが文字列・None以外の場合、番号の型が不正な場合、
+                またはperFaceVertex=FalseでfaceVerticesを指定した場合。
             ValueError: 指定した名前のカラーセットが無い場合、または別のメッシュのコンポーネントの場合。
             IndexError: 番号が範囲外の場合。
         """
         ...
-    def setVertexColors(self, colors: Iterable[Sequence[float] | om2.MColor], *, perFace: bool = ..., vertices: Component | Components | Iterable[int] | None = ..., faceVertices: VertexFace | VertexFaces | Iterable[int | tuple[int, int]] | None = ..., colorSet: str | None = ..., fast: bool = ..., check: bool = ...) -> None:
-        """頂点ごとの色を設定する。``perFace=True`` なら、面頂点(フェースごとの頂点)の色を設定する。
+    def setVertexColors(self, colors: Iterable[Sequence[float] | om2.MColor], *, perFaceVertex: bool = ..., vertices: Component | Components | Iterable[int] | None = ..., faceVertices: VertexFace | VertexFaces | Iterable[int | tuple[int, int]] | None = ..., colorSet: str | None = ..., fast: bool = ..., check: bool = ...) -> None:
+        """頂点ごとの色を設定する。``perFaceVertex=True`` なら、面頂点(フェースごとの頂点)の色を設定する。
 
         - 既定: 頂点のすべての面頂点を同じ色にする。通常は ``cmds.polyColorPerVertex`` で、同じ色の頂点をまとめて
           色ごとに1回ずつ書き、1回のUndoにまとめる。色の種類が多いと時間がかかる(目安は1色あたり約1ms)。
           ``fast=True`` なら ``MFnMesh.setVertexColors`` で1回で書き、Undoには記録しない。
-        - ``perFace=True``: ほかの面にある同じ頂点の色は変更しない。通常はpolyColorPerVertexで色ごとに書き、Undoにまとめる。
+        - ``perFaceVertex=True``: ほかの面にある同じ頂点の色は変更しない。通常はpolyColorPerVertexで色ごとに書き、Undoにまとめる。
           通常経路で複数色の更新途中にMayaが失敗した場合、先に設定した色は残る。対象が空なら何もしない。
 
         Args:
             colors (Iterable[Sequence[float] | om2.MColor]): 色。各色は(R, G, B)か(R, G, B, A)の
                 有限な数値(Aを省略したときは1.0)。対象と同じ数だけ渡す。
-            perFace (bool): Trueなら、面頂点ごとに設定する。既定はFalse。
-            vertices (Component | Components | Iterable[int] | None): perFace=Falseのときに書き込む頂点の番号。Noneなら全頂点。
+            perFaceVertex (bool): Trueなら、面頂点ごとに設定する。既定はFalse。
+            vertices (Component | Components | Iterable[int] | None): perFaceVertex=Falseのときに書き込む頂点の番号。Noneなら全頂点。
                 同じ番号を2回指定できない。指定した順にcolorsと対応する。既定はNone。
-            faceVertices (VertexFace | VertexFaces | Iterable[int | tuple[int, int]] | None): perFace=Trueのときの対象。Noneは全件。既定はNone。
+            faceVertices (VertexFace | VertexFaces | Iterable[int | tuple[int, int]] | None): perFaceVertex=Trueのときの対象。Noneは全件。既定はNone。
             colorSet (str | None): カラーセットの名前。Noneなら今のカラーセットを使う(無ければMayaが
                 ``colorSet1`` を作る)。名前を指定する場合は、そのカラーセットがすでにある必要がある。
                 今のカラーセットは変えない。既定はNone。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込むカラーセットの値(``colorSet[].colorSetPoints``)がロック・入力の接続で書き込めないか。カラーセットがまだ無い(Mayaが作る)ときは確かめるものが無い。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込むカラーセットの値(``colorSet[].colorSetPoints``)がロック・入力の接続で書き込めないか。カラーセットがまだ無い(Mayaが作る)ときは確かめるものが無い。
 
         Returns:
             None: 値を返さない。
 
         Raises:
-            TypeError: perFace・fast・checkがbool以外の場合、colorSetが文字列・None以外の場合、色や番号の型が不正な場合、
-                perFace=Trueでverticesを指定した場合、またはperFace=FalseでfaceVerticesを指定した場合。
+            TypeError: perFaceVertex・fast・checkがbool以外の場合、colorSetが文字列・None以外の場合、色や番号の型が不正な場合、
+                perFaceVertex=Trueでverticesを指定した場合、またはperFaceVertex=FalseでfaceVerticesを指定した場合。
             ValueError: 色の数が対象の数と合わない場合、成分の数が3・4以外か有限でない場合、頂点が重なっている場合、
                 別のメッシュのコンポーネントを渡した場合、またはカラーセットが無い場合。
             IndexError: 番号が範囲外の場合。
@@ -946,26 +946,26 @@ class Mesh(_ControlPointShape):
             None: 値を返さない。
         """
         ...
-    def _face_vertex_directions(self, faceVertices: VertexFace | VertexFaces | Iterable[int | tuple[int, int]] | None, worldSpace: bool, uvSet: str | None, binormal: bool) -> list[Vector]:
+    def _face_vertex_directions(self, face_vertices: VertexFace | VertexFaces | Iterable[int | tuple[int, int]] | None, world_space: bool, uv_set: str | None, binormal: bool) -> list[Vector]:
         """UVの対応を確認し、面頂点の接線または従法線を返す。
 
         Args:
-            faceVertices (VertexFace | VertexFaces | Iterable[int | tuple[int, int]] | None): 対象。
-            worldSpace (bool): ワールド空間で求めるか。
-            uvSet (str | None): UVセット。
+            face_vertices (VertexFace | VertexFaces | Iterable[int | tuple[int, int]] | None): 対象。
+            world_space (bool): ワールド空間で求めるか。
+            uv_set (str | None): UVセット。
             binormal (bool): Trueなら従法線、Falseなら接線。
 
         Returns:
             list[Vector]: 指定順の正規化した方向。
         """
         ...
-    def _resolve_uv_data(self, uvs: Iterable[Sequence[float]], counts: Iterable[int], indices: Iterable[int]) -> tuple[list[tuple[float, float]], list[int], list[int]]:
+    def _resolve_uv_data(self, uvs: Iterable[Sequence[float]], uv_counts: Iterable[int], uv_indices: Iterable[int]) -> tuple[list[tuple[float, float]], list[int], list[int]]:
         """UVの座標数と、面ごとの割り当て数・番号を検証する。
 
         Args:
             uvs (Iterable[Sequence[float]]): UV座標。
-            counts (Iterable[int]): 面ごとのUV数。
-            indices (Iterable[int]): コーナーに割り当てるUV番号。
+            uv_counts (Iterable[int]): 面ごとのUV数。
+            uv_indices (Iterable[int]): コーナーに割り当てるUV番号。
 
         Returns:
             tuple[list[tuple[float, float]], list[int], list[int]]: 確認済みの値。
@@ -1063,11 +1063,11 @@ class Mesh(_ControlPointShape):
             None: 値を返さない。
         """
         ...
-    def _raw_points(self, worldSpace: bool) -> om2.MPointArray:
+    def _raw_points(self, world_space: bool) -> om2.MPointArray:
         """全頂点の位置をom2の点列で返す(Vectorへ変換しない照会用)。
 
         Args:
-            worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間で扱う。
+            world_space (bool): Trueならワールド空間、Falseならオブジェクト空間で扱う。
 
         Returns:
             om2.MPointArray: 頂点番号順の位置。

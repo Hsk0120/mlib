@@ -107,7 +107,7 @@ def check_deletion(nodes, fast=False):
     return entries
 
 
-def delete_nodes(nodes, fast=False, checked=None):
+def delete_nodes(nodes, fast=False, checked_entries=None):
     """すべての対象を1回で削除する。
 
     削除の前に検査をする。削除の仕方は次のとおり。
@@ -122,7 +122,7 @@ def delete_nodes(nodes, fast=False, checked=None):
     Args:
         nodes (Sequence[Node]): 削除するノード。呼び出しで渡された順で、1つ以上。
         fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-        checked (list | None): 同じnodesで :func:`check_deletion` を呼んだときの戻り値。
+        checked_entries (list | None): 同じnodesで :func:`check_deletion` を呼んだときの戻り値。
             Noneならここで検査する。
 
     Returns:
@@ -131,7 +131,7 @@ def delete_nodes(nodes, fast=False, checked=None):
     Raises:
         RuntimeError: :func:`check_deletion` が削除を拒否した場合。何も削除しない。
     """
-    entries = check_deletion(nodes, fast=fast) if checked is None else checked
+    entries = check_deletion(nodes, fast=fast) if checked_entries is None else checked_entries
     if not fast:
         cmds.delete([path for _obj, path in entries])
         return

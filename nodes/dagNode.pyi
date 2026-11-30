@@ -128,50 +128,50 @@ class DagNode(Node):
             RuntimeError: 保持するDAGパスが無効な場合。
         """
         ...
-    def getSkinClusters(self, *, influence: bool = ...) -> SkinClusters:
-        """このノードに関係するSkinClusterを取得する。``influence=True`` なら、このノードをインフルエンスに持つものを取得する。
+    def getSkinClusters(self, *, asInfluence: bool = ...) -> SkinClusters:
+        """このノードに関係するSkinClusterを取得する。``asInfluence=True`` なら、このノードをインフルエンスに持つものを取得する。
 
-        既定(``influence=False``)では、このノードのジオメトリを変形しているSkinClusterを返す。
+        既定(``asInfluence=False``)では、このノードのジオメトリを変形しているSkinClusterを返す。
         Shapeから呼ぶと自身を、Transform(Jointを含む)から呼ぶと直下のShape(中間オブジェクトを除く)を調べる。
         子のTransformより下は調べない。ヒストリを上流へたどり、出力先がそのShapeになっているSkinClusterだけを返す。
         途中でつながっている別の形状のSkinClusterは含まない。メッシュ・NURBSなどShapeの種類を問わず使える。
 
-        ``influence=True`` では、このノードからインフルエンスの入力(``matrix``・``lockWeights``・``influenceColor``・
+        ``asInfluence=True`` では、このノードからインフルエンスの入力(``matrix``・``lockWeights``・``influenceColor``・
         ``driverPoints``・``basePoints`` の要素)へ直接つながっているSkinClusterを返す。
         ジョイントのほか、インフルエンスにしたTransformやShapeにも使える。
 
         どちらもシーンとUndoの記録は変更しない。
 
         Args:
-            influence (bool): Trueなら、このノードをインフルエンスに持つSkinClusterを返す。既定はFalse。
+            asInfluence (bool): Trueなら、このノードをインフルエンスに持つSkinClusterを返す。既定はFalse。
 
         Returns:
             SkinClusters: 見つかったSkinCluster。同じものは1回だけ含む。見つからなければ空リスト。
-                ``influence=False`` ではShapeの順に、Shapeごとに近いものから並ぶ。
-                ``influence=True`` では接続の順に並び、無効なノードでは空リスト。
+                ``asInfluence=False`` ではShapeの順に、Shapeごとに近いものから並ぶ。
+                ``asInfluence=True`` では接続の順に並び、無効なノードでは空リスト。
 
         Raises:
-            TypeError: influenceがboolでない場合。
-            RuntimeError: 保持するDAGパスが無効な場合(``influence=False`` のとき)、またはMayaの検索が失敗した場合。
+            TypeError: asInfluenceがboolでない場合。
+            RuntimeError: 保持するDAGパスが無効な場合(``asInfluence=False`` のとき)、またはMayaの検索が失敗した場合。
         """
         ...
-    def getBindPoses(self, *, influence: bool = ...) -> Nodes[DagPose]:
+    def getBindPoses(self, *, asInfluence: bool = ...) -> Nodes[DagPose]:
         """このノードに関係するSkinClusterのバインドポーズを取得する。
 
         対象のSkinClusterは、同じ引数の :meth:`getSkinClusters` と同じ。既定では自身(のShape)を変形しているもの、
-        ``influence=True`` では自身をインフルエンスに持つものになる。
+        ``asInfluence=True`` では自身をインフルエンスに持つものになる。
 
         SkinClusterの順に並べる。複数のSkinClusterが同じポーズを共有していれば1回だけ含め、
         バインドポーズが接続されていないSkinClusterは飛ばす。
 
         Args:
-            influence (bool): Trueなら、自身をインフルエンスに持つSkinClusterのバインドポーズを返す。既定はFalse。
+            asInfluence (bool): Trueなら、自身をインフルエンスに持つSkinClusterのバインドポーズを返す。既定はFalse。
 
         Returns:
             Nodes[DagPose]: 接続されているバインドポーズ。1つもなければ空の集まり。
 
         Raises:
-            TypeError: influenceがboolでない場合。
+            TypeError: asInfluenceがboolでない場合。
             RuntimeError: 対象が無効な場合、またはバインドポーズの接続が不正な場合。
         """
         ...
@@ -648,7 +648,7 @@ class DagNode(Node):
             toShape (bool): Trueなら直下のShape(中間オブジェクトを除く)へ設定する(Shapeが無ければ自身)。
                 Falseなら自身へ設定する。既定はFalse。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -677,7 +677,7 @@ class DagNode(Node):
         Args:
             state (bool): visibilityへ設定する値。既定はTrue。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -704,7 +704,7 @@ class DagNode(Node):
             RuntimeError: ノードが無効な場合。
         """
         ...
-    def setDisplayType(self, kind: str, *, fast: bool = ..., check: bool = ...) -> None:
+    def setDisplayType(self, displayType: str, *, fast: bool = ..., check: bool = ...) -> None:
         """描画のオーバーライドで表示の種類を設定する。
 
         表示の種類は通常・テンプレート・リファレンスの3つ。
@@ -721,16 +721,16 @@ class DagNode(Node):
         Undoには記録しない。
 
         Args:
-            kind (str): ``"normal"``・``"template"``・``"reference"`` のどれか。
+            displayType (str): ``"normal"``・``"template"``・``"reference"`` のどれか。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
 
         Raises:
-            TypeError: kindが文字列以外の場合、またはfast・checkがbool以外の場合。
-            ValueError: kindが対応していない名前の場合。
+            TypeError: displayTypeが文字列以外の場合、またはfast・checkがbool以外の場合。
+            ValueError: displayTypeが対応していない名前の場合。
             RuntimeError: ノードが無効な場合、またはロックや入力接続のためにMayaが設定を拒否した場合。
         """
         ...
@@ -747,7 +747,7 @@ class DagNode(Node):
         Args:
             state (bool): Trueならシェーディングを消してワイヤーフレーム表示にする。Falseなら元に戻す。既定はTrue。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -796,7 +796,7 @@ class DagNode(Node):
     def _api1_path(self):
         """保持するインスタンスの完全パスをAPI 1.0のMDagPathとして解決する。"""
         ...
-    def _collect_children(self, shapes: bool, intermediates: bool, all_descendents: bool, order: str, leaves: bool, include_self: bool, under_world: bool) -> list[DagNode]:
+    def _collect_children(self, shapes: bool, intermediates: bool, all_descendents: bool, sort_by: str, leaves: bool, include_self: bool, under_world: bool) -> list[DagNode]:
         """子や子孫をたどって集める(:meth:`getChildren` の本体)。
 
         引数は確かめ済みのものを受け取る。
@@ -805,7 +805,7 @@ class DagNode(Node):
             shapes (bool): TrueならShapeも含める。
             intermediates (bool): Trueなら中間オブジェクトも含める。
             all_descendents (bool): Trueなら子孫すべてを調べる。
-            order (str): たどる順。depthFirstまたはbreadthFirst。
+            sort_by (str): たどる順。depthFirstまたはbreadthFirst。
             leaves (bool): Trueなら、子にTransformを持たないTransformだけを返す。
             include_self (bool): Trueなら自身も対象にする。
             under_world (bool): Trueならアンダーワールドも調べる。
@@ -814,7 +814,7 @@ class DagNode(Node):
             list[DagNode]: たどった順のオブジェクト。
         """
         ...
-    def _set_display_values(self, values: list[tuple[str, object]], chunk: str, fast: bool, shape: bool = ..., *, check: bool = ...) -> None:
+    def _set_display_values(self, values: list[tuple[str, object]], chunk_name: str, fast: bool, to_shape: bool = ..., *, check: bool = ...) -> None:
         """表示のアトリビュートへ値を書き込む(:meth:`setColor`・:meth:`setDisplayType` などの本体)。
 
         fastでcheck=Trueなら、一部のアトリビュートだけが変わってしまうのを避けるため、すべてのアトリビュート
@@ -822,9 +822,9 @@ class DagNode(Node):
 
         Args:
             values (list[tuple[str, object]]): アトリビュート名と値の組を、書き込む順に並べたもの。
-            chunk (str): 通常の処理で使うUndoチャンクの名前。
+            chunk_name (str): 通常の処理で使うUndoチャンクの名前。
             fast (bool): 確かめ済みのfast。TrueならUndoなしのOpenMaya更新。
-            shape (bool): 確かめ済みのshape。Trueなら直下のShapeへ書き込む。
+            to_shape (bool): 確かめ済みのto_shape。Trueなら直下のShapeへ書き込む。
             check (bool): Trueなら、fastで書き込む前に、書き込めるかを確かめる。
 
         Returns:
@@ -835,13 +835,13 @@ class DagNode(Node):
             RuntimeError: ノードが無効な場合、またはロックや入力接続のために書き込めない場合。
         """
         ...
-    def _color_targets(self, shape: bool) -> list[DagNode]:
+    def _color_targets(self, to_shape: bool) -> list[DagNode]:
         """表示色を読み書きするノードを返す。
 
-        DagNodeでは ``shape`` にかかわらず自身だけを返す。
+        DagNodeでは ``to_shape`` にかかわらず自身だけを返す。
 
         Args:
-            shape (bool): 確かめ済みのshape。
+            to_shape (bool): 確かめ済みのto_shape。
 
         Returns:
             list[DagNode]: 対象のノード。

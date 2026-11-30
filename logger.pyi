@@ -186,7 +186,7 @@ def error(message: object, *args: object, **kwargs: object) -> None:
     """
     ...
 
-def raiseWithNotify(exceptionType: type[Exception], message: str, *args: object, fromException: BaseException | None = ..., **kwargs: object) -> NoReturn:
+def raiseWithNotify(exceptionType: type[Exception], message: str, *args: object, cause: BaseException | None = ..., **kwargs: object) -> NoReturn:
     """エラーを知らせてから、指定した型の例外を送り出す。
 
     利用者に知らせて処理を止めるツール(mlibを使う側のツール)の入口で使う。
@@ -195,7 +195,7 @@ def raiseWithNotify(exceptionType: type[Exception], message: str, *args: object,
     Args:
         exceptionType (type[Exception]): 作る例外のクラス。
         message (str): 知らせる内容。例外の最初の引数にも使う。
-        fromException (BaseException | None): 指定すると ``raise ... from fromException`` として、
+        cause (BaseException | None): 指定すると ``raise ... from cause`` として、
             例外のつながりをはっきり示す(``None`` を渡すと、つながりを示さないようにする)。
             省略したときは、通常の ``raise`` と同じく、except節の中なら自動のつながりを保つ。
         *args (object): 例外のコンストラクタへ渡す、追加の位置引数。ログには渡さない。
@@ -206,6 +206,6 @@ def raiseWithNotify(exceptionType: type[Exception], message: str, *args: object,
 
     Raises:
         Exception: exceptionTypeで指定した例外。コンストラクタが失敗した場合は、その例外。
-        TypeError: fromExceptionが例外でもNoneでもない場合。
+        TypeError: causeが例外でもNoneでもない場合。
     """
     ...

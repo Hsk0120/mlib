@@ -59,13 +59,13 @@ class SurfaceCV(PointComponent):
         return count_u * count_v
 
     @classmethod
-    def _multi_indices(cls, shape, indices, command=False):
+    def _multi_indices(cls, shape, flat_indices, for_command=False):
         """通し番号を ``(u, v)`` へ変換する。
 
         Args:
             shape (NurbsSurface): 型を確かめてある曲面。
-            indices (Iterable[int]): 範囲を確かめてある通し番号。
-            command (bool): Trueならcmdsで使う番号にする(周期方向で重なっているCVを、先頭側の番号に直す)。
+            flat_indices (Iterable[int]): 範囲を確かめてある通し番号。
+            for_command (bool): Trueならcmdsで使う番号にする(周期方向で重なっているCVを、先頭側の番号に直す)。
                 既定はFalse。
 
         Returns:
@@ -73,21 +73,21 @@ class SurfaceCV(PointComponent):
         """
         _, count_v, independent_u, independent_v = _surface_layout(shape)
         result = []
-        for index in indices:
+        for index in flat_indices:
             u, v = divmod(index, count_v)
-            if command:
+            if for_command:
                 u %= independent_u
                 v %= independent_v
             result.append((u, v))
         return result
 
     @classmethod
-    def _flat_indices(cls, shape, numbers):
+    def _flat_indices(cls, shape, multi_indices):
         """``(u, v)`` を通し番号へ変換する。
 
         Args:
             shape (NurbsSurface): 型を確かめてある曲面。
-            numbers (Iterable[tuple[int, int]]): 0以上の ``(u, v)``。
+            multi_indices (Iterable[tuple[int, int]]): 0以上の ``(u, v)``。
 
         Returns:
             list[int]: 通し番号。指定した順に並ぶ。
@@ -97,7 +97,7 @@ class SurfaceCV(PointComponent):
         """
         count_u, count_v, _, _ = _surface_layout(shape)
         result = []
-        for u, v in numbers:
+        for u, v in multi_indices:
             if u >= count_u or v >= count_v:
                 raise IndexError(f"コンポーネントの番号が範囲外です: {(u, v)}")
             result.append(u * count_v + v)

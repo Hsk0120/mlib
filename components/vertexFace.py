@@ -94,7 +94,7 @@ class VertexFace(Component):
         if lockedOnly:
             if worldSpace is not _UNSET or ws is not _UNSET:
                 raise TypeError("lockedOnly=TrueとworldSpace(ws)は同時に指定できません")
-            return self.shape.getVertexNormals(perFace=True, lockedOnly=True, faceVertices=self)[0]
+            return self.shape.getVertexNormals(perFaceVertex=True, lockedOnly=True, faceVertices=self)[0]
         worldSpace = _pick_alias(worldSpace, ws, "worldSpace", "ws", default=False)
         space = om2.MSpace.kWorld if _world_space(worldSpace) else om2.MSpace.kObject
         vertex, face = self.getMultiIndex()
@@ -116,7 +116,7 @@ class VertexFace(Component):
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             locked (bool | None): Trueならロック、Falseなら解除。Noneは ``normal`` を渡したときのロック(Trueと同じ)。既定はNone。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、有限な数値か。``normal`` を渡したときだけ指定できる。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、有限な数値か。``normal`` を渡したときだけ指定できる。
 
         Returns:
             None: 値を返さない。
@@ -186,7 +186,7 @@ class VertexFace(Component):
             IndexError: 番号が今の範囲の外にある場合。
             RuntimeError: Shapeが無効な場合。
         """
-        return self.shape.getVertexColors(perFace=True, colorSet=colorSet, faceVertices=self)[0]
+        return self.shape.getVertexColors(perFaceVertex=True, colorSet=colorSet, faceVertices=self)[0]
 
     def setColor(self, color, *, colorSet=None, fast=False, check=False):
         """この面頂点の色を設定する。
@@ -197,7 +197,7 @@ class VertexFace(Component):
             color (Sequence[float] | om2.MColor): RGBまたはRGBAの有限値。RGBのAは1。
             colorSet (str | None): 既存のカラーセット。Noneは現在のセット(無ければcolorSet1を作る)。既定はNone。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -209,7 +209,7 @@ class VertexFace(Component):
             NotImplementedError: fastで入力ヒストリのあるメッシュを編集する場合。
         """
         _require_bool(fast, "fast")
-        self.shape.setVertexColors([color], perFace=True, fast=fast, check=check, colorSet=colorSet, faceVertices=self)
+        self.shape.setVertexColors([color], perFaceVertex=True, fast=fast, check=check, colorSet=colorSet, faceVertices=self)
 
     def removeColor(self, *, colorSet=None, fast=False):
         """この面頂点のカラー割り当てを解除する。
@@ -246,27 +246,27 @@ class VertexFace(Component):
         return shape._geometry_fn().numFaceVertices
 
     @classmethod
-    def _multi_indices(cls, shape, indices, command=False):  # noqa: ARG003  # 基底が command= で呼ぶ契約の引数。
+    def _multi_indices(cls, shape, flat_indices, for_command=False):  # noqa: ARG003  # 基底が command= で呼ぶ契約の引数。
         """通し番号を ``(頂点, フェース)`` へ変換する。
 
         Args:
             shape (Mesh): 型を確かめてあるメッシュ。
-            indices (Iterable[int]): 範囲を確かめてある通し番号。
-            command (bool): Trueならcmdsで使う番号にする。頂点フェースではどちらも同じ番号になる。
+            flat_indices (Iterable[int]): 範囲を確かめてある通し番号。
+            for_command (bool): Trueならcmdsで使う番号にする。頂点フェースではどちらも同じ番号になる。
 
         Returns:
             list[tuple[int, int]]: ``(頂点, フェース)``。指定した順に並ぶ。
         """
         offsets, _, vertices = _face_vertex_layout(shape)
-        return [(vertices[index], bisect.bisect_right(offsets, index) - 1) for index in indices]
+        return [(vertices[index], bisect.bisect_right(offsets, index) - 1) for index in flat_indices]
 
     @classmethod
-    def _flat_indices(cls, shape, numbers):
+    def _flat_indices(cls, shape, multi_indices):
         """``(頂点, フェース)`` を通し番号へ変換する。
 
         Args:
             shape (Mesh): 型を確かめてあるメッシュ。
-            numbers (Iterable[tuple[int, int]]): 0以上の ``(頂点, フェース)``。
+            multi_indices (Iterable[tuple[int, int]]): 0以上の ``(頂点, フェース)``。
 
         Returns:
             list[int]: 通し番号。指定した順に並ぶ。
@@ -276,7 +276,7 @@ class VertexFace(Component):
         """
         offsets, counts, vertices = _face_vertex_layout(shape)
         result = []
-        for vertex, face in numbers:
+        for vertex, face in multi_indices:
             if face >= len(offsets):
                 raise IndexError(f"コンポーネントの番号が範囲外です: {(vertex, face)}")
             start = offsets[face]

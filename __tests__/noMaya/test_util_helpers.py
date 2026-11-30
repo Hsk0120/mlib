@@ -107,11 +107,11 @@ class FiniteTest(unittest.TestCase):
     def test_checked_tolerance(self):
         """_checked_toleranceは0以上(positive=Trueは正)の有限な数値だけを受け、それ以外はValueErrorかTypeError。"""
         self.assertEqual(util._checked_tolerance(0), 0.0)
-        self.assertEqual(util._checked_tolerance(1e-3, positive=True), 1e-3)
+        self.assertEqual(util._checked_tolerance(1e-3, require_positive=True), 1e-3)
         with self.assertRaisesRegex(ValueError, r"^toleranceは0以上で指定してください$"):
             util._checked_tolerance(-1)
         with self.assertRaisesRegex(ValueError, r"^toleranceは正の値で指定してください$"):
-            util._checked_tolerance(0, positive=True)
+            util._checked_tolerance(0, require_positive=True)
         with self.assertRaisesRegex(TypeError, r"^toleranceは数値で指定してください$"):
             util._checked_tolerance("0.1")
         with self.assertRaisesRegex(ValueError, r"^toleranceは有限な数値で指定してください$"):

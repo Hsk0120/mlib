@@ -154,7 +154,7 @@ def _expect_sets_and_members(case, call):
 
 def _expect_skin_clusters(case, call):
     node = _full(call)
-    if call.kwargs.get("influence"):
+    if call.kwargs.get("asInfluence"):
         expected = set(cmds.listConnections(node + ".worldMatrix", type="skinCluster") or [])
     else:
         expected = set(cmds.ls(cmds.listHistory(node) or [], type="skinCluster"))
@@ -163,7 +163,7 @@ def _expect_skin_clusters(case, call):
 
 def _expect_bind_poses(case, call):
     node = _full(call)
-    if call.kwargs.get("influence"):
+    if call.kwargs.get("asInfluence"):
         skins = cmds.listConnections(node + ".worldMatrix", type="skinCluster") or []
     else:
         skins = cmds.ls(cmds.listHistory(node) or [], type="skinCluster")
@@ -338,7 +338,7 @@ def _expect_visibility(case, call):
 
 
 def _expect_display_type(case, call):
-    index = ["normal", "template", "reference"].index(call.kwargs["kind"])
+    index = ["normal", "template", "reference"].index(call.kwargs["displayType"])
     enabled = cmds.getAttr(_full(call) + ".overrideEnabled")
     case.assertEqual(cmds.getAttr(_full(call) + ".overrideDisplayType") if enabled else 0, index)
 
@@ -502,9 +502,9 @@ METHODS = (
         "setDisplayType",
         _make_display,
         args=("template",),
-        invalid={"kind": (1.5, "__argumentSweepInvalid__", None)},
+        invalid={"displayType": (1.5, "__argumentSweepInvalid__", None)},
         expect=_expect_display_type,
-        roundTrip=RoundTrip("getDisplayType", value="kind"),
+        roundTrip=RoundTrip("getDisplayType", value="displayType"),
         plural=_make_display_plural,
         limit=WRITE_LIMIT,
     ),

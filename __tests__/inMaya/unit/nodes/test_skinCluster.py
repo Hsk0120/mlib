@@ -154,7 +154,7 @@ class SkinClustersBatchTest(unittest.TestCase):
         self.skin.setWeights([self.root, self.mid, self.leaf], [0.0, 1.0, 0.0], broadcast=True)
 
         mid_joints = Joints([self.mid])
-        skin_clusters = mid_joints.getSkinClusters(influence=True)
+        skin_clusters = mid_joints.getSkinClusters(asInfluence=True)
         self.assertEqual([skin.getName() for skin in skin_clusters], [self.skin.getName()])
 
         cmds.delete(self.mid)
@@ -172,7 +172,7 @@ class SkinClustersBatchTest(unittest.TestCase):
         self.skin.setWeights([self.root, self.mid, self.leaf], [0.0, 1.0, 0.0], broadcast=True)
 
         mid_joints = Joints([self.mid])
-        skin_clusters = mid_joints.getSkinClusters(influence=True)
+        skin_clusters = mid_joints.getSkinClusters(asInfluence=True)
         self.assertIsInstance(skin_clusters, mlib.SkinClusters)
         for skin in skin_clusters:
             for joint in mid_joints:
@@ -493,9 +493,9 @@ class SkinClusterTest(_Case):
         count = cmds.polyEvaluate(mesh, vertex=True)
         self.assertEqual(skin.getBlendWeights(), [0.0] * count)
         cmds.setAttr(name + ".blendWeights[2]", 0.75)
-        self.assertEqual(skin.getBlendWeights(vertices=[5, 2]), [0.0, 0.75])
+        self.assertEqual(skin.getBlendWeights(components=[5, 2]), [0.0, 0.75])
         self.flushUndo()
-        self.assertIsNone(skin.setBlendWeights([0.25, 0.5, 1.0], vertices=[0, 1, 4]))
+        self.assertIsNone(skin.setBlendWeights([0.25, 0.5, 1.0], components=[0, 1, 4]))
 
         def values():
             return [cmds.getAttr(f"{name}.blendWeights[{index}]") for index in (0, 1, 2, 4)]
@@ -512,7 +512,7 @@ class SkinClusterTest(_Case):
         skin.setBlendWeights(values)
         self.assertSequenceAlmostEqual(skin.getBlendWeights(), values)
         self.flushUndo()
-        skin.setBlendWeights([0.5, 0.125], vertices=[3, 1], fast=True)
+        skin.setBlendWeights([0.5, 0.125], components=[3, 1], fast=True)
         self.assertUndoEmpty()
         self.assertAlmostEqual(cmds.getAttr(skin.getName(full=True) + ".blendWeights[3]"), 0.5)
         self.assertAlmostEqual(cmds.getAttr(skin.getName(full=True) + ".blendWeights[1]"), 0.125)
@@ -522,13 +522,13 @@ class SkinClusterTest(_Case):
         skin, _, _, _ = self.skinned()
         before = skin.getBlendWeights()
         for args, kwargs, error in (
-            (([0.5, 0.5],), {"vertices": [0]}, ValueError),
-            (([1.5],), {"vertices": [0]}, ValueError),
-            (([-0.1],), {"vertices": [0]}, ValueError),
-            ((["a"],), {"vertices": [0]}, TypeError),
-            (("0.5",), {"vertices": [0]}, TypeError),
-            (([0.5],), {"vertices": [999]}, IndexError),
-            (([0.5],), {"vertices": [0], "fast": "yes"}, TypeError),
+            (([0.5, 0.5],), {"components": [0]}, ValueError),
+            (([1.5],), {"components": [0]}, ValueError),
+            (([-0.1],), {"components": [0]}, ValueError),
+            ((["a"],), {"components": [0]}, TypeError),
+            (("0.5",), {"components": [0]}, TypeError),
+            (([0.5],), {"components": [999]}, IndexError),
+            (([0.5],), {"components": [0], "fast": "yes"}, TypeError),
         ):
             with self.subTest(args=args, kwargs=kwargs):
                 with self.assertRaises(error):

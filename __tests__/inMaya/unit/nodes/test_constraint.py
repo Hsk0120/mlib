@@ -175,7 +175,7 @@ class ShapesConstraintsTest(unittest.TestCase):
                 self.assertIsInstance(mlib.Node(result.getName(full=True)), expected)
                 self.assertEqual([node.getUuid() for node in result.getTargets()], [source.getUuid(), second.getUuid()])
                 self.assertEqual(result.getWeights(), [1.0, 1.0])
-                self.assertEqual(len(result.getWeightPlugs(aliases=True)), 2)
+                self.assertEqual(len(result.getWeightPlugs(asAliasNames=True)), 2)
                 result.getWeightPlugs()[0].set(0.25)
                 self.assertEqual(result.getWeights(), [0.25, 1.0])
 
@@ -305,7 +305,7 @@ class ConstraintAnimCurveTest(_SpecCase):
         driven = cmds.createNode("transform", name=self.name("driven"), skipSelect=True)
         constraint = cmds.parentConstraint(first, second, driven)[0]
         node = Node(constraint)
-        aliases = node.getWeightPlugs(aliases=True)
+        aliases = node.getWeightPlugs(asAliasNames=True)
         self.assertEqual(aliases, cmds.parentConstraint(constraint, query=True, weightAliasList=True))
         self.assertEqual(len(aliases), 2)
         self.assertEqual([target.getName() for target in node.getTargets()], [first, second])
@@ -314,10 +314,10 @@ class ConstraintAnimCurveTest(_SpecCase):
         self.assertEqual([plug.getName(full=True).split(".")[-1] for plug in node.getWeightPlugs()], aliases)
         # aliases=False(既定)は Plugs、aliases=True は名前の list。aliases は bool のキーワード専用。
         self.assertIsInstance(node.getWeightPlugs(), mlib.Plugs)
-        self.assertIsInstance(node.getWeightPlugs(aliases=False), mlib.Plugs)
+        self.assertIsInstance(node.getWeightPlugs(asAliasNames=False), mlib.Plugs)
         self.assertIsInstance(aliases, list)
         self.assertTrue(all(isinstance(alias, str) for alias in aliases))
-        for call in (lambda: node.getWeightPlugs(aliases=1), lambda: node.getWeightPlugs(aliases=None), lambda: node.getWeightPlugs(True)):
+        for call in (lambda: node.getWeightPlugs(asAliasNames=1), lambda: node.getWeightPlugs(asAliasNames=None), lambda: node.getWeightPlugs(True)):
             with self.assertRaises(TypeError):
                 call()
 

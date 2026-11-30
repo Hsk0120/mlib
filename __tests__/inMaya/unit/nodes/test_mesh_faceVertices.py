@@ -30,26 +30,26 @@ class MeshFaceVerticesTest(NamespaceCase):
             with self.subTest(history=history):
                 mesh = self.mesh(history)
                 components = mesh.getVertexFaces([0, 5])
-                before = mesh.getVertexNormals(perFace=True)
-                locks = mesh.getVertexNormals(perFace=True, lockedOnly=True)
+                before = mesh.getVertexNormals(perFaceVertex=True)
+                locks = mesh.getVertexNormals(perFaceVertex=True, lockedOnly=True)
                 self.flushUndo()
                 mesh.setFaceVertexNormals([(1, 2, 3), (2, -1, 0)], faceVertices=components)
                 self.assertVector(components[0].getNormal(), om2.MVector(1, 2, 3).normal())
                 self.assertVector(components[1].getNormal(), om2.MVector(2, -1, 0).normal())
                 self.assertTrue(components[0].getNormal(lockedOnly=True))
-                for index, value in enumerate(mesh.getVertexNormals(perFace=True)):
+                for index, value in enumerate(mesh.getVertexNormals(perFaceVertex=True)):
                     if index not in components.indices:
                         self.assertVector(value, before[index])
                 cmds.undo()
-                self.assertEqual(mesh.getVertexNormals(perFace=True, lockedOnly=True), locks)
-                for value, expected in zip(mesh.getVertexNormals(perFace=True), before):
+                self.assertEqual(mesh.getVertexNormals(perFaceVertex=True, lockedOnly=True), locks)
+                for value, expected in zip(mesh.getVertexNormals(perFaceVertex=True), before):
                     self.assertVector(value, expected)
                 cmds.redo()
                 self.assertVector(components[0].getNormal(), om2.MVector(1, 2, 3).normal())
                 self.flushUndo()
                 components[0].setNormal(locked=False)
                 self.assertFalse(components[0].getNormal(lockedOnly=True))
-                self.assertFalse(mesh.getVertexNormals(perFace=True, lockedOnly=True, faceVertices=components)[0])
+                self.assertFalse(mesh.getVertexNormals(perFaceVertex=True, lockedOnly=True, faceVertices=components)[0])
                 self.assertTrue(components[1].getNormal(lockedOnly=True))
                 cmds.undo()
                 self.assertTrue(components[0].getNormal(lockedOnly=True))
@@ -70,7 +70,7 @@ class MeshFaceVerticesTest(NamespaceCase):
                     self.assertVector(components[0].getNormal(), (0, 0, 1))
                     self.assertTrue(components[0].getNormal(lockedOnly=True))
                 # 複数形は各要素へ転送する。
-                self.assertEqual(components.getNormal(lockedOnly=True), mesh.getVertexNormals(perFace=True, lockedOnly=True, faceVertices=components))
+                self.assertEqual(components.getNormal(lockedOnly=True), mesh.getVertexNormals(perFaceVertex=True, lockedOnly=True, faceVertices=components))
 
     def test_fast_normals_and_world_space(self):
         """VertexFace.setNormalのws=Trueは回転・スケールした親の下でもワールドの向きで法線を書き、fast=Trueは法線もロックの切り替えもUndoに残さない。"""
@@ -99,7 +99,7 @@ class MeshFaceVerticesTest(NamespaceCase):
     def test_normal_validation_before_update(self):
         """法線の照会と設定は、長さ0・数の食い違い・nanではValueError、同時に指定できない引数の組み合わせではTypeErrorになって何も変えず、ヒストリのあるメッシュのfastはNotImplementedError。"""
         mesh = self.mesh()
-        before = mesh.getVertexNormals(perFace=True)
+        before = mesh.getVertexNormals(perFaceVertex=True)
         calls = [
             lambda: mesh.setFaceVertexNormals([(0, 0, 0)], faceVertices=[0]),
             lambda: mesh.setFaceVertexNormals([(1, 0, 0)], faceVertices=[0, 1]),
@@ -108,12 +108,12 @@ class MeshFaceVerticesTest(NamespaceCase):
         for call in calls:
             with self.assertRaises(ValueError):
                 call()
-        for value, expected in zip(mesh.getVertexNormals(perFace=True), before):
+        for value, expected in zip(mesh.getVertexNormals(perFaceVertex=True), before):
             self.assertVector(value, expected)
         with self.assertRaises(TypeError):
             mesh.setFaceVertexNormals([], fast=1)
         with self.assertRaises(TypeError):
-            mesh.getVertexNormals(True, ws=True, perFace=True)
+            mesh.getVertexNormals(True, ws=True, perFaceVertex=True)
         # 同時に指定できない組み合わせは、照会も設定もTypeErrorにする。
         for flags in (
             {"faceVertices": [0]},
@@ -140,7 +140,7 @@ class MeshFaceVerticesTest(NamespaceCase):
                 with self.assertRaises(TypeError):
                     mesh.setFaceVertexNormals(**flags)
         component = mesh.getVertexFaces([0])[0]
-        locks = mesh.getVertexNormals(perFace=True, lockedOnly=True)
+        locks = mesh.getVertexNormals(perFaceVertex=True, lockedOnly=True)
         for flags in (
             {},
             {"locked": 1},
@@ -156,24 +156,24 @@ class MeshFaceVerticesTest(NamespaceCase):
             with self.subTest(method="VertexFace.getNormal", flags=flags):
                 with self.assertRaises(TypeError):
                     component.getNormal(**flags)
-        self.assertEqual(mesh.getVertexNormals(perFace=True, lockedOnly=True), locks)
-        for value, expected in zip(mesh.getVertexNormals(perFace=True), before):
+        self.assertEqual(mesh.getVertexNormals(perFaceVertex=True, lockedOnly=True), locks)
+        for value, expected in zip(mesh.getVertexNormals(perFaceVertex=True), before):
             self.assertVector(value, expected)
         # lockedだけを渡すと、法線の値を変えずにロックだけを切り替える(Undo 1回・fastはUndoなし)。
         for fast in (False, True):
             with self.subTest(method="Mesh.setFaceVertexNormals", locked=True, fast=fast):
                 self.flushUndo()
                 self.assertIsNone(mesh.setFaceVertexNormals(locked=True, fast=fast, faceVertices=[0, 5]))
-                self.assertEqual(mesh.getVertexNormals(perFace=True, lockedOnly=True, faceVertices=[0, 5, 1]), [True, True, False])
+                self.assertEqual(mesh.getVertexNormals(perFaceVertex=True, lockedOnly=True, faceVertices=[0, 5, 1]), [True, True, False])
                 self.assertEqual(cmds.undoInfo(query=True, undoQueueEmpty=True), fast)
-                for value, expected in zip(mesh.getVertexNormals(perFace=True), before):
+                for value, expected in zip(mesh.getVertexNormals(perFaceVertex=True), before):
                     self.assertVector(value, expected)
                 if not fast:
                     cmds.undo()
-                    self.assertEqual(mesh.getVertexNormals(perFace=True, lockedOnly=True), locks)
+                    self.assertEqual(mesh.getVertexNormals(perFaceVertex=True, lockedOnly=True), locks)
                     cmds.redo()
                 mesh.setFaceVertexNormals(locked=False, fast=fast, faceVertices=[0, 5])
-                self.assertEqual(mesh.getVertexNormals(perFace=True, lockedOnly=True), locks)
+                self.assertEqual(mesh.getVertexNormals(perFaceVertex=True, lockedOnly=True), locks)
         history = self.mesh(True)
         for operation in (
             lambda: history.setFaceVertexNormals([(1, 0, 0)], fast=True, faceVertices=[0]),
@@ -295,7 +295,7 @@ class MeshFaceVerticesTest(NamespaceCase):
         mesh.copySet("map1", "other")
         mesh.setCurrentSet("other")
         other = mesh.getUVData(uvSet="other")
-        mesh.setVertexColors([(1, 0, 0, 0.5)], faceVertices=[0], perFace=True)
+        mesh.setVertexColors([(1, 0, 0, 0.5)], faceVertices=[0], perFaceVertex=True)
         mesh.setFaceVertexNormals([(1, 2, 3)], faceVertices=[0])
         shading = mesh.getShadingEngines(perFace=True)
         # perFace=Trueはフェースごとの並び、既定は重複の無い一覧。perFaceはboolだけを受け付ける。
@@ -309,18 +309,18 @@ class MeshFaceVerticesTest(NamespaceCase):
         with self.assertRaises(TypeError):
             mesh.getShadingEngines(True)
         points = [tuple(value) for value in mesh.getPoints()]
-        normals = mesh.getVertexNormals(perFace=True)
-        colors = mesh.getVertexColors(perFace=True)
+        normals = mesh.getVertexNormals(perFaceVertex=True)
+        colors = mesh.getVertexColors(perFaceVertex=True)
         member = cmds.sets(str(mesh.getVertices(1)), name=self.name("members"))
         members = cmds.sets(member, query=True)
         mesh.setUVData([(0, 0)], [4] * 6, [0] * 24, uvSet="map1")
         self.assertEqual(mesh.getCurrentSet(), "other")
         self.assertEqual(mesh.getUVData(uvSet="other"), other)
         self.assertEqual([tuple(value) for value in mesh.getPoints()], points)
-        self.assertEqual(mesh.getVertexColors(perFace=True), colors)
+        self.assertEqual(mesh.getVertexColors(perFaceVertex=True), colors)
         self.assertEqual(mesh.getShadingEngines(perFace=True), shading)
         self.assertEqual(cmds.sets(member, query=True), members)
-        for value, expected in zip(mesh.getVertexNormals(perFace=True), normals):
+        for value, expected in zip(mesh.getVertexNormals(perFaceVertex=True), normals):
             self.assertVector(value, expected)
 
     def test_uv_validation_and_fast_empty(self):
@@ -366,7 +366,7 @@ class MeshFaceVerticesTest(NamespaceCase):
                     lambda: mesh.setUVData(*before, fast=fast),
                     lambda: mesh.setFaceVertexNormals([(1, 0, 0)], fast=fast, faceVertices=[0]),
                     lambda: mesh.setFaceVertexNormals(locked=True, fast=fast),
-                    lambda: mesh.setVertexColors([(1, 0, 0)], fast=fast, faceVertices=[0], perFace=True),
+                    lambda: mesh.setVertexColors([(1, 0, 0)], fast=fast, faceVertices=[0], perFaceVertex=True),
                 ):
                     with self.assertRaises(RuntimeError):
                         operation()
@@ -381,13 +381,13 @@ class MeshFaceVerticesTest(NamespaceCase):
                 mesh = self.mesh(history)
                 vertex = mesh.getVertexFaces([0])[0].getMultiIndex()[0]
                 targets = [component for component in mesh.getVertexFaces() if component.getMultiIndex()[0] == vertex][:2]
-                before = mesh.getVertexColors(perFace=True)
+                before = mesh.getVertexColors(perFaceVertex=True)
                 self.flushUndo()
-                mesh.setVertexColors([(1, 0, 0, 0.25), (0, 0, 1, 0.75)], faceVertices=[item.index for item in targets], perFace=True)
+                mesh.setVertexColors([(1, 0, 0, 0.25), (0, 0, 1, 0.75)], faceVertices=[item.index for item in targets], perFaceVertex=True)
                 self.assertEqual(targets[0].getColor(), (1, 0, 0, 0.25))
                 self.assertEqual(targets[1].getColor(), (0, 0, 1, 0.75))
                 cmds.undo()
-                self.assertEqual(mesh.getVertexColors(perFace=True), before)
+                self.assertEqual(mesh.getVertexColors(perFaceVertex=True), before)
                 cmds.redo()
                 self.assertEqual(targets[0].getColor(), (1, 0, 0, 0.25))
 
@@ -406,9 +406,9 @@ class MeshFaceVerticesTest(NamespaceCase):
         component.setColor((1, 0, 0), colorSet="first")
         self.assertEqual(mesh.getCurrentSet(kind="color"), "second")
         with self.assertRaises(ValueError):
-            mesh.setVertexColors([(1, 0, 0)], faceVertices=[0, 1], perFace=True)
+            mesh.setVertexColors([(1, 0, 0)], faceVertices=[0, 1], perFaceVertex=True)
         # 頂点ごと(perFace=False)はvertices、面頂点ごと(perFace=True)はfaceVerticesだけを受け付ける。
-        colors = mesh.getVertexColors(perFace=True, colorSet="first")
+        colors = mesh.getVertexColors(perFaceVertex=True, colorSet="first")
         for flags in ({"faceVertices": [0]}, {"perFace": False, "faceVertices": [0]}, {"perFace": True, "vertices": [0]}, {"perFace": 1}):
             with self.subTest(method="Mesh.setVertexColors", flags=flags):
                 with self.assertRaises(TypeError):
@@ -417,12 +417,12 @@ class MeshFaceVerticesTest(NamespaceCase):
             with self.subTest(method="Mesh.getVertexColors", flags=flags):
                 with self.assertRaises(TypeError):
                     mesh.getVertexColors(colorSet="first", **flags)
-        self.assertEqual(mesh.getVertexColors(perFace=True, colorSet="first"), colors)
+        self.assertEqual(mesh.getVertexColors(perFaceVertex=True, colorSet="first"), colors)
         self.assertEqual(len(mesh.getVertexColors(colorSet="first")), mesh.getNumVertices())
         self.assertEqual(len(colors), len(mesh.getVertexFaces()))
         history = self.mesh(True)
         with self.assertRaises(NotImplementedError):
-            history.setVertexColors([(1, 0, 0)], faceVertices=[0], fast=True, perFace=True)
+            history.setVertexColors([(1, 0, 0)], faceVertices=[0], fast=True, perFaceVertex=True)
 
     def test_vertex_colors_check_rejects_locked_color_set(self):
         """check=True は、カラーセットの値(colorSet[].colorSetPoints)がロックされていれば何も書かずに RuntimeError。既定は確かめない。"""
@@ -438,7 +438,7 @@ class MeshFaceVerticesTest(NamespaceCase):
                 for fast in (False, True):
                     with self.subTest(perFace=perFace, fast=fast):
                         with self.assertRaises(RuntimeError):
-                            mesh.setVertexColors([(1, 0, 0)], perFace=perFace, colorSet="first", fast=fast, check=True, **flags)
+                            mesh.setVertexColors([(1, 0, 0)], perFaceVertex=perFace, colorSet="first", fast=fast, check=True, **flags)
                         self.assertEqual(mesh.getVertexColors(colorSet="first"), before)
             with self.assertRaises(TypeError):
                 mesh.setVertexColors([(1, 0, 0)], vertices=[0], colorSet="first", check=1)

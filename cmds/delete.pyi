@@ -12,7 +12,7 @@ from mlib.components.component import Components
 from mlib.nodes.node import Node
 
 
-def delete(nodes: Node | Component | Components | Selection | str | om2.MObject | om2.MDagPath | Iterable, *, fast: bool = ...) -> None:
+def delete(targets: Node | Component | Components | Selection | str | om2.MObject | om2.MDagPath | Iterable, *, fast: bool = ...) -> None:
     """指定したノードやコンポーネントを削除する。
 
     Plug・MPlugは受け付けない。アトリビュートを削除するときは ``plug.delete()`` を、
@@ -31,7 +31,7 @@ def delete(nodes: Node | Component | Components | Selection | str | om2.MObject 
     - Mayaが削除を拒否するノード(既定のノード・共有ノードなど。time1・persp・defaultLayerなど)
 
     Args:
-        nodes (Node | Component | Components | Selection | str | om2.MObject | om2.MDagPath | Iterable):
+        targets (Node | Component | Components | Selection | str | om2.MObject | om2.MDagPath | Iterable):
             削除する対象、またはその並び(入れ子になったコレクションも展開する)。
             同じノードを何度指定しても、親と子の両方を指定しても、1回だけ削除する(子は親と一緒に消える)。
             ワイルドカードは、一致したノードへ展開する。
@@ -45,7 +45,7 @@ def delete(nodes: Node | Component | Components | Selection | str | om2.MObject 
             要素にPlug(MultiPlugを含む)・om2.MPlug、またはアトリビュートを指す文字列(``"node.tx"`` など)が
             含まれる場合もTypeErrorにし、何も削除しない(maya.cmds.deleteはアトリビュートを削除せず、
             エラーを表示するだけのため)。
-        ValueError: nodesが空の場合、または要素が空文字列か削除済みの対象の場合(何も削除しない)。
+        ValueError: targetsが空の場合、または要素が空文字列か削除済みの対象の場合(何も削除しない)。
         RuntimeError: 存在しない名前を含む場合(``getNode`` と同じ文言。何も削除しない)。
             ロックされたノード・リファレンスのノード・削除できないノードを含む場合(何も削除しない)。
             このときの文言はcmds.deleteと同じく要素ごとに示す。例えば ``ロックされたノード'x'は削除できません``、
@@ -61,7 +61,7 @@ def delete(nodes: Node | Component | Components | Selection | str | om2.MObject 
 
         deleteを上書きした派生クラスのノードが含まれる場合だけは、これまでどおり各ノードの
         deleteを順に呼ぶ(親の削除ですでに消えた対象は飛ばす)。Jointはこれに含めない。
-        :meth:`Joint.delete <mlib.nodes.joint.Joint.delete>` のインフルエンスの解除は行わず、Maya標準で削除する。
+        :meth:`Joint.delete <mlib.targets.joint.Joint.delete>` のインフルエンスの解除は行わず、Maya標準で削除する。
 
         コンポーネントは、ノードを調べたあと、ノードより先に、別の1回の ``cmds.delete`` で削除する。
 

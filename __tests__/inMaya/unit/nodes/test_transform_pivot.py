@@ -247,10 +247,10 @@ class PivotTranslationTest(_SpecCase):
         """getPivot(translation=True)はrotatePivotTranslate・scalePivotTranslateと同じVectorを返し、既定ではピボットをTranslateで返す。"""
         for kind, attribute in (("rotate", "rotatePivotTranslate"), ("scale", "scalePivotTranslate")):
             with self.subTest(kind=kind):
-                value = self.node.getPivot(kind=kind, translation=True)
+                value = self.node.getPivot(kind=kind, pivotTranslate=True)
                 self.assertIsInstance(value, mlib.Vector)
                 self.assertSequenceAlmostEqual(tuple(value), cmds.getAttr(self.name_ + "." + attribute)[0])
-        self.assertSequenceAlmostEqual(tuple(self.node.getPivot(translation=True)), (1, 2, 3))
+        self.assertSequenceAlmostEqual(tuple(self.node.getPivot(pivotTranslate=True)), (1, 2, 3))
         # translation=False(既定)はピボットそのもの(Translate)。
         self.assertIsInstance(self.node.getPivot(), mlib.Translate)
         self.assertSequenceAlmostEqual(tuple(self.node.getPivot()), tuple(om2.MFnTransform(self.node.mpath()).rotatePivot(om2.MSpace.kPreTransform))[:3])
@@ -263,7 +263,7 @@ class PivotTranslationTest(_SpecCase):
                 untouched = cmds.getAttr(self.name_ + "." + other)[0]
                 pivot = cmds.getAttr(self.name_ + ".rotatePivot")[0]
                 cmds.flushUndo()
-                self.assertIsNone(self.node.setPivot((7, 8, 9), kind=kind, translation=True))
+                self.assertIsNone(self.node.setPivot((7, 8, 9), kind=kind, pivotTranslate=True))
                 self.assertSequenceAlmostEqual(cmds.getAttr(self.name_ + "." + attribute)[0], (7, 8, 9))
                 self.assertEqual(cmds.getAttr(self.name_ + "." + other)[0], untouched)
                 self.assertEqual(cmds.getAttr(self.name_ + ".rotatePivot")[0], pivot)
@@ -275,11 +275,11 @@ class PivotTranslationTest(_SpecCase):
         """translation=True は preserve・fast と同時に指定できない(TypeError)。値は変わらない。"""
         before = (cmds.getAttr(self.name_ + ".rotatePivotTranslate")[0], cmds.getAttr(self.name_ + ".scalePivotTranslate")[0])
         cases = (
-            ("preserve True", lambda: self.node.setPivot((7, 8, 9), translation=True, preserve=True)),
-            ("preserve False", lambda: self.node.setPivot((7, 8, 9), translation=True, preserve=False)),
-            ("fast True", lambda: self.node.setPivot((7, 8, 9), translation=True, fast=True)),
-            ("translation int", lambda: self.node.setPivot((7, 8, 9), translation=1)),
-            ("get translation int", lambda: self.node.getPivot(translation=1)),
+            ("preserve True", lambda: self.node.setPivot((7, 8, 9), pivotTranslate=True, preserve=True)),
+            ("preserve False", lambda: self.node.setPivot((7, 8, 9), pivotTranslate=True, preserve=False)),
+            ("fast True", lambda: self.node.setPivot((7, 8, 9), pivotTranslate=True, fast=True)),
+            ("translation int", lambda: self.node.setPivot((7, 8, 9), pivotTranslate=1)),
+            ("get translation int", lambda: self.node.getPivot(pivotTranslate=1)),
         )
         for label, call in cases:
             with self.subTest(label), self.assertRaises(TypeError):
@@ -287,7 +287,7 @@ class PivotTranslationTest(_SpecCase):
             self.assertEqual((cmds.getAttr(self.name_ + ".rotatePivotTranslate")[0], cmds.getAttr(self.name_ + ".scalePivotTranslate")[0]), before)
         for kind in ("both", "pivot"):
             with self.subTest(kind=kind), self.assertRaises(ValueError):
-                self.node.getPivot(kind=kind, translation=True)
+                self.node.getPivot(kind=kind, pivotTranslate=True)
 
 
 if __name__ == "__main__":

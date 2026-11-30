@@ -5,7 +5,7 @@
 例外の後にシーンのノードの数と、書き込もうとした値・接続が変わらないことも確かめる。
 無効なノードの RuntimeError は ``test_errors_nodeRaises.py`` で確かめる。
 
-Mayaが例外にせず黙って何もしない場合(ロックしたピボットへの ``setPivot(translation=True)`` など)も、
+Mayaが例外にせず黙って何もしない場合(ロックしたピボットへの ``setPivot(pivotTranslate=True)`` など)も、
 mlibが書き込む前に拒否することを確かめる。
 """
 
@@ -381,8 +381,8 @@ class MeshTest(_ArgumentCase):
         cases = (
             (TypeError, "getVertexNormals", (1,), {}),
             (TypeError, "getVertexNormals", (True,), {"ws": True}),
-            (IndexError, "getVertexNormals", (), {"perFace": True, "faceVertices": [(99, 0)]}),
-            (IndexError, "getVertexNormals", (), {"perFace": True, "faceVertices": [(0, 99)]}),
+            (IndexError, "getVertexNormals", (), {"perFaceVertex": True, "faceVertices": [(99, 0)]}),
+            (IndexError, "getVertexNormals", (), {"perFaceVertex": True, "faceVertices": [(0, 99)]}),
             (IndexError, "setFaceVertexNormals", ([(0, 1, 0)],), {"faceVertices": [(99, 0)]}),
             (IndexError, "setFaceVertexNormals", (), {"locked": True, "faceVertices": [(99, 0)]}),
             (TypeError, "getTangentData", (1,), {}),
@@ -403,12 +403,12 @@ class MeshTest(_ArgumentCase):
             (ValueError, "getPointsAtUV", (nan, 0.5), {}),
             (ValueError, "getPointsAtUV", (0.5, 0.5), {"tolerance": -1}),
             (ValueError, "getPointsAtUV", (0.5, 0.5), {"uvSet": "nope"}),
-            (TypeError, "getVertexColors", (), {"perFace": True, "colorSet": 1}),
-            (TypeError, "getVertexColors", (), {"perFace": True, "faceVertices": 1.5}),
-            (ValueError, "getVertexColors", (), {"perFace": True, "colorSet": "nope"}),
-            (IndexError, "getVertexColors", (), {"perFace": True, "faceVertices": [(99, 0)]}),
-            (TypeError, "setVertexColors", ([(1, 0, 0)],), {"perFace": True, "colorSet": 1}),
-            (IndexError, "setVertexColors", ([(1, 0, 0)],), {"perFace": True, "faceVertices": [(99, 0)]}),
+            (TypeError, "getVertexColors", (), {"perFaceVertex": True, "colorSet": 1}),
+            (TypeError, "getVertexColors", (), {"perFaceVertex": True, "faceVertices": 1.5}),
+            (ValueError, "getVertexColors", (), {"perFaceVertex": True, "colorSet": "nope"}),
+            (IndexError, "getVertexColors", (), {"perFaceVertex": True, "faceVertices": [(99, 0)]}),
+            (TypeError, "setVertexColors", ([(1, 0, 0)],), {"perFaceVertex": True, "colorSet": 1}),
+            (IndexError, "setVertexColors", ([(1, 0, 0)],), {"perFaceVertex": True, "faceVertices": [(99, 0)]}),
             (IndexError, "setVertexColors", ([(1, 0, 0)],), {"vertices": [99]}),
             (TypeError, "renameSet", (1, "x"), {}),
             (TypeError, "renameSet", ("map1", 1), {}),
@@ -443,7 +443,7 @@ class MeshTest(_ArgumentCase):
         cases = (
             ("setFaceVertexNormals", ([(0, 1, 0)],), {"faceVertices": [(0, 0)]}),
             ("setFaceVertexNormals", (), {"locked": True, "faceVertices": [(0, 0)]}),
-            ("setVertexColors", ([(0, 1, 0)],), {"perFace": True, "faceVertices": [(0, 0)]}),
+            ("setVertexColors", ([(0, 1, 0)],), {"perFaceVertex": True, "faceVertices": [(0, 0)]}),
         )
         for method, args, flags in cases:
             with self.subTest(method=method, flags=flags):
@@ -617,12 +617,12 @@ class ReferenceTest(_ArgumentCase):
             (TypeError, "setReferenceLocked", (1,), {}),
             (TypeError, "cleanEdits", (), {"editCommand": 1}),
             (ValueError, "cleanEdits", (), {"editCommand": "bogus"}),
-            (TypeError, "getEdits", (), {"what": "node", "editCommand": 1}),
-            (ValueError, "getEdits", (), {"what": "node", "editCommand": "bogus"}),
-            (TypeError, "getEdits", (), {"what": "node", "onReferenceNode": transform}),
-            (TypeError, "getEdits", (), {"what": "attr", "editCommand": 1}),
-            (ValueError, "getEdits", (), {"what": "attr", "editCommand": "bogus"}),
-            (TypeError, "getEdits", (), {"what": "attr", "onReferenceNode": transform}),
+            (TypeError, "getEdits", (), {"resultKind": "node", "editCommand": 1}),
+            (ValueError, "getEdits", (), {"resultKind": "node", "editCommand": "bogus"}),
+            (TypeError, "getEdits", (), {"resultKind": "node", "onReferenceNode": transform}),
+            (TypeError, "getEdits", (), {"resultKind": "attr", "editCommand": 1}),
+            (ValueError, "getEdits", (), {"resultKind": "attr", "editCommand": "bogus"}),
+            (TypeError, "getEdits", (), {"resultKind": "attr", "onReferenceNode": transform}),
         )
         for error, method, args, flags in cases:
             with self.subTest(method=method, flags=flags):
@@ -665,16 +665,16 @@ class SkinClusterTest(_ArgumentCase):
             (TypeError, "removeInfluences", (), {"unused": 1}),
             (TypeError, "removeInfluences", (joints[2],), {"requireAncestor": 1}),
             (TypeError, "removeInfluences", (joints[2],), {"transferToParent": 1}),
-            (IndexError, "getWeights", (), {"vertex": 999}),
-            (IndexError, "setWeights", ({joints[0]: 1.0},), {"vertex": 999, "normalize": True}),
-            (TypeError, "getWeights", (), {"vertex": 0, "vertices": [0]}),
-            (TypeError, "setWeights", ({joints[0]: 1.0},), {"vertex": 0}),
-            (ValueError, "getBlendWeights", (), {"vertices": [0, 0]}),
-            (IndexError, "getBlendWeights", (), {"vertices": [999]}),
-            (ValueError, "setBlendWeights", ([0.5, 0.5],), {"vertices": [0, 0]}),
-            (IndexError, "setBlendWeights", ([0.5],), {"vertices": [999]}),
-            (ValueError, "setBlendWeights", ([0.5, 0.5],), {"vertices": [0]}),
-            (ValueError, "setBlendWeights", ([2.0],), {"vertices": [0]}),
+            (IndexError, "getWeights", (), {"component": 999}),
+            (IndexError, "setWeights", ({joints[0]: 1.0},), {"component": 999, "normalize": True}),
+            (TypeError, "getWeights", (), {"component": 0, "components": [0]}),
+            (TypeError, "setWeights", ({joints[0]: 1.0},), {"component": 0}),
+            (ValueError, "getBlendWeights", (), {"components": [0, 0]}),
+            (IndexError, "getBlendWeights", (), {"components": [999]}),
+            (ValueError, "setBlendWeights", ([0.5, 0.5],), {"components": [0, 0]}),
+            (IndexError, "setBlendWeights", ([0.5],), {"components": [999]}),
+            (ValueError, "setBlendWeights", ([0.5, 0.5],), {"components": [0]}),
+            (ValueError, "setBlendWeights", ([2.0],), {"components": [0]}),
             (TypeError, "transferWeights", (1.5,), {}),
             (TypeError, "transferWeights", ([(joints[0], joints[1])],), {"fast": 1}),
             (TypeError, "transferWeights", ([(1.5, 2.5)],), {}),
@@ -716,7 +716,7 @@ class SkinClusterTest(_ArgumentCase):
             ("setDropoffRate", ("joint", 4.0), {}, "dropoff"),
             ("setMode", ("dualQuaternion",), {"kind": "skinning"}, "skinningMethod"),
             ("setMode", ("post",), {"kind": "normalize"}, "normalizeWeights"),
-            ("setWeights", ("weights",), {"vertex": 0, "normalize": True}, "weightList"),
+            ("setWeights", ("weights",), {"component": 0, "normalize": True}, "weightList"),
             ("setWeightsData", ("data",), {}, "weightList"),
         )
         for method, args, flags, attribute in cases:
@@ -797,14 +797,14 @@ class TransformTest(_ArgumentCase):
             (TypeError, "getScale", (True,), {"ws": True}),
             (TypeError, "getShear", (1,), {}),
             (TypeError, "getLimits", (), {"unit": 1}),
-            (TypeError, "setPivot", ("abc",), {"translation": True}),
-            (TypeError, "setPivot", (5,), {"translation": True}),
-            (TypeError, "setPivot", ((1, "a", 3),), {"translation": True}),
-            (ValueError, "setPivot", ((1, 2),), {"translation": True}),
-            (TypeError, "setPivot", ((1, 2, 3),), {"translation": 1}),
-            (TypeError, "setPivot", ((1, 2, 3),), {"translation": True, "fast": True}),
-            (TypeError, "setPivot", ((1, 2, 3),), {"translation": True, "preserve": False}),
-            (TypeError, "getPivot", (), {"translation": 1}),
+            (TypeError, "setPivot", ("abc",), {"pivotTranslate": True}),
+            (TypeError, "setPivot", (5,), {"pivotTranslate": True}),
+            (TypeError, "setPivot", ((1, "a", 3),), {"pivotTranslate": True}),
+            (ValueError, "setPivot", ((1, 2),), {"pivotTranslate": True}),
+            (TypeError, "setPivot", ((1, 2, 3),), {"pivotTranslate": 1}),
+            (TypeError, "setPivot", ((1, 2, 3),), {"pivotTranslate": True, "fast": True}),
+            (TypeError, "setPivot", ((1, 2, 3),), {"pivotTranslate": True, "preserve": False}),
+            (TypeError, "getPivot", (), {"pivotTranslate": 1}),
         )
         node = mlib.getNode(self.cube())
         cmds.setAttr(node.getName(full=True) + ".translate", 1, 2, 3)
@@ -832,7 +832,7 @@ class TransformTest(_ArgumentCase):
     def test_locked_channels(self):
         """setTranslation・setRotate・setScale・setShear・mirrorTransform・setPivotは、対象のアトリビュートがロックされているとRuntimeError。"""
         relative = {"relative": True}
-        pivot = {"translation": True}
+        pivot = {"pivotTranslate": True}
         cases = (
             ("setTranslation", ((1, 0, 0),), relative, "translate"),
             ("setRotate", ((10, 0, 0),), relative, "rotate"),

@@ -49,32 +49,32 @@ class LatticePoint(PointComponent):
         return s * t * u
 
     @classmethod
-    def _multi_indices(cls, shape, indices, command=False):  # noqa: ARG003  # 基底が command= で呼ぶ契約の引数。
+    def _multi_indices(cls, shape, flat_indices, for_command=False):  # noqa: ARG003  # 基底が command= で呼ぶ契約の引数。
         """通し番号を ``(s, t, u)`` へ変換する。
 
         Args:
             shape (Node): 型を確かめてあるラティスのシェイプ。
-            indices (Iterable[int]): 範囲を確かめてある通し番号。
-            command (bool): Trueならcmdsで使う番号にする。ラティスではどちらも同じ番号になる。
+            flat_indices (Iterable[int]): 範囲を確かめてある通し番号。
+            for_command (bool): Trueならcmdsで使う番号にする。ラティスではどちらも同じ番号になる。
 
         Returns:
             list[tuple[int, int, int]]: ``(s, t, u)``。指定した順に並ぶ。
         """
         count_s, count_t, _ = _lattice_divisions(shape)
         result = []
-        for index in indices:
+        for index in flat_indices:
             rest, s = divmod(index, count_s)
             u, t = divmod(rest, count_t)
             result.append((s, t, u))
         return result
 
     @classmethod
-    def _flat_indices(cls, shape, numbers):
+    def _flat_indices(cls, shape, multi_indices):
         """``(s, t, u)`` を通し番号へ変換する。
 
         Args:
             shape (Node): 型を確かめてあるラティスのシェイプ。
-            numbers (Iterable[tuple[int, int, int]]): 0以上の ``(s, t, u)``。
+            multi_indices (Iterable[tuple[int, int, int]]): 0以上の ``(s, t, u)``。
 
         Returns:
             list[int]: 通し番号。指定した順に並ぶ。
@@ -84,7 +84,7 @@ class LatticePoint(PointComponent):
         """
         count_s, count_t, count_u = _lattice_divisions(shape)
         result = []
-        for s, t, u in numbers:
+        for s, t, u in multi_indices:
             if s >= count_s or t >= count_t or u >= count_u:
                 raise IndexError(f"コンポーネントの番号が範囲外です: {(s, t, u)}")
             result.append(s + (t + u * count_t) * count_s)

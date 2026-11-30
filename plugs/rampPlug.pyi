@@ -114,12 +114,12 @@ class RampPlug(MultiPlug):
         """
         ...
     @staticmethod
-    def _validated_entries(entries: list[tuple[float, float | tuple[float, float, float], str]], color: bool) -> list[tuple[float, float | tuple[float, float, float], int]]:
+    def _validated_entries(entries: list[tuple[float, float | tuple[float, float, float], str]], is_color: bool) -> list[tuple[float, float | tuple[float, float, float], int]]:
         """setEntriesの点を検証し、(位置, 値, 補間の番号)のリストで返す。
 
         Args:
             entries (list[tuple[float, float | tuple[float, float, float], str]]): 検証する点の並び。
-            color (bool): 色のランプならTrue。
+            is_color (bool): 色のランプならTrue。
 
         Returns:
             list[tuple[float, float | tuple[float, float, float], int]]: 検証済みの点。

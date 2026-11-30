@@ -66,12 +66,12 @@ class SelectionTest(unittest.TestCase):
         cmds.delete(self.mesh)
         cmds.select(clear=True)
         with self.assertRaises(RuntimeError):
-            selection.select(missing="error")
+            selection.select(onMissing="error")
         self.assertEqual(cmds.ls(selection=True), [])
         selection.select()
         self.assertEqual(cmds.ls(selection=True), [renamed])
         with self.assertRaises(ValueError):
-            selection.select(missing="invalid")
+            selection.select(onMissing="invalid")
 
     def test_plug_reference_and_delete(self):
         """getPlugsはアトリビュートの名前の変更に追従し、削除後は空になり、select(missing="error")はRuntimeError。"""
@@ -84,7 +84,7 @@ class SelectionTest(unittest.TestCase):
         cmds.deleteAttr(self.joint + ".renamed")
         self.assertEqual(selection.getPlugs(), [])
         with self.assertRaises(RuntimeError):
-            selection.select(missing="error")
+            selection.select(onMissing="error")
 
     def test_add_remove_and_empty(self):
         """selectのadd・deselectは今の選択へ足す・外すで、どちらもUndoで戻り、空のSelectionのselectは選択を空にする。"""
@@ -266,11 +266,11 @@ class SelectionSpecTest(unittest.TestCase):
         with self.assertRaises(TypeError):
             selection.select(mode="add")
         with self.assertRaises(ValueError):
-            Selection().select(missing="ignore")
+            Selection().select(onMissing="ignore")
         cmds.select(self.mesh, replace=True)
         cmds.delete(self.node)
         with self.assertRaises(RuntimeError):
-            selection.select(missing="error")
+            selection.select(onMissing="error")
         self.assertEqual(cmds.ls(selection=True), [self.mesh])
         self.assertEqual(selection.getNodes(), [])
         self.assertEqual(len(selection), 1)

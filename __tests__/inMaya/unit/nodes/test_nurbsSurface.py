@@ -262,7 +262,7 @@ class NurbsSurfaceTest(_Case):
                 if not space:
                     expected = [value - offset for value, offset in zip(expected, (1, 2, 3))]
                 self.assertSequenceAlmostEqual(point, expected, places=6)
-                normal = shape.getAtParam(0.5, 1.0, what="normal", **flag)
+                normal = shape.getAtParam(0.5, 1.0, resultType="normal", **flag)
                 self.assertAlmostEqual(normal.length(), 1.0)
                 self.assertSequenceAlmostEqual(normal, cmds.pointOnSurface(name, parameterU=0.5, parameterV=1.0, normalizedNormal=True), places=6)
 
@@ -275,7 +275,7 @@ class NurbsSurfaceTest(_Case):
                 with self.assertRaises(error):
                     shape.getAtParam(u, v)
                 with self.assertRaises(error):
-                    shape.getAtParam(u, v, what="normal")
+                    shape.getAtParam(u, v, resultType="normal")
         with self.assertRaises(TypeError):
             shape.getClosestPoint((0, 0, 0), worldSpace=1)
         empty = mlib.createNode("nurbsSurface", name=self.name("empty#"))
@@ -326,7 +326,7 @@ class NurbsSurfaceFrameTest(_CaseShapeAdditions):
         name = shape.getName(full=True)
         for flag in ({}, {"ws": True}, {"worldSpace": True}):
             with self.subTest(flag=flag):
-                tangent_u, tangent_v = shape.getAtParam(0.3, 0.6, what="tangents", **flag)
+                tangent_u, tangent_v = shape.getAtParam(0.3, 0.6, resultType="tangents", **flag)
                 self.assertAlmostEqual(tangent_u.length(), 1.0)
                 self.assertAlmostEqual(tangent_v.length(), 1.0)
                 expected_u = cmds.pointOnSurface(name, parameterU=0.3, parameterV=0.6, normalizedTangentU=True)
@@ -335,13 +335,13 @@ class NurbsSurfaceFrameTest(_CaseShapeAdditions):
                 self.assertSequenceAlmostEqual(tangent_v, expected_v, places=6)
 
     def test_matrix_at_param(self):
-        """マトリクスの aim は U の接線、up は法線、位置は getAtParam(既定の what="point")と一致し、軸を変えられる。"""
+        """マトリクスの aim は U の接線、up は法線、位置は getAtParam(既定の resultType="point")と一致し、軸を変えられる。"""
         shape = self.surface()
         for flag in ({}, {"ws": True}):
             with self.subTest(flag=flag):
-                matrix = shape.getAtParam(0.25, 0.5, what="matrix", **flag)
-                tangent_u, _tangent_v = shape.getAtParam(0.25, 0.5, what="tangents", **flag)
-                normal = shape.getAtParam(0.25, 0.5, what="normal", **flag)
+                matrix = shape.getAtParam(0.25, 0.5, resultType="matrix", **flag)
+                tangent_u, _tangent_v = shape.getAtParam(0.25, 0.5, resultType="tangents", **flag)
+                normal = shape.getAtParam(0.25, 0.5, resultType="normal", **flag)
                 position = shape.getAtParam(0.25, 0.5, **flag)
                 rows = [[matrix.getElement(row, column) for column in range(4)] for row in range(4)]
                 self.assertSequenceAlmostEqual(rows[0][:3], tangent_u)
@@ -349,10 +349,10 @@ class NurbsSurfaceFrameTest(_CaseShapeAdditions):
                 self.assertSequenceAlmostEqual(rows[3][:3], position)
                 x, y, z = (om2.MVector(*row[:3]) for row in rows[:3])
                 self.assertSequenceAlmostEqual(x ^ y, z)
-        matrix = shape.getAtParam(0.25, 0.5, aimAxis="-z", upAxis="x", what="matrix")
+        matrix = shape.getAtParam(0.25, 0.5, aimAxis="-z", upAxis="x", resultType="matrix")
         rows = [[matrix.getElement(row, column) for column in range(3)] for row in range(3)]
-        self.assertSequenceAlmostEqual([-value for value in rows[2]], shape.getAtParam(0.25, 0.5, what="tangents")[0])
-        self.assertSequenceAlmostEqual(rows[0], shape.getAtParam(0.25, 0.5, what="normal"))
+        self.assertSequenceAlmostEqual([-value for value in rows[2]], shape.getAtParam(0.25, 0.5, resultType="tangents")[0])
+        self.assertSequenceAlmostEqual(rows[0], shape.getAtParam(0.25, 0.5, resultType="normal"))
 
     def test_area(self):
         """面積はローカルで幅×長さ、ワールドではスケールを掛けた値になる。"""
@@ -373,35 +373,36 @@ class NurbsSurfaceFrameTest(_CaseShapeAdditions):
         ):
             with self.subTest(kwargs=kwargs):
                 with self.assertRaises(error):
-                    shape.getAtParam(0.5, 0.5, what="matrix", **kwargs)
+                    shape.getAtParam(0.5, 0.5, resultType="matrix", **kwargs)
         # what の名前違いは ValueError、str 以外は TypeError。matrix 以外で aimAxis・upAxis、derivatives 以外で secondOrder=True は TypeError。
         for label, kwargs, error in (
-            ("unknown what", {"what": "tangent"}, ValueError),
-            ("what type", {"what": None}, TypeError),
+            ("unknown what", {"resultType": "tangent"}, ValueError),
+            ("what type", {"resultType": None}, TypeError),
             ("point+aimAxis", {"aimAxis": "x"}, TypeError),
             ("point+upAxis", {"upAxis": "y"}, TypeError),
-            ("normal+aimAxis", {"what": "normal", "aimAxis": "z"}, TypeError),
-            ("tangents+upAxis", {"what": "tangents", "upAxis": "z"}, TypeError),
-            ("derivatives+aimAxis", {"what": "derivatives", "aimAxis": "x", "upAxis": "y"}, TypeError),
+            ("normal+aimAxis", {"resultType": "normal", "aimAxis": "z"}, TypeError),
+            ("tangents+upAxis", {"resultType": "tangents", "upAxis": "z"}, TypeError),
+            ("derivatives+aimAxis", {"resultType": "derivatives", "aimAxis": "x", "upAxis": "y"}, TypeError),
             ("point+secondOrder", {"secondOrder": True}, TypeError),
-            ("matrix+secondOrder", {"what": "matrix", "secondOrder": True}, TypeError),
+            ("matrix+secondOrder", {"resultType": "matrix", "secondOrder": True}, TypeError),
         ):
             with self.subTest(label=label):
                 with self.assertRaises(error):
                     shape.getAtParam(0.5, 0.5, **kwargs)
-        self.assertSequenceAlmostEqual(shape.getAtParam(0.5, 0.5, what="point"), shape.getAtParam(0.5, 0.5))
+        self.assertSequenceAlmostEqual(shape.getAtParam(0.5, 0.5, resultType="point"), shape.getAtParam(0.5, 0.5))
         for u, error in ((2.0, ValueError), ("a", TypeError), (float("inf"), ValueError)):
             with self.subTest(u=u):
                 with self.assertRaises(error):
-                    shape.getAtParam(u, 0.5, what="tangents")
+                    shape.getAtParam(u, 0.5, resultType="tangents")
         with self.assertRaises(TypeError):
             shape.getArea(worldSpace="yes")
         empty = mlib.createNode("nurbsSurface", name=self.name("empty#"))
-        for call in (empty.getArea, lambda: empty.getAtParam(0, 0, what="tangents"), lambda: empty.getAtParam(0, 0, what="matrix")):
+        for call in (empty.getArea, lambda: empty.getAtParam(0, 0, resultType="tangents"), lambda: empty.getAtParam(0, 0, resultType="matrix")):
             with self.assertRaises(RuntimeError):
                 call()
         self.assertDeletedRaises(
-            shape, (lambda node: node.getArea(), lambda node: node.getAtParam(0, 0, what="tangents"), lambda node: node.getAtParam(0, 0, what="matrix"))
+            shape,
+            (lambda node: node.getArea(), lambda node: node.getAtParam(0, 0, resultType="tangents"), lambda node: node.getAtParam(0, 0, resultType="matrix")),
         )
 
     def collapsed_surface(self):
@@ -416,13 +417,13 @@ class NurbsSurfaceFrameTest(_CaseShapeAdditions):
         for what in ("tangents", "matrix"):
             with self.subTest(what=what):
                 with self.assertRaises(ValueError):
-                    shape.getAtParam(0.5, 0.5, what=what)
+                    shape.getAtParam(0.5, 0.5, resultType=what)
 
     def test_collapsed_surface_normal_raises_value_error(self):
         """形のつぶれた曲面のnormalはdocstringのとおりValueError。"""
         shape = self.collapsed_surface()
         with self.assertRaises(ValueError):
-            shape.getAtParam(0.5, 0.5, what="normal")
+            shape.getAtParam(0.5, 0.5, resultType="normal")
 
     def test_set_points_world_space_with_singular_transform(self):
         """親のマトリクスが特異ならsetPoints(ws=True)はValueErrorで、CVは変わらない(fastでも同じ)。"""

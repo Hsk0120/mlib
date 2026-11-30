@@ -15,7 +15,7 @@ _DEFAULT_FLAGS: tuple
 _REJECTED_FLAGS: frozenset
 _FILE_FLAGS: tuple
 
-def bindSkin(joints: Node | str | Iterable[Node | str] | None, geometry: str | Node, *, maximumInfluences: int | None = ..., mi: int | None = ..., weights: str | os.PathLike | None = ..., nameMap: dict[str, str] | None = ..., replace: Iterable[tuple[str, str]] | None = ..., namespaceMap: dict[str, str] | None = ..., method: str = ..., **kwargs: object) -> SkinCluster:
+def bindSkin(influences: Node | str | Iterable[Node | str] | None, geometry: str | Node, *, maximumInfluences: int | None = ..., mi: int | None = ..., weightsFile: str | os.PathLike | None = ..., nameMap: dict[str, str] | None = ..., replace: Iterable[tuple[str, str]] | None = ..., namespaceMap: dict[str, str] | None = ..., method: str = ..., **kwargs: object) -> SkinCluster:
     """形状を指定したインフルエンスへバインドする。
 
     MayaのBind Skinと同じく ``cmds.skinCluster`` でバインドする。既定では、指定したjointだけを
@@ -23,14 +23,14 @@ def bindSkin(joints: Node | str | Iterable[Node | str] | None, geometry: str | N
     選択状態は使わない。形状がすでにskinClusterで変形されている場合は、何もせずエラーにする。
     fast引数は無い(OpenMayaにバインドと同じ機能が無いため)。Undoが有効なら1回で戻せる。
 
-    ``weights`` に :meth:`SkinCluster.exportWeights <mlib.nodes.skinCluster.SkinCluster.exportWeights>` で
+    ``weightsFile`` に :meth:`SkinCluster.exportWeights <mlib.nodes.skinCluster.SkinCluster.exportWeights>` で
     書き出したファイルを指定すると、バインドしたあとにファイルの内容を書き込む。書き込むのは、ウェイト・
     DQブレンドウェイト・設定・ロック・ngSkinTools2のレイヤーで、規則は :meth:`SkinCluster.setWeightsData
     <mlib.nodes.skinCluster.SkinCluster.setWeightsData>` と同じ。
 
-    - ``joints`` がNoneなら、ファイルのインフルエンスのうち、シーンにあるものでバインドする。
+    - ``influences`` がNoneなら、ファイルのインフルエンスのうち、シーンにあるものでバインドする。
       ファイルの名前とシーンの名前は ``nameMap``・``replace``・``namespaceMap`` で対応付ける。
-    - ``joints`` を指定した場合も、ファイルのインフルエンスでシーンにあるものは、
+    - ``influences`` を指定した場合も、ファイルのインフルエンスでシーンにあるものは、
       ウェイト0で追加してから書き込む。
     - 設定(最大インフルエンス数・その維持・正規化・スキニングの方法)は、引数で指定しなければ
       ファイルの値でバインドする。書き込んだあとはファイルの値になる。
@@ -39,13 +39,13 @@ def bindSkin(joints: Node | str | Iterable[Node | str] | None, geometry: str | N
     書き込みの途中で失敗した場合は、バインドも含めて元へ戻す。
 
     Args:
-        joints (Node | str | Iterable[Node | str] | None): インフルエンスにするtransform(jointなど)。
-            Noneなら ``weights`` のファイルのインフルエンスを使う(``weights`` が必要)。
-        geometry (str | Node): Mayaがバインドできる形状、またはそのtransform。``weights`` を使うときはMesh。
+        influences (Node | str | Iterable[Node | str] | None): インフルエンスにするtransform(jointなど)。
+            Noneなら ``weightsFile`` のファイルのインフルエンスを使う(``weightsFile`` が必要)。
+        geometry (str | Node): Mayaがバインドできる形状、またはそのtransform。``weightsFile`` を使うときはMesh。
         maximumInfluences (int | None): 1つの頂点に割り当てるインフルエンスの最大数。正の整数。
-            Noneなら ``weights`` のファイルの値を使い、ファイルが無ければ4にする。既定はNone。
+            Noneなら ``weightsFile`` のファイルの値を使い、ファイルが無ければ4にする。既定はNone。
         mi (int | None): maximumInfluencesの短縮名。maximumInfluencesと同時には指定できない。
-        weights (str | os.PathLike | None): ``mlib.skinWeights`` 形式のファイル。Noneなら読み込まない。既定はNone。
+        weightsFile (str | os.PathLike | None): ``mlib.skinWeights`` 形式のファイル。Noneなら読み込まない。既定はNone。
         nameMap (dict[str, str] | None): ファイルのインフルエンスの名前(名前空間を除いたもの)の対応表。既定はNone。
         replace (Iterable[tuple[str, str]] | None): ファイルのインフルエンスの名前へ、順に当てる文字列の置換。既定はNone。
         namespaceMap (dict[str, str] | None): ファイルのインフルエンスの名前空間の対応。既定はNone。
@@ -60,9 +60,9 @@ def bindSkin(joints: Node | str | Iterable[Node | str] | None, geometry: str | N
 
     Raises:
         TypeError: maximumInfluencesと短縮名 ``mi`` を同時に指定した場合、query・editフラグを渡した場合、
-            または ``weights`` なしで対応付けの引数を渡した場合。
+            または ``weightsFile`` なしで対応付けの引数を渡した場合。
         ValueError: インフルエンスが空の場合、maximumInfluencesが正の整数でない場合、
-            形状がすでにスキニングされている場合、``joints`` と ``weights`` が両方Noneの場合、
+            形状がすでにスキニングされている場合、``influences`` と ``weightsFile`` が両方Noneの場合、
             またはファイルの形式・頂点数・インフルエンスが合わない場合。
         OSError: ファイルを読み込めない場合。
         RuntimeError: 名前からノードが見つからない場合、またはMayaがバインドを拒否した場合。
@@ -70,11 +70,11 @@ def bindSkin(joints: Node | str | Iterable[Node | str] | None, geometry: str | N
     Examples:
         >>> import mlib
         >>> skin = mlib.bindSkin([hip, knee, ankle], "leg_geo", maximumInfluences=3)
-        >>> skin = mlib.bindSkin(None, "leg_geo", weights="leg_weights.json", namespaceMap={"chrA": "chrB"})
+        >>> skin = mlib.bindSkin(None, "leg_geo", weightsFile="leg_weights.json", namespaceMap={"chrA": "chrB"})
 
         >>> skin.exportWeights("body_weights.json")
         >>> cmds.delete(skin)
-        >>> skin = mlib.bindSkin(None, "body_geo", weights="body_weights.json")
+        >>> skin = mlib.bindSkin(None, "body_geo", weightsFile="body_weights.json")
     """
     ...
 

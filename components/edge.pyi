@@ -98,16 +98,16 @@ class Edge(Component):
         """
         ...
     @overload
-    def getConnected(self, *, type: Literal["face"]) -> Faces: ...
+    def getConnected(self, *, componentType: Literal["face"]) -> Faces: ...
     @overload
-    def getConnected(self, *, type: Literal["edge"] = ...) -> Edges: ...
+    def getConnected(self, *, componentType: Literal["edge"] = ...) -> Edges: ...
     @overload
-    def getConnected(self, *, type: Literal["vertex"]) -> Vertices: ...
+    def getConnected(self, *, componentType: Literal["vertex"]) -> Vertices: ...
     @overload
-    def getConnected(self, *, type: str = ...) -> Edges | Faces | Vertices:
+    def getConnected(self, *, componentType: str = ...) -> Edges | Faces | Vertices:
         """このエッジの隣にあるコンポーネントを取得する。
 
-        ``type`` で、取得する種類を選ぶ。:meth:`Face.getConnected <mlib.components.face.Face.getConnected>` と同じく、
+        ``componentType`` で、取得する種類を選ぶ。:meth:`Face.getConnected <mlib.components.face.Face.getConnected>` と同じく、
         自身と、自身を形づくる要素(両端の頂点)は含めない。
 
         - ``"edge"``: このエッジと頂点を共有するエッジ(``MItMeshEdge.getConnectedEdges``)。
@@ -116,14 +116,14 @@ class Edge(Component):
           両端の頂点は :meth:`getVertices` で取得する。
 
         Args:
-            type (str): 取得する種類。``"edge"``・``"face"``・``"vertex"``。既定は ``"edge"``。
+            componentType (str): 取得する種類。``"edge"``・``"face"``・``"vertex"``。既定は ``"edge"``。
 
         Returns:
-            Edges | Faces | Vertices: ``type`` に合う集まり。番号の小さい順に並び、重なりは無い。
+            Edges | Faces | Vertices: ``componentType`` に合う集まり。番号の小さい順に並び、重なりは無い。
 
         Raises:
-            TypeError: typeが文字列でない場合。
-            ValueError: typeが ``"edge"``・``"face"``・``"vertex"`` のどれでもない場合。
+            TypeError: componentTypeが文字列でない場合。
+            ValueError: componentTypeが ``"edge"``・``"face"``・``"vertex"`` のどれでもない場合。
             IndexError: 番号が今の範囲の外にある場合。
             RuntimeError: Shapeが無効な場合。
         """
@@ -245,7 +245,7 @@ class Edges(Components):
     def getCenter(self, worldSpace: bool = ..., *, ws: bool = ...) -> list[Vector]:
         """各要素の :meth:`~mlib.components.edge.Edge.getCenter` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def getConnected(self, *, type: str = ...) -> list[Edges | Faces | Vertices]:
+    def getConnected(self, *, componentType: str = ...) -> list[Edges | Faces | Vertices]:
         """各要素の :meth:`~mlib.components.edge.Edge.getConnected` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def isOnBoundary(self) -> list[bool]:
@@ -309,6 +309,6 @@ class _Topology:
             list[int]: リングのエッジ(始めのエッジを含む)。
         """
         ...
-    def _loop_next(self, current, pivot):
-        """ループで、頂点pivotの先へ続くエッジを返す。続かなければNone。"""
+    def _loop_next(self, edge_index, vertex_index):
+        """ループで、頂点vertex_indexの先へ続くエッジを返す。続かなければNone。"""
         ...

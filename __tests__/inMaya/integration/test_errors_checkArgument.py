@@ -232,7 +232,7 @@ class _CheckCase(NamespaceCase):
         )
 
     def c_Transform_setPivot_translation(self):
-        case = self._xf_case("setPivot", (1.0, 2.0, 3.0), (1.0, 2.0, NAN), "rotatePivotTranslateZ", translation=True)
+        case = self._xf_case("setPivot", (1.0, 2.0, 3.0), (1.0, 2.0, NAN), "rotatePivotTranslateZ", pivotTranslate=True)
         case.modes = (False,)
         return case
 
@@ -366,7 +366,9 @@ class _CheckCase(NamespaceCase):
         return self._vertex_case(lambda mesh, value, **kw: mesh.getVertices([1, 0]).setPosition(value, axis="x", **kw), 2.0, NAN)
 
     def c_PointComponents_setPosition_axisY_each(self):
-        return self._vertex_case(lambda mesh, value, **kw: mesh.getVertices([1, 0]).setPosition(value, axis="y", each=True, **kw), [2.0, 3.0], [2.0, NAN])
+        return self._vertex_case(
+            lambda mesh, value, **kw: mesh.getVertices([1, 0]).setPosition(value, axis="y", perComponent=True, **kw), [2.0, 3.0], [2.0, NAN]
+        )
 
     def c_PointComponents_setPosition_axisZ(self):
         return self._vertex_case(lambda mesh, value, **kw: mesh.getVertices([1, 0]).setPosition(value, axis="z", **kw), 2.0, INF)
@@ -376,7 +378,7 @@ class _CheckCase(NamespaceCase):
 
     def c_PointComponents_setPosition_each(self):
         return self._vertex_case(
-            lambda mesh, value, **kw: mesh.getVertices([1, 0]).setPosition(value, each=True, **kw),
+            lambda mesh, value, **kw: mesh.getVertices([1, 0]).setPosition(value, perComponent=True, **kw),
             [(1.0, 0.0, 0.0), (0.0, 1.0, 0.0)],
             [(1.0, 0.0, 0.0), (0.0, NAN, 0.0)],
         )
@@ -538,7 +540,7 @@ class _CheckCase(NamespaceCase):
     def c_SkinCluster_setVertexWeights(self):
         skin, mesh, joints = self.skin()
         return Case(
-            call=lambda value, **kw: skin.setWeights({joints[0]: value}, vertex=0, normalize=True, **kw),
+            call=lambda value, **kw: skin.setWeights({joints[0]: value}, component=0, normalize=True, **kw),
             good=0.3,
             bad=NAN,
             lock=lambda: cmds.setAttr(skin.getName(full=True) + ".weightList[0].weights[1]", lock=True),
@@ -554,7 +556,7 @@ class _CheckCase(NamespaceCase):
             cmds.setAttr(blend + "[1]", lock=True)
 
         return Case(
-            call=lambda value, **kw: skin.setBlendWeights(value, vertices=[0, 1], **kw),
+            call=lambda value, **kw: skin.setBlendWeights(value, components=[0, 1], **kw),
             good=[0.25, 0.5],
             bad=[0.25, NAN],
             lock=lock,

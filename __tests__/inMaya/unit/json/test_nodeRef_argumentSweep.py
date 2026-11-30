@@ -156,7 +156,7 @@ METHODS = (
                 Lazy(lambda case: NameMapping(namespaceMap={case.ns: case.ns}), "<自分の名前空間へ>"),
                 NameMapping(nameMap={"child": "nowhere"}),
                 Lazy(lambda case: NameMapping(namespaceMap={case.ns: "nowhere"}), "<無い名前空間へ>"),
-                NameMapping(replace=[("child", "root")]),
+                NameMapping(replacements=[("child", "root")]),
             )
         },
         replace=("mapping",),

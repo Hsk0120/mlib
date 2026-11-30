@@ -104,7 +104,7 @@ class VertexFace(Component):
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             locked (bool | None): Trueならロック、Falseなら解除。Noneは ``normal`` を渡したときのロック(Trueと同じ)。既定はNone。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、有限な数値か。``normal`` を渡したときだけ指定できる。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、有限な数値か。``normal`` を渡したときだけ指定できる。
 
         Returns:
             None: 値を返さない。
@@ -160,7 +160,7 @@ class VertexFace(Component):
             color (Sequence[float] | om2.MColor): RGBまたはRGBAの有限値。RGBのAは1。
             colorSet (str | None): 既存のカラーセット。Noneは現在のセット(無ければcolorSet1を作る)。既定はNone。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -204,25 +204,25 @@ class VertexFace(Component):
         """
         ...
     @classmethod
-    def _multi_indices(cls, shape: Mesh, indices: Iterable[int], command: bool = ...) -> list[tuple[int, int]]:
+    def _multi_indices(cls, shape: Mesh, flat_indices: Iterable[int], for_command: bool = ...) -> list[tuple[int, int]]:
         """通し番号を ``(頂点, フェース)`` へ変換する。
 
         Args:
             shape (Mesh): 型を確かめてあるメッシュ。
-            indices (Iterable[int]): 範囲を確かめてある通し番号。
-            command (bool): Trueならcmdsで使う番号にする。頂点フェースではどちらも同じ番号になる。
+            flat_indices (Iterable[int]): 範囲を確かめてある通し番号。
+            for_command (bool): Trueならcmdsで使う番号にする。頂点フェースではどちらも同じ番号になる。
 
         Returns:
             list[tuple[int, int]]: ``(頂点, フェース)``。指定した順に並ぶ。
         """
         ...
     @classmethod
-    def _flat_indices(cls, shape: Mesh, numbers: Iterable[tuple[int, int]]) -> list[int]:
+    def _flat_indices(cls, shape: Mesh, multi_indices: Iterable[tuple[int, int]]) -> list[int]:
         """``(頂点, フェース)`` を通し番号へ変換する。
 
         Args:
             shape (Mesh): 型を確かめてあるメッシュ。
-            numbers (Iterable[tuple[int, int]]): 0以上の ``(頂点, フェース)``。
+            multi_indices (Iterable[tuple[int, int]]): 0以上の ``(頂点, フェース)``。
 
         Returns:
             list[int]: 通し番号。指定した順に並ぶ。

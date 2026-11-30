@@ -168,8 +168,8 @@ def _expect_raise(case, call):
     case.assertIs(type(error), kwargs["exceptionType"])
     case.assertEqual(error.args, (kwargs["message"], *kwargs.get("args", ())))
     case.assertEqual(records, [(logging.ERROR, kwargs["message"])])
-    case.assertIs(error.__cause__, kwargs.get("fromException"))
-    case.assertIs(error.__suppress_context__, "fromException" in kwargs)
+    case.assertIs(error.__cause__, kwargs.get("cause"))
+    case.assertIs(error.__suppress_context__, "cause" in kwargs)
 
 
 def _format_mismatch(stage, kwargs):
@@ -265,10 +265,10 @@ METHODS = (
             "exceptionType": (ValueError, RuntimeError, KeyError, Exception),
             "message": ("mlib argumentSweep", "", "日本語の本文"),
             "*": ((), ("extra", 1)),
-            "fromException": (None, KeyError("mlibSweep cause")),
+            "cause": (None, KeyError("mlibSweep cause")),
         },
-        replace=("exceptionType", "message", "fromException"),
-        invalid={"exceptionType": (None, 1.5, "ValueError"), "fromException": (1.5, "abc", KeyError)},
+        replace=("exceptionType", "message", "cause"),
+        invalid={"exceptionType": (None, 1.5, "ValueError"), "cause": (1.5, "abc", KeyError)},
         expect=_expect_raise,
         writes=False,
         known={"invalid:message=1.5": "message は型を確かめずに、ログと例外へそのまま渡す(docstring は str)"},

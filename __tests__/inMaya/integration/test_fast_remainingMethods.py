@@ -84,7 +84,7 @@ class _FastCase(NamespaceCase):
         transform = cmds.polyCube(name="cube#", constructionHistory=False)[0]
         shape = mlib.getNode(transform).getShape()
         cmds.polyColorSet(shape.getName(full=True), create=True, colorSet="colors")
-        shape.setVertexColors([(0.2, 0.3, 0.4, 0.5)] * 24, perFace=True, colorSet="colors")
+        shape.setVertexColors([(0.2, 0.3, 0.4, 0.5)] * 24, perFaceVertex=True, colorSet="colors")
 
         def state():
             return _rounded([face.getColor(colorSet="colors") for face in shape.getVertexFaces([0, 1, 2])])

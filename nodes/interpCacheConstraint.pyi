@@ -14,15 +14,15 @@ class _InterpCacheConstraint(Constraint):
     Mayaのコマンドに ``createCache``・``deleteCache`` フラグがあるノード型だけが派生する。
     コマンドは、ノード型と同じ名前のもの(``cmds.orientConstraint`` など)を使う。
     """
-    def createCache(self, start: float, end: float, *, timeUnit: str = ...) -> None:
+    def createCache(self, startTime: float, endTime: float, *, timeUnit: str = ...) -> None:
         """指定期間の補間キャッシュを作成する。
 
         2つ以上のターゲットのno-flip補間をキャッシュし、補間モードをcacheへ変更する。
         既存キャッシュは置き換える。fast引数は持たない(cmdsで一括処理するため)。
 
         Args:
-            start (float): 開始時刻。timeUnitの単位。
-            end (float): 終了時刻。開始以上。
+            startTime (float): 開始時刻。timeUnitの単位。
+            endTime (float): 終了時刻。開始以上。
             timeUnit (str): frame(現在のUI時間単位、既定)またはsec。
 
         Returns:

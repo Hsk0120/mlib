@@ -1082,7 +1082,7 @@ def s_face_vertex_colors(c):
     """ヒストリなしのcubeへRGBAを用意し、同じ頂点の面境界差を検査できるようにする。"""
     s_cube(c)
     cmds.polyColorSet(c.shape, create=True, colorSet="colors")
-    c.nshape.setVertexColors([(0.2, 0.3, 0.4, 0.5)] * 24, perFace=True, colorSet="colors", fast=True)
+    c.nshape.setVertexColors([(0.2, 0.3, 0.4, 0.5)] * 24, perFaceVertex=True, colorSet="colors", fast=True)
 
 
 def s_uv_assignment(c):
@@ -1182,7 +1182,7 @@ def s_skin_locked(c):
 def _unlocked_set_weights(c):
     """ロックを外した中でウェイトを書く。"""
     with c.skin.unlockedInfluences():
-        c.skin.setWeights({c.j0: 0.4, c.j1: 0.6}, vertex=0, normalize=True)
+        c.skin.setWeights({c.j0: 0.4, c.j1: 0.6}, component=0, normalize=True)
 
 
 def s_constraint(c):
@@ -1854,20 +1854,20 @@ CASES = [
         "PointComponents.setPosition",
         "Vertices.setPosition each",
         s_cube,
-        lambda c, **kw: c.nshape.getVertices([0, 1]).setPosition([(1.0, 0.0, 0.0), (0.0, 1.0, 0.0)], each=True, **kw),
+        lambda c, **kw: c.nshape.getVertices([0, 1]).setPosition([(1.0, 0.0, 0.0), (0.0, 1.0, 0.0)], perComponent=True, **kw),
     ),
     C(
         "PointComponents.setPosition",
         "CVs.setPosition each worldSpace",
         s_curve,
-        lambda c, **kw: c.ncrvShape.getCVs().setPosition([(0, 1, 0), (1, 1, 0), (2, 2, 0)], worldSpace=True, each=True, **kw),
+        lambda c, **kw: c.ncrvShape.getCVs().setPosition([(0, 1, 0), (1, 1, 0), (2, 2, 0)], worldSpace=True, perComponent=True, **kw),
     ),
     C("PointComponents.setPosition", "Vertices.setPosition", s_cube, lambda c, **kw: c.nshape.getVertices([2, 3]).setPosition((0.0, 3.0, 0.0), **kw)),
     C(
         "PointComponents.setPosition",
         "Vertices.setPosition axis=x each",
         s_cube,
-        lambda c, **kw: c.nshape.getVertices([2, 3]).setPosition([1.0, 2.0], axis="x", each=True, **kw),
+        lambda c, **kw: c.nshape.getVertices([2, 3]).setPosition([1.0, 2.0], axis="x", perComponent=True, **kw),
     ),
     C("PointComponents.setPosition", "CVs.setPosition axis=y", s_curve, lambda c, **kw: c.ncrvShape.getCVs([0, 2]).setPosition(3.0, axis="y", **kw)),
     C(
@@ -1886,13 +1886,13 @@ CASES = [
         "PointComponents.setPosition",
         "Vertices.setPosition each relative",
         s_cube,
-        lambda c, **kw: c.nshape.getVertices([6, 7]).setPosition([(1.0, 0.0, 0.0), (0.0, -1.0, 0.0)], each=True, relative=True, **kw),
+        lambda c, **kw: c.nshape.getVertices([6, 7]).setPosition([(1.0, 0.0, 0.0), (0.0, -1.0, 0.0)], perComponent=True, relative=True, **kw),
     ),
     C(
         "PointComponents.setPosition",
         "CVs.setPosition axis=x each relative worldSpace",
         s_curve,
-        lambda c, **kw: c.ncrvShape.getCVs([0, 1]).setPosition([0.5, -0.5], worldSpace=True, axis="x", each=True, relative=True, **kw),
+        lambda c, **kw: c.ncrvShape.getCVs([0, 1]).setPosition([0.5, -0.5], worldSpace=True, axis="x", perComponent=True, relative=True, **kw),
     ),
     C("PointComponents.mirror", "Vertices.mirror", s_cube, lambda c, **kw: c.nshape.getVertices([0, 1, 2]).mirror("z", pivot=(0.0, 0.0, 1.0), **kw)),
     C(
@@ -1905,7 +1905,7 @@ CASES = [
         "PointComponents.setPosition",
         "LatticePoints.setPosition each",
         s_lattice,
-        lambda c, **kw: mlib.LatticePoints(c.nlatShape, [(0, 0, 0), (1, 1, 1)]).setPosition([(-1.0, -1.0, -1.0), (1.0, 1.0, 1.0)], each=True, **kw),
+        lambda c, **kw: mlib.LatticePoints(c.nlatShape, [(0, 0, 0), (1, 1, 1)]).setPosition([(-1.0, -1.0, -1.0), (1.0, 1.0, 1.0)], perComponent=True, **kw),
     ),
     C(
         "PointComponents.mirror",
@@ -1917,9 +1917,19 @@ CASES = [
     C("UV.setPosition", "UV.setPosition", s_cube, lambda c, **kw: c.nshape.getUVs(0).setPosition((0.9, 0.1), **kw)),
     C("UV.setPosition", "UV.setPosition axis=u", s_cube, lambda c, **kw: c.nshape.getUVs(1).setPosition(0.9, axis="u", **kw)),
     C("UV.setPosition", "UV.setPosition axis=v", s_cube, lambda c, **kw: c.nshape.getUVs(1).setPosition(0.9, axis="v", **kw)),
-    C("UVs.setPosition", "UVs.setPosition each", s_cube, lambda c, **kw: c.nshape.getUVs([0, 1]).setPosition([(0.1, 0.2), (0.3, 0.4)], each=True, **kw)),
+    C(
+        "UVs.setPosition",
+        "UVs.setPosition each",
+        s_cube,
+        lambda c, **kw: c.nshape.getUVs([0, 1]).setPosition([(0.1, 0.2), (0.3, 0.4)], perComponent=True, **kw),
+    ),
     C("UVs.setPosition", "UVs.setPosition", s_cube, lambda c, **kw: c.nshape.getUVs([2, 3]).setPosition((0.5, 0.5), **kw)),
-    C("UVs.setPosition", "UVs.setPosition axis=u each", s_cube, lambda c, **kw: c.nshape.getUVs([2, 3]).setPosition([0.1, 0.9], axis="u", each=True, **kw)),
+    C(
+        "UVs.setPosition",
+        "UVs.setPosition axis=u each",
+        s_cube,
+        lambda c, **kw: c.nshape.getUVs([2, 3]).setPosition([0.1, 0.9], axis="u", perComponent=True, **kw),
+    ),
     C("UVs.setPosition", "UVs.setPosition axis=v", s_cube, lambda c, **kw: c.nshape.getUVs([2, 3]).setPosition(0.75, axis="v", **kw)),
     C("Mesh.reorderVertices", "reorderVertices position", s_reorder, a_reorder),
     # Joint
@@ -2126,19 +2136,19 @@ CASES = [
         "SkinCluster.setWeights",
         "SkinCluster.setWeights vertices normalize",
         s_skin,
-        lambda c, **kw: c.skin.setWeights([c.j0], [0.25, 0.5], vertices=[0, 1], normalize=True, **kw),
+        lambda c, **kw: c.skin.setWeights([c.j0], [0.25, 0.5], components=[0, 1], normalize=True, **kw),
     ),
     C(
         "SkinCluster.setWeights",
         "SkinCluster.setWeights vertex normalize",
         s_skin,
-        lambda c, **kw: c.skin.setWeights({c.j0: 0.3}, vertex=0, normalize=True, **kw),
+        lambda c, **kw: c.skin.setWeights({c.j0: 0.3}, component=0, normalize=True, **kw),
     ),
     C(
         "SkinCluster.setWeights",
         "SkinCluster.setWeights vertex",
         s_skin,
-        lambda c, **kw: c.skin.setWeights({c.j0: 0.3, c.j1: 0.7}, vertex=0, normalize=False, **kw),
+        lambda c, **kw: c.skin.setWeights({c.j0: 0.3, c.j1: 0.7}, component=0, normalize=False, **kw),
     ),
     C("SkinCluster.mirrorWeights", "SkinCluster.mirrorWeights", s_skin_uneven, lambda c, **kw: c.skin.mirrorWeights()),
     C("SkinCluster.pruneWeights", "SkinCluster.pruneWeights", s_skin_uneven, lambda c, **kw: c.skin.pruneWeights(0.2, **kw)),
@@ -2174,21 +2184,26 @@ CASES = [
         "SkinCluster.setWeights",
         "SkinCluster.setWeights rows",
         s_skin,
-        lambda c, **kw: c.skin.setWeights([c.j0, c.j1], [[0.25, 0.75], [0.5, 0.5]], vertices=[0, 1], rows=True, **kw),
+        lambda c, **kw: c.skin.setWeights([c.j0, c.j1], [[0.25, 0.75], [0.5, 0.5]], components=[0, 1], rows=True, **kw),
     ),
     C("SkinCluster.setInfluencesLocked", "SkinCluster.setInfluencesLocked", s_skin, lambda c, **kw: c.skin.setInfluencesLocked([c.j0, c.j1], **kw)),
     C("Joint.setInfluenceLocked", "Joint.setInfluenceLocked", s_skin, lambda c, **kw: c.nj1.setInfluenceLocked(True, **kw)),
     C("SkinCluster.removeInfluences", "SkinCluster.removeInfluences", s_skin, lambda c, **kw: c.skin.removeInfluences([c.j1])),
     C("SkinCluster.setMode", "SkinCluster.setMode skinning", s_skin, lambda c, **kw: c.skin.setMode("dualQuaternion", kind="skinning")),
     C("SkinCluster.setMode", "SkinCluster.setMode normalize", s_skin, lambda c, **kw: c.skin.setMode("post", kind="normalize")),
-    C("SkinCluster.setBlendWeights", "SkinCluster.setBlendWeights", s_skin, lambda c, **kw: c.skin.setBlendWeights([0.25, 0.5, 1.0], vertices=[0, 1, 3], **kw)),
+    C(
+        "SkinCluster.setBlendWeights",
+        "SkinCluster.setBlendWeights",
+        s_skin,
+        lambda c, **kw: c.skin.setBlendWeights([0.25, 0.5, 1.0], components=[0, 1, 3], **kw),
+    ),
     C("SkinCluster.unbind", "SkinCluster.unbind", s_skin, lambda c, **kw: c.skin.unbind()),
     C("SkinCluster.unbind", "SkinCluster.unbind keepHistory", s_skin, lambda c, **kw: c.skin.unbind(keepHistory=True)),
     C(
         "cmds.bakeDeformer",
         "bakeDeformer",
         s_skin_mush,
-        lambda c, **kw: mlib.bakeDeformer(c.mesh, c.j0, destination=c.mesh2, maxInfluences=2),
+        lambda c, **kw: mlib.bakeDeformer(c.mesh, c.j0, destinationMesh=c.mesh2, maxInfluences=2),
         mayaQuirk=_BAKE_REDO if cmds.about(apiVersion=True) < 20240000 else None,
         ignoreAttrs=("weights",),
     ),
@@ -2466,7 +2481,7 @@ CASES = [
         "Mesh.setVertexColors",
         "Mesh.setVertexColors(perFace)",
         s_face_vertex_colors,
-        lambda c, **kw: c.nshape.setVertexColors([(1, 0, 0, 0.25)], perFace=True, faceVertices=[0], colorSet="colors", **kw),
+        lambda c, **kw: c.nshape.setVertexColors([(1, 0, 0, 0.25)], perFaceVertex=True, faceVertices=[0], colorSet="colors", **kw),
         extraState=r_face_vertex_colors,
     ),
     C(
@@ -2512,7 +2527,7 @@ CASES = [
         "Transform.setPivot",
         "Transform.setPivot translation",
         s_one,
-        lambda c, **kw: c.na.setPivot((1.0, 2.0, 3.0), kind="scale", worldSpace=False, translation=True),
+        lambda c, **kw: c.na.setPivot((1.0, 2.0, 3.0), kind="scale", worldSpace=False, pivotTranslate=True),
         fastSkip="translation=True は fast と同時に指定できない(TypeError)。",
     ),
     C(

@@ -31,14 +31,14 @@ class CameraFrustumTest(NamespaceCase):
                         camera.getFrustum(1.7, applyOverscan=overscan, applySqueeze=squeeze, applyPanZoom=pan),
                         fn.getViewingFrustum(1.7, overscan, squeeze, pan),
                     )
-        self.assertSequenceAlmostEqual(camera.getFieldOfView(port=(1920, 1080), unit="rad"), fn.getPortFieldOfView(1920, 1080))
+        self.assertSequenceAlmostEqual(camera.getFieldOfView(viewportSize=(1920, 1080), unit="rad"), fn.getPortFieldOfView(1920, 1080))
         raw = fn.postProjectionMatrix()
         self.assertSequenceAlmostEqual(list(camera.getProjectionMatrix(kind="post")), [raw.getElement(r, c) for r in range(4) for c in range(4)])
         self.assertUndoEmpty()
         with self.assertRaises(ValueError):
             camera.getFrustum(0)
         with self.assertRaises(TypeError):
-            camera.getFieldOfView(port=(True, 100))
+            camera.getFieldOfView(viewportSize=(True, 100))
         with self.assertRaises(TypeError):
             camera.getFrustum(1, applyOverscan=1)
 
@@ -70,8 +70,8 @@ class CameraFrustumTest(NamespaceCase):
         with self.assertRaises(TypeError):
             camera.getProjectionMatrix("post")
         radians = fn.getPortFieldOfView(640, 480)
-        self.assertSequenceAlmostEqual(camera.getFieldOfView(port=(640, 480)), [om2.MAngle(value).asDegrees() for value in radians], places=6)
-        self.assertSequenceAlmostEqual(camera.getFieldOfView(port=[640, 480], unit="rad"), radians)
+        self.assertSequenceAlmostEqual(camera.getFieldOfView(viewportSize=(640, 480)), [om2.MAngle(value).asDegrees() for value in radians], places=6)
+        self.assertSequenceAlmostEqual(camera.getFieldOfView(viewportSize=[640, 480], unit="rad"), radians)
         for port, error in (
             ((1.5, 100), TypeError),
             ((100, "a"), TypeError),
@@ -84,7 +84,7 @@ class CameraFrustumTest(NamespaceCase):
         ):
             with self.subTest(port=port):
                 with self.assertRaises(error):
-                    camera.getFieldOfView(port=port)
+                    camera.getFieldOfView(viewportSize=port)
         with self.assertRaises(TypeError):
             camera.getFieldOfView((640, 480))
         self.assertUndoEmpty()

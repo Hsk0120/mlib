@@ -115,7 +115,7 @@ class ClosestPointTest(_MeshCase):
             with self.subTest(vertex=vertex):
                 position = fn.getPoint(vertex, om2.MSpace.kWorld)
                 point = center + (Vector(position) - center) * 1.5
-                normal = mesh.getClosestPoint(point, worldSpace=True, what="normal")
+                normal = mesh.getClosestPoint(point, worldSpace=True, resultType="normal")
                 face = mesh.getClosestPoint(point, worldSpace=True)[1]
                 self.assertIsInstance(normal, Vector)
                 self.assertAlmostEqual(normal.length(), 1.0, places=6)
@@ -123,7 +123,7 @@ class ClosestPointTest(_MeshCase):
                 self.assertSequenceAlmostEqual(normal, expected, places=4)
         for point in ((3, 4, 3.5), (1.4, 4.5, 3.1)):
             with self.subTest(point=point):
-                normal = mesh.getClosestPoint(point, worldSpace=True, what="normal")
+                normal = mesh.getClosestPoint(point, worldSpace=True, resultType="normal")
                 closest = self.closest_node(mesh, point)
                 self.assertSequenceAlmostEqual(normal, Vector(closest["normal"]).normal(), places=4)
                 face_normal = Vector(fn.getPolygonNormal(closest["face"], om2.MSpace.kWorld)).normal()
@@ -134,25 +134,25 @@ class ClosestPointTest(_MeshCase):
     def test_closest_normal_hard_edges_is_face_normal(self):
         """ハードエッジの立方体では面法線。"""
         mesh = self.cube()
-        self.assertSequenceAlmostEqual(mesh.getClosestPoint((0.1, 3, 0.2), what="normal"), (0, 1, 0), places=6)
-        self.assertSequenceAlmostEqual(mesh.getClosestPoint((3, 0.1, 0.2), what="normal"), (1, 0, 0), places=6)
+        self.assertSequenceAlmostEqual(mesh.getClosestPoint((0.1, 3, 0.2), resultType="normal"), (0, 1, 0), places=6)
+        self.assertSequenceAlmostEqual(mesh.getClosestPoint((3, 0.1, 0.2), resultType="normal"), (1, 0, 0), places=6)
 
     def test_errors(self):
         """入力の型・値の不正。"""
         mesh = self.cube()
         for what in ("point", "normal", "uv"):
             with self.subTest(what=what):
-                self.assertRaises(TypeError, mesh.getClosestPoint, "abc", what=what)
-                self.assertRaises(TypeError, mesh.getClosestPoint, (0, 0, 0), worldSpace=1, what=what)
-                self.assertRaises(ValueError, mesh.getClosestPoint, (0, 0), what=what)
-                self.assertRaises(ValueError, mesh.getClosestPoint, (0, float("nan"), 0), what=what)
+                self.assertRaises(TypeError, mesh.getClosestPoint, "abc", resultType=what)
+                self.assertRaises(TypeError, mesh.getClosestPoint, (0, 0, 0), worldSpace=1, resultType=what)
+                self.assertRaises(ValueError, mesh.getClosestPoint, (0, 0), resultType=what)
+                self.assertRaises(ValueError, mesh.getClosestPoint, (0, float("nan"), 0), resultType=what)
         # whatは決まった名前だけを受け付ける。uvSetはwhat="uv"のときだけ指定できる。
         for what, error in (("face", ValueError), ("", ValueError), ("Normal", ValueError), (1, TypeError), (None, TypeError)):
             with self.subTest(what=what):
-                self.assertRaises(error, mesh.getClosestPoint, (0, 0, 0), what=what)
+                self.assertRaises(error, mesh.getClosestPoint, (0, 0, 0), resultType=what)
         for what in ("point", "normal"):
             with self.subTest(what=what, uvSet="map1"):
-                self.assertRaises(TypeError, mesh.getClosestPoint, (0, 0, 0), what=what, uvSet="map1")
+                self.assertRaises(TypeError, mesh.getClosestPoint, (0, 0, 0), resultType=what, uvSet="map1")
         self.assertRaises(TypeError, mesh.getClosestPoint, (0, 0, 0), uvSet="map1")
         self.assertRaises(TypeError, mesh.getClosestPoint, (0, 0, 0), False, "normal")
 
@@ -223,7 +223,7 @@ class UVPointTest(_MeshCase):
         cmds.xform(self.transform_of(mesh), translation=(2, 0, 0))
         for point in ((2.3, 0.9, 0.2), (3.5, -0.2, 0.1)):
             with self.subTest(point=point):
-                uv = mesh.getClosestPoint(point, worldSpace=True, what="uv")
+                uv = mesh.getClosestPoint(point, worldSpace=True, resultType="uv")
                 self.assertIsInstance(uv, tuple)
                 self.assertSequenceAlmostEqual(uv, self.closest_node(mesh, point)["uv"], places=4)
 
@@ -234,7 +234,7 @@ class UVPointTest(_MeshCase):
         for point in ((0.3, 0.8, 0.4), (-0.5, -0.3, 0.6)):
             with self.subTest(point=point):
                 on_surface, _face = mesh.getClosestPoint(point)
-                u, v = mesh.getClosestPoint(on_surface, what="uv")
+                u, v = mesh.getClosestPoint(on_surface, resultType="uv")
                 found = _point_at_uv(mesh, u, v)
                 self.assertIsInstance(found, Vector)
                 self.assertLess(_distance(found, on_surface), 1e-3)
@@ -250,21 +250,21 @@ class UVPointTest(_MeshCase):
         fn = mesh.mfn()
         us, vs = fn.getUVs("shifted")
         fn.setUVs([value + 2 for value in us], vs, "shifted")
-        u, v = mesh.getClosestPoint((0.1, 0.5, 0.1), what="uv")
-        shifted = mesh.getClosestPoint((0.1, 0.5, 0.1), uvSet="shifted", what="uv")
+        u, v = mesh.getClosestPoint((0.1, 0.5, 0.1), resultType="uv")
+        shifted = mesh.getClosestPoint((0.1, 0.5, 0.1), uvSet="shifted", resultType="uv")
         self.assertSequenceAlmostEqual(shifted, (u + 2, v), places=5)
         found = _point_at_uv(mesh, u + 2, v, uvSet="shifted")
         self.assertSequenceAlmostEqual(found, (0.1, 0.5, 0.1), places=4)
         self.assertIsNone(_point_at_uv(mesh, u + 2, v))
-        self.assertRaises(ValueError, mesh.getClosestPoint, (0, 0, 0), what="uv", uvSet="missing")
+        self.assertRaises(ValueError, mesh.getClosestPoint, (0, 0, 0), resultType="uv", uvSet="missing")
         self.assertRaises(ValueError, _point_at_uv, mesh, 0.5, 0.5, uvSet="missing")
-        self.assertRaises(TypeError, mesh.getClosestPoint, (0, 0, 0), what="uv", uvSet=1)
-        self.assertRaises(ValueError, mesh.getClosestPoint, (0, 0, 0), what="uv", uvSet="")
+        self.assertRaises(TypeError, mesh.getClosestPoint, (0, 0, 0), resultType="uv", uvSet=1)
+        self.assertRaises(ValueError, mesh.getClosestPoint, (0, 0, 0), resultType="uv", uvSet="")
         self.assertRaises(TypeError, _point_at_uv, mesh, "0", 0.5)
         self.assertRaises(ValueError, _point_at_uv, mesh, float("inf"), 0.5)
         cmds.polyUVSet(mesh.getName(full=True), create=True, uvSet="empty")
         self.assertIsNone(_point_at_uv(mesh, 0.5, 0.5, uvSet="empty"))
-        self.assertRaises(RuntimeError, mesh.getClosestPoint, (0, 0, 0), what="uv", uvSet="empty")
+        self.assertRaises(RuntimeError, mesh.getClosestPoint, (0, 0, 0), resultType="uv", uvSet="empty")
 
 
 class VertexColorTest(_MeshCase):

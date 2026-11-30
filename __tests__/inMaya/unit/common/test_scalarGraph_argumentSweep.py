@@ -110,7 +110,7 @@ def _expect_multiply(case, call):
 def _expect_condition(case, call):
     kwargs = call.kwargs
     left, right = _value(case, kwargs["left"]), _value(case, kwargs["right"])
-    expected = _value(case, kwargs["yes"]) if left > right else _value(case, kwargs["no"])
+    expected = _value(case, kwargs["ifTrue"]) if left > right else _value(case, kwargs["ifFalse"])
     case.assertAlmostEqual(_result(call), expected, places=5)
 
 
@@ -185,14 +185,14 @@ METHODS = (
         "condition",
         _graph,
         args=("calc", 1.0, 2.0, 10.0, 20.0),
-        values={"role": ROLES, "left": OPERANDS, "right": OPERANDS, "yes": OPERANDS, "no": OPERANDS},
-        replace=("role", "left", "right", "yes", "no"),
+        values={"role": ROLES, "left": OPERANDS, "right": OPERANDS, "ifTrue": OPERANDS, "ifFalse": OPERANDS},
+        replace=("role", "left", "right", "ifTrue", "ifFalse"),
         invalid={
             "role": (1.5, None, ""),
             "left": OPERAND_INVALID,
             "right": OPERAND_INVALID,
-            "yes": OPERAND_INVALID,
-            "no": OPERAND_INVALID,
+            "ifTrue": OPERAND_INVALID,
+            "ifFalse": OPERAND_INVALID,
             "fast": (1, "yes", None),
         },
         expect=_expect_condition,

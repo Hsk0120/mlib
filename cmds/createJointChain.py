@@ -12,13 +12,13 @@ from ..util import _finite_vector
 _AXES = {"x": (0, 1.0), "y": (1, 1.0), "z": (2, 1.0), "-x": (0, -1.0), "-y": (1, -1.0), "-z": (2, -1.0)}
 
 
-def createJointChain(points, *, aimAxis="x", upAxis="y", up=(0, 1, 0), names=None, parent=None):
+def createJointChain(points, *, aimAxis="x", upAxis="y", upVector=(0, 1, 0), names=None, parent=None):
     """点を順につないだjointのチェーンを作る。
 
     1つ目のjointはparentの子に、2つ目からは1つ前のjointの子に作る。
 
     - 各jointのaimAxisを、次の点へ向ける。
-    - upAxisは、upをaimに垂直にした向きへ向ける。
+    - upAxisは、upVectorをaimに垂直にした向きへ向ける。
     - 最後のjointは、1つ前のjointと同じ向きにする。
 
     向きはjointOrientに入れ、rotate・rotateAxisは0のままにする。
@@ -29,8 +29,8 @@ def createJointChain(points, *, aimAxis="x", upAxis="y", up=(0, 1, 0), names=Non
     Args:
         points (Iterable[Sequence[float]]): ワールド空間の位置(cm)の並び。2点以上で、隣り合う点は別の位置にする。
         aimAxis (str): 次の点へ向ける軸。``"x"`` (既定)・``"y"``・``"z"``・``"-x"``・``"-y"``・``"-z"``。
-        upAxis (str): upの向きへ向ける軸。aimAxisと別の軸にする。既定は ``"y"``。
-        up (Sequence[float]): ワールド空間で、上の向きの目安。既定は ``(0, 1, 0)``。
+        upAxis (str): upVectorの向きへ向ける軸。aimAxisと別の軸にする。既定は ``"y"``。
+        upVector (Sequence[float]): ワールド空間で、上の向きの目安。既定は ``(0, 1, 0)``。
         names (Sequence[str] | None): jointの名前。pointsと同じ数だけ指定する。
             Noneなら ``joint#`` (Mayaの連番)。既定はNone。
         parent (Node | str | None): 1つ目のjointの親のtransform。Noneならワールド。既定はNone。
@@ -39,11 +39,11 @@ def createJointChain(points, *, aimAxis="x", upAxis="y", up=(0, 1, 0), names=Non
         Joints: 作ったjoint。pointsの順に並ぶ。
 
     Raises:
-        TypeError: points・upの成分が数値でない場合、aimAxis・upAxisが文字列でない場合、
+        TypeError: points・upVectorの成分が数値でない場合、aimAxis・upAxisが文字列でない場合、
             namesが文字列の並びでもNoneでもない場合、またはparentがtransformでない場合。
         ValueError: 点が2つ未満の場合、隣り合う点が同じ位置の場合、軸の名前が正しくないか同じ軸の場合、
-            namesの数がpointsと違うか空の名前を含む場合、upが0の場合、
-            またはupが向ける方向とほぼ平行な場合。
+            namesの数がpointsと違うか空の名前を含む場合、upVectorが0の場合、
+            またはupVectorが向ける方向とほぼ平行な場合。
         RuntimeError: parentの名前のノードが無い場合、またはMayaが作成を拒否した場合。
 
     Note:
@@ -53,7 +53,7 @@ def createJointChain(points, *, aimAxis="x", upAxis="y", up=(0, 1, 0), names=Non
     Examples:
         >>> import mlib
         >>> joints = mlib.createJointChain([(0, 10, 0), (5, 10, -1), (10, 10, 0)], aimAxis="x", upAxis="y",
-        ...                                up=(0, 0, -1), names=["arm_JNT", "elbow_JNT", "wrist_JNT"])
+        ...                                upVector=(0, 0, -1), names=["arm_JNT", "elbow_JNT", "wrist_JNT"])
     """
     # nodesはcmdsを参照するため、循環importを避けて関数内で読み込む。
     from ..nodes.joint import Joint, Joints
@@ -73,9 +73,9 @@ def createJointChain(points, *, aimAxis="x", upAxis="y", up=(0, 1, 0), names=Non
     up_axis = _axis(upAxis, "upAxis")
     if aim_axis[0] == up_axis[0]:
         raise ValueError(f"aimAxisとupAxisは別の軸で指定してください: {aimAxis!r}, {upAxis!r}")
-    up_vector = om2.MVector(*_finite_vector(up, 3, "up"))
+    up_vector = om2.MVector(*_finite_vector(upVector, 3, "upVector"))
     if up_vector.length() <= 1e-12:
-        raise ValueError("upに0のベクトルは指定できません")
+        raise ValueError("upVectorに0のベクトルは指定できません")
     up_vector.normalize()
     if names is not None:
         if isinstance(names, str):
@@ -100,7 +100,7 @@ def createJointChain(points, *, aimAxis="x", upAxis="y", up=(0, 1, 0), names=Non
         try:
             rotation = Matrix.fromAim(aim, up_vector, aimAxis=aimAxis.lower(), upAxis=upAxis.lower())
         except ValueError:
-            raise ValueError(f"upが、点{index}から点{index + 1}への方向と平行です") from None
+            raise ValueError(f"upVectorが、点{index}から点{index + 1}への方向と平行です") from None
         rotations.append(rotation)
     rotations.append(rotations[-1])
     unit = om2.MDistance.uiUnit()

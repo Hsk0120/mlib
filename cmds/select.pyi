@@ -6,7 +6,7 @@ from ..decorator import _merge_flags, undoChunk
 from ..util import _UNSET
 
 
-def select(nodes: object = ..., *, add: bool = ..., addFirst: bool = ..., af: bool = ..., all: bool = ..., allDagObjects: bool = ..., ado: bool = ..., allDependencyNodes: bool = ..., adn: bool = ..., clear: bool = ..., cl: bool = ..., containerCentric: bool = ..., cc: bool = ..., deselect: bool = ..., d: bool = ..., hierarchy: bool = ..., hi: bool = ..., noExpand: bool = ..., ne: bool = ..., replace: bool = ..., r: bool = ..., symmetry: bool = ..., sym: bool = ..., symmetrySide: int = ..., sys: int = ..., toggle: bool = ..., tgl: bool = ..., visible: bool = ..., vis: bool = ..., query: bool = ..., q: bool = ..., edit: bool = ..., e: bool = ..., **kwargs: object) -> None:
+def select(targets: object = ..., *, add: bool = ..., addFirst: bool = ..., af: bool = ..., all: bool = ..., allDagObjects: bool = ..., ado: bool = ..., allDependencyNodes: bool = ..., adn: bool = ..., clear: bool = ..., cl: bool = ..., containerCentric: bool = ..., cc: bool = ..., deselect: bool = ..., d: bool = ..., hierarchy: bool = ..., hi: bool = ..., noExpand: bool = ..., ne: bool = ..., replace: bool = ..., r: bool = ..., symmetry: bool = ..., sym: bool = ..., symmetrySide: int = ..., sys: int = ..., toggle: bool = ..., tgl: bool = ..., visible: bool = ..., vis: bool = ..., query: bool = ..., q: bool = ..., edit: bool = ..., e: bool = ..., **kwargs: object) -> None:
     """指定したノード・アトリビュート・コンポーネントを選択する。
 
     mlibのオブジェクトやコレクションを名前に変えて、``maya.cmds.select`` へ渡す。
@@ -17,7 +17,7 @@ def select(nodes: object = ..., *, add: bool = ..., addFirst: bool = ..., af: bo
     Undoを始める前にエラーにする。その版のMayaに無いフラグは、Mayaがエラーにする。
 
     Args:
-        nodes (object): 選択する対象、またはその並び。NoneならフラグだけでMayaを呼ぶ。
+        targets (object): 選択する対象、またはその並び。NoneならフラグだけでMayaを呼ぶ。
             空の並びは、空の並びのまま渡す。既定はNone。
         add (bool): Trueなら、今の選択に追加する。
         addFirst (bool): Trueなら、今の選択の先頭へ追加する。
@@ -57,8 +57,8 @@ def select(nodes: object = ..., *, add: bool = ..., addFirst: bool = ..., af: bo
         None: 値を返さない。
 
     Raises:
-        TypeError: 長い名前と短い名前を同時に指定した場合、またはnodesの要素が対応していない型の場合。
-        ValueError: nodesの要素に空文字列、または削除済みの対象が含まれる場合。
+        TypeError: 長い名前と短い名前を同時に指定した場合、またはtargetsの要素が対応していない型の場合。
+        ValueError: targetsの要素に空文字列、または削除済みの対象が含まれる場合。
         RuntimeError: Mayaが選択を拒否した場合。
 
     Examples:

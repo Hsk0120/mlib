@@ -169,7 +169,7 @@ class CreateJointChainErrorTest(_ErrorCase):
             (TypeError, ("x",), {}),
             (TypeError, (5,), {}),
             (TypeError, ([(0, 0, "a"), (1, 0, 0)],), {}),
-            (TypeError, (points,), {"up": (0, "a", 0)}),
+            (TypeError, (points,), {"upVector": (0, "a", 0)}),
             (TypeError, (points,), {"aimAxis": 0}),
             (TypeError, (points,), {"upAxis": None}),
             (TypeError, (points,), {"names": "abc"}),
@@ -181,8 +181,8 @@ class CreateJointChainErrorTest(_ErrorCase):
             (ValueError, (points,), {"aimAxis": "x", "upAxis": "-x"}),
             (ValueError, (points,), {"names": [self.name("a"), self.name("b")]}),
             (ValueError, (points,), {"names": [self.name("a"), "", self.name("c")]}),
-            (ValueError, (points,), {"up": (0, 0, 0)}),
-            (ValueError, (points,), {"up": (1, 0, 0)}),
+            (ValueError, (points,), {"upVector": (0, 0, 0)}),
+            (ValueError, (points,), {"upVector": (1, 0, 0)}),
             (RuntimeError, (points,), {"parent": self.name("noSuchParent")}),
         ]
         before = self.nodes()
@@ -326,11 +326,11 @@ class KeyframeErrorTest(_ErrorCase):
     def test_index_out_of_range(self):
         """キーを消して番号が範囲外になると IndexError。"""
         key = self.curve.getKeyframes(1)
-        self.assertEqual(key.getValue(input=True), 10.0)
+        self.assertEqual(key.getValue(readInput=True), 10.0)
         cmds.cutKey(self.curve.getName(full=True), time=(10, 10))
         before = self.values()
         for name, call in (
-            ("getValue input", functools.partial(key.getValue, input=True)),
+            ("getValue input", functools.partial(key.getValue, readInput=True)),
             ("getValue", key.getValue),
             ("setValue", lambda: key.setValue(1.0)),
             ("setValue fast", lambda: key.setValue(1.0, fast=True)),
@@ -345,7 +345,7 @@ class KeyframeErrorTest(_ErrorCase):
         key = self.curve.getKeyframes(0)
         cmds.delete(self.curve.getName(full=True))
         for name, call in (
-            ("getValue input", functools.partial(key.getValue, input=True)),
+            ("getValue input", functools.partial(key.getValue, readInput=True)),
             ("getValue", key.getValue),
             ("setValue", lambda: key.setValue(1.0)),
         ):
@@ -564,13 +564,13 @@ class PointComponentSetterErrorTest(_ErrorCase):
             (
                 "Vertices.setPosition each",
                 lambda value, *args, **kwargs: vertices.setPosition(
-                    [(value, value, value)] * len(indices) if isinstance(value, (int, float)) else value, *args, each=True, **kwargs
+                    [(value, value, value)] * len(indices) if isinstance(value, (int, float)) else value, *args, perComponent=True, **kwargs
                 ),
             ),
             (
                 "Vertices.setPosition each relative",
                 lambda value, *args, **kwargs: vertices.setPosition(
-                    [(value, value, value)] * len(indices) if isinstance(value, (int, float)) else value, *args, each=True, relative=True, **kwargs
+                    [(value, value, value)] * len(indices) if isinstance(value, (int, float)) else value, *args, perComponent=True, relative=True, **kwargs
                 ),
             ),
         )
@@ -605,11 +605,11 @@ class PointComponentSetterErrorTest(_ErrorCase):
         for error, value in ((ValueError, [1.0]), (TypeError, ["a", 1.0])):
             with self.subTest(method="Vertices.setPosition axis=x each", value=value):
                 with self.assertRaises(error):
-                    vertices.setPosition(value, axis="x", each=True)
+                    vertices.setPosition(value, axis="x", perComponent=True)
         for error, values in ((ValueError, [(0, 0, 0)]), (ValueError, [(0, 0), (0, 0)]), (TypeError, [(0, 0, "a"), (0, 0, 0)]), (TypeError, 5)):
             with self.subTest(method="Vertices.setPosition each", values=values):
                 with self.assertRaises(error):
-                    vertices.setPosition(values, each=True)
+                    vertices.setPosition(values, perComponent=True)
         # axis・relative・each の型と、each と値の形の食い違い。
         for target_name, target in (("Vertex", Vertex(mesh, 4)), ("Vertices", vertices)):
             for error, value, kwargs in (
@@ -626,20 +626,20 @@ class PointComponentSetterErrorTest(_ErrorCase):
                     with self.assertRaises(error):
                         target.setPosition(value, **kwargs)
         for value, kwargs in (
-            ((1.0, 0.0, 0.0), {"each": True}),
-            (1.0, {"each": True}),
-            (1.0, {"axis": "x", "each": True}),
+            ((1.0, 0.0, 0.0), {"perComponent": True}),
+            (1.0, {"perComponent": True}),
+            (1.0, {"axis": "x", "perComponent": True}),
             ([1.0, 2.0], {"axis": "x"}),
             ([(0, 0, 0), (1, 1, 1), (2, 2, 2)], {}),
-            ((1.0, 0.0, 0.0), {"each": 1}),
-            ((1.0, 0.0, 0.0), {"each": None}),
+            ((1.0, 0.0, 0.0), {"perComponent": 1}),
+            ((1.0, 0.0, 0.0), {"perComponent": None}),
         ):
             with self.subTest(target="Vertices", value=value, kwargs=kwargs):
                 with self.assertRaises(TypeError):
                     vertices.setPosition(value, **kwargs)
         with self.subTest(target="Vertex", kwargs="each"):
             with self.assertRaises(TypeError):
-                Vertex(mesh, 4).setPosition((1.0, 0.0, 0.0), each=True)
+                Vertex(mesh, 4).setPosition((1.0, 0.0, 0.0), perComponent=True)
         self.assertEqual(self.points(mesh), before)
 
     def test_singular_world_matrix(self):
@@ -687,12 +687,12 @@ class PointComponentSetterErrorTest(_ErrorCase):
         y, z = vertex.getPosition().y, vertex.getPosition().z
         vertex.setPosition(3.0, axis="x")
         self.assertSequenceAlmostEqual(vertex.getPosition(), (3.0, y, z))
-        Vertices(mesh, [0, 1]).setPosition([5.0, 6.0], axis="z", each=True)
+        Vertices(mesh, [0, 1]).setPosition([5.0, 6.0], axis="z", perComponent=True)
         self.assertSequenceAlmostEqual([p.z for p in Vertices(mesh, [0, 1]).getPosition()], [5.0, 6.0])
         # relative=True は今の値に足す(axis と一緒なら、その成分だけ)。
         vertex.setPosition(0.5, axis="x", relative=True)
         self.assertSequenceAlmostEqual(vertex.getPosition(), (3.5, y, z))
-        Vertices(mesh, [0, 1]).setPosition([(0.0, 0.0, 1.0), (0.0, 0.0, -1.0)], each=True, relative=True)
+        Vertices(mesh, [0, 1]).setPosition([(0.0, 0.0, 1.0), (0.0, 0.0, -1.0)], perComponent=True, relative=True)
         self.assertSequenceAlmostEqual([p.z for p in Vertices(mesh, [0, 1]).getPosition()], [6.0, 5.0])
 
 
@@ -712,7 +712,7 @@ class UVSetterErrorTest(_ErrorCase):
             ("UVs.setPosition axis=v", functools.partial(uvs.setPosition, axis="v")),
             (
                 "UVs.setPosition each",
-                lambda value, **kwargs: uvs.setPosition([(value, value)] * 2 if isinstance(value, (int, float)) else value, each=True, **kwargs),
+                lambda value, **kwargs: uvs.setPosition([(value, value)] * 2 if isinstance(value, (int, float)) else value, perComponent=True, **kwargs),
             ),
         )
 
@@ -727,10 +727,10 @@ class UVSetterErrorTest(_ErrorCase):
                         call(*args, **kwargs)
                     self.assertEqual(self.uvs(mesh), before)
         uvs = UVs(mesh, [0, 4])
-        each = functools.partial(uvs.setPosition, each=True)
+        each = functools.partial(uvs.setPosition, perComponent=True)
         for name, call, error, value in (
-            ("UVs.setPosition axis=u each", functools.partial(uvs.setPosition, axis="u", each=True), ValueError, [0.5]),
-            ("UVs.setPosition axis=v each", functools.partial(uvs.setPosition, axis="v", each=True), ValueError, [0.5, 0.5, 0.5]),
+            ("UVs.setPosition axis=u each", functools.partial(uvs.setPosition, axis="u", perComponent=True), ValueError, [0.5]),
+            ("UVs.setPosition axis=v each", functools.partial(uvs.setPosition, axis="v", perComponent=True), ValueError, [0.5, 0.5, 0.5]),
             ("UVs.setPosition each", each, ValueError, [(0.5, 0.5)]),
             ("UVs.setPosition each", each, ValueError, [(0.5,), (0.5,)]),
             ("UVs.setPosition each", each, TypeError, "uv"),
@@ -739,7 +739,7 @@ class UVSetterErrorTest(_ErrorCase):
             ("UVs.setPosition each", each, TypeError, (0.5, 0.5)),
             ("UVs.setPosition", uvs.setPosition, TypeError, [(0.1, 0.2), (0.3, 0.4)]),
             ("UVs.setPosition axis=u", functools.partial(uvs.setPosition, axis="u"), TypeError, [0.1, 0.2]),
-            ("UVs.setPosition axis=u each", functools.partial(uvs.setPosition, axis="u", each=True), TypeError, 0.5),
+            ("UVs.setPosition axis=u each", functools.partial(uvs.setPosition, axis="u", perComponent=True), TypeError, 0.5),
             # axis の型と名前。
             ("UVs.setPosition axis=0", functools.partial(uvs.setPosition, axis=0), TypeError, 0.5),
             ("UVs.setPosition axis=x", functools.partial(uvs.setPosition, axis="x"), ValueError, 0.5),

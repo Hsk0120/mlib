@@ -63,19 +63,19 @@ def _require_quaternion(value: om2.MQuaternion, name: str) -> om2.MQuaternion:
     """
     ...
 
-def _roll_bend_axes(aimAxis: str, upAxis: str) -> tuple[om2.MVector, om2.MVector, om2.MVector]:
+def _roll_bend_axes(aim_axis: str, up_axis: str) -> tuple[om2.MVector, om2.MVector, om2.MVector]:
     """ロール・曲げの分解に使う、向ける軸・アップ軸・横の軸(``aim × up``)を返す。
 
     Args:
-        aimAxis (str): ボーンの向きの軸。``"x"``・``"-y"`` 等。
-        upAxis (str): アップ軸。aimAxisと別の軸。
+        aim_axis (str): ボーンの向きの軸。``"x"``・``"-y"`` 等。
+        up_axis (str): アップ軸。aim_axisと別の軸。
 
     Returns:
         tuple[om2.MVector, om2.MVector, om2.MVector]: (aim, up, side)。どれも長さ1。
 
     Raises:
-        TypeError: aimAxis・upAxisが文字列でない場合。
-        ValueError: 軸の名前が不正、またはaimAxisとupAxisが同じ軸(符号違いを含む)の場合。
+        TypeError: aim_axis・up_axisが文字列でない場合。
+        ValueError: 軸の名前が不正、またはaim_axisとup_axisが同じ軸(符号違いを含む)の場合。
     """
     ...
 
@@ -369,18 +369,18 @@ class Quaternion(om2.MQuaternion):
         """
         ...
     @classmethod
-    def fromRollBend(cls, roll: float, bendH: float, bendV: float, *, aimAxis: str = ..., upAxis: str = ..., unit: str | None = ...) -> Quaternion:
+    def fromRollBend(cls, roll: float, horizontalBend: float, verticalBend: float, *, aimAxis: str = ..., upAxis: str = ..., unit: str | None = ...) -> Quaternion:
         """ロール(捻り)と、横・縦の曲げの角度から、回転のクォータニオンを作る。
 
         :meth:`asRollBend` の逆の計算になる。aimAxis周りにrollだけ捻ってから、aimAxisを曲げる回転を作る
         (om2の積の順序で ``捻り * 曲げ``)。
-        曲げは、upAxis周りのbendHと、横の軸(``aimAxis × upAxis``)周りのbendVの組で表す。
+        曲げは、upAxis周りのhorizontalBendと、横の軸(``aimAxis × upAxis``)周りのverticalBendの組で表す。
         片方が0なら、もう片方の軸周りの回転そのものになる。
 
         Args:
             roll (float): aimAxis周りの捻りの角度。
-            bendH (float): upAxis周りの曲げの角度。aimAxisを横の軸の負の側へ倒す向きが正。
-            bendV (float): 横の軸周りの曲げの角度。aimAxisをupAxisの側へ倒す向きが正。
+            horizontalBend (float): upAxis周りの曲げの角度。aimAxisを横の軸の負の側へ倒す向きが正。
+            verticalBend (float): 横の軸周りの曲げの角度。aimAxisをupAxisの側へ倒す向きが正。
             aimAxis (str): ボーンの向きの軸。``"x"``・``"y"``・``"z"``・``"-x"``・``"-y"``・``"-z"`` のどれか。既定は ``"x"``。
             upAxis (str): アップ軸。aimAxisと違う軸にする。既定は ``"y"``。
             unit (str | None): 角度の単位。``"rad"`` はラジアン、``"deg"`` は度。既定は ``"rad"`` (数学型の生成の決まり)。

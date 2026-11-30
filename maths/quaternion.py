@@ -72,24 +72,24 @@ def _require_quaternion(value, name):
     return value
 
 
-def _roll_bend_axes(aimAxis, upAxis):
+def _roll_bend_axes(aim_axis, up_axis):
     """ロール・曲げの分解に使う、向ける軸・アップ軸・横の軸(``aim × up``)を返す。
 
     Args:
-        aimAxis (str): ボーンの向きの軸。``"x"``・``"-y"`` 等。
-        upAxis (str): アップ軸。aimAxisと別の軸。
+        aim_axis (str): ボーンの向きの軸。``"x"``・``"-y"`` 等。
+        up_axis (str): アップ軸。aim_axisと別の軸。
 
     Returns:
         tuple[om2.MVector, om2.MVector, om2.MVector]: (aim, up, side)。どれも長さ1。
 
     Raises:
-        TypeError: aimAxis・upAxisが文字列でない場合。
-        ValueError: 軸の名前が不正、またはaimAxisとupAxisが同じ軸(符号違いを含む)の場合。
+        TypeError: aim_axis・up_axisが文字列でない場合。
+        ValueError: 軸の名前が不正、またはaim_axisとup_axisが同じ軸(符号違いを含む)の場合。
     """
-    aim_index, aim_sign = _axis_name(aimAxis, "aimAxis")
-    up_index, up_sign = _axis_name(upAxis, "upAxis")
+    aim_index, aim_sign = _axis_name(aim_axis, "aimAxis")
+    up_index, up_sign = _axis_name(up_axis, "upAxis")
     if aim_index == up_index:
-        raise ValueError("aimAxisとupAxisは別の軸で指定してください")
+        raise ValueError("aim_axisとup_axisは別の軸で指定してください")
     aim = _MVector()
     aim[aim_index] = aim_sign
     up = _MVector()
@@ -500,18 +500,18 @@ class Quaternion(om2.MQuaternion):
         return result
 
     @classmethod
-    def fromRollBend(cls, roll, bendH, bendV, *, aimAxis="x", upAxis="y", unit="rad"):
+    def fromRollBend(cls, roll, horizontalBend, verticalBend, *, aimAxis="x", upAxis="y", unit="rad"):
         """ロール(捻り)と、横・縦の曲げの角度から、回転のクォータニオンを作る。
 
         :meth:`asRollBend` の逆の計算になる。aimAxis周りにrollだけ捻ってから、aimAxisを曲げる回転を作る
         (om2の積の順序で ``捻り * 曲げ``)。
-        曲げは、upAxis周りのbendHと、横の軸(``aimAxis × upAxis``)周りのbendVの組で表す。
+        曲げは、upAxis周りのhorizontalBendと、横の軸(``aimAxis × upAxis``)周りのverticalBendの組で表す。
         片方が0なら、もう片方の軸周りの回転そのものになる。
 
         Args:
             roll (float): aimAxis周りの捻りの角度。
-            bendH (float): upAxis周りの曲げの角度。aimAxisを横の軸の負の側へ倒す向きが正。
-            bendV (float): 横の軸周りの曲げの角度。aimAxisをupAxisの側へ倒す向きが正。
+            horizontalBend (float): upAxis周りの曲げの角度。aimAxisを横の軸の負の側へ倒す向きが正。
+            verticalBend (float): 横の軸周りの曲げの角度。aimAxisをupAxisの側へ倒す向きが正。
             aimAxis (str): ボーンの向きの軸。``"x"``・``"y"``・``"z"``・``"-x"``・``"-y"``・``"-z"`` のどれか。既定は ``"x"``。
             upAxis (str): アップ軸。aimAxisと違う軸にする。既定は ``"y"``。
             unit (str | None): 角度の単位。``"rad"`` はラジアン、``"deg"`` は度。既定は ``"rad"`` (数学型の生成の決まり)。
@@ -527,8 +527,8 @@ class Quaternion(om2.MQuaternion):
         """
         unit = _angle_unit(unit, "rad")
         roll = _to_radians(_finite(roll, "roll"), unit)
-        horizontal = math.tan(_to_radians(_finite(bendH, "bendH"), unit) / 2.0)
-        vertical = math.tan(_to_radians(_finite(bendV, "bendV"), unit) / 2.0)
+        horizontal = math.tan(_to_radians(_finite(horizontalBend, "horizontalBend"), unit) / 2.0)
+        vertical = math.tan(_to_radians(_finite(verticalBend, "verticalBend"), unit) / 2.0)
         aim, up, side = _roll_bend_axes(aimAxis, upAxis)
         # 曲げの角度は半角の正接で表す(asRollBendの逆変換)。曲げた後のaimの向きを求める。
         denominator = 1.0 + horizontal * horizontal + vertical * vertical

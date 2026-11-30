@@ -23,12 +23,12 @@ class _Case(unittest.TestCase):
         self.joints = [mlib.getNode(name) for name in joints]
         mesh = cmds.polyCube(name="rowEditMesh", constructionHistory=False)[0]
         self.skin = mlib.getNode(cmds.skinCluster(joints, mesh, toSelectedBones=True)[0])
-        self.skin.setWeights(self.joints, ROWS, vertices=[0, 1, 2, 3], rows=True)
+        self.skin.setWeights(self.joints, ROWS, components=[0, 1, 2, 3], rows=True)
         self.others = self.rows([4, 5, 6, 7])
         cmds.flushUndo()
 
     def rows(self, vertices):
-        return self.skin.getWeights(self.joints, vertices=vertices, rows=True)
+        return self.skin.getWeights(self.joints, components=vertices, rows=True)
 
     def assertRowsAlmostEqual(self, actual, expected, places=6):
         for row, wanted in zip(actual, expected):

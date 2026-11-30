@@ -103,7 +103,7 @@ class NextAvailableParityTest(_Case):
         cmds.setAttr(attr + "[0]", 1)
         multi = mlib.getPlug(attr)
         self.assertEqual(multi.getNextAvailable().getIndex(), 0)
-        self.assertEqual(multi.getNextAvailable(vacant=True).getIndex(), 1)
+        self.assertEqual(multi.getNextAvailable(unusedIndexOnly=True).getIndex(), 1)
 
     def test_undo_once(self):
         """nextAvailableの接続は1回のUndoで戻る。fastはUndoに積まない。"""

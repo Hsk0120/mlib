@@ -174,7 +174,7 @@ def _expect_remove_knot(case, call):
     fn = _fn(call.target)
     knots = list(fn.knotsInU() if call.kwargs.get("direction", "u") == "u" else fn.knotsInV())
     case.assertEqual(len(knots), 8)
-    case.assertNotIn(call.kwargs["parameter"], knots)
+    case.assertNotIn(call.kwargs["knotValue"], knots)
 
 
 def _expect_patch_shaders(case, call):
@@ -193,8 +193,8 @@ def _expect_set_uv_data(case, call):
     case.assertIsNone(call.result)
     uvs, counts, indices = _uv_data(_fn(call.target))
     case.assertSequenceAlmostEqual([value for uv in uvs for value in uv], [float(value) for uv in call.kwargs["uvs"] for value in uv])
-    case.assertEqual(counts, list(call.kwargs["counts"]))
-    case.assertEqual(indices, list(call.kwargs["indices"]))
+    case.assertEqual(counts, list(call.kwargs["uvCounts"]))
+    case.assertEqual(indices, list(call.kwargs["uvIndices"]))
 
 
 def _expect_clear_uv(case, call):
@@ -275,7 +275,7 @@ def _expect_at_param(case, call):
     kwargs = call.kwargs
     fn = _fn(call.target)
     u, v, space = kwargs["u"], kwargs["v"], _space(kwargs)
-    what = kwargs.get("what", "point")
+    what = kwargs.get("resultType", "point")
     result = call.result
     if what == "point":
         case.assertSequenceAlmostEqual(result, list(fn.getPointAtParam(u, v, space))[:3], places=5)
@@ -308,7 +308,7 @@ def _expect_area(case, call):
 
 def _at_param_conflict(kwargs):
     """secondOrder=True は what="derivatives"、aimAxis・upAxis は what="matrix" のときだけ。"""
-    what = kwargs.get("what", "point")
+    what = kwargs.get("resultType", "point")
     if kwargs.get("secondOrder") is True and what != "derivatives":
         return True
     return what != "matrix" and ("aimAxis" in kwargs or "upAxis" in kwargs)
@@ -346,9 +346,9 @@ METHODS = (
         "removeKnot",
         _make_surface,
         args=(0.5,),
-        values={"parameter": (0.5, 0.25, 0.75, 0.0, 1.0, 0.3), "direction": ("u", "v", "w")},
-        replace=("parameter", "direction"),
-        invalid={"parameter": ("a", float("nan"), float("inf"), None), "direction": ("w", "U", 1.5, None)},
+        values={"knotValue": (0.5, 0.25, 0.75, 0.0, 1.0, 0.3), "direction": ("u", "v", "w")},
+        replace=("knotValue", "direction"),
+        invalid={"knotValue": ("a", float("nan"), float("inf"), None), "direction": ("w", "U", 1.5, None)},
         expect=_expect_remove_knot,
         state=_shape_state,
         limit=30,
@@ -362,14 +362,14 @@ METHODS = (
         kwargs={"fast": True},
         values={
             "uvs": (UVS, [list(uv) for uv in UVS], ((0.0, 0.0), (0.5, 0.0), (0.5, 0.5), (0.0, 0.5), (1, 1)), ((0.25, 0.75),)),
-            "counts": ([4], (4,), [0]),
-            "indices": ([0, 1, 2, 3], (3, 2, 1, 0), [0, 0, 0, 0], []),
+            "uvCounts": ([4], (4,), [0]),
+            "uvIndices": ([0, 1, 2, 3], (3, 2, 1, 0), [0, 0, 0, 0], []),
         },
-        replace=("uvs", "counts", "indices"),
+        replace=("uvs", "uvCounts", "uvIndices"),
         invalid={
             "uvs": ((), [(0.0, 0.0, 0.0)] * 4, [(float("nan"), 0.0)] * 4, "abc", None, [("a", 0.0)] * 4),
-            "counts": ([4, 4], [5], [4.0], ["a"], None),
-            "indices": ([0, 1, 2, 9], [0, 1, 2], [-1, 0, 1, 2], [0.0, 1.0, 2.0, 3.0], None),
+            "uvCounts": ([4, 4], [5], [4.0], ["a"], None),
+            "uvIndices": ([0, 1, 2, 9], [0, 1, 2], [-1, 0, 1, 2], [0.0, 1.0, 2.0, 3.0], None),
             "fast": (1, "yes", False),
         },
         expect=_expect_set_uv_data,
@@ -450,10 +450,10 @@ METHODS = (
         "getAtParam",
         _make_surface,
         args=(0.5, 0.5),
-        kwargs={"what": "matrix"},
+        kwargs={"resultType": "matrix"},
         values={"u": (0.0, 0.3, 1.0, 1), "v": (0.0, 0.7, 1.0), "aimAxis": AXES, "upAxis": AXES},
         replace=("u", "v", "aimAxis", "upAxis"),
-        invalid={"u": PARAM_INVALID, "v": PARAM_INVALID, "what": ("position", 1.5, None), "aimAxis": ("w", 1.5, None), "upAxis": ("w", 1.5, None)},
+        invalid={"u": PARAM_INVALID, "v": PARAM_INVALID, "resultType": ("position", 1.5, None), "aimAxis": ("w", 1.5, None), "upAxis": ("w", 1.5, None)},
         conflicts=(SPACE, _at_param_conflict),
         expect=_expect_at_param,
         limit=150,

@@ -335,7 +335,7 @@ class BlendShape(GeometryFilter):
                 (Mayaはロックを見ずに追加するため、追加する前に確かめる)、またはMayaが追加を拒否した場合。
         """
         ...
-    def addTarget(self, mesh: str | Node, *, name: str | None = ..., base: str | Node | None = ..., index: int | None = ..., fullWeight: float = ..., inBetween: str | int | Plug | None = ..., relative: bool = ...) -> Plug:
+    def addTarget(self, geometry: str | Node, *, name: str | None = ..., base: str | Node | None = ..., index: int | None = ..., fullWeight: float = ..., inBetween: str | int | Plug | None = ..., relative: bool = ...) -> Plug:
         """指定したベースへターゲット形状を追加する。``inBetween`` を渡すと、すでにあるターゲットへin-betweenを追加する。
 
         ターゲットの追加(既定):
@@ -353,7 +353,7 @@ class BlendShape(GeometryFilter):
         fast引数は持たない(デフォーマーの接続とターゲット登録をcmdsで更新するため)。
 
         Args:
-            mesh (str | Node): ターゲット(in-between)の形状、またはそのTransform。in-betweenはベースと頂点数が同じメッシュ。
+            geometry (str | Node): ターゲット(in-between)の形状、またはそのTransform。in-betweenはベースと頂点数が同じメッシュ。
             name (str | None): ターゲット名。新しい番号ではNoneならMayaの既定名。共有番号では既存名だけを指定できる。
             base (str | Node | None): 登録済みのベース形状かそのTransform。Noneなら先頭のベース
                 (in-betweenでは論理番号がいちばん小さいベース)。既定はNone。
@@ -511,7 +511,7 @@ class BlendShape(GeometryFilter):
             weights (Sequence[float] | dict[int, float]): 頂点数と同じ数の値、または頂点番号から値への辞書。
             base (str | Node | None): ベースの形状、またはそのTransform。Noneなら論理番号がいちばん小さいベースを使う。既定はNone。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。ベースのウェイトでは、有限な値かも確かめる。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。ベースのウェイトでは、有限な値かも確かめる。
 
         Returns:
             None: 値を返さない。
@@ -557,7 +557,7 @@ class BlendShape(GeometryFilter):
             fullWeight (float): 項目のウェイト。既定は1.0。addTargetで別のfullWeightを指定した本体にも、その値を指定する。
             disconnect (bool): Trueなら、ターゲット形状の接続を外してから書き込む。既定はFalse。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -607,7 +607,7 @@ class BlendShape(GeometryFilter):
             disconnect (bool): Trueなら、ターゲット形状の接続を外してから書き込む。既定はFalse。
             tolerance (float | None): この長さ(cm)以下の変位を取り除く。0以上の有限な数値。既定はNone。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -894,11 +894,11 @@ class BlendShape(GeometryFilter):
             ValueError: ベースが無い、またはこのblendShapeのベースでない場合。
         """
         ...
-    def _base_shape(self, bi: int) -> Node:
+    def _base_shape(self, base_index: int) -> Node:
         """ベースの論理番号のメッシュを返す。
 
         Args:
-            bi (int): ベースの論理番号。
+            base_index (int): ベースの論理番号。
 
         Returns:
             Node: ベースのメッシュ(Mesh)。
@@ -907,11 +907,11 @@ class BlendShape(GeometryFilter):
             TypeError: ベースがメッシュでない場合。
         """
         ...
-    def _vertex_count(self, bi: int) -> int:
+    def _vertex_count(self, base_index: int) -> int:
         """ベースの頂点数を返す。
 
         Args:
-            bi (int): ベースの論理番号。
+            base_index (int): ベースの論理番号。
 
         Returns:
             int: 頂点数。
@@ -920,11 +920,11 @@ class BlendShape(GeometryFilter):
             TypeError: ベースがメッシュでない場合。
         """
         ...
-    def _require_vertex_count(self, bi: int, shape: Node):
+    def _require_vertex_count(self, base_index: int, shape: Node):
         """形状の頂点数がベースと同じことを確かめる。
 
         Args:
-            bi (int): ベースの論理番号。
+            base_index (int): ベースの論理番号。
             shape (Node): 比べるメッシュ。
 
         Raises:
@@ -970,11 +970,11 @@ class BlendShape(GeometryFilter):
             int: 空いている論理番号。
         """
         ...
-    def _symmetry_settings(self, bi: int, space: str, edge: str | Edge | None) -> tuple[int, str | None]:
+    def _symmetry_settings(self, base_index: int, space: str, edge: str | Edge | None) -> tuple[int, str | None]:
         """操作時の対称空間とベース上の基準エッジを検証する。
 
         Args:
-            bi (int): ベースの論理番号。
+            base_index (int): ベースの論理番号。
             space (str): objectまたはtopology。
             edge (str | Edge | None): topologyの基準エッジ。
 
@@ -982,11 +982,11 @@ class BlendShape(GeometryFilter):
             tuple[int, str | None]: Mayaの空間番号と完全パスのエッジ名。
         """
         ...
-    def _mirror_axis_name(self, bi: int, index: int, axis: str | int) -> str:
+    def _mirror_axis_name(self, base_index: int, index: int, axis: str | int) -> str:
         """ミラー・反転の条件を確かめ、Mayaのsymmetryの軸名を返す。
 
         Args:
-            bi (int): ベースの論理番号。
+            base_index (int): ベースの論理番号。
             index (int): ターゲットの論理番号。
             axis (str | int): 軸の指定。
 
@@ -1030,35 +1030,35 @@ class BlendShape(GeometryFilter):
         """
         ...
     @staticmethod
-    def _group_path(bi: int, index: int) -> str:
+    def _group_path(base_index: int, target_index: int) -> str:
         """ターゲットのグループのパスを返す。
 
         Args:
-            bi (int): ベースの論理番号。
-            index (int): ターゲットの論理番号。
+            base_index (int): ベースの論理番号。
+            target_index (int): ターゲットの論理番号。
 
         Returns:
-            str: ``inputTarget[bi].inputTargetGroup[index]``。
+            str: ``inputTarget[base_index].inputTargetGroup[target_index]``。
         """
         ...
     @classmethod
-    def _item_path(cls, bi: int, index: int, item: int) -> str:
+    def _item_path(cls, base_index: int, target_index: int, item_index: int) -> str:
         """ターゲットの項目のパスを返す。
 
         Args:
-            bi (int): ベースの論理番号。
-            index (int): ターゲットの論理番号。
-            item (int): 項目の論理番号。
+            base_index (int): ベースの論理番号。
+            target_index (int): ターゲットの論理番号。
+            item_index (int): 項目の論理番号。
 
         Returns:
-            str: ``inputTarget[bi].inputTargetGroup[index].inputTargetItem[item]``。
+            str: ``inputTarget[base_index].inputTargetGroup[target_index].inputTargetItem[item_index]``。
         """
         ...
-    def _item_indices(self, bi: int, index: int) -> list[int]:
+    def _item_indices(self, base_index: int, index: int) -> list[int]:
         """ターゲットのそのベースの項目の論理番号を昇順で返す。
 
         Args:
-            bi (int): ベースの論理番号。
+            base_index (int): ベースの論理番号。
             index (int): ターゲットの論理番号。
 
         Returns:
@@ -1114,12 +1114,12 @@ class BlendShape(GeometryFilter):
             check (bool): Trueなら、書き込む前に、書き込めるかを確かめる。
         """
         ...
-    def _vertex_indices(self, vertices: int | Vertex | Vertices | Iterable[int | Vertex], bi: int) -> list[int]:
+    def _vertex_indices(self, vertices: int | Vertex | Vertices | Iterable[int | Vertex], base_index: int) -> list[int]:
         """頂点の指定を、ベースの範囲内の頂点番号にする。
 
         Args:
             vertices (int | Vertex | Vertices | Iterable[int | Vertex]): 頂点の指定。
-            bi (int): ベースの論理番号。
+            base_index (int): ベースの論理番号。
 
         Returns:
             list[int]: 頂点番号。

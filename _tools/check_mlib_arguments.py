@@ -19,12 +19,14 @@
 - A016: 同じ名前の引数で、型の中身は同じなのに並びだけが違う(``Node | str`` と ``str | Node``。多い方の並びへ揃える)
 - A014: キーワード専用の引数の並びが決まりと違う(その他 → fast → check → safe → 位置引数の短縮名。
   キーワード専用の引数の短縮名は、元の名前の直後)
+- A017: 採用済みのメソッド別の引数名と違う(--fixで定義・本文・docstringを補正する。呼出し側は別途更新する)
+- A018: 公開引数名がlowerCamelCaseでない
 - A015: ``Args:`` の並びが署名の順と違う(短縮名は元の名前の直後)
 
 ast だけを使うため通常の Python で実行でき、mlib や Maya を import しない。``core/`` は内部の実装なので見ない。
 
 --check  違反を一覧表示する(違反があれば終了コード1)。
---fix    動きを変えずに直せるもの(A010 の None・A011 の追記・A012・A013・A014・A015・A016)を書き込み、引数の一覧のページを作り直して、残りを表示する。
+--fix    採用済みの公開引数名(A017)と書式(A010 の None・A011 の追記・A012・A013・A014・A015・A016)を書き込み、引数の一覧のページを作り直して、残りを表示する。
 --list   引数名ごとの使われ方(か所・受け方・既定値・型)を表示する。名前を渡すとその名前だけを、使う def つきで表示する。
 --rst    引数の一覧のページ(reStructuredText)を、指定したファイルへ書く。
 """
@@ -96,7 +98,8 @@ PENDING = "未決(2026-11-27): "
 _KIND = "種類を選ぶ引数で、選べる種類と既定はメソッドごとに違う"
 _VALUE = "そのメソッドの主な値。何を指すかはメソッドごとに違う"
 _MAYA = "Maya のフラグをそのまま受ける入口"
-_CHECK = "Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。"
+_CHECK = "Trueなら、この操作の追加の事前検査を行う。既定はFalse。"
+_CHECK_PREVIOUS = "Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。"
 _CHECK_OLD = "Trueなら、書き込む前に、書き込めるか(ロック・入力の接続が無いか)を確かめて、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。"
 _MATHS = "数学型は om2 と同じ位置引数のまま"
 
@@ -105,7 +108,7 @@ ARGUMENTS = {
     # どのメソッドでも同じ働きの引数。
     "fast": Argument("TrueならUndoなしのOpenMaya更新。", kind="keyword", default="False", type="bool", text="TrueならUndoなしのOpenMaya更新。既定はFalse。"),
     "check": Argument(
-        "書き込む前に、値と書き込み先を確かめる。",
+        "操作ごとの追加の事前検査を有効にする。",
         kind="keyword",
         default="False",
         type="bool",
@@ -218,7 +221,7 @@ ARGUMENTS = {
     "aimAxis": Argument("向ける軸。", kind="keyword", default="'x'"),
     "upAxis": Argument("上へ向ける軸。", kind="keyword", default="'y'"),
     "zeroScaleOrient": Argument("scaleOrient を0にする。", kind="keyword"),
-    "missing": Argument("無くなった対象の扱い。", kind="keyword"),
+    "onMissing": Argument("無くなった対象の扱い。", kind="keyword"),
     "nameMap": Argument(
         "名前空間を除いた名前の対応表。",
         kind="keyword",
@@ -233,7 +236,7 @@ ARGUMENTS = {
     "indices": Argument("対象の番号。None は全部。", kind="positional", default="None"),
     # 種類を選ぶ引数。選べる値と既定はメソッドごとに違う。
     "kind": Argument("対象の種類を名前で選ぶ。", kind="keyword", default=VARIES, type="str", reason=_KIND),
-    "what": Argument("取得するものを名前で選ぶ。", kind="keyword", default=VARIES, type="str", reason=_KIND),
+    "resultType": Argument("取得するものを名前で選ぶ。", kind="keyword", default=VARIES, type="str", reason=_KIND),
     "type": Argument(
         "ノード型・アトリビュートの型・返すコンポーネントの種類。",
         kind="keyword",
@@ -281,6 +284,9 @@ ARGUMENTS = {
         reason="Transform の段の番号と、Maya のフラグの短縮名",
     ),
     "nodes": Argument("対象のノードの並び。None は指定なし。", kind="positional", default="None"),
+    "targets": Argument("操作の対象。", kind="positional", default=VARIES, reason="選択を使うコマンドはNone、ブレンドシェイプの初期ターゲットは空の並び"),
+    "componentType": Argument("返すコンポーネントの種類。", kind="keyword", default=VARIES, reason="各メソッドの既定は自身と同じ種類"),
+    "components": Argument("対象のコンポーネント。", kind="keyword", default="None", kindAllowed={"Transform.centerPivot": "ピボットの中心を求める主対象"}),
     "members": Argument("対象のメンバーの並び。None は指定なし。", kind="positional", default="None"),
     "items": Argument("対象の並び。None は指定なし。", kind="positional", default="None"),
     "names": Argument("名前の並び。None は指定なし。", kind="positional", default="None"),
@@ -289,7 +295,7 @@ ARGUMENTS = {
         "入力側を対象にする指定(bool)、または元になるもの。", kind="positional", default=VARIES, reason="接続の向きの bool と、元になるものの指定"
     ),
     "geometry": Argument("対象の形状。", kind="positional"),
-    "weights": Argument("ウェイトの値、またはウェイトのファイル。", kind="positional", default="None"),
+    "weights": Argument("ウェイトの値。", kind="positional", default="None"),
     "degree": Argument("カーブ・サーフェスの次数。", kind="positional", default="3", defaultAllowed={"NurbsCurve.rebuild": "None は今の次数のまま"}),
     "normal": Argument("法線の向き。", kind="positional", default=VARIES, reason="作る円の向きと、書き込む法線"),
     "radius": Argument("半径。", kind="positional"),
@@ -298,7 +304,7 @@ ARGUMENTS = {
         "カーブ(ノード)、またはイージングの種類の名前。", kind="positional", default=VARIES, reason="ノードを受けるものと、イージングの名前を受けるものがある"
     ),
     "up": Argument("上の向きのベクトル。", kind="positional", default=VARIES, reason="None は自動で決める"),
-    "to": Argument("終わりのノード・移す先。", kind="positional"),
+    "to": Argument("duplicateのtransformsOnlyの短縮名。", kind="keyword"),
     "namespace": Argument("名前空間。None は今のまま・付けない。", kind="positional", default="None"),
     "layer": Argument("アニメーションレイヤー。None はレイヤーを通さない。", kind="positional"),
     "maxDistance": Argument("探す距離の上限。None は制限なし。", kind="positional", default="None"),
@@ -571,6 +577,33 @@ def decorator_name(node):
     return ast.unparse(node)
 
 
+def is_public(name):
+    """名前が公開defか判定する。特殊メソッドは公開として扱う。"""
+    if name.startswith("__") and name.endswith("__"):
+        return True
+    return not name.startswith("_")
+
+
+def iter_public_functions(tree):
+    """モジュール直下と公開クラス(入れ子を含む)の公開defを(修飾名, ノード)で返す。"""
+    pending = [(tree, "")]
+    while pending:
+        node, prefix = pending.pop()
+        for child in ast.iter_child_nodes(node):
+            if isinstance(child, ast.ClassDef) and is_public(child.name):
+                pending.append((child, prefix + child.name + "."))
+            elif isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)) and is_public(child.name):
+                yield prefix + child.name, child
+            elif isinstance(child, (ast.If, ast.Try, ast.With)):
+                # 条件付き定義・try内の定義も同じ階層の公開defとして扱う。
+                pending.append((child, prefix))
+
+
+def invalid_parameter_name(name):
+    """公開引数の表記がlowerCamelCaseから外れるかを返す。"""
+    return not name.startswith("_") and re.fullmatch(r"[a-z][a-zA-Z0-9]*", name) is None
+
+
 def is_checked(node):
     """検査する def か(公開の名前か ``__init__`` で、property・setter・overload でない)。"""
     if node.name.startswith("_") and node.name != "__init__":
@@ -604,13 +637,9 @@ def collect(root, files=None):
         tree = ast.parse(text, filename=str(path))
         parts = path.relative_to(root).parts
         package = parts[0] if len(parts) > 1 else "root"
-        for node in tree.body:
-            if isinstance(node, FUNCTIONS) and is_checked(node) and node.name != "__init__":
-                functions.append(Function(path, package, node.name, node, lines))
-            elif isinstance(node, ast.ClassDef):
-                functions.extend(
-                    Function(path, package, f"{node.name}.{item.name}", item, lines) for item in node.body if isinstance(item, FUNCTIONS) and is_checked(item)
-                )
+        for owner, node in iter_public_functions(tree):
+            if is_checked(node) and owner != "__init__":
+                functions.append(Function(path, package, owner, node, lines))
     return functions
 
 
@@ -760,6 +789,80 @@ def allowed_reason(function, table, used, key):
     return None
 
 
+# 意味を照合して採用した改名だけを、定義のあるモジュールと公開名で指定する。
+PARAMETER_RENAMES = {
+    ("cmds", "createJointChain"): {"up": "upVector"},
+    ("cmds", "bakeDeformer"): {"source": "sourceMesh", "skeleton": "sourceSkeleton", "destination": "destinationMesh"},
+    ("cmds", "bindSkin"): {"weights": "weightsFile", "joints": "influences"},
+    ("cmds", "delete"): {"nodes": "targets"},
+    ("cmds", "findCycles"): {"nodes": "targets"},
+    ("cmds", "getNode"): {"value": "target"},
+    ("cmds", "getPlug"): {"value": "target"},
+    ("cmds", "isNodeType"): {"type": "nodeType"},
+    ("cmds", "select"): {"nodes": "targets"},
+    ("common", "DrivenKey.setKey"): {"value": "drivenValue"},
+    ("common", "Keyframe.getValue"): {"input": "readInput"},
+    ("common", "Keyframes.getValues"): {"input": "readInput"},
+    ("common", "Plugin.ensureNodePlugin"): {"type": "nodeType"},
+    ("common", "PluginPackage.getMessage"): {"found": "foundVersion"},
+    ("common", "ScalarGraph.condition"): {"yes": "ifTrue", "no": "ifFalse"},
+    ("common", "Selection.select"): {"missing": "onMissing"},
+    ("components", "Edge.getConnected"): {"type": "componentType"},
+    ("components", "Face.getConnected"): {"type": "componentType"},
+    ("components", "PointComponents.setPosition"): {"each": "perComponent"},
+    ("components", "UVs.setPosition"): {"each": "perComponent"},
+    ("components", "Vertex.getConnected"): {"type": "componentType"},
+    ("json", "NameMapping.__init__"): {"replace": "replacements"},
+    ("maths", "Matrix.extract"): {"what": "component"},
+    ("maths", "Matrix.transformPoint"): {"value": "point"},
+    ("maths", "Matrix.transformVector"): {"value": "vector"},
+    ("maths", "Quaternion.fromRollBend"): {"bendH": "horizontalBend", "bendV": "verticalBend"},
+    ("nodes", "BlendShape.addTarget"): {"mesh": "geometry"},
+    ("nodes", "Camera.getFieldOfView"): {"port": "viewportSize"},
+    ("nodes", "Constraint.getWeightPlugs"): {"aliases": "asAliasNames"},
+    ("nodes", "DagNode.getBindPoses"): {"influence": "asInfluence"},
+    ("nodes", "DagNode.getSkinClusters"): {"influence": "asInfluence"},
+    ("nodes", "DagNode.setDisplayType"): {"kind": "displayType"},
+    ("nodes", "GeometryFilter.copyDeformerWeightsTo"): {"other": "target", "geometryIndex": "sourceGeometryIndex", "otherGeometryIndex": "targetGeometryIndex"},
+    ("nodes", "Joint.getChainFromHere"): {"to": "endJoint"},
+    ("nodes", "Mesh.getClosestPoint"): {"what": "resultType"},
+    ("nodes", "Mesh.getVertexColors"): {"perFace": "perFaceVertex"},
+    ("nodes", "Mesh.getVertexNormals"): {"perFace": "perFaceVertex"},
+    ("nodes", "Mesh.setUVData"): {"counts": "uvCounts", "indices": "uvIndices"},
+    ("nodes", "Mesh.setVertexColors"): {"perFace": "perFaceVertex"},
+    ("nodes", "Node.hasFn"): {"fn": "fnType"},
+    ("nodes", "Node.isType"): {"type": "nodeType"},
+    ("nodes", "Nodes.__init__"): {"names": "nodes"},
+    ("nodes", "Nodes.callEach"): {"method": "methodName"},
+    ("nodes", "Nodes.getSkinClusters"): {"influence": "asInfluence"},
+    ("nodes", "NurbsCurve.getAtParam"): {"what": "resultType"},
+    ("nodes", "NurbsCurve.getLength"): {"param": "endParam"},
+    ("nodes", "NurbsCurve.reduceKnotMultiplicity"): {"parameter": "knotValue"},
+    ("nodes", "NurbsCurve.removeKnot"): {"parameter": "knotValue"},
+    ("nodes", "NurbsSurface.getAtParam"): {"what": "resultType"},
+    ("nodes", "NurbsSurface.removeKnot"): {"parameter": "knotValue"},
+    ("nodes", "NurbsSurface.setUVData"): {"counts": "uvCounts", "indices": "uvIndices"},
+    ("nodes", "Reference.getEdits"): {"what": "resultKind"},
+    ("nodes", "ShadingEngine.setShader"): {"output": "outputAttr"},
+    ("nodes", "SkinCluster.getBlendWeights"): {"vertices": "components"},
+    ("nodes", "SkinCluster.getWeights"): {"joints": "influences", "vertices": "components", "vertex": "component"},
+    ("nodes", "SkinCluster.removeInfluences"): {"joints": "influences"},
+    ("nodes", "SkinCluster.setBlendWeights"): {"vertices": "components"},
+    ("nodes", "SkinCluster.setInfluencesLocked"): {"joints": "influences"},
+    ("nodes", "SkinCluster.setWeights"): {"joints": "influences", "vertices": "components", "vertex": "component"},
+    ("nodes", "SkinCluster.unlockedInfluences"): {"joints": "influences"},
+    ("nodes", "Transform.getClosestAxisToVector"): {"refVector": "direction"},
+    ("nodes", "Transform.getPivot"): {"translation": "pivotTranslate"},
+    ("nodes", "Transform.setPivot"): {"translation": "pivotTranslate"},
+    ("plugs", "MultiPlug.getNextAvailable"): {"vacant": "unusedIndexOnly", "start": "startIndex"},
+    ("plugs", "MultiPlug.getNextAvailable.occupied"): {"value": "mplug"},
+    ("plugs", "Plug.disconnect"): {"other": "source"},
+    ("plugs", "Plug.getDescendants"): {"levels": "maxDepth"},
+    ("plugs", "Plug.isValid"): {"elements": "checkElementExists"},
+    ("root", "raiseWithNotify"): {"fromException": "cause"},
+}
+
+
 def check(functions):
     """集めた def を表と比べ、違反を返す。
 
@@ -778,6 +881,11 @@ def check(functions):
         aliases = function.aliases()
         positional_index = {param.name: index for index, param in enumerate(p for p in function.params if p.kind == "positional")}
         for param in function.params:
+            if invalid_parameter_name(param.name):
+                violations.append(Violation(function, "A018", f"{function.owner} の公開引数 {param.name} はlowerCamelCaseにする"))
+            new_name = PARAMETER_RENAMES.get((function.package, function.owner), {}).get(param.name)
+            if new_name:
+                violations.append(Violation(function, "A017", f"{function.owner} の {param.name} は {new_name} にする"))
             usages[param.name].append((function, param))
             spec = ARGUMENTS.get(param.name)
             label = f"{function.owner}({param.name})"
@@ -943,6 +1051,9 @@ def fixed_entry_lines(entry, param, spec, aliases, orders=None):
             changed = True
     is_alias = param.name in aliases
     if spec and spec.text:
+        if entry.name == "check" and _CHECK_PREVIOUS in lines[0] and text.startswith(_CHECK_PREVIOUS):
+            lines[0] = lines[0].replace(_CHECK_PREVIOUS, _CHECK, 1)
+            return lines, True
         replacement = spec.text if spec.whole and text != spec.text else spec.variants.get(text)
         if replacement:
             head = f"{entry.name} ({type_text}): " if type_text is not None else f"{entry.name}: "
@@ -1022,6 +1133,45 @@ def slot_text(lines, slot):
     return raw[start:end].decode("utf-8")
 
 
+def fix_parameter_names(path, functions):
+    """採用済みの引数と同じ束縛の参照、docstringの引数表記を更新する。"""
+    raw = path.read_bytes()
+    lines = raw.decode("utf-8").splitlines(keepends=True)
+    changed = False
+    for function in functions:
+        rules = PARAMETER_RENAMES.get((function.package, function.owner), {})
+        changes = {param.name: rules[param.name] for param in function.params if param.name in rules}
+        if not changes:
+            continue
+        nodes = [node for statement in function.node.body for node in ast.walk(statement)]
+        # 複数引数を元の署名で検査し、衝突や別の束縛があればその定義をまとめて見送る。
+        if any(isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda, ast.Global, ast.Nonlocal)) for node in nodes):
+            continue
+        if any(
+            isinstance(target, ast.Name) and target.id in changes for node in nodes if isinstance(node, ast.comprehension) for target in ast.walk(node.target)
+        ):
+            continue
+        used = {function.vararg, function.kwarg, *(item.name for item in function.params)}
+        used.update(node.id for node in nodes if isinstance(node, ast.Name))
+        if used.intersection(changes.values()) or len(set(changes.values())) != len(changes):
+            continue
+        references = [(param.node, param.name) for param in function.params if param.name in changes]
+        references.extend((node, node.id) for node in nodes if isinstance(node, ast.Name) and node.id in changes)
+        for node, old in sorted(references, key=lambda item: (item[0].lineno, item[0].col_offset), reverse=True):
+            index = node.lineno - 1
+            column = byte_column(lines[index], node.col_offset)
+            lines[index] = lines[index][:column] + changes[old] + lines[index][column + len(old) :]
+        if ast.get_docstring(function.node):
+            doc = function.node.body[0]
+            pattern = re.compile(r"\b(?:" + "|".join(map(re.escape, changes)) + r")\b", flags=re.ASCII)
+            for index in range(doc.lineno - 1, doc.end_lineno):
+                lines[index] = pattern.sub(lambda match, names=changes: names[match[0]], lines[index])
+        changed = True
+    if changed:
+        path.write_bytes("".join(lines).encode("utf-8"))
+    return changed
+
+
 def fix(functions):
     """直せるものを書き込み、直したファイルの数を返す。"""
     by_path = collections.defaultdict(list)
@@ -1030,8 +1180,11 @@ def fix(functions):
     count = 0
     orders = union_orders(functions)
     for path, items in by_path.items():
+        renamed = fix_parameter_names(path, items) if any((item.package, item.owner) in PARAMETER_RENAMES for item in items) else False
+        if renamed:
+            items = collect(PACKAGE_ROOT, [path])
         # 区画の列は UTF-8 のバイト数なので、文字の位置へ直してから書き換える。
-        if fix_file_bytes(path, items, orders):
+        if fix_file_bytes(path, items, orders) or renamed:
             count += 1
     return count
 
@@ -1150,7 +1303,7 @@ def render_rst(functions):
     ]
     for name in names:
         spec = ARGUMENTS[name]
-        out += [f"   * - :ref:`{name} <argument-{name}>`", f"     - {kind_text(spec)}", f"     - {default_text(spec)}", f"     - {spec.meaning}"]
+        out += [f"   * - :ref:`{name} <argument-{name}>`", f"     - {kind_text(spec)}", f"     - {default_text(spec)}".rstrip(), f"     - {spec.meaning}"]
     out += ["", "引数ごとの決まり", "----------------", ""]
     for name in names:
         spec = ARGUMENTS[name]

@@ -799,7 +799,7 @@ class Matrix(om2.MMatrix):
             ValueError: axisが軸の名前でない、または番号が0〜2でない場合。
         """
         ...
-    def extract(self, what: str) -> Matrix:
+    def extract(self, component: str) -> Matrix:
         """成分の1つだけを持つマトリクスを返す。
 
         - ``"translate"``: 平行移動(番号12〜14)だけ。3x3部分は単位マトリクス。分解しない。
@@ -813,14 +813,14 @@ class Matrix(om2.MMatrix):
         ``extract("scale") * extract("rotate") * extract("translate")`` が自身(誤差の範囲)になる。
 
         Args:
-            what (str): 取り出す成分。``"translate"``・``"rotate"``・``"scale"``・``"3x3"`` のどれか。
+            component (str): 取り出す成分。``"translate"``・``"rotate"``・``"scale"``・``"3x3"`` のどれか。
 
         Returns:
             Matrix: 自身と同じクラスの新しいマトリクス。
 
         Raises:
-            TypeError: whatが文字列でない場合。
-            ValueError: whatが上のどれでもない場合、または ``"rotate"``・``"scale"`` で分解できない場合
+            TypeError: componentが文字列でない場合。
+            ValueError: componentが上のどれでもない場合、または ``"rotate"``・``"scale"`` で分解できない場合
                 (いずれかのスケール軸がゼロなど)。
 
         Note:
@@ -935,7 +935,7 @@ class Matrix(om2.MMatrix):
                 または自身・otherを分解できない(いずれかのスケール軸がゼロなど)場合。
         """
         ...
-    def transformPoint(self, value: om2.MVector | om2.MPoint | Iterable[float]) -> Translate:
+    def transformPoint(self, point: om2.MVector | om2.MPoint | Iterable[float]) -> Translate:
         """位置をこのマトリクスで変換する。平行移動も含めて変換する。
 
         入力のXYZをw=1として扱う。MPointを渡した場合も、元のwは無視する。
@@ -944,32 +944,32 @@ class Matrix(om2.MMatrix):
         位置とマトリクスの平行移動は同じ距離の単位として扱い、UIの単位へは換算しない。
 
         Args:
-            value (om2.MVector | om2.MPoint | Iterable[float]): 変換するXYZの位置。MPointのwは使わない。
+            point (om2.MVector | om2.MPoint | Iterable[float]): 変換するXYZの位置。MPointのwは使わない。
 
         Returns:
             Translate: 変換した位置の新しい値。入力の型が派生クラスでも引き継がず、派生クラスで足したPythonの状態も引き継がない。
 
         Raises:
-            TypeError: valueが3つの数値の並びでない場合。
-            ValueError: valueの成分の数が3でない場合。
+            TypeError: pointが3つの数値の並びでない場合。
+            ValueError: pointの成分の数が3でない場合。
         """
         ...
-    def transformVector(self, value: om2.MVector | om2.MPoint | Iterable[float]) -> Vector:
+    def transformVector(self, vector: om2.MVector | om2.MPoint | Iterable[float]) -> Vector:
         """方向をこのマトリクスで変換する。平行移動は含めない。
 
-        XYZをw=0として扱い、``Vector(value) * matrix`` と同じ変換をする。MPointのwは無視する。
+        XYZをw=0として扱い、``Vector(vector) * matrix`` と同じ変換をする。MPointのwは無視する。
         正規化・法線向けの逆転置での変換・UIの単位への換算はしない。
         スケールやシアーで長さが変わる分も、そのまま結果に入る。自身と入力値は変更しない。
 
         Args:
-            value (om2.MVector | om2.MPoint | Iterable[float]): 変換するXYZの方向。
+            vector (om2.MVector | om2.MPoint | Iterable[float]): 変換するXYZの方向。
 
         Returns:
             Vector: 変換した方向の新しい値。入力の型が派生クラスでも引き継がず、派生クラスで足したPythonの状態も引き継がない。
 
         Raises:
-            TypeError: valueが3つの数値の並びでない場合。
-            ValueError: valueの成分の数が3でない場合。
+            TypeError: vectorが3つの数値の並びでない場合。
+            ValueError: vectorの成分の数が3でない場合。
         """
         ...
     def mirror(self, axis: str | int = ..., *, pivot: Iterable[float] = ...) -> Matrix:

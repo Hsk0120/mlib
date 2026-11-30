@@ -375,13 +375,13 @@ def typed_data(mplug):
         raise
 
 
-def _read_array(mplug, factory, tuples=False):
+def _read_array(mplug, factory, as_tuples=False):
     """doubleArrayなどのデータ型の値を、要素の数にかかわらずlistで返す。
 
     Args:
         mplug (om2.MPlug): 読み取るプラグ。
         factory (type): データのfunction set。
-        tuples (bool): Trueなら、点・ベクトル・マトリクスの各要素をtupleへ変換する。既定はFalse。
+        as_tuples (bool): Trueなら、点・ベクトル・マトリクスの各要素をtupleへ変換する。既定はFalse。
 
     Returns:
         list | None: 値のコピー。要素が無ければ[]、初期化されていないデータならNone。
@@ -390,7 +390,7 @@ def _read_array(mplug, factory, tuples=False):
     if data.isNull():
         return None
     values = factory(data).array()
-    if tuples:
+    if as_tuples:
         return [tuple(value) for value in values]
     return list(values)
 
@@ -399,9 +399,9 @@ _ARRAY_READERS = {
     _D.kDoubleArray: partial(_read_array, factory=om2.MFnDoubleArrayData),
     _D.kIntArray: partial(_read_array, factory=om2.MFnIntArrayData),
     _D.kStringArray: partial(_read_array, factory=om2.MFnStringArrayData),
-    _D.kVectorArray: partial(_read_array, factory=om2.MFnVectorArrayData, tuples=True),
-    _D.kPointArray: partial(_read_array, factory=om2.MFnPointArrayData, tuples=True),
-    _D.kMatrixArray: partial(_read_array, factory=om2.MFnMatrixArrayData, tuples=True),
+    _D.kVectorArray: partial(_read_array, factory=om2.MFnVectorArrayData, as_tuples=True),
+    _D.kPointArray: partial(_read_array, factory=om2.MFnPointArrayData, as_tuples=True),
+    _D.kMatrixArray: partial(_read_array, factory=om2.MFnMatrixArrayData, as_tuples=True),
 }
 
 

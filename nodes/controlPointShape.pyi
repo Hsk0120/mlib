@@ -60,7 +60,7 @@ class _ControlPointShape(Shape):
             worldSpace (bool): Trueならワールド空間、Falseならローカル(オブジェクト)空間で書き込む。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -99,7 +99,7 @@ class _ControlPointShape(Shape):
             indices (Iterable[int] | None): 点の番号(サーフェスは通し番号か ``(u, v)``)。Noneなら全部の点、空の並びなら何も変えない。
                 同じ番号は1回だけ処理する。既定はNone。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -113,11 +113,11 @@ class _ControlPointShape(Shape):
             NotImplementedError: fast=Trueで、入力(コンストラクションヒストリ)がある場合。
         """
         ...
-    def _raw_points(self, worldSpace: bool) -> om2.MPointArray:
+    def _raw_points(self, world_space: bool) -> om2.MPointArray:
         """すべての点の位置をom2の点列で返す(派生クラスが実装する)。
 
         Args:
-            worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間で扱う。
+            world_space (bool): Trueならワールド空間、Falseならオブジェクト空間で扱う。
 
         Returns:
             om2.MPointArray: 点の番号の順の位置。

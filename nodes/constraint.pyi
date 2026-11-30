@@ -35,25 +35,25 @@ class Constraint(Transform):
         """
         ...
     @overload
-    def getWeightPlugs(self, *, aliases: Literal[True]) -> list[str]: ...
+    def getWeightPlugs(self, *, asAliasNames: Literal[True]) -> list[str]: ...
     @overload
-    def getWeightPlugs(self, *, aliases: Literal[False] = ...) -> Plugs: ...
+    def getWeightPlugs(self, *, asAliasNames: Literal[False] = ...) -> Plugs: ...
     @overload
-    def getWeightPlugs(self, *, aliases: bool = ...) -> Plugs | list[str]:
-        """ターゲットのウェイトのアトリビュートを取得する。``aliases=True`` なら、そのエイリアスの名前を取得する。
+    def getWeightPlugs(self, *, asAliasNames: bool = ...) -> Plugs | list[str]:
+        """ターゲットのウェイトのアトリビュートを取得する。``asAliasNames=True`` なら、そのエイリアスの名前を取得する。
 
         Maya標準のコンストレイントコマンドで調べる。
 
         Args:
-            aliases (bool): Trueなら、Plugの代わりにウェイトのエイリアスの名前を返す。既定はFalse。
+            asAliasNames (bool): Trueなら、Plugの代わりにウェイトのエイリアスの名前を返す。既定はFalse。
                 ノードにあるエイリアスをすべて返すgetAliases()とは、対象が違う。
 
         Returns:
             Plugs | list[str]: getTargets()と同じ順に並ぶ。set()で値を変更できる。
-                aliases=Trueなら、エイリアスの名前のリスト。
+                asAliasNames=Trueなら、エイリアスの名前のリスト。
 
         Raises:
-            TypeError: aliasesがboolでない場合。
+            TypeError: asAliasNamesがboolでない場合。
         """
         ...
     def getWeights(self, *targets: Node | str) -> list[float]:
@@ -88,7 +88,7 @@ class Constraint(Transform):
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。Plugの書き込みに使う。
                 Falseなら、Undoが有効なときに通常の書き込みを1回のUndoにまとめる。Undoの設定は変えない。
                 ターゲットやエイリアスを調べるには、fastでもcmdsを使う。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
             targets (Node | str): 設定するターゲット。省略したときは全ターゲット。
                 ターゲットが1つも無ければ、値を確かめずにそのまま返る。
 

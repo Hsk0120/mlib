@@ -304,9 +304,9 @@ METHODS = (
     Method(
         "select",
         _selection,
-        values={"missing": ("skip", "error")},
-        replace=("missing",),
-        invalid={"add": (1, "yes", None), "deselect": (1, "yes", None), "missing": ("Skip", "", "ignore", 1.5, None)},
+        values={"onMissing": ("skip", "error")},
+        replace=("onMissing",),
+        invalid={"add": (1, "yes", None), "deselect": (1, "yes", None), "onMissing": ("Skip", "", "ignore", 1.5, None)},
         conflicts=(lambda kwargs: kwargs.get("add") is True and kwargs.get("deselect") is True,),
         expect=_expect_select,
         state=_state,

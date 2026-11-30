@@ -50,9 +50,9 @@ class _ComponentCase(NamespaceCase):
 
 #: 面3番(縮めた平面で範囲外になる)に対する照会。(名前, Face を受けて呼ぶ関数)。
 _FACE_CALLS = (
-    ("getConnected type=face", lambda face: face.getConnected(type="face")),
-    ("getConnected type=edge", lambda face: face.getConnected(type="edge")),
-    ("getConnected type=vertex", lambda face: face.getConnected(type="vertex")),
+    ("getConnected type=face", lambda face: face.getConnected(componentType="face")),
+    ("getConnected type=edge", lambda face: face.getConnected(componentType="edge")),
+    ("getConnected type=vertex", lambda face: face.getConnected(componentType="vertex")),
     ("getVertexFaces", lambda face: face.getVertexFaces()),
     ("getUVSetNames", lambda face: face.getUVSetNames()),
     ("getPointAtUV", lambda face: face.getPointAtUV(0.9, 0.9)),

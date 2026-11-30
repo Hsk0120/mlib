@@ -87,14 +87,14 @@ def _require_bool(value, name):
     return value
 
 
-def _pick_alias(long, short, longName, shortName, default=_UNSET):
+def _pick_alias(long_value, short_value, long_name, short_name, default=_UNSET):
     """長い名前と短縮名の引数から、指定された方の値を選ぶ。
 
     Args:
-        long (object): 長い名前の引数の値。指定されていなければ ``_UNSET``。
-        short (object): 短縮名の引数の値。指定されていなければ ``_UNSET``。
-        longName (str): 長い名前の引数名。例外メッセージに使う。
-        shortName (str): 短縮名の引数名。例外メッセージに使う。
+        long_value (object): 長い名前の引数の値。指定されていなければ ``_UNSET``。
+        short_value (object): 短縮名の引数の値。指定されていなければ ``_UNSET``。
+        long_name (str): 長い名前の引数名。例外メッセージに使う。
+        short_name (str): 短縮名の引数名。例外メッセージに使う。
         default (object): どちらも指定されていないときに返す値。``_UNSET`` なら、必須の引数として例外にする。
 
     Returns:
@@ -104,14 +104,14 @@ def _pick_alias(long, short, longName, shortName, default=_UNSET):
         TypeError: 長い名前と短縮名を同時に指定した場合、または既定の値が無く、どちらも指定されていない場合
             (どちらも ``_ArgumentError``)。
     """
-    if short is not _UNSET:
-        if long is not _UNSET:
-            raise _ArgumentError(f"'{longName}'と'{shortName}'は同時に指定できません")
-        return short
-    if long is not _UNSET:
-        return long
+    if short_value is not _UNSET:
+        if long_value is not _UNSET:
+            raise _ArgumentError(f"'{long_name}'と'{short_name}'は同時に指定できません")
+        return short_value
+    if long_value is not _UNSET:
+        return long_value
     if default is _UNSET:
-        raise _ArgumentError(f"必須の引数がありません: '{longName}'")
+        raise _ArgumentError(f"必須の引数がありません: '{long_name}'")
     return default
 
 
@@ -502,7 +502,7 @@ def preservedSkinShape(joints):
     from .nodes.joint import Joints
     from .nodes.skinCluster import _get_move_joints_mode, _set_move_joints_mode
 
-    skins = Joints(joints).getSkinClusters(influence=True)
+    skins = Joints(joints).getSkinClusters(asInfluence=True)
     skin_names = [skin._full_name() for skin in skins]
     previous_modes = {}
 

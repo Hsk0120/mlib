@@ -291,7 +291,7 @@ class PluginPackageRealTest(unittest.TestCase):
             self.assertEqual(package.getVersion(loaded=True), Version.parse(cmds.pluginInfo(name, query=True, version=True)))
             self.assertTrue(package.isMayaSupported())
             self.assertFalse(PluginPackage("Quat nodes", plugins=(name,), minimumMaya=year + 1).isMayaSupported())
-            message = package.getMessage(found=Version("1.2"))
+            message = package.getMessage(foundVersion=Version("1.2"))
             self.assertIn(f"Maya {year}", message)
             self.assertIn("1.2", message)
         finally:

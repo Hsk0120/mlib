@@ -51,7 +51,7 @@ class Camera(Shape):
             aspectRatio (float): 正の横幅/高さ比。
             unit (str): 画角の単位。既定deg。radも指定できる。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、カメラと親Transformのアトリビュートが書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、カメラと親Transformのアトリビュートが書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -89,7 +89,7 @@ class Camera(Shape):
         Args:
             camera (str | Camera): コピー元のカメラShape。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、コピー先のカメラと親Transformのアトリビュートが書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、コピー先のカメラと親Transformのアトリビュートが書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -150,8 +150,8 @@ class Camera(Shape):
         self._require_valid("設定の変更")
         cmds.camera(self._full_name(), edit=True, verticalLock=state)
 
-    def getFieldOfView(self, *, port=None, unit="deg"):
-        """水平と垂直の画角を取得する。``port`` を渡すと、その表示の幅と高さに対応する画角を取得する。
+    def getFieldOfView(self, *, viewportSize=None, unit="deg"):
+        """水平と垂直の画角を取得する。``viewportSize`` を渡すと、その表示の幅と高さに対応する画角を取得する。
 
         既定では ``MFnCamera.horizontalFieldOfView``・``verticalFieldOfView`` の値を返す。
         画角は、焦点距離とフィルムバック(``horizontalFilmAperture``・``verticalFilmAperture``)から次の式で求まる。
@@ -160,10 +160,10 @@ class Camera(Shape):
         ``2 * atan(フィルムバック(インチ) / 0.03937 / 2 / 焦点距離(mm))``
 
         Film Fitや解像度の縦横比で切り取られる分は含まない。
-        ``port`` を渡したときは ``MFnCamera.getPortFieldOfView`` の結果を返す。
+        ``viewportSize`` を渡したときは ``MFnCamera.getPortFieldOfView`` の結果を返す。
 
         Args:
-            port (tuple[int, int] | None): 表示の(幅, 高さ)。どちらも正の整数。Noneならカメラ自身の画角。既定はNone。
+            viewportSize (tuple[int, int] | None): 表示の(幅, 高さ)。どちらも正の整数。Noneならカメラ自身の画角。既定はNone。
             unit (str): 戻り値の角度の単位。``"deg"`` は度、``"rad"`` はラジアン。既定は ``"deg"``。
                 ``"degree"`` などの別名も使える。
 
@@ -171,17 +171,17 @@ class Camera(Shape):
             tuple[float, float]: (水平の画角, 垂直の画角)。
 
         Raises:
-            TypeError: unitが文字列・None以外の場合、portが2つの値の並びでない場合、または幅・高さが整数以外の場合。
+            TypeError: unitが文字列・None以外の場合、viewportSizeが2つの値の並びでない場合、または幅・高さが整数以外の場合。
             ValueError: unitに使えない単位名を指定した場合、または幅・高さが正でない場合。
             RuntimeError: ノードが削除済みの場合。
         """
-        if port is not None:
-            if isinstance(port, (str, bytes)):
-                raise TypeError("portは(幅, 高さ)の2つの整数で指定してください")
+        if viewportSize is not None:
+            if isinstance(viewportSize, (str, bytes)):
+                raise TypeError("viewportSizeは(幅, 高さ)の2つの整数で指定してください")
             try:
-                width, height = port
+                width, height = viewportSize
             except (TypeError, ValueError):
-                raise TypeError("portは(幅, 高さ)の2つの整数で指定してください") from None
+                raise TypeError("viewportSizeは(幅, 高さ)の2つの整数で指定してください") from None
             for value, name in ((width, "width"), (height, "height")):
                 if type(value) is not int:
                     raise TypeError(f"{name}は整数で指定してください")
@@ -291,7 +291,7 @@ class Camera(Shape):
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             kind (str): 変更する点。``"eye"`` はカメラの位置、``"centerOfInterest"`` は注視点。既定は ``"eye"``。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら書き込む前に確かめ、問題があれば何も書かずに例外にする。既定はFalseで、確かめずに書く(Mayaが拒否したときだけ例外になる)。確かめるのは、カメラと親Transformのアトリビュートが書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、カメラと親Transformのアトリビュートが書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。

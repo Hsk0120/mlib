@@ -338,7 +338,7 @@ class DagNodeInvalidTest(_ErrorCase):
         for name in (cube, joint):
             with self.subTest(node=name):
                 with self.assertRaises(RuntimeError):
-                    mlib.getNode(name).getBindPoses(influence=name == joint)
+                    mlib.getNode(name).getBindPoses(asInfluence=name == joint)
 
 
 class DagPoseErrorTest(_ErrorCase):
@@ -603,7 +603,7 @@ class MeshErrorTest(_Case):
         mesh = self.cube()
         faceless = self.faceless()
         for method in ("point", "normal"):
-            call = functools.partial(mesh.getClosestPoint, what=method)
+            call = functools.partial(mesh.getClosestPoint, resultType=method)
             with self.subTest(method=method, case="str"):
                 self.assertRaises(TypeError, call, "abc")
             with self.subTest(method=method, case="object"):
@@ -618,23 +618,23 @@ class MeshErrorTest(_Case):
             with self.subTest(method=method, case="both aliases"):
                 self.assertRaises(TypeError, call, (0, 0, 0), worldSpace=True, ws=True)
             with self.subTest(method=method, case="no faces"):
-                self.assertRaises(ValueError, faceless.getClosestPoint, (0, 0, 0), what=method)
+                self.assertRaises(ValueError, faceless.getClosestPoint, (0, 0, 0), resultType=method)
 
     def test_closest_point_and_normal_component_count_and_empty_shape(self):
         """成分の数が3でない点は ValueError、形状データを持たない空のシェイプは RuntimeError。"""
         mesh = self.cube()
         empty = self.node("mesh")
         for method in ("point", "normal"):
-            call = functools.partial(mesh.getClosestPoint, what=method)
+            call = functools.partial(mesh.getClosestPoint, resultType=method)
             for point in ((1, 2), (1, 2, 3, 4)):
                 with self.subTest(method=method, point=point):
                     self.assertRaises(ValueError, call, point)
             with self.subTest(method=method, case="empty shape"):
-                self.assertRaises(RuntimeError, empty.getClosestPoint, (0, 0, 0), what=method)
+                self.assertRaises(RuntimeError, empty.getClosestPoint, (0, 0, 0), resultType=method)
 
     def test_closest_normal_on_cube_face(self):
         """正常系: 立方体の +X 面の外の点では、+X 方向の法線になる。"""
-        normal = self.cube().getClosestPoint((2, 0.1, 0.1), what="normal")
+        normal = self.cube().getClosestPoint((2, 0.1, 0.1), resultType="normal")
         self.assertSequenceAlmostEqual(normal, (1, 0, 0), places=6)
 
     def assertUVSets(self, mesh, expected, current="map1"):
@@ -795,7 +795,7 @@ class NurbsCurveErrorTest(_Case):
         """照会の呼び方ごとに、位置引数1つ(param か length)とフラグを受けて呼ぶ関数を返す。"""
         return {
             "getAtParam": curve.getAtParam,
-            "getAtParam(tangent)": functools.partial(curve.getAtParam, what="tangent"),
+            "getAtParam(tangent)": functools.partial(curve.getAtParam, resultType="tangent"),
             "getLength(param)": curve.getLength,
             "getParam(length)": lambda length, **flags: curve.getParam(length=length, **flags),
         }
@@ -874,8 +874,8 @@ class NurbsCurveErrorTest(_Case):
         curve = self.curve(points=((0, 0, 0), (0, 0, 0), (1, 0, 0)), degree=1)
         for param in (0.0, 0.5):
             with self.subTest(param=param):
-                self.assertRaises(ValueError, curve.getAtParam, param, what="tangent")
-        self.assertSequenceAlmostEqual(curve.getAtParam(1.5, what="tangent"), (1, 0, 0), places=6)
+                self.assertRaises(ValueError, curve.getAtParam, param, resultType="tangent")
+        self.assertSequenceAlmostEqual(curve.getAtParam(1.5, resultType="tangent"), (1, 0, 0), places=6)
 
     def test_unit_errors(self):
         """distanceUnit が文字列・None 以外は TypeError、未対応の単位名は ValueError。"""

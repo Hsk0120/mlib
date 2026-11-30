@@ -47,11 +47,11 @@ class NodeApiTest(unittest.TestCase):
         target = self.create_transform("mlibNodeApiMultiNextAvailTarget")
         multi_plug = target.addAttr("samples", attributeType="double", multi=True)
 
-        self.assertEqual(multi_plug.getNextAvailable(vacant=True).getIndex(), 0)
+        self.assertEqual(multi_plug.getNextAvailable(unusedIndexOnly=True).getIndex(), 0)
 
         multi_plug[0].set(0)
-        self.assertEqual(multi_plug.getNextAvailable(vacant=True).getIndex(), 1)
-        self.assertEqual(multi_plug.getNextAvailable(start=5, vacant=True).getIndex(), 5)
+        self.assertEqual(multi_plug.getNextAvailable(unusedIndexOnly=True).getIndex(), 1)
+        self.assertEqual(multi_plug.getNextAvailable(startIndex=5, unusedIndexOnly=True).getIndex(), 5)
 
         element = multi_plug[1]
         element.set(2)
@@ -245,10 +245,10 @@ class MultiPlugSpecTest(_PlugSpecCase):
         self.array[0].set(1)
         self.array[1].set(1)
         self.array[3].set(1)
-        self.assertEqual(self.array.getNextAvailable(vacant=True).getIndex(), 2)
-        self.assertEqual(self.array.getNextAvailable(3, vacant=True).getIndex(), 4)
-        self.assertEqual(self.array.getNextAvailable(10, vacant=True).getIndex(), 10)
-        self.assertEqual(self.array.getNextAvailable(-1, vacant=True).getIndex(), 2)
+        self.assertEqual(self.array.getNextAvailable(unusedIndexOnly=True).getIndex(), 2)
+        self.assertEqual(self.array.getNextAvailable(3, unusedIndexOnly=True).getIndex(), 4)
+        self.assertEqual(self.array.getNextAvailable(10, unusedIndexOnly=True).getIndex(), 10)
+        self.assertEqual(self.array.getNextAvailable(-1, unusedIndexOnly=True).getIndex(), 2)
         self.assertEqual(self.indices(self.net_name + ".vals"), [0, 1, 3])
 
     def test_get_next_available_for_connections(self):

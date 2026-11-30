@@ -96,14 +96,14 @@ def _time_range(time: Sequence[float]) -> tuple[float, float]:
     """
     ...
 
-def _driving_curves(owner: str, names: list[str] | None) -> list[str]:
+def _driving_curves(node_name: str, attr_names: list[str] | None) -> list[str]:
     """対象のアトリビュートへ直接つながるアニメーションカーブを返す。
 
     間にある単位変換ノードは飛ばしてたどる。
 
     Args:
-        owner (str): ノードのフルパス。
-        names (list[str] | None): 焼き込んだアトリビュート名。Noneはキー設定可能なアトリビュート。
+        node_name (str): ノードのフルパス。
+        attr_names (list[str] | None): 焼き込んだアトリビュート名。Noneはキー設定可能なアトリビュート。
 
     Returns:
         list[str]: アニメーションカーブの名前。接続の順に並び、同じものは1回だけ含む。
