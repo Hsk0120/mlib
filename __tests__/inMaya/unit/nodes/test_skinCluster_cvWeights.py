@@ -50,6 +50,7 @@ class SkinClusterCvWeightsTest(NamespaceCase):
             self.assertSequenceAlmostEqual(row, wanted)
 
     def test_open_and_periodic_rows_match_maya_point_indices(self):
+        """カーブ・サーフェス(周期を含む)のsetWeights・getWeightsのrowsがMayaのweightListの番号と対応し、verticesとfastでも書ける。"""
         for kind in ("curve", "surface", "periodicCurve", "periodicSurface"):
             with self.subTest(kind=kind):
                 skin, shape, joints = self.makeSkin(kind)
@@ -64,6 +65,7 @@ class SkinClusterCvWeightsTest(NamespaceCase):
                 self.assertRowsEqual(skin.getWeights(joints, vertices=selected, rows=True), [[0.2, 0.8], [0.7, 0.3]])
 
     def test_components_names_and_periodic_aliases(self):
+        """周期の形状で重なるCVはコンポーネントと名前のどちらでも同じ行を指し、同じ行を2回指定するとValueErrorで変更しない。"""
         for kind in ("periodicCurve", "periodicSurface"):
             with self.subTest(kind=kind):
                 skin, shape, joints = self.makeSkin(kind)
@@ -86,6 +88,7 @@ class SkinClusterCvWeightsTest(NamespaceCase):
                 self.assertEqual(list(skin.getWeights(joints)), before)
 
     def test_undo_and_fast_preserve_undo_queue(self):
+        """CVへのsetWeightsは1回のUndoで戻り、fast=TrueはUndoキューを変えない。"""
         for kind in ("curve", "periodicSurface"):
             with self.subTest(kind=kind):
                 skin, _, joints = self.makeSkin(kind)
@@ -100,6 +103,7 @@ class SkinClusterCvWeightsTest(NamespaceCase):
                 self.assertSequenceAlmostEqual(skin.getWeights(joints, vertices=0), [0.3, 0.7])
 
     def test_blend_weights_order_and_undo(self):
+        """setBlendWeightsはverticesの順に書けて1回のUndoで戻り、fastでも同じ値になる。"""
         skin, shape, _ = self.makeSkin("periodicSurface")
         indices = self.pointIndices(shape)
         selected = [indices[-1], indices[0]]
@@ -115,6 +119,7 @@ class SkinClusterCvWeightsTest(NamespaceCase):
         self.assertSequenceAlmostEqual(skin.getBlendWeights(), values)
 
     def test_normalization_and_pruning_preserve_sparse_cv_rows(self):
+        """周期サーフェスでnormalizeはロックしたインフルエンスを保って対象の行だけを直し、pruneWeights・normalizeWeightsは全行に働く。"""
         skin, shape, joints = self.makeSkin("periodicSurface")
         third = self.make("joint", "third")
         skin.addInfluences([third])
@@ -135,6 +140,7 @@ class SkinClusterCvWeightsTest(NamespaceCase):
             self.assertAlmostEqual(sum(row), 1.0)
 
     def test_cv_weight_changes_deformation_and_preserves_raw_values(self):
+        """CVのウェイトを変えるとジョイントの移動に追従し、interactiveの正規化では合計が1でない値もそのまま保つ。"""
         for kind in ("curve", "periodicSurface"):
             with self.subTest(kind=kind):
                 skin, shape, joints = self.makeSkin(kind)
@@ -156,6 +162,7 @@ class SkinClusterCvWeightsTest(NamespaceCase):
                     self.assertSequenceAlmostEqual(skin.getWeights(joints, vertices=index), [2.0, 3.0])
 
     def test_json_position_matching_uses_input_cv_coordinates(self):
+        """setWeightsDataのmethod="position"は、行を逆順にしたデータでも保存位置で対応付けて元のウェイトへ戻す。"""
         skin, _, joints = self.makeSkin("curve")
         rows = [[0.1, 0.9], [0.2, 0.8], [0.3, 0.7], [0.4, 0.6]]
         skin.setWeights(joints, rows, rows=True)
@@ -170,6 +177,7 @@ class SkinClusterCvWeightsTest(NamespaceCase):
         self.assertRowsEqual(skin.getWeights(joints, rows=True), rows)
 
     def test_json_roundtrip_includes_sparse_point_indices(self):
+        """getWeightsDataはpointIndicesを持ち、exportWeights・importWeightsとsetWeightsDataのfastでウェイトとブレンドウェイトが戻る。"""
         for kind in ("curve", "surface", "periodicCurve", "periodicSurface"):
             with self.subTest(kind=kind):
                 skin, shape, joints = self.makeSkin(kind)
@@ -195,6 +203,7 @@ class SkinClusterCvWeightsTest(NamespaceCase):
                 self.assertRowsEqual(skin.getWeights(joints, rows=True), rows)
 
     def test_json_rejects_different_cv_layout_before_update(self):
+        """pointIndicesが違う・重複するデータのsetWeightsDataはValueErrorで、ウェイトを変えない。"""
         skin, _, joints = self.makeSkin("periodicSurface")
         data = skin.getWeightsData()
         data["pointIndices"] = list(range(data["vertexCount"]))
@@ -208,6 +217,7 @@ class SkinClusterCvWeightsTest(NamespaceCase):
             skin.setWeightsData(invalid)
 
     def test_mesh_only_methods_reject_nurbs_before_update(self):
+        """カーブのskinClusterではsmoothWeights・getInfluenceVertices・redistributeWeights・invertShapeがNotImplementedErrorで、ウェイトを変えない。"""
         skin, shape, joints = self.makeSkin("curve")
         before = list(skin.getWeights(joints))
         for method, args in (
@@ -222,6 +232,7 @@ class SkinClusterCvWeightsTest(NamespaceCase):
                 self.assertEqual(list(skin.getWeights(joints)), before)
 
     def test_bad_cv_inputs_do_not_change_weights(self):
+        """setWeightsのverticesにbool・範囲外の番号・別の形状のCVを渡すとTypeError・IndexError・ValueErrorで、ウェイトを変えない。"""
         skin, shape, joints = self.makeSkin("curve")
         other_skin, other_shape, _ = self.makeSkin("curve")
         before = list(skin.getWeights(joints))

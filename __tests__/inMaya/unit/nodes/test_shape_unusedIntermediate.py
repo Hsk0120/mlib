@@ -27,6 +27,7 @@ class UnusedIntermediateShapesTest(unittest.TestCase):
         return mlib.getNode(shape)
 
     def test_delete_multiple_types_undo_redo_and_parent_survives(self):
+        """deleteUnusedIntermediateShapesは複数の型の未使用の中間シェイプを消してUndo・Redoでき、表示シェイプと空になる親は残る。"""
         shapes = [self.intermediate(t) for t in ("mesh", "nurbsCurve", "nurbsSurface")]
         names = [s.getName(full=True) for s in shapes]
         self.assertEqual(self.transform.getUnusedIntermediateShapes(), shapes)
@@ -45,6 +46,7 @@ class UnusedIntermediateShapesTest(unittest.TestCase):
         self.assertTrue(cmds.objExists(parent))
 
     def test_keeps_skin_history_and_custom_consumers(self):
+        """スキンの履歴とmessageでつながる中間シェイプは残し、未使用のものだけを対象にする。"""
         joint = cmds.createNode("joint", name=self.ns + ":joint")
         skin = mlib.getNode(cmds.skinCluster(joint, self.transform.getName(full=True), name=self.ns + ":skin")[0])
         cmds.rename(skin.getBindPose().getName(full=True), self.ns + ":pose")
@@ -59,6 +61,7 @@ class UnusedIntermediateShapesTest(unittest.TestCase):
         self.assertEqual(self.transform.getSkinClusters(), [skin])
 
     def test_shading_membership_input_history_and_upstream_survive(self):
+        """入力履歴を持つ未使用の中間シェイプを消しても上流のノードは残り、Undoでシェイプと接続が戻る。"""
         other = cmds.polyCube(name=self.ns + ":other")[0]
         shape = cmds.listRelatives(other, shapes=True, fullPath=True)[0]
         generator = cmds.listConnections(shape + ".inMesh", source=True, destination=False)[0]
@@ -74,6 +77,7 @@ class UnusedIntermediateShapesTest(unittest.TestCase):
         self.assertTrue(cmds.isConnected(generator + ".output", shape + ".inMesh"))
 
     def test_keeps_custom_set_membership_and_indirect_instances(self):
+        """セットのメンバーの中間シェイプと、親のトランスフォームがインスタンス化された中間シェイプは対象にしない。"""
         member = self.intermediate()
         object_set = cmds.sets(empty=True, name=self.ns + ":set")
         cmds.sets(member.getName(full=True), add=object_set)
@@ -85,6 +89,7 @@ class UnusedIntermediateShapesTest(unittest.TestCase):
         self.assertTrue(unused.isValid())
 
     def test_skips_locks_instances_and_descendants(self):
+        """ロックされたもの・インスタンスのシェイプ・子孫の中間シェイプは対象にせず、消すものが無ければUndoにも残さない。"""
         locked = self.intermediate()
         cmds.lockNode(locked.getName(full=True), lock=True)
         instanced = self.intermediate()
@@ -103,6 +108,7 @@ class UnusedIntermediateShapesTest(unittest.TestCase):
             cmds.lockNode(locked.getName(full=True), lock=False)
 
     def test_failure_rolls_back(self):
+        """削除の途中でRuntimeErrorになると、先に消した中間シェイプも元に戻る。"""
         first, second = self.intermediate(), self.intermediate()
         names = [first.getName(full=True), second.getName(full=True)]
         original = cmds.delete

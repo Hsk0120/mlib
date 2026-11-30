@@ -320,6 +320,7 @@ class LimitsTest(_Case):
         self.assertSequenceAlmostEqual(limits["rotateX"], (-30.0, 60.0))
 
     def test_invalid(self):
+        """getLimitsは知らないunitでValueError、削除したノードでRuntimeError。"""
         node = self.transform()
         with self.assertRaises(ValueError):
             node.getLimits(unit="turn")

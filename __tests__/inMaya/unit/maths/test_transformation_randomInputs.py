@@ -94,6 +94,7 @@ class TransformationRandomTest(unittest.TestCase):
     """シーンに触れない計算を om2 と突き合わせる。"""
 
     def test_matrix_decomposition_matches_om2(self):
+        """乱数のマトリクスから作ったTransformationの分解がom2のMTransformationMatrixと一致する。"""
         rng = random.Random(SEED)
         for index in range(COUNT * 2):
             values = random_values(rng)
@@ -114,6 +115,7 @@ class TransformationRandomTest(unittest.TestCase):
                 self.assertLessEqual(max_diff(value.asMatrix(), matrix), 1e-9)
 
     def test_matrix_matches_om2_without_joint_values(self):
+        """jointOrient・inverseScaleが無ければmatrixはom2のasMatrixと同じで、copy・isEquivalentも値どおりに働く。"""
         rng = random.Random(SEED + 1)
         for index in range(COUNT * 2):
             values = random_values(rng)
@@ -140,6 +142,7 @@ class TransformationNodeRandomTest(NamespaceCase):
     PREFIX = "mlibTransformationRandom_"
 
     def test_matrix_matches_transform_node(self):
+        """乱数の値で、Transformationのmatrixがtransformノードのmatrixアトリビュートと一致する。"""
         rng = random.Random(SEED + 2)
         node = self.make("transform", "node#")
         for index in range(COUNT):
@@ -151,6 +154,7 @@ class TransformationNodeRandomTest(NamespaceCase):
                 self.assertLessEqual(max_diff(value.matrix, expected), 1e-9, fmt(value.matrix) + " / " + fmt(expected))
 
     def test_matrix_matches_joint_node(self):
+        """乱数の値で、inverseScaleを含めたTransformationのmatrixがjointノードのmatrixアトリビュートと一致する。"""
         rng = random.Random(SEED + 3)
         cmds.select(clear=True)
         parent = cmds.joint(name=self.name("parent"))

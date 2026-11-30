@@ -11,6 +11,7 @@ import mlib
 
 class SurfaceKnotsTest(NamespaceCase):
     def test_plane_and_rational_sphere(self):
+        """setKnotsは平面と有理の球のどちらでもCVの位置を変えずにノットを書き換え、UndoとRedoで戻る。"""
         for create in (cmds.nurbsPlane, cmds.sphere):
             shape = mlib.getNode(create(name=self.name("surface"), constructionHistory=False)[0]).getShape()
             before = shape.getKnots()
@@ -26,6 +27,7 @@ class SurfaceKnotsTest(NamespaceCase):
             self.assertEqual(shape.getKnots(), values)
 
     def test_remove_knots_undo(self):
+        """removeKnotはu・vとallの組み合わせごとに0.5のノットを取り除き、UndoとRedoで戻る。"""
         for direction in ("u", "v"):
             for all_knots in (False, True):
                 shape = mlib.getNode(cmds.nurbsPlane(name=self.name("surface"), constructionHistory=False, patchesU=4, patchesV=4)[0]).getShape()
@@ -40,6 +42,7 @@ class SurfaceKnotsTest(NamespaceCase):
                 self.assertEqual(shape.getKnots(), after)
 
     def test_rejection_before_change(self):
+        """数が違う・昇順でないノットはValueError、CVがロックされた曲面やヒストリーのある曲面はNotImplementedErrorになり、Undoに載らない。"""
         shape = mlib.getNode(cmds.nurbsPlane(name=self.name("surface"), constructionHistory=False)[0]).getShape()
         u, v = shape.getKnots()
         cmds.flushUndo()

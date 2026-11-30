@@ -133,6 +133,7 @@ class TransformMirrorTest(unittest.TestCase):
         cmds.delete(self.parent)
 
     def test_spaces_types_axes_and_undo(self):
+        """mirrorTransformはtransform・jointの各軸・各空間でMatrix.mirrorと同じ結果になり、通常はUndoで戻り、2回呼ぶと元に戻る。"""
         for node_type in ("transform", "joint"):
             for fast in (False, True):
                 for ws in (False, True):
@@ -160,6 +161,7 @@ class TransformMirrorTest(unittest.TestCase):
                         cmds.delete(name)
 
     def test_offset_pivot_units_and_bulk(self):
+        """offsetParentMatrixがあり長さの単位がmでも正しく反転し、ピボットがあるfastはValueErrorで、複数のノードは1つずつUndoで戻る。"""
         name = cmds.createNode("transform", parent=self.parent)
         node = Node(name)
         cmds.setAttr(name + ".offsetParentMatrix", *Matrix(translate=(4, 2, 1)), type="matrix")
@@ -184,6 +186,7 @@ class TransformMirrorTest(unittest.TestCase):
             self.assertTrue(node.getMatrix(worldSpace=True).isEquivalent(matrix, 1e-7))
 
     def test_invalid_inputs_and_inherits_transform(self):
+        """inheritsTransformがオフでも反転でき、不正な引数は例外で値を変えず、親のscaleXが0でワールド空間ならValueError。"""
         node = Node(cmds.createNode("transform", parent=self.parent))
         node.getPlug("inheritsTransform").set(False)
         node.setTranslation((1, 2, 3), at=4)

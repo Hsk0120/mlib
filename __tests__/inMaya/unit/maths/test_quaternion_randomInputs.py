@@ -70,6 +70,7 @@ class QuaternionRandomTest(unittest.TestCase):
         self.assertLessEqual(angle_between(actual, expected), tol, f"actual={fmt(actual)} expected={fmt(expected)}")
 
     def test_operators_match_om2(self):
+        """乱数の入力で、Quaternionの演算子・conjugate・inverse・normal・exp・logなどがom2のMQuaternionと一致する。"""
         rng = random.Random(SEED)
         for index in range(COUNT):
             a, b = random_quaternion(rng, unit=False), random_quaternion(rng, unit=False)
@@ -99,6 +100,7 @@ class QuaternionRandomTest(unittest.TestCase):
                 self.assertClose(value, a * b)
 
     def test_rotate_vector_and_axis_angle(self):
+        """乱数の入力で、rotateVector・asAxisAngle・asCanonicalAxisAngle・fromAxisAngleがom2の計算と一致する。"""
         rng = random.Random(SEED + 1)
         for index in range(COUNT):
             q = random_quaternion(rng, unit=False)
@@ -125,6 +127,7 @@ class QuaternionRandomTest(unittest.TestCase):
                 self.assertClose(degrees, om2.MQuaternion(angle, om2.MVector(*vector).normal()))
 
     def test_slerp_squad_and_angle(self):
+        """乱数の入力で、slerp・squad・squadPt・angleTo・safeLogがom2の計算と一致する。"""
         rng = random.Random(SEED + 2)
         for index in range(COUNT):
             a, b, c, d = (random_quaternion(rng) for _ in range(4))
@@ -144,6 +147,7 @@ class QuaternionRandomTest(unittest.TestCase):
                 self.assertClose(qa.safeLog(), (a if a.w >= 0 else -a).log())
 
     def test_euler_decomposition_for_all_orders(self):
+        """乱数の入力で、asDecomposedEulerRotateが6つの回転順序すべてでom2の分解と一致する。"""
         rng = random.Random(SEED + 3)
         for index in range(COUNT):
             q = random_quaternion(rng, unit=False)
@@ -161,6 +165,7 @@ class QuaternionRandomTest(unittest.TestCase):
                 self.assertClose(converted, q.asEulerRotation())
 
     def test_swing_twist(self):
+        """乱数の入力で、asSwingTwistのtwistとswingを掛けると元の回転に戻り、twistは軸を動かさない。"""
         rng = random.Random(SEED + 4)
         for index in range(COUNT):
             q = random_quaternion(rng, unit=False)
@@ -177,6 +182,7 @@ class QuaternionRandomTest(unittest.TestCase):
                 self.assertAlmostEqual(swing.x * unit_axis.x + swing.y * unit_axis.y + swing.z * unit_axis.z, 0.0, places=9)
 
     def test_roll_bend_round_trip_for_axis_pairs(self):
+        """乱数の入力と軸の組で、asRollBendの結果をfromRollBendへ渡すと元の回転に戻る。"""
         rng = random.Random(SEED + 5)
         for index in range(COUNT):
             aim_axis = rng.choice(AXES)
@@ -199,6 +205,7 @@ class QuaternionRandomTest(unittest.TestCase):
                 self.assertAlmostEqual(swing_axis * aim, 0.0, places=7)
 
     def test_bend_only_matches_single_axis_rotation(self):
+        """fromRollBendでロール・横の曲げ・縦の曲げの1つだけを与えると、対応する軸の周りの回転と同じになる。"""
         rng = random.Random(SEED + 6)
         for index in range(60):
             aim_axis = rng.choice(AXES)
@@ -215,6 +222,7 @@ class QuaternionRandomTest(unittest.TestCase):
                 self.assertSameRotation(roll, om2.MQuaternion(math.radians(angle), AXIS_VECTORS[aim_axis]))
 
     def test_mirror_matches_matrix_mirror(self):
+        """乱数の入力で、Quaternion.mirrorがマトリクスを反転した結果と同じ回転になる。"""
         rng = random.Random(SEED + 7)
         for index in range(COUNT):
             q = random_quaternion(rng)

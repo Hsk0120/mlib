@@ -12,6 +12,7 @@ import mlib
 
 class InvisibleBoundsTest(NamespaceCase):
     def test_hidden_children_units_and_space(self):
+        """getBoundingBox(includeInvisible=True)は、UI単位がcmでもmでも、xformのboundingBoxInvisibleをcmにした値と一致する。"""
         root = cmds.createNode("transform", name=self.name("root"))
         cube = cmds.polyCube(name=self.name("cube"))[0]
         cmds.parent(cube, root)
@@ -32,6 +33,7 @@ class InvisibleBoundsTest(NamespaceCase):
                         self.assertGreater(box.width, 0)
 
     def test_shape_keeps_own_geometry(self):
+        """非表示のシェイプのgetBoundingBoxは、includeInvisibleの指定によらず同じ値を返す。"""
         shape = mlib.getNode(cmds.polyCube(name=self.name("cube"))[0]).getShape()
         shape.setVisibility(False)
         for world in (False, True):

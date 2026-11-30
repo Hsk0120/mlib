@@ -89,6 +89,7 @@ class DeletedAttributeTypeTest(NamespaceCase):
     PREFIX = "mlibAttributeTypeDeleted_"
 
     def test_deleted_and_flushed_attribute_raises_runtime_error(self):
+        """deleteAttrのあとUndoを消したアトリビュートのMPlugをattributeTypeへ渡すとRuntimeError。"""
         node = self.make("transform", "xform")
         cmds.addAttr(node, longName="zzGone", attributeType="double")
         plug = mplug(node + ".zzGone")

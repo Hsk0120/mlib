@@ -12,6 +12,7 @@ import mlib
 
 class ObjectSetRestrictionTest(NamespaceCase):
     def test_unrestricted_and_vertex_restricted_sets(self):
+        """getRestrictionは制限なしのセットでkNone、頂点だけのセットでkVerticesOnlyを返し、削除済みのセットではRuntimeErrorになる。"""
         for flag, expected in (({}, om2.MFnSet.kNone), ({"vertices": True}, om2.MFnSet.kVerticesOnly)):
             node = mlib.getNode(cmds.sets(empty=True, name=self.ns + ":set", **flag))
             self.assertEqual(node.getRestriction(), expected)

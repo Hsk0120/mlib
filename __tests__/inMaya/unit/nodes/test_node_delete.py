@@ -23,6 +23,7 @@ class NodeDeleteTest(unittest.TestCase):
         cmds.namespace(removeNamespace=self.namespace, deleteNamespaceContent=True)
 
     def test_command_delegates_and_batch_undo(self):
+        """mlib.deleteは重複・親子を含んでもcmds.deleteを1回だけ呼び、1回のUndo・Redoで戻る。"""
         root = mlib.createNode("transform", skipSelect=True)
         child = mlib.createNode("transform", parent=root, skipSelect=True)
         names = [root.getName(full=True), child.getName(full=True)]
@@ -38,6 +39,7 @@ class NodeDeleteTest(unittest.TestCase):
         self.assertTrue(all(not cmds.objExists(name) for name in names))
 
     def test_instance_delete_and_invalid_node(self):
+        """Node.deleteのあとノードは無効になり、もう一度のdeleteはRuntimeError。"""
         node = mlib.createNode("transform", skipSelect=True)
         node.delete()
         self.assertFalse(node.isValid())
@@ -45,6 +47,7 @@ class NodeDeleteTest(unittest.TestCase):
             node.delete()
 
     def test_safe_preserves_incoming_outgoing_and_message(self):
+        """skipConnected=Trueは入力・出力・messageの接続があるノードを消さずUndoにも残さず、既定では接続があっても消す。"""
         source = mlib.createNode("multiplyDivide", skipSelect=True)
         destination = mlib.createNode("multiplyDivide", skipSelect=True)
         cmds.connectAttr(source.getName(full=True) + ".outputX", destination.getName(full=True) + ".input1X")
@@ -62,6 +65,7 @@ class NodeDeleteTest(unittest.TestCase):
         self.assertFalse(destination.isValid())
 
     def test_safe_protects_connected_descendants_and_shader_membership(self):
+        """skipConnected=Trueは、接続のある子孫を持つノードとシェーディングに属するメッシュを消さない。"""
         root = mlib.createNode("transform", skipSelect=True)
         child = mlib.createNode("transform", parent=root, skipSelect=True)
         source = mlib.createNode("multiplyDivide", skipSelect=True)
@@ -75,6 +79,7 @@ class NodeDeleteTest(unittest.TestCase):
         self.assertTrue(mesh.isValid())
 
     def test_safe_validation_and_no_exception_suppression(self):
+        """skipConnectedがbool以外ならTypeError、ロックされたノードはskipConnected=TrueでもRuntimeErrorで、どちらもノードは残る。"""
         node = mlib.createNode("transform", skipSelect=True)
         with self.assertRaises(TypeError):
             node.delete(skipConnected="yes")
@@ -99,6 +104,7 @@ class NodeDeleteTest(unittest.TestCase):
         self.assertFalse(node.isValid())
 
     def test_joint_command_uses_standard_delete(self):
+        """mlib.deleteはJoint.deleteを呼ばずに子ごと消し、Undoで親子関係も戻る。"""
         joint = mlib.createNode("joint", skipSelect=True)
         child = mlib.createNode("joint", parent=joint, skipSelect=True)
         original = mlib.Joint.delete
@@ -112,6 +118,7 @@ class NodeDeleteTest(unittest.TestCase):
         self.assertEqual(child.getParent().getUuid(), joint.getUuid())
 
     def test_components_mixed_with_node_and_wildcard(self):
+        """mlib.deleteはNodeと名前の混在でTypeError、名前どうしならノードとコンポーネントを消せ、ワイルドカードも受ける。"""
         mesh = mlib.getNode(cmds.polyCube(ch=False)[0]).getShape()
         # 公開済みの入力規則ではNodeと名前の混在は不可。名前へ揃えて実行する。
         with self.assertRaises(TypeError):

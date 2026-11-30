@@ -42,12 +42,15 @@ class ObjectSetTest(unittest.TestCase):
                 cmds.delete(node)
 
     def test_node_resolves_to_object_set_wrapper(self):
+        """objectSetのノードはObjectSetのラッパーになる。"""
         self.assertIsInstance(self.set, ObjectSet)
 
     def test_members_empty_by_default(self):
+        """作った直後のセットのgetMembersは空。"""
         self.assertEqual(self.set.getMembers(), [])
 
     def test_add_and_members_returns_node_wrappers(self):
+        """addMembersは値を返さず、getMembersが加えたノードをNodeで返す。"""
         result = self.set.addMembers(self.a, self.b)
         self.assertIsNone(result)
         members = self.set.getMembers()
@@ -55,12 +58,14 @@ class ObjectSetTest(unittest.TestCase):
         self.assertTrue(all(isinstance(member, Node) for member in members))
 
     def test_remove_drops_a_member(self):
+        """removeMembersは値を返さず、指定したメンバーだけを外す。"""
         self.set.addMembers(self.a, self.b)
         result = self.set.removeMembers(self.a)
         self.assertIsNone(result)
         self.assertEqual([member.getName() for member in self.set.getMembers()], [self.b.getName()])
 
     def test_is_member(self):
+        """isMemberは加えたノードだけにTrueを返し、完全パスの名前も受ける。"""
         self.assertFalse(self.set.isMember(self.a))
         self.set.addMembers(self.a)
         self.assertTrue(self.set.isMember(self.a))
@@ -68,6 +73,7 @@ class ObjectSetTest(unittest.TestCase):
         self.assertFalse(self.set.isMember(self.b))
 
     def test_add_accepts_component_strings(self):
+        """addMembersは頂点の範囲の文字列を受け、getMembersがVerticesで返す。"""
         cube_transform = cmds.polyCube(name="mlibObjectSetCube", constructionHistory=False)[0]
         self.created.append(cube_transform)
         component = cube_transform + ".vtx[0:2]"
@@ -134,6 +140,7 @@ class ObjectSetIsMemberTest(_ContractCase):
     """ObjectSet.isMember が DG ノードやアトリビュートでも cmds.sets(isMember=) と一致することを確かめる。"""
 
     def test_matches_cmds(self):
+        """isMemberはノード・アトリビュート・頂点の範囲・Node・Plugのどの問い合わせでもcmds.setsのisMemberと一致する。"""
         cube = cmds.polyCube(name=self.name("cube"))[0]
         dg_in = cmds.createNode("addDoubleLinear", name=self.name("adlIn"))
         dg_out = cmds.createNode("addDoubleLinear", name=self.name("adlOut"))

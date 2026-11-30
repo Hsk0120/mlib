@@ -132,6 +132,7 @@ class TransformGetRandomTest(TransformRandomCase):
     """取得系を cmds・om2 と突き合わせる。"""
 
     def test_matrices_match_cmds(self):
+        """ランダムな階層で、getMatrixのローカル・ワールド・exclusive・inverseがcmdsのmatrix系アトリビュートと一致し、getTransformationは回転順序・rotate・ピボットを保つ。"""
         rng = random.Random(SEED)
         for index in range(COUNT):
             _grand, parent, name, values = self.build(rng)
@@ -151,6 +152,7 @@ class TransformGetRandomTest(TransformRandomCase):
                 self.assertClose(transformation.scalePivotValue, values[2]["scalePivot"], label="sp")
 
     def test_translation_at_each_reference(self):
+        """ランダムな階層で、getTranslationのat=0〜4(親の原点・translate・回転ピボット・スケールピボット・マトリクスの位置)がローカルでもワールドでもcmdsの値と一致する。"""
         rng = random.Random(SEED + 1)
         for index in range(COUNT):
             _grand, _parent, name, values = self.build(rng)
@@ -175,6 +177,7 @@ class TransformGetRandomTest(TransformRandomCase):
                 self.assertClose(node.getTranslation(at=4), [local.getElement(3, c) for c in range(3)], label="at=4")
 
     def test_rotate_scale_shear_and_quaternion(self):
+        """ランダムな値で、getRotate・getQuaternion・getScale・getShearがローカルではチャンネルとrotateAxisから、ワールドではワールドマトリクスの分解から求めた値と一致する。"""
         rng = random.Random(SEED + 2)
         for index in range(COUNT):
             child = random_values(rng, positive=True, rotate_axis=index % 3 != 0)
@@ -222,6 +225,7 @@ class TransformSetRandomTest(TransformRandomCase):
             self.assertClose(cmds.getAttr(name + ".worldMatrix[0]"), before_world, tol=1e-9, label="undo")
 
     def test_set_matrix_world_and_local(self):
+        """ランダムなマトリクスのsetMatrixは、ローカルでもワールドでも目標のマトリクスになってピボットとrotateAxisを変えず、通常は1回のUndoで戻り、fastはUndoに残らない。"""
         rng = random.Random(SEED + 3)
         for index in range(COUNT):
             _grand, _parent, name, values = self.build(rng)
@@ -245,6 +249,7 @@ class TransformSetRandomTest(TransformRandomCase):
                 self.check_undo(name, fast, before)
 
     def test_set_translation_world_at_each_reference(self):
+        """ランダムな階層で、ワールドのsetTranslationはat=1〜4の基準点を目標の位置へ合わせてrotateを変えず、通常は1回のUndoで戻り、fastはUndoに残らない。"""
         rng = random.Random(SEED + 4)
         for index in range(COUNT):
             _grand, _parent, name, values = self.build(rng)
@@ -272,6 +277,7 @@ class TransformSetRandomTest(TransformRandomCase):
                 self.check_undo(name, fast, before)
 
     def test_set_rotate_world_keeps_pivot(self):
+        """ランダムな回転のsetRotateは、ローカルでもワールドでも目標の回転になり、回転ピボットのワールドの位置とscaleを変えず、ローカルでは元のチャンネルに最も近い解を書く。"""
         rng = random.Random(SEED + 5)
         for index in range(COUNT):
             _grand, _parent, name, values = self.build(rng, uniform_parents=True, child=random_values(rng, positive=True))
@@ -301,6 +307,7 @@ class TransformSetRandomTest(TransformRandomCase):
                 self.check_undo(name, fast, before)
 
     def test_set_scale_local_and_world(self):
+        """ランダムな値のsetScaleは、ローカルではscaleチャンネル、ワールドではワールドマトリクスのスケールを目標の値にし、rotateを変えない。"""
         rng = random.Random(SEED + 6)
         for index in range(COUNT):
             _grand, _parent, name, values = self.build(rng, uniform_parents=True, child=random_values(rng, positive=True))
@@ -323,6 +330,7 @@ class TransformSetRandomTest(TransformRandomCase):
                 self.check_undo(name, fast, before)
 
     def test_set_transformation(self):
+        """別のノードのgetTransformationをsetTransformationへ渡すと、マトリクス・各チャンネル・ピボット・回転順序が元のノードと同じになる。"""
         rng = random.Random(SEED + 7)
         source = self.make("transform", "source#")
         for index in range(COUNT):
@@ -342,6 +350,7 @@ class TransformSetRandomTest(TransformRandomCase):
                 self.check_undo(name, fast, before)
 
     def test_set_parent_keeps_world_or_local(self):
+        """ランダムな階層のsetParentは、既定ではワールドのマトリクス、relative=Trueではローカルのマトリクスを保ち、通常は1回のUndoで親が戻り、fastはUndoに残らない。"""
         rng = random.Random(SEED + 8)
         for index in range(COUNT):
             grand, parent, name, values = self.build(rng)
@@ -378,6 +387,7 @@ class NegativeScaleRandomTest(TransformRandomCase):
     """負のスケールと、中間の軸が ±90 度に近い回転の取得・設定。"""
 
     def test_world_rotate_follows_channel_scale_sign(self):
+        """負のスケールを持つノードのgetRotate(ws=True)は、スケールの符号をチャンネルに合わせた回転(rotateAxis・rotate・親の回転の積)を返す。"""
         rng = random.Random(SEED + 11)
         for index in range(COUNT):
             child = random_values(rng, shear=False)
@@ -396,6 +406,7 @@ class NegativeScaleRandomTest(TransformRandomCase):
                 self.assertLessEqual(same_rotation_error(node.getRotate().asQuaternion(), axis * channel), 1e-9)
 
     def test_set_rotate_world_with_negative_scale(self):
+        """負のスケールを持つノードへのワールドのsetRotateは、通常でもfastでもscaleを変えずに目標の回転になる。"""
         rng = random.Random(SEED + 12)
         for index in range(COUNT):
             child = random_values(rng, shear=False)
@@ -429,6 +440,7 @@ class NegativeScaleRandomTest(TransformRandomCase):
             yield index, order, values
 
     def test_gimbal_channel_round_trip(self):
+        """中間の軸が90度かその近くの回転でも、getRotateはチャンネルの値を返し、setRotateとsetMatrixで書き戻してもチャンネルの値が変わらない。"""
         node_name = self.make("transform", "gimbal#")
         node = Node(node_name)
         for index, order, values in self.gimbal_cases(SEED + 13, (0.0, 1e-2, 1.0)):
@@ -447,6 +459,7 @@ class NegativeScaleRandomTest(TransformRandomCase):
                 self.assertClose(cmds.getAttr(node_name + ".rotate")[0], values, tol=1e-6, label="setMatrix")
 
     def test_near_gimbal_channel_round_trip(self):
+        """中間の軸が90度からごくわずかにずれた回転でも、getRotateは今のチャンネルに最も近い解を返し、setRotateとsetMatrixで書き戻しても値が変わらない。"""
         node_name = self.make("transform", "nearGimbal#")
         node = Node(node_name)
         for index, order, values in self.gimbal_cases(SEED + 15, (1e-4, 3e-4, 5e-5)):
@@ -481,6 +494,7 @@ class JointRandomTest(TransformRandomCase):
         return root, child, values
 
     def test_getters_match_cmds(self):
+        """ランダムな値のジョイントで、getMatrix・getTransformation・getJointOrient・getTranslation・getRotate・getQuaternionがcmdsとom2から求めた値と一致する。"""
         rng = random.Random(SEED + 9)
         for index in range(COUNT):
             _root, name, values = self.build_joints(rng, positive=True)
@@ -507,6 +521,7 @@ class JointRandomTest(TransformRandomCase):
                     self.assertLessEqual(same_rotation_error(node.getRotate().asQuaternion(), axis * channel * orient), 1e-9)
 
     def test_getters_with_pivots_match_cmds(self):
+        """ピボットを持つジョイントでも、getMatrix・getTransformationとgetTranslationのat=3・at=4がcmdsの値と一致する。"""
         rng = random.Random(SEED + 14)
         for index in range(COUNT):
             _root, name, values = self.build_joints(rng, positive=True, pivots=True)
@@ -519,6 +534,7 @@ class JointRandomTest(TransformRandomCase):
                 self.assertClose(node.getTranslation(ws=True, at=4), cmds.getAttr(name + ".worldMatrix[0]")[12:15], label="at=4")
 
     def test_rotate_pivot_position_with_pivots(self):
+        """ピボットを持つジョイントで、ワールドのgetTranslationはcmds.xformの回転ピボットと一致し、setTranslationは通常でもfastでも回転ピボットを目標の位置へ合わせる。"""
         rng = random.Random(SEED + 14)
         for index in range(COUNT):
             _root, name, values = self.build_joints(rng, positive=True, pivots=True)
@@ -532,6 +548,7 @@ class JointRandomTest(TransformRandomCase):
                     self.assertClose(cmds.xform(name, query=True, worldSpace=True, rotatePivot=True), point, tol=1e-8, label=f"setTranslation fast={fast}")
 
     def test_setters_reach_world_targets(self):
+        """ランダムな値のジョイントで、ワールドのsetMatrix・setRotate・setTranslationが目標へ届き、通常は1回のUndoで戻り、fastはUndoに残らない。"""
         rng = random.Random(SEED + 10)
         for index in range(COUNT):
             root, name, values = self.build_joints(rng, positive=True)

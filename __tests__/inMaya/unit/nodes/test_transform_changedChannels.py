@@ -100,6 +100,7 @@ class SetRotateOnlyRotateTest(_Base):
     """setRotateがrotateだけを書くことを確かめる。"""
 
     def test_other_channels_locked(self):
+        """translate・scale・shearがロックされていても、setRotateは通常・fast・safeのどれでもrotateだけを書く。"""
         for kwargs in ({}, {"fast": True}, {"safe": True}):
             with self.subTest(**kwargs):
                 name = self.make(name=f"locked{len(self.recorders):d}")
@@ -114,6 +115,7 @@ class SetRotateOnlyRotateTest(_Base):
                 self.assertEqual(cmds.getAttr(name + ".t")[0], (1.0, 2.0, 3.0))
 
     def test_undo_restores_rotate_only(self):
+        """setRotateのUndoで、rotateが元の値へ戻る。"""
         name = self.make()
         cmds.setAttr(name + ".r", 5, 6, 7)
         node = mlib.getNode(name)
@@ -122,6 +124,7 @@ class SetRotateOnlyRotateTest(_Base):
         self.assertTrue(_close(cmds.getAttr(name + ".r")[0], (5, 6, 7)))
 
     def test_pivot_kept_like_setattr(self):
+        """ピボットが0でなくても、setRotateはtranslateを変えず、cmds.setAttrでrotateを書いたときと同じマトリクスになる。"""
         # ピボットが0でない場合も、translateは変えずrotateを設定したときと同じ結果になる。
         name = self.make(name="pivot")
         reference = self.make(name="pivotRef")
@@ -136,6 +139,7 @@ class SetRotateOnlyRotateTest(_Base):
         self.assertTrue(_close(cmds.getAttr(name + ".wm"), cmds.getAttr(reference + ".wm")))
 
     def test_locked_rotate_still_fails(self):
+        """rotateがロックされているとsetRotateはRuntimeErrorで、safe=Trueは例外にせず値を変えない。"""
         name = self.make()
         self.lock(name, "r")
         node = mlib.getNode(name)
@@ -145,6 +149,7 @@ class SetRotateOnlyRotateTest(_Base):
         self.assertEqual(cmds.getAttr(name + ".r")[0], (0.0, 0.0, 0.0))
 
     def test_joint(self):
+        """jointOrientのあるジョイントでも、setRotate(worldSpace=True)はrotateだけを書く。"""
         name = self.make("joint", "joint")
         cmds.setAttr(name + ".jo", 10, 5, 0)
         cmds.setAttr(name + ".t", 1, 0, 0)
@@ -168,6 +173,7 @@ class SetMatrixChangedOnlyTest(_Base):
         return node, matrix
 
     def test_unchanged_channels_locked(self):
+        """値が変わらないrotate・scale・shearがロックされていても、setMatrixは通常・fast・safe・worldSpaceのどれでもtranslateだけを書く。"""
         for kwargs in ({}, {"fast": True}, {"safe": True}, {"worldSpace": True}):
             with self.subTest(**kwargs):
                 name = self.make(name=f"m{len(self.recorders):d}")
@@ -185,6 +191,7 @@ class SetMatrixChangedOnlyTest(_Base):
                 self.assertEqual(cmds.getAttr(name + ".s")[0], scale)
 
     def test_same_matrix_writes_nothing(self):
+        """今と同じマトリクスのsetMatrixは、全部のチャンネルがロックされていても何も書かない。"""
         name = self.make()
         cmds.setAttr(name + ".t", 1, 2, 3)
         node = mlib.getNode(name)
@@ -195,6 +202,7 @@ class SetMatrixChangedOnlyTest(_Base):
         self.assertEqual(recorder.names, [])
 
     def test_connected_unchanged_channel(self):
+        """値が変わらないscaleに接続があっても、setMatrixはtranslateを書ける。"""
         name = self.make(name="driven")
         driver = self.make(name="driver")
         cmds.connectAttr(driver + ".s", name + ".s")
@@ -203,6 +211,7 @@ class SetMatrixChangedOnlyTest(_Base):
         self.assertTrue(_close(cmds.getAttr(name + ".t")[0], (1, 2, 3)))
 
     def test_changed_locked_channel_still_fails(self):
+        """値が変わるtranslateがロックされているとsetMatrixはRuntimeErrorで、safe=Trueは例外にせず値を変えない。"""
         name = self.make()
         node, matrix = self._translate_only_matrix(name)
         self.lock(name, "t")
@@ -212,6 +221,7 @@ class SetMatrixChangedOnlyTest(_Base):
         self.assertEqual(cmds.getAttr(name + ".t")[0], (0.0, 0.0, 0.0))
 
     def test_undo_once(self):
+        """setMatrixは1回のUndoで元のtranslateへ戻る。"""
         name = self.make()
         node, matrix = self._translate_only_matrix(name)
         node.setMatrix(matrix)
@@ -219,6 +229,7 @@ class SetMatrixChangedOnlyTest(_Base):
         self.assertEqual(cmds.getAttr(name + ".t")[0], (0.0, 0.0, 0.0))
 
     def test_joint_translate_only(self):
+        """jointOrientとscaleのあるジョイントでも、translateだけが違うsetMatrixはtranslateだけを書く。"""
         name = self.make("joint", "jointM")
         cmds.setAttr(name + ".jo", 0, 0, 90)
         cmds.setAttr(name + ".s", 2, 2, 2)
@@ -232,6 +243,7 @@ class SetMatrixChangedOnlyTest(_Base):
         self.assertEqual(recorder.channels(), {"t"})
 
     def test_inexact_roundtrip_is_written(self):
+        """分解の往復で丸め誤差が出るチャンネルは、同じマトリクスのsetMatrixでも書き込まれる。"""
         # 比較は完全一致なので、分解の往復で丸め誤差が出るチャンネルは同じ値でも書き込まれる。
         name = self.make(name="inexact")
         cmds.setAttr(name + ".r", 10, 20, 30)

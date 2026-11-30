@@ -51,6 +51,7 @@ class WorldTranslationTest(NamespaceCase):
         return node
 
     def test_rotate_pivot_reaches_target(self):
+        """setTranslation(worldSpace=True)は値を返さず、親のスケール・ピボット・offsetParentMatrix・UIの単位に関係なく回転ピボットを目標の位置へ置く。"""
         cases = itertools.product(("transform", "joint"), ((1, 1, 1), (2, 3, 0.5), (-1, 1, 1)), (False, True), (False, True), ("cm", "m"))
         for kind, parent_scale, pivots, opm, unit in cases:
             with self.subTest(kind=kind, parentScale=parent_scale, pivots=pivots, opm=opm, unit=unit):
@@ -67,6 +68,7 @@ class WorldTranslationTest(NamespaceCase):
                 self.assertSequenceAlmostEqual(tuple(node.getTranslation(worldSpace=True)), TARGET, places=6)
 
     def test_matches_xform_without_pivots(self):
+        """ピボットが無いとき、setTranslation(worldSpace=True)が書くtranslateはcmds.xformと一致する。"""
         for kind, parent_scale, opm in itertools.product(("transform", "joint"), ((2, 3, 0.5), (-1, 1, 1)), (False, True)):
             with self.subTest(kind=kind, parentScale=parent_scale, opm=opm):
                 by_xform = self.build(kind, parent_scale, False, opm)
@@ -90,6 +92,7 @@ class WorldTranslationTest(NamespaceCase):
                     self.assertSequenceAlmostEqual(tuple(node.getTranslation(worldSpace=True, at=at)), TARGET, places=6)
 
     def test_locked_or_connected_channel_is_rejected(self):
+        """translateの成分がロック・接続されていると、setTranslation(worldSpace=True)はRuntimeErrorで値もUndoも変わらない。"""
         source = self.make("transform", "source#")
         for case, pivots in itertools.product(("lock", "connect"), (False, True)):
             with self.subTest(case=case, pivots=pivots):
@@ -106,6 +109,7 @@ class WorldTranslationTest(NamespaceCase):
                 self.assertUndoEmpty()
 
     def test_undo_is_one_step_and_fast_is_not_recorded(self):
+        """setTranslation(worldSpace=True)は1回のUndoで戻り、fast=Trueは同じ値を書いてUndoに残らない。"""
         for pivots in (False, True):
             with self.subTest(pivots=pivots):
                 name = self.build(pivots=pivots)

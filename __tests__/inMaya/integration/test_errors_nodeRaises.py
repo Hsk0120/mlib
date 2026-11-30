@@ -83,6 +83,7 @@ class AnimCurveTest(_RaisesCase):
         return mlib.getNode(name)
 
     def test_deleted_curve(self):
+        """削除したアニメーションカーブのisWeighted・findClosestIndex・addKey・replaceKeys・getKeyframes・addKeys・eulerFilterはRuntimeError。"""
         cases = (
             ("animCurveTL", "isWeighted", ()),
             ("animCurveTL", "findClosestIndex", (3,)),
@@ -110,6 +111,7 @@ class BlendShapeTest(_RaisesCase):
     """削除した blendShape。"""
 
     def test_deleted_blend_shape(self):
+        """削除したblendShapeのgetTargetIndex・getTargetItemIndices・getTargetGeometry・addBaseGeometryはRuntimeError。"""
         cases = (("getTargetIndex", (0,)), ("getTargetItemIndices", (0,)), ("getTargetGeometry", (0,)), ("addBaseGeometry", ("cube",)))
         for method, args in cases:
             with self.subTest(method=method):
@@ -148,6 +150,7 @@ class CameraTest(_RaisesCase):
     )
 
     def test_deleted_camera(self):
+        """削除したカメラはCASESのどのメソッド・フラグの組でもRuntimeError。"""
         for method, args, flags in self.CASES:
             with self.subTest(method=method, flags=flags):
                 camera = mlib.getNode(cmds.camera()[1])
@@ -160,6 +163,7 @@ class DagNodeTest(_RaisesCase):
     """削除した DAG ノード。"""
 
     def test_deleted_transform(self):
+        """削除したDAGノードのgetSetsAndMembers・isInUnderworld・isInModel・deleteHistoryはRuntimeError。"""
         cases = (("getSetsAndMembers", ()), ("isInUnderworld", ()), ("isInModel", ()), ("deleteHistory", ()))
         for method, args in cases:
             with self.subTest(method=method):
@@ -182,6 +186,7 @@ class DagPoseTest(_RaisesCase):
         return mlib.getNode(cmds.dagPose(joints, save=True)), joints
 
     def test_deleted_pose(self):
+        """削除したdagPoseのremoveMembers・mergeはRuntimeErrorで、mergeに渡した別のポーズは残る。"""
         pose, joints = self.pose()
         other, _ = self.pose()
         self.kill(pose)
@@ -192,6 +197,7 @@ class DagPoseTest(_RaisesCase):
             self.assertTrue(other.isValid())
 
     def test_from_deleted_skin_cluster(self):
+        """削除したskinClusterを渡したDagPose.fromSkinClusterはRuntimeError。"""
         joints = self.joints((0, -1, 0), (0, 1, 0))
         skin = mlib.getNode(cmds.skinCluster(joints, self.cube(), toSelectedBones=True)[0])
         self.kill(skin)
@@ -202,6 +208,7 @@ class GeometryFilterTest(_RaisesCase):
     """削除したデフォーマー(cluster)。"""
 
     def test_deleted_deformer(self):
+        """削除したデフォーマーのgetGeometry・getGeometryIndices・getDeformerToolsはRuntimeError。"""
         cases = (
             ("getGeometry", (), {"input": True, "geometryIndex": 0}),
             ("getGeometry", (), {"input": True}),
@@ -219,6 +226,7 @@ class JointTest(_RaisesCase):
     """削除した joint と、削除した要素を含む Joints。"""
 
     def test_deleted_joint(self):
+        """削除したジョイントのgetPreferredAngle・getChainFromHere・insertJoints・getPolePositionはRuntimeError。"""
         cases = (("getPreferredAngle", ()), ("getChainFromHere", ()), ("insertJoints", (1,)), ("getPolePosition", ()))
         for method, args in cases:
             with self.subTest(method=method):
@@ -244,6 +252,7 @@ class MeshTest(_RaisesCase):
     """形状データの無いメッシュ・削除したメッシュ。"""
 
     def test_empty_and_deleted_mesh(self):
+        """形状の無いmeshのgetHoles・getClosestVerticesと、削除したmeshのgetHolesはRuntimeError。"""
         with self.subTest(case="empty getHoles"):
             self.assertFailsWithoutChange(RuntimeError, self.node("mesh").getHoles)
         with self.subTest(case="empty getClosestVertices"):
@@ -257,6 +266,7 @@ class NodeTest(_RaisesCase):
     """削除したノードの Node の照会、削除した要素を含む Nodes。"""
 
     def test_deleted_node(self):
+        """削除したtransform・multiplyDivideのgetDgTimer・setDgTimer・resetDgTimer・getContainer・getPlugs・hasUniqueNameはRuntimeError。"""
         cases = (
             ("getDgTimer", (), {"kind": "state"}),
             ("setDgTimer", (True,), {}),
@@ -318,6 +328,7 @@ class NurbsTest(_RaisesCase):
         return self.shape(cmds.nurbsPlane(constructionHistory=False)[0])
 
     def test_curve(self):
+        """形状の無いnurbsCurveと削除したカーブはCURVEのどのメソッドもRuntimeError。削除したカーブのremoveKnot・makeMultipleEndKnotsも同じ。"""
         for method, args, flags in self.CURVE:
             with self.subTest(method=method, flags=flags, case="empty"):
                 self.assertFailsWithoutChange(RuntimeError, getattr(self.node("nurbsCurve"), method), *args, **flags)
@@ -328,6 +339,7 @@ class NurbsTest(_RaisesCase):
                 self.assertFailsWithoutChange(RuntimeError, getattr(self.kill(self.curve()), method), *args)
 
     def test_surface(self):
+        """形状の無いnurbsSurfaceと削除したサーフェスはSURFACEのどのメソッドもRuntimeError。"""
         for method, args, flags in self.SURFACE:
             with self.subTest(method=method, flags=flags, case="empty"):
                 self.assertFailsWithoutChange(RuntimeError, getattr(self.node("nurbsSurface"), method), *args, **flags)
@@ -342,6 +354,7 @@ class ObjectSetTest(_RaisesCase):
         return mlib.getNode(cmds.sets(empty=True))
 
     def test_deleted_set(self):
+        """削除したセットのgetMembers・addMembers・removeMembersと、自身か相手が削除済みのcombine・isSubSetはRuntimeError。"""
         member = cmds.createNode("transform", skipSelect=True)
         with self.subTest(method="getMembers dagOnly"):
             self.assertFailsWithoutChange(RuntimeError, self.kill(self.objectSet()).getMembers, dagOnly=True)
@@ -362,6 +375,7 @@ class ConstraintCacheTest(_RaisesCase):
     """ターゲットが1つで、キャッシュが不要なコンストレイントの createCache は RuntimeError。"""
 
     def test_single_target(self):
+        """ターゲットが1つのorientConstraint・parentConstraintのcreateCacheはRuntimeError。"""
         for kind in ("orientConstraint", "parentConstraint"):
             with self.subTest(kind=kind):
                 target = cmds.createNode("transform", skipSelect=True)
@@ -384,6 +398,7 @@ class ReferenceTest(_RaisesCase):
     """削除した reference ノード。"""
 
     def test_deleted_reference_node(self):
+        """削除したreferenceノードのgetCopyNumbers・removeEditsと、削除したノードをonReferenceNodeへ渡したgetEditsはRuntimeError。"""
         for method in ("getCopyNumbers", "removeEdits"):
             with self.subTest(method=method):
                 self.assertFailsWithoutChange(RuntimeError, getattr(self.kill(self.node("reference")), method))
@@ -397,6 +412,7 @@ class ShadingEngineTest(_RaisesCase):
     """削除した shadingEngine。"""
 
     def test_deleted_shading_engine(self):
+        """削除したshadingEngineのgetShaderはasPlugの有無にかかわらずRuntimeError。"""
         for flags in ({"asPlug": True}, {}):
             with self.subTest(method="getShader", flags=flags):
                 engine = mlib.getNode(cmds.sets(renderable=True, noSurfaceShader=True, empty=True))
@@ -407,6 +423,7 @@ class SkinClusterTest(_RaisesCase):
     """削除した skinCluster。"""
 
     def test_deleted_skin_cluster(self):
+        """削除したskinClusterのgetInfluenceIndex・recacheBindMatrices・getBlendWeights・addInfluences・setMoveJointsModeはRuntimeError。"""
         cases = (
             ("getInfluenceIndex", ("joint",)),
             ("recacheBindMatrices", ()),
@@ -427,6 +444,7 @@ class TransformTest(_RaisesCase):
     """削除した Transform と、削除したシェイプ・データの書き込み先。"""
 
     def test_deleted_transform(self):
+        """削除したtransformのgetPivot・setPivot・getTransformation・getRotateOrder・relativeのset系・eulerFilterはRuntimeError。"""
         relative = {"relative": True}
         cases = (
             ("getPivot", (), {"translation": True}),

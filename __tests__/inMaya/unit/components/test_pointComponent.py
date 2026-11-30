@@ -367,6 +367,7 @@ class MeshComponentTest(_Case):
         return _names(components)
 
     def test_adjacency_matches_cmds(self):
+        """頂点・エッジ・フェースのgetEdges・getConnectedがcmds.polyListComponentConversionの結果と一致する。"""
         _, mesh = self.cube()
         vertex = mesh.getVertices(3)
         self.assertEqual(self.names(vertex.getEdges()), self.convert(vertex, toEdge=True))
@@ -390,6 +391,7 @@ class MeshComponentTest(_Case):
         self.assertEqual([len(item) for item in mesh.getVertices([0, 1]).getEdges()], [3, 3])
 
     def test_boundary(self):
+        """isOnBoundaryはgetBorderの結果と一致し、閉じた立方体ではどの頂点もFalse。"""
         mesh = self.plane()
         border_edges = set(mesh.getBorder().indices)
         border_vertices = set(mesh.getBorder(type="vertex").indices)
@@ -400,6 +402,7 @@ class MeshComponentTest(_Case):
         self.assertFalse(any(cube.getVertices().isOnBoundary()))
 
     def test_uvs(self):
+        """フェース・頂点のgetUVsとUVのgetVertexがcmdsの変換と一致し、UVを消したフェースは空を返す。"""
         _, mesh = self.cube()
         face = Face(mesh, 1)
         uvs = face.getUVs()
@@ -418,6 +421,7 @@ class MeshComponentTest(_Case):
         self.assertEqual(len(Face(mesh, 0).getUVs()), 0)
 
     def test_face_shape_checks(self):
+        """Face.isKindは平面・凸・面積0などを判定し、getTriangleCountはcmds.polyEvaluateと合い、負のtoleranceはValueError。"""
         _, mesh = self.cube()
         face = Face(mesh, 0)
         self.assertTrue(face.isKind("planar"))
@@ -438,6 +442,7 @@ class MeshComponentTest(_Case):
             Face(mesh, 2).isKind("zeroArea", tolerance=-1.0)
 
     def test_smooth_edges(self):
+        """Edge.setSmoothは履歴を作らず1回のUndoで戻り、bool以外はTypeErrorで、履歴のあるメッシュにも使える。"""
         _, mesh = self.cube()
         edge = Edge(mesh, 0)
         self.assertFalse(edge.isSmooth())
@@ -457,6 +462,7 @@ class MeshComponentTest(_Case):
         self.assertTrue(history.isSmooth())
 
     def test_vertex_color(self):
+        """頂点のsetColor・getColorはcmdsと一致してUndoで戻り、fastはUndoに残らず、不正な入力はValueErrorかTypeError。"""
         _, mesh = self.cube()
         vertex = mesh.getVertices(2)
         self.assertIsNone(vertex.getColor())
@@ -482,6 +488,7 @@ class MeshComponentTest(_Case):
                     call()
 
     def test_is_complete(self):
+        """isCompleteは全要素を持つときだけTrueで、順番が違ってもTrue。"""
         _, mesh = self.cube()
         self.assertTrue(mesh.getVertices().isComplete())
         self.assertTrue(Vertices(mesh, list(reversed(range(8)))).isComplete())
@@ -490,6 +497,7 @@ class MeshComponentTest(_Case):
         self.assertFalse((mesh.getVertices([0]) + mesh.getVertices([1])).isComplete())
 
     def test_deleted_shape(self):
+        """シェイプを削除したあとの頂点・エッジ・フェースの照会はRuntimeError。"""
         transform, mesh = self.cube()
         vertex, edge, face = mesh.getVertices(0), Edge(mesh, 0), Face(mesh, 0)
         vertices = mesh.getVertices([0, 1])
@@ -843,6 +851,7 @@ class PointComponentTest(_CaseShapeEditing):
     """単数の頂点・CVの書込み。"""
 
     def test_set_position_object_and_world_space(self):
+        """頂点とCVのsetPositionは値を返さず、オブジェクト空間とワールド空間のどちらにも書ける。"""
         shape = self.cube()
         name = shape.getName(full=True)
         vertex = shape.getVertices(2)
@@ -857,6 +866,7 @@ class PointComponentTest(_CaseShapeEditing):
         self.assertPointsAlmostEqual([_points(cv.shape.getName(full=True))[1]], [(1, 2, 3)])
 
     def test_set_position_axis_keeps_other_axes_in_the_same_space(self):
+        """axisを指定したsetPositionは、同じ空間でその成分だけを書き換え、大文字の軸も受ける。"""
         shape = self.cube()
         name = shape.getName(full=True)
         vertex = shape.getVertices(3)
@@ -875,6 +885,7 @@ class PointComponentTest(_CaseShapeEditing):
         self.assertPointsAlmostEqual([_points(name)[3]], [before])
 
     def test_values_are_cm_regardless_of_the_linear_unit(self):
+        """長さの単位がmでも、setPosition・getPositionの値はcm。"""
         shape = self.cube()
         name = shape.getName(full=True)
         cmds.currentUnit(linear="m")
@@ -889,6 +900,7 @@ class PointComponentTest(_CaseShapeEditing):
         self.assertPointsAlmostEqual([_points(curve.getName(full=True), True)[0]], [(10, 20, 30)])
 
     def test_undo_once(self):
+        """頂点とCVのsetPositionは、空間やaxisの指定に関係なく1回のUndoで戻る。"""
         shape = self.cube()
         name = shape.getName(full=True)
         vertex = shape.getVertices(4)
@@ -901,6 +913,7 @@ class PointComponentTest(_CaseShapeEditing):
         self.check_undo(curve.getName(full=True), lambda: curve.getCVs(2).setPosition((5, 5, 5), worldSpace=True))
 
     def test_fast_matches_normal_without_undo(self):
+        """fastのsetPositionは通常と同じ結果になり、Undoに残らない。"""
         cases = (
             ("3成分", (1, 2, 3), {}),
             ("axis=x", 4.0, {"axis": "x"}),
@@ -921,6 +934,7 @@ class PointComponentTest(_CaseShapeEditing):
                     )
 
     def test_fast_periodic_curve_keeps_overlapping_cvs(self):
+        """周期カーブの末尾の重複CVをfastで書くと、対応する先頭側のCVも同じ位置になる。"""
         curve = self.curve(periodic=True)
         name = curve.getName(full=True)
         count = len(_points(name))
@@ -929,6 +943,7 @@ class PointComponentTest(_CaseShapeEditing):
         self.assertPointsAlmostEqual([points[2], points[count - 1]], [(9, 9, 9), (9, 9, 9)])
 
     def test_invalid_inputs_do_not_change_the_shape(self):
+        """setPositionは不正な値・axis・フラグでTypeErrorかValueErrorで、形状は変わらない。"""
         shape = self.cube()
         vertex = shape.getVertices(0)
         self.check_rejects(
@@ -955,6 +970,7 @@ class PointComponentTest(_CaseShapeEditing):
         )
 
     def test_fast_rejects_input_history_and_singular_world_matrix(self):
+        """入力履歴のあるシェイプへのfastはNotImplementedError、逆マトリクスの無いワールドマトリクスでのワールド空間の書き込みはValueError。"""
         shape = self.cube(history=True)
         self.check_rejects(shape.getName(full=True), ((NotImplementedError, lambda: shape.getVertices(0).setPosition((1, 2, 3), fast=True)),))
         flat = self.cube("flat")
@@ -983,6 +999,7 @@ class PointComponentsTest(_CaseShapeEditing):
     """頂点・CVの集まりの書込み。"""
 
     def test_set_positions_and_set_position(self):
+        """複数形のsetPositionはeach=Trueで要素ごとの位置、省くと全要素に同じ位置を書き、getPositionの結果をそのまま渡せる。"""
         shape = self.cube()
         name = shape.getName(full=True)
         vertices = shape.getVertices([5, 1, 3])
@@ -999,6 +1016,7 @@ class PointComponentsTest(_CaseShapeEditing):
         vertices.setPosition(vertices.getPosition(), each=True)  # getPositionの結果をそのまま渡せる
 
     def test_set_position_axis_accepts_a_scalar_or_values(self):
+        """axisを指定した複数形のsetPositionは、数値1つを全要素へ、each=Trueの並びを要素ごとに書く。"""
         shape = self.curve()
         name = shape.getName(full=True)
         cvs = shape.getCVs([0, 2])
@@ -1015,6 +1033,7 @@ class PointComponentsTest(_CaseShapeEditing):
         self.assertEqual([round(p.x, 6) for p in cvs.getPosition()], [3, 4])
 
     def test_values_are_cm_regardless_of_the_linear_unit(self):
+        """長さの単位がmでも、複数形のsetPositionとmirrorのpivotの値はcm。"""
         shape = self.cube()
         name = shape.getName(full=True)
         cmds.currentUnit(linear="m")
@@ -1025,6 +1044,7 @@ class PointComponentsTest(_CaseShapeEditing):
         self.assertPointsAlmostEqual(_points(name), _mirrored(before, [2, 3], 0, (50, 0, 0)))
 
     def test_mirror_subset(self):
+        """mirrorは値を返さず、選んだ頂点だけをpivotを通る面で反転し、ほかの頂点は動かさない。"""
         for worldSpace in (False, True):
             with self.subTest(worldSpace=worldSpace):
                 shape = self.cube("cube#")
@@ -1035,6 +1055,7 @@ class PointComponentsTest(_CaseShapeEditing):
                 self.assertPointsAlmostEqual(_points(name, worldSpace), _mirrored(before, [0, 2, 4], 1, (0, 1, 0)))
 
     def test_empty_collection_validates_but_does_nothing(self):
+        """空の集まりのsetPosition・mirrorは何もせずUndoにも残らないが、不正な引数はValueError。"""
         shape = self.cube()
         empty = shape.getVertices([])
         self.flushUndo()
@@ -1048,6 +1069,7 @@ class PointComponentsTest(_CaseShapeEditing):
             empty.mirror("w")
 
     def test_undo_once(self):
+        """複数形のsetPositionとmirrorは、どの指定でも1回のUndoで戻る。"""
         shape = self.cube()
         name = shape.getName(full=True)
         vertices = shape.getVertices([0, 1, 6])
@@ -1063,6 +1085,7 @@ class PointComponentsTest(_CaseShapeEditing):
         self.check_undo(curve.getName(full=True), lambda: curve.getCVs().mirror("y", worldSpace=True))
 
     def test_fast_matches_normal_without_undo(self):
+        """複数形のfastのsetPosition・mirrorは通常と同じ結果になり、Undoに残らない。"""
         actions = (
             ("each", lambda items, ws, fast: items.setPosition([(1, 2, 3), (4, 5, 6)], worldSpace=ws, fast=fast, each=True)),
             ("全要素に同じ位置", lambda items, ws, fast: items.setPosition((1, 2, 3), worldSpace=ws, fast=fast)),
@@ -1082,6 +1105,7 @@ class PointComponentsTest(_CaseShapeEditing):
                     self.check_fast(lambda text: self.curve(text + "#", periodic=True), lambda shape, fast: action(shape.getCVs([1, 6]), worldSpace, fast))
 
     def test_invalid_inputs_do_not_change_the_shape(self):
+        """複数形のsetPosition・mirrorは不正な値・each・axis・フラグでTypeErrorかValueErrorで、形状は変わらない。"""
         shape = self.cube()
         vertices = shape.getVertices([0, 1])
         self.check_rejects(
@@ -1120,6 +1144,7 @@ class PointComponentsTest(_CaseShapeEditing):
         )
 
     def test_fast_rejects_input_history(self):
+        """入力履歴のあるシェイプへのfastのsetPosition・mirrorはNotImplementedErrorで、通常の経路は書き込める。"""
         shape = self.cube(history=True)
         self.check_rejects(
             shape.getName(full=True),

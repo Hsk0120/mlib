@@ -21,6 +21,7 @@ class AnimCurveReduceKeysTest(NamespaceCase):
         super().tearDown()
 
     def test_reduce_all_time_output_types_and_exact_undo_redo(self):
+        """reduceKeysはanimCurveTA・TL・TUで直線上のキーを2つに減らしても形を保ち、1回のUndoとRedoで前後の状態に戻る。"""
         for kind in ("animCurveTA", "animCurveTL", "animCurveTU"):
             with self.subTest(kind=kind):
                 curve = self._curve(kind)
@@ -38,6 +39,7 @@ class AnimCurveReduceKeysTest(NamespaceCase):
                 self.assertEqual(self._state(curve), after)
 
     def test_absolute_precision_uses_internal_units_not_ui_units(self):
+        """precisionはUIの単位を変えても、unitとtimeUnitで指定した単位の絶対値として効く。"""
         for angle, linear, time in (("deg", "cm", "film"), ("rad", "m", "ntsc")):
             cmds.currentUnit(angle=angle, linear=linear, time=time)
             for kind in ("animCurveTA", "animCurveTL", "animCurveTU"):
@@ -49,6 +51,7 @@ class AnimCurveReduceKeysTest(NamespaceCase):
                     self.assertEqual(curve.getKeyCount(), 2)
 
     def test_default_degree_precision(self):
+        """角度のカーブではprecisionの既定の単位が度になる(10度の山は5で残り、11で消える)。"""
         angle_curve = self._curve("animCurveTA", values=(0, math.radians(10), 0))
         angle_curve.reduceKeys(5)
         self.assertEqual(angle_curve.getKeyCount(), 3)
@@ -56,12 +59,14 @@ class AnimCurveReduceKeysTest(NamespaceCase):
         self.assertEqual(angle_curve.getKeyCount(), 2)
 
     def test_range_keeps_outside_keys_and_uses_seconds(self):
+        """timeで指定した範囲(秒)の中のキーだけを減らし、範囲の外のキーは残す。"""
         curve = self._curve()
         curve.reduceKeys(0.001, time=(3, 7), timeUnit="sec")
         self.assertEqual(curve.getKeyInputs(timeUnit="sec"), [0, 1, 2, 3, 7, 8, 9, 10])
         self.assertEqual(curve.getKeyValues(), [0, 1, 2, 3, 7, 8, 9, 10])
 
     def test_tangent_preservation_and_selected_keys_do_not_change_scope(self):
+        """preserveKeyTangentに合う接線のキーは減らさず、別のカーブで選択したキーがあっても対象のカーブだけを減らす。"""
         curve = self._curve()
         curve.reduceKeys(1, preserveKeyTangent="linear")
         self.assertEqual(curve.getKeyCount(), 11)
@@ -75,6 +80,7 @@ class AnimCurveReduceKeysTest(NamespaceCase):
             cmds.selectKey(clear=True)
 
     def test_weighted_tangents_undo_and_step_preservation(self):
+        """ウェイト付き接線のカーブでもUndoで元の状態に戻り、preserveKeyTangentに指定したstepのキーは残る。"""
         curve = self._curve()
         cmds.keyTangent(curve.getName(full=True), weightedTangents=True)
         before = self._state(curve)
@@ -88,6 +94,7 @@ class AnimCurveReduceKeysTest(NamespaceCase):
         self.assertEqual(step_curve.getKeyCount(), 4)
 
     def test_invalid_inputs_and_missing_output_do_not_write(self):
+        """不正なprecision・precisionMode・time・preserveKeyTangent・unitは例外、出力先の無いカーブはRuntimeErrorになり、どちらもキーを変えない。"""
         curve = self._curve()
         before = self._state(curve)
         bad = (
@@ -118,6 +125,7 @@ class AnimCurveReduceKeysTest(NamespaceCase):
         self.assertUndoEmpty()
 
     def test_unitless_input_and_locked_keys_rejected(self):
+        """animCurveUU・animCurveTTはTypeError、キーがロックされたカーブはRuntimeErrorになり、キーもUndoも変えない。"""
         for kind in ("animCurveUU", "animCurveTT"):
             curve = self._curve(kind)
             self.flushUndo()

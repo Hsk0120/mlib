@@ -77,6 +77,7 @@ class VertexFaceTest(_Case):
     """VertexFace・VertexFaces。"""
 
     def test_index_names(self):
+        """VertexFaceは(頂点, フェース)の番号とvtxFaceの名前を持ち、getVertexFacesはcmds.polyListComponentConversionと一致し、無い組はIndexError、要素が足りない番号はValueError。"""
         _, mesh = self.cube()
         name = mesh.getName(full=True)
         all_faces = VertexFaces(mesh)
@@ -101,6 +102,7 @@ class VertexFaceTest(_Case):
                     VertexFace(mesh, index)
 
     def test_normal(self):
+        """VertexFace.getNormalはcmds.polyNormalPerVertexと一致し、ws=Trueはトランスフォームの回転を掛けた向きを返し、削除後はRuntimeError。"""
         transform, mesh = self.cube()
         cmds.setAttr(transform + ".rotateZ", 90)
         name = mesh.getName(full=True)

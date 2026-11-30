@@ -22,6 +22,7 @@ class MarkdownOutputTest(unittest.TestCase):
         cls.nodes = nodes
 
     def test_mermaid_preserves_lines_and_external_urls(self):
+        """markdownの出力ではmermaidのpreをliteral_blockへ変えて行を保ち、内部のリンクだけを.mdへ直して外部のURLは残す。"""
         nodes = self.nodes
         source = '<pre class="mermaid">\nclassDiagram\nA &lt;|-- B\nclick A href "A.html#A"\nclick B href "https://example.com/B.html"\n</pre>'
         tree = nodes.document("", "")
@@ -34,6 +35,7 @@ class MarkdownOutputTest(unittest.TestCase):
         self.assertIn('href "https://example.com/B.html"', block.astext())
 
     def test_html_is_not_modified(self):
+        """htmlのビルダーでは、rawノードを書き換えない。"""
         nodes = self.nodes
         tree = nodes.document("", "")
         raw = nodes.raw("", '<pre class="mermaid">classDiagram</pre>', format="html")
@@ -42,6 +44,7 @@ class MarkdownOutputTest(unittest.TestCase):
         self.assertIs(tree[0], raw)
 
     def test_signature_separator_and_index_anchor_survive(self):
+        """署名の区切りの*はinlineとして残り、索引の節はidを保って古い本文を消す。"""
         nodes = self.nodes
         tree = nodes.document("", "")
         tree += nodes.abbreviation("", "*")
@@ -56,6 +59,7 @@ class MarkdownOutputTest(unittest.TestCase):
         self.assertNotIn("古いリンク", tree.astext())
 
     def test_table_keeps_version_and_leading_zero(self):
+        """表のセルは3.10や001を数値に直さず、文字のまま出力する。"""
         table = self.extension._TextTableContext()
         table.headers = [[["version"], ["number"]]]
         table.body = [[["3.10"], ["001"]]]
@@ -64,6 +68,7 @@ class MarkdownOutputTest(unittest.TestCase):
         self.assertIn("001", output)
 
     def test_table_escapes_pipes_without_double_escape(self):
+        """表のセルの|はエスケープし、すでにエスケープ済みのものを二重にしない。"""
         cells = self.extension._TextTableContext.make_row([["`a | b`"], [r"a \| b"]])
         self.assertEqual(cells, [r"`a \| b`", r"a \| b"])
 

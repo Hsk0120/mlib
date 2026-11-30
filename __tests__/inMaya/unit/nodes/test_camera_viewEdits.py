@@ -25,6 +25,7 @@ class CameraEditTest(NamespaceCase):
         return camera, cmds.ls(transform, long=True)[0]
 
     def test_world_view(self):
+        """移動・回転した親の下のカメラでも、setDirection(kind="up")の後の上方向と視線はcmとmのどちらの単位でも直交する。"""
         for linear in ("cm", "m"):
             cmds.currentUnit(linear=linear)
             camera = self.camera()
@@ -122,6 +123,7 @@ class CameraEditTest(NamespaceCase):
         self.assertSequenceAlmostEqual(camera.getDirection(worldSpace=True), (1, 0, 0), places=6)
 
     def test_field_of_view_undo(self):
+        """setFieldOfViewは水平・垂直(vertical=True)の画角を度で書いてUndoとredoで戻り、unit="rad"ではラジアンで読み書きする。"""
         camera = self.camera()
         for vertical in (False, True):
             before = camera.getFieldOfView()
@@ -139,6 +141,7 @@ class CameraEditTest(NamespaceCase):
         self.assertAlmostEqual(camera.getFieldOfView(unit="rad")[0], 1)
 
     def test_aspect_ratio_undo(self):
+        """setAspectRatioで書いた比率はgetAspectRatioで読め、Undoとredoで戻る。"""
         camera = self.camera()
         before = camera.getAspectRatio()
         cmds.flushUndo()
@@ -150,6 +153,7 @@ class CameraEditTest(NamespaceCase):
         self.assertAlmostEqual(camera.getAspectRatio(), 2)
 
     def test_focus_distance_undo(self):
+        """setFocusDistanceはnearかfarの片方をキーワードで受けてUndoとredoで戻り、両方・なし・位置引数・数値以外はTypeError、0以下・nanはValueError。"""
         camera = self.camera()
         for name, index, value in [("near", 0, 3), ("far", 1, 9)]:
             before = camera.getDepthOfFieldRange()

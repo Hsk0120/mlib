@@ -11,6 +11,7 @@ import mlib
 
 class DeformerLinksTest(NamespaceCase):
     def test_target_items_and_geometry(self):
+        """getTargetItemIndicesはインビトウィーンを含む項目の番号を返し、getTargetGeometryは番号ごとのShapeをUndoに残さず返して、削除したターゲットはNoneになる。"""
         base = cmds.polyPlane(name=self.name("base"))[0]
         target = cmds.duplicate(base, name=self.name("target"))[0]
         middle = cmds.duplicate(base, name=self.name("middle"))[0]
@@ -28,6 +29,7 @@ class DeformerLinksTest(NamespaceCase):
         self.assertEqual(blend.getTargetItemIndices(5), [5500, 6000])
 
     def test_weight_count_and_normalization_groups(self):
+        """getWeightCountはcmds.blendShapeのweightCountと一致し、getNormalizationGroupsは設定されたnormalizationIdだけを返す。"""
         base = cmds.polyPlane(name=self.name("base"))[0]
         target = cmds.duplicate(base, name=self.name("target"))[0]
         blend = mlib.getNode(cmds.blendShape(base, name=self.name("blend"))[0])
@@ -38,6 +40,7 @@ class DeformerLinksTest(NamespaceCase):
         self.assertEqual(blend.getNormalizationGroups(), [3])
 
     def test_deformer_tools(self):
+        """getDeformerToolsはcmds.deformerのdeformerToolsと同じノードを返し、ツールを持たないblendShapeでは空になる。"""
         base = cmds.polyPlane(name=self.name("base"))[0]
         cluster = mlib.getNode(cmds.cluster(base, name=self.name("cluster"))[0])
         tools = cluster.getDeformerTools()

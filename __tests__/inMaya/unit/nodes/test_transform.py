@@ -48,6 +48,7 @@ class NodeApiTest(unittest.TestCase):
         return node
 
     def test_transform_matrix_round_trip_uses_om2_maths_values(self):
+        """getTranslation・getScale・getMatrixはTranslate・Scale・Matrixを返し、型が違っても成分が同じなら等しい。"""
         transform = self.create_transform("mlibNodeApiMatrix")
 
         transform.setTranslation((1.0, 2.0, 3.0), at=4)
@@ -72,6 +73,7 @@ class NodeApiTest(unittest.TestCase):
         self.assertIsNot(type(translate), Scale)
 
     def test_transform_pivot_get_set_local_and_world(self):
+        """setPivot・getPivotはローカルとワールドでピボットを読み書きでき、UI単位がmでも値が合い、Undo・Redoができる。"""
         transform = self.create_transform("mlibNodeApiPivot")
 
         default_pivot = transform.getPivot()
@@ -102,6 +104,7 @@ class NodeApiTest(unittest.TestCase):
             cmds.currentUnit(linear=previous_unit)
 
     def test_transform_bounding_box_local_and_world(self):
+        """getBoundingBoxは既定で自身の移動だけを含み、worldSpace=Trueなら親の移動も含む。"""
         mesh_transform_name = cmds.polyCube(name="mlibNodeApiBoundingBoxMesh", constructionHistory=False)[0]
         self.created.append(mesh_transform_name)
         transform = Node(mesh_transform_name)
@@ -128,6 +131,7 @@ class NodeApiTest(unittest.TestCase):
         self.assertAlmostEqual(world_box.max.x, 110.5, places=5)
 
     def test_transform_leaves_siblings_and_child_transforms(self):
+        """getChildrenは直下の子を、leaves=Trueなら末端だけを返し、getSiblingsは同じ親(ワールド直下を含む)のほかのノードを返す。"""
         root = self.create_transform("mlibNodeApiLeavesRoot")
         branch_a = self.create_transform("mlibNodeApiLeavesA")
         branch_b = self.create_transform("mlibNodeApiLeavesB")
@@ -151,6 +155,7 @@ class NodeApiTest(unittest.TestCase):
         self.assertNotIn("mlibNodeApiLeavesRoot", root_sibling_names)
 
     def test_transform_show_hide(self):
+        """setVisibilityは値を返さず、visibilityをFalse・Trueへ切り替える。"""
         transform = self.create_transform("mlibNodeApiShowHide")
 
         result = transform.setVisibility(False)
@@ -161,6 +166,7 @@ class NodeApiTest(unittest.TestCase):
         self.assertTrue(transform.getPlug("visibility").get())
 
     def test_transform_make_identity_freezes_transform(self):
+        """makeIdentity(apply=True, translate=True)は値を返さず、移動をフリーズして0にする。"""
         transform = self.create_transform("mlibNodeApiFreeze")
         transform.setTranslation((1.0, 2.0, 3.0), at=4)
 
@@ -169,6 +175,7 @@ class NodeApiTest(unittest.TestCase):
         self.assertEqual(transform.getTranslation(at=4), Translate(0.0, 0.0, 0.0))
 
     def test_transform_closest_axis_to_vector(self):
+        """getClosestAxisToVectorは、ノードの回転を含めてベクトルに最も近い軸の名前(負の向きは-y等)を返す。"""
         transform = self.create_transform("mlibNodeApiClosestAxis")
 
         self.assertEqual(transform.getClosestAxisToVector(Vector(1.0, 0.0, 0.0)), "x")
@@ -179,6 +186,7 @@ class NodeApiTest(unittest.TestCase):
         self.assertEqual(transform.getClosestAxisToVector(Vector(0.0, 0.0, -1.0)), "x")
 
     def test_transform_shear_quaternion_euler_and_decompose(self):
+        """setShearは値を返さず、getShear・getQuaternion・getRotate・getMatrixはShear・Quaternion・EulerRotate・Matrixを返す。"""
         transform = self.create_transform("mlibNodeApiShearQuat")
         result = transform.setShear((0.1, 0.2, 0.3))
         self.assertIsNone(result)
@@ -200,6 +208,7 @@ class NodeApiTest(unittest.TestCase):
         self.assertEqual(matrix, transform.getMatrix(worldSpace=True))
 
     def test_transform_set_matrix_round_trips_matrix_and_rejects_non_matrix(self):
+        """setMatrix(worldSpace=True)は別のノードのワールドのマトリクスを再現し、要素が16個でない値はValueError。"""
         source = self.create_transform("mlibNodeApiComposeSource")
         source.setTranslation((1.0, 2.0, 3.0), at=4)
         source.setRotate((0.0, 45.0, 0.0))
@@ -214,6 +223,7 @@ class NodeApiTest(unittest.TestCase):
             target.setMatrix((1, 2, 3))
 
     def test_transform_set_matrix_direct_accepts_raw_values_and_guards_invalid_node(self):
+        """setMatrixはMatrixのほか16要素の並びも受け付け、削除したノードではRuntimeError。"""
         transform = self.create_transform("mlibNodeApiSetMatrixDirect")
         matrix = Matrix(translate=(1.0, 2.0, 3.0))
         result = transform.setMatrix(matrix)
@@ -229,6 +239,7 @@ class NodeApiTest(unittest.TestCase):
             transform.setMatrix(matrix)
 
     def test_transform_set_matrix_round_trip_preserves_world_for_every_rotate_order(self):
+        """6つのrotateOrderすべてで、setMatrix・setTranslation・rotateのPlugの読み書きを往復しても姿勢が変わらない。"""
         # XYZ で分解した回転をノードの rotateOrder へ並べ替えて書き込むため、
         # xyz 以外の順序でも setMatrix / setTranslation / rotate プラグの往復で姿勢が変わらない。
         parent = self.create_transform("mlibNodeApiOrderParent")
@@ -268,6 +279,7 @@ class NodeApiTest(unittest.TestCase):
             self.assertAlmostEqual(actual, expected, places=places)
 
     def test_transform_negative_scale_keeps_channel_sign_pattern(self):
+        """scaleXが負のノードでも、取得と設定はスケールの符号を今のチャンネルに揃え、rotateとscaleのチャンネルを保つ。"""
         # Matrix の分解は om2 の規約(Z が負)だが、ノードの取得・設定はスケールの符号を
         # 現在の scale チャンネルへ揃えるため、X をミラーしたノードでも rotate が保たれる。
         node = self.create_transform("mlibNodeApiNegativeScale")
@@ -306,6 +318,7 @@ class NodeApiTest(unittest.TestCase):
         self.assert_channels(name, (10.0, 20.0, 30.0), (1.0, 2.0, 3.0))
 
     def test_set_scale_writes_the_requested_signs(self):
+        """setScaleとscaleのPlugへのsetは、今の符号によらず指定した符号のまま書き、rotateを変えない。"""
         # setScale / plug("scale").set で明示した符号は、現在の scale チャンネルの符号に
         # かかわらずそのまま入り、rotate も変わらない(cmds.setAttr で scale を書いた場合と同じ)。
         cases = (
@@ -356,6 +369,7 @@ class NodeApiTest(unittest.TestCase):
         self.assertTrue(target.getMatrix().isEquivalent(Matrix(scale=(-1.0, 1.0, 1.0)), 1e-9))
 
     def test_transform_matrix_writes_choose_the_closest_euler_solution(self):
+        """setMatrix・setTranslation・setRotateは、同じ姿勢を表すオイラー角のうち今のrotateの値に近い解で書く。"""
         node = self.create_transform("mlibNodeApiClosestEuler")
         name = node.getName(full=True)
         cmds.setAttr(name + ".rotate", 370.0, -20.0, 190.0)
@@ -367,6 +381,7 @@ class NodeApiTest(unittest.TestCase):
         self.assert_channels(name, (370.0, -20.0, 190.0), (1.0, 1.0, 1.0))
 
     def test_transform_flat_rotate_values_use_the_node_rotate_order(self):
+        """3成分の回転の値はノードのrotateOrderの値として扱い、getRotateとsetRotate、rotateのPlugのgetとsetが対称になる。"""
         # 3成分の値は cmds.xform と同じくノードの rotateOrder の値として扱うため、
         # plug("rotate") の get と set、getRotate と setRotate が対称になる。
         parent = self.create_transform("mlibNodeApiFlatOrderParent")

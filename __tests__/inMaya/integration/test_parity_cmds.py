@@ -127,6 +127,7 @@ class BindMirrorFreezeTest(unittest.TestCase):
         cmds.namespace(removeNamespace=self.ns, deleteNamespaceContent=True)
 
     def test_freeze_matches_maya(self):
+        """makeIdentityの結果がcmds.makeIdentityと同じ値・頂点位置になり、Undoで1回ずつ戻る。"""
         names = [cmds.polyCube()[0] for _ in range(2)]
         for name in names:
             cmds.setAttr(name + ".translate", 2, 3, 4)
@@ -165,6 +166,7 @@ class NodeAliasesParityTest(unittest.TestCase):
             cmds.delete(self.node.getName())
 
     def test_aliases_matches_cmds_aliasAttr(self):
+        """getAliasesの別名とアトリビュート名の組がcmds.aliasAttrの照会と一致する。"""
         cmds.aliasAttr("mlibParityAliasTx", self.node.getPlug("translateX").getName(full=True))
         cmds.aliasAttr("mlibParityAliasTy", self.node.getPlug("translateY").getName(full=True))
 
@@ -177,6 +179,7 @@ class NodeAliasesParityTest(unittest.TestCase):
         self.assertEqual(actual, expected)
 
     def test_aliases_empty_matches_cmds_when_no_alias_set(self):
+        """別名が無いノードでgetAliasesは空のリストを返し、cmds.aliasAttrの照会はNoneになる。"""
         self.assertEqual(cmds.aliasAttr(self.node.getName(), query=True), None)
         self.assertEqual(self.node.getAliases(), [])
 
@@ -201,6 +204,7 @@ class NodeConnectionsParityTest(unittest.TestCase):
         return node
 
     def test_inputs_matches_cmds_listConnections_source_side(self):
+        """getConnectionsの入力側がcmds.listConnections(source=True)のプラグ名と一致する。"""
         source = self.create_transform("mlibParityConnSource")
         target = self.create_transform("mlibParityConnTarget")
         source.getPlug("translateX").connectTo(target.getPlug("translateX"))
@@ -210,6 +214,7 @@ class NodeConnectionsParityTest(unittest.TestCase):
         self.assertEqual(actual, expected)
 
     def test_outputs_matches_cmds_listConnections_destination_side(self):
+        """getConnectionsの出力側がcmds.listConnections(destination=True)のプラグ名と一致する。"""
         source = self.create_transform("mlibParityConnSource2")
         target = self.create_transform("mlibParityConnTarget2")
         source.getPlug("translateX").connectTo(target.getPlug("translateX"))
@@ -219,6 +224,7 @@ class NodeConnectionsParityTest(unittest.TestCase):
         self.assertEqual(actual, expected)
 
     def test_connections_type_filter_matches_cmds_listConnections_type_filter(self):
+        """getConnectionsのtypeでの絞り込みがcmds.listConnectionsのtypeと一致し、該当が無い型は空になる。"""
         source = self.create_transform("mlibParityConnSource3")
         target = self.create_transform("mlibParityConnTarget3")
         mesh_target = cmds.polyCube(name="mlibParityConnMeshTarget", constructionHistory=False)[0]
@@ -239,6 +245,7 @@ class NodeConnectionsParityTest(unittest.TestCase):
         self.assertEqual(actual_mesh, set())
 
     def test_connections_with_duplicate_short_names_match_cmds_listConnections(self):
+        """短い名前が重なるノードへの接続でも、getConnectionsのプラグ名がcmds.listConnectionsと一致して4本とも返る。"""
         # grp1|dup と grp2|dup のように短い名前が重複しても、mlib の一意なプラグ名が
         # cmds.listConnections の返す名前と一致し、どちらの接続も失われないこと。
         groups = [self.create_transform(f"mlibParityDupGroup{index:d}") for index in (1, 2)]
@@ -304,10 +311,12 @@ class NamespaceParityTest(unittest.TestCase):
             cmds.namespace(removeNamespace=self.root_name, deleteNamespaceContent=True)
 
     def test_exists_matches_cmds_namespace_exists(self):
+        """Namespace.existsが、ある名前空間と無い名前空間のどちらでもcmds.namespaceのexistsと一致する。"""
         self.assertEqual(Namespace(self.root_name).exists(), bool(cmds.namespace(exists=self.root_name)))
         self.assertEqual(Namespace(":mlibParityDoesNotExist").exists(), bool(cmds.namespace(exists=":mlibParityDoesNotExist")))
 
     def test_children_matches_cmds_namespaceInfo_listOnlyNamespaces(self):
+        """Namespace.getChildrenの名前がcmds.namespaceInfoのlistOnlyNamespacesと一致する。"""
         expected_raw = cmds.namespaceInfo(self.root_name, listOnlyNamespaces=True, recurse=False, absoluteName=True) or []
         expected = {name if name.startswith(":") else f"{self.root_name}:{name}" for name in expected_raw}
 
@@ -315,6 +324,7 @@ class NamespaceParityTest(unittest.TestCase):
         self.assertEqual(actual, expected)
 
     def test_nodes_matches_cmds_namespaceInfo_listOnlyDependencyNodes(self):
+        """Namespace.getNodesの名前がcmds.namespaceInfoのlistOnlyDependencyNodesと一致する。"""
         # cmds.namespaceInfo(absoluteName=True) は先頭に ":" を付けるが、
         # Node.name()(MFnDependencyNode.name())は付けないため、比較のため揃える。
         expected = {name.lstrip(":") for name in cmds.namespaceInfo(self.root_name, listOnlyDependencyNodes=True, recurse=False, absoluteName=True) or []}
@@ -323,6 +333,7 @@ class NamespaceParityTest(unittest.TestCase):
         self.assertEqual(actual, expected)
 
     def test_nodes_recurse_matches_cmds_namespaceInfo_recurse(self):
+        """Namespace.getNodes(allDescendents=True)の名前がrecurse=Trueのcmds.namespaceInfoと一致する。"""
         expected = {name.lstrip(":") for name in cmds.namespaceInfo(self.root_name, listOnlyDependencyNodes=True, recurse=True, absoluteName=True) or []}
 
         actual = {node.getName() for node in Namespace(self.root_name).getNodes(allDescendents=True)}
@@ -369,6 +380,7 @@ class TransformMatrixParityTest(unittest.TestCase):
             self.assertAlmostEqual(a, b, places=places, msg=f"index {index}: {actual} != {expected}")
 
     def test_get_matrix_matches_cmds_getAttr_and_xform(self):
+        """getMatrixとgetTranslationがcmds.getAttrのmatrix・worldMatrixとcmds.xformのワールドの値に一致する。"""
         node = Node(self.child)
         self.assertEqual(list(node.getMatrix()), cmds.getAttr(self.child + ".matrix"))
         self.assertEqual(list(node.getMatrix(worldSpace=True)), cmds.getAttr(self.child + ".worldMatrix[0]"))
@@ -378,6 +390,7 @@ class TransformMatrixParityTest(unittest.TestCase):
         )
 
     def test_world_matrix_follows_the_dag_instance(self):
+        """インスタンスの各DAGパスでgetMatrix(worldSpace=True)がそのパスのcmds.xformのマトリクスと一致する。"""
         # getMatrix(ws=True) はラッパーの DAG パスのインスタンス番号の worldMatrix 要素を読む。
         group = cmds.createNode("transform", name="mlibParityInstanceGroup")
         other = cmds.createNode("transform", name="mlibParityInstanceOther")
@@ -394,6 +407,7 @@ class TransformMatrixParityTest(unittest.TestCase):
             self.assert_sequence_almost_equal(list(node.getMatrix(worldSpace=True)), cmds.xform(path, query=True, worldSpace=True, matrix=True))
 
     def test_negative_determinant_decomposition_matches_xform_and_decompose_matrix(self):
+        """行列式が負のMatrix.decomposeの結果が、cmds.xformで書いたtransformとdecomposeMatrixノードの出力に一致する。"""
         om2 = self.om2
         source = self.Matrix(translate=(1.0, -2.0, 3.0), rotate=(0.4, -0.3, 1.2), scale=(-2.0, 3.0, 4.0), shear=(0.1, 0.2, -0.3))
         self.assertLess(source.det4x4(), 0.0)
@@ -421,6 +435,7 @@ class TransformMatrixParityTest(unittest.TestCase):
         self.assertTrue(parts["quaternion"].isEquivalent(quaternion, 1e-9))
 
     def test_rotate_values_match_xform_in_every_rotate_order(self):
+        """6通りのrotateOrderでgetRotateとsetRotateのローカル・ワールドの回転がcmds.xformと一致する。"""
         # rotateAxis が 0 で、親が一様スケール(ワールド行列にシアーが無い)の transform が対象。
         # ワールド空間の Euler の解は xform と異なり得るため、回転行列で比較する。
         import math
@@ -592,6 +607,7 @@ class PlugAttributeTypeParityTest(unittest.TestCase):
         return result
 
     def test_representative_plugs_match_cmds_getAttr_type(self):
+        """代表的な組み込みアトリビュートのプラグの型名がcmds.getAttr(type=True)と一致する。"""
         transform = Node(cmds.createNode("transform", name="transform"))
         mesh = Node(cmds.polyCube(name="cube", constructionHistory=False)[0]).getShape()
         cmds.setAttr(mesh.getName() + ".pnts[0].pntx", 0.25)
@@ -638,6 +654,7 @@ class PlugAttributeTypeParityTest(unittest.TestCase):
                 self.assertEqual(self.assert_matches_cmds(plug), expected)
 
     def test_mesh_control_points_are_float3_like_cmds(self):
+        """meshのcontrolPointsの要素はcmdsと同じfloat3でCompoundPlugになり、nurbsCurveではDouble3Plugになる。"""
         # controlPoints は mesh と nurbsCurve が共有する double3 のアトリビュート定義だが、getAttr(type=True) は
         # mesh で float3 を返す(Maya が float の頂点座標として扱うため)。mlib も同じ型名になること。
         mesh = Node(cmds.polyCube(name="cpCube", constructionHistory=False)[0]).getShape()
@@ -651,6 +668,7 @@ class PlugAttributeTypeParityTest(unittest.TestCase):
         self.assertEqual(type(curve.getPlug("controlPoints[0]")).__name__, "Double3Plug")
 
     def test_dynamic_attributes_match_cmds_getAttr_type(self):
+        """addAttrで作った各型のアトリビュート・マルチアトリビュート・コンパウンドアトリビュートの型名がcmds.getAttr(type=True)と一致する。"""
         network = Node(cmds.createNode("network", name="network"))
         name = network.getName()
         for attribute_type_name in self.ATTRIBUTE_TYPES:
@@ -713,6 +731,7 @@ class PlugAttributeTypeParityTest(unittest.TestCase):
         self.assertGreater(len(checked), 80)
 
     def test_existing_plugs_of_many_node_types_match_cmds(self):
+        """多くのノード型の既存のプラグでattributeTypeがcmds.getAttr(type=True)と一致し、Noneはgenericかtypedのアトリビュートに限る。"""
         cube, poly_cube = cmds.polyCube(name="cube")
         curve = cmds.curve(name="curve", degree=3, point=[(0, 0, 0), (1, 0, 0), (2, 1, 0), (3, 0, 0)])
         root = cmds.createNode("joint", name="rootJoint")
@@ -762,6 +781,7 @@ class PlugAttributeTypeParityTest(unittest.TestCase):
         self.assertGreater(value_dependent, 0)
 
     def test_generic_attributes_holding_matrices_match_cmds(self):
+        """マトリクスなどを持つgenericアトリビュートはattributeTypeがNoneで基底のPlugになり、get()の値がcmds.getAttrと一致する。"""
         # 値によって型が変わる generic アトリビュートは、アトリビュート定義からは型名が決まらない(None)。Plug の生成は
         # 値を評価せず基底Plugを保ち、get()が現在値を解釈する。
         source = Node(cmds.createNode("transform", name="genericSource"))
@@ -847,6 +867,7 @@ class PlugAttributeTypeParityTest(unittest.TestCase):
                 self.assertEqual(value, reference)
 
     def test_missing_elements_resolve_like_existing_elements_without_changes(self):
+        """存在しないマルチアトリビュートの要素のプラグが、要素を作らずに既存の要素と同じ型名・同じクラスになる。"""
         # 存在しないマルチアトリビュートの要素もアトリビュート定義から同じ型名になり、要素は作られない。cmds へは存在する
         # 要素だけを問い合わせる(存在しない要素の問い合わせは要素を作るため)。
         average = Node(cmds.createNode("plusMinusAverage", name="pma"))
@@ -904,6 +925,7 @@ class NameResolutionParityTest(unittest.TestCase):
             cmds.namespace(removeNamespace=":" + self.namespace, deleteNamespaceContent=True)
 
     def test_component_named_attributes_match_cmds_connectAttr(self):
+        """pnts[3]のようにコンポーネントと同じ形の名前を、cmds.connectAttrと同じくアトリビュートとして解決する。"""
         from mlib.plugs.plug import Plug
 
         cube = Node(cmds.polyCube(name="cube", constructionHistory=False)[0])
@@ -932,6 +954,7 @@ class NameResolutionParityTest(unittest.TestCase):
                 self.assertEqual(cmds.getAttr(str(resolved), type=True), cmds.getAttr(text, type=True))
 
     def test_instance_elements_and_world_matrix_match_cmds(self):
+        """インスタンスのworldMatrixの要素数がcmds.lsのallPathsの数と一致し、各パスのgetMatrixがcmds.xformと一致する。"""
         group = cmds.createNode("transform", name="group")
         child = cmds.createNode("transform", name="child", parent=group)
         cmds.createNode("transform", name="leaf", parent=child)
@@ -977,6 +1000,7 @@ class PlugSettableParityTest(_NewSceneCase):
     """
 
     def test_is_settable_matches_cmds_getAttr_settable(self):
+        """ロック・接続・キー・読み取り専用などのプラグでisSettableがcmds.getAttr(settable=True)と一致する。"""
         node = cmds.createNode("transform", name="settable")
         driver = cmds.createNode("transform", name="settableDriver")
         cmds.setAttr(node + ".tx", lock=True)
@@ -1072,6 +1096,7 @@ class NodeResetAttrsParityTest(_NewSceneCase):
         return result
 
     def test_reset_attrs_selection_matches_cmds(self):
+        """resetAttrsが戻すアトリビュートの選び方が、通常とfast=Trueのどちらでもcmdsで求めた一覧と一致する。"""
         driver = cmds.createNode("transform", name="resetDriver")
         multiply = cmds.createNode("multiplyDivide", name="resetMultiply")
         cmds.setAttr(multiply + ".input1X", lock=True)
@@ -1102,6 +1127,7 @@ class EnumDefinitionParityTest(_NewSceneCase):
     """moveAttrOrder の再作成情報(``_enum_definition``)と cmds.attributeQuery(listEnum=True) の一致。"""
 
     def test_enum_definition_matches_attribute_query_list_enum(self):
+        """_enum_definitionが返すenumの定義がcmds.attributeQueryのlistEnumと一致する。"""
         from mlib.nodes.node import _enum_definition
 
         node = cmds.createNode("transform", name="enumOwner")
@@ -1131,6 +1157,7 @@ class IkHandleJointsParityTest(_NewSceneCase):
         return joints
 
     def test_get_joints_matches_cmds_joint_list(self):
+        """IkHandle.getJointsがcmds.ikHandleのjointListと一致し、includeTip=Trueは末尾にtipOnlyのジョイントを足す。"""
         handles = []
         joints = self.chain(5, "ikLong")
         handles.append(cmds.ikHandle(startJoint=joints[0], endEffector=joints[4])[0])
@@ -1174,6 +1201,7 @@ class NodeHistoryParityTest(_NewSceneCase):
         return result
 
     def test_history_matches_cmds_list_history(self):
+        """getHistoryがfutureとtypeの各指定で、cmds.listHistoryから求めたノードの並びと一致する。"""
         cube = cmds.polyCube(name="historyCube")[0]
         cmds.polyBevel(cube + ".e[0]")
         cmds.select(clear=True)
@@ -1235,6 +1263,7 @@ class NodeGetPlugsParityTest(_NewSceneCase):
         return result
 
     def test_get_plugs_matches_cmds_list_attr(self):
+        """getPlugsが多くのノード型と各フラグでcmds.listAttrの一覧と一致する。"""
         cube = cmds.polyCube(name="plugsCube")[0]
         cmds.blendShape(cmds.duplicate(cube)[0], cube, name="plugsBlend")
         cmds.addAttr(cube, longName="values", attributeType="double", multi=True, keyable=True)
@@ -1305,6 +1334,7 @@ class PlugAnimLayersParityTest(_NewSceneCase):
     """
 
     def test_anim_layers_match_cmds_anim_layer(self):
+        """Plug.getAnimLayersの名前がcmds.animLayerで求めたレイヤーの並びと一致する。"""
         node = cmds.createNode("transform", name="layered")
         cmds.setKeyframe(node + ".tx", value=1)
         cmds.setKeyframe(node + ".rx", value=1)
@@ -1362,6 +1392,7 @@ class ReferencesParityTest(_NewSceneCase):
         return names
 
     def test_list_and_create_references_match_cmds_ls(self):
+        """createReferenceが返すノードとlistReferencesの並びが、cmds.referenceQueryとcmdsで求めた一覧に一致する。"""
         from mlib.common.references import createReference, listReferences
 
         first = createReference(self.parent, namespace="first")
@@ -1411,6 +1442,7 @@ class SurfaceScaleGeometryParityTest(_NewSceneCase):
             cmds.xform(component, translation=values, worldSpace=ws, objectSpace=not ws)
 
     def test_scale_geometry_surface_matches_cmds_xform(self):
+        """NurbsSurfaceのscaleGeometryが単位・worldSpace・indicesの各組み合わせで、cmdsでスケールした複製と同じCV位置になる。"""
         makers = (
             lambda: cmds.sphere(constructionHistory=False)[0],
             lambda: cmds.nurbsPlane(constructionHistory=False, patchesU=3, patchesV=2)[0],
@@ -1474,6 +1506,7 @@ class PointPositionsParityTest(_NewSceneCase):
                 self.assertAlmostEqual(a, b, places=5)
 
     def test_point_reads_match_cmds_xform(self):
+        """MeshとNurbsCurveのgetPointsと頂点・CVのgetPositionが、cmとmの単位でcmds.xformの位置と一致する。"""
         meshes, curve = self.make()
         for unit in ("cm", "m"):
             cmds.currentUnit(linear=unit)
@@ -1494,6 +1527,7 @@ class PointPositionsParityTest(_NewSceneCase):
         cmds.currentUnit(linear="cm")
 
     def test_set_points_matches_cmds_point_position(self):
+        """Mesh.setPointsで書いた位置がcmds.pointPositionの値と一致し、Undoで戻る。"""
         meshes, _ = self.make()
         for unit in ("cm", "m"):
             cmds.currentUnit(linear=unit)

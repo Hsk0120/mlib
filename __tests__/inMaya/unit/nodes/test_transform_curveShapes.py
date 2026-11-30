@@ -77,6 +77,7 @@ class CurveShapesTest(NamespaceCase):
             self.assert_points_close(points2, points)
 
     def test_data_layout(self):
+        """getCurveShapesDataは、Transformの色と、Shapeごとの名前・次数・フォーム・CV・ノット・色・線幅を持つ、JSONへ書けるdictを返す。"""
         control = self.make_control()
         data = control.getCurveShapesData()
         self.assertEqual(data["color"], 6)
@@ -96,6 +97,7 @@ class CurveShapesTest(NamespaceCase):
         std_json.dumps(data, allow_nan=False)
 
     def test_round_trip_through_file(self):
+        """exportCurveShapesで書いたファイルをimportCurveShapesで読むと、形状・名前・色・線幅が同じになり、移動値は変わらない。"""
         control = self.make_control()
         path = control.exportCurveShapes(os.path.join(self.folder, "ctrl.json"))
         with open(str(path), encoding="utf-8") as stream:
@@ -118,6 +120,7 @@ class CurveShapesTest(NamespaceCase):
         self.assertEqual(list(target.getTranslation()), [3.0, 4.0, 5.0])
 
     def test_shape_names_after_source_removed(self):
+        """元のコントローラーを削除した後にsetCurveShapesDataを呼ぶと、Shapeは保存したときの名前で作られる。"""
         control = self.make_control()
         data = control.getCurveShapesData()
         cmds.delete(control.getName(full=True))
@@ -128,6 +131,7 @@ class CurveShapesTest(NamespaceCase):
         )
 
     def test_fewer_shapes_and_colors_cleared(self):
+        """Shapeが1つでcolorがNoneのデータを渡すと、余ったカーブのShapeは消え、Transformの色は未設定に戻る。"""
         control = self.make_control()
         data = control.getCurveShapesData()
         data["shapes"] = data["shapes"][1:2]
@@ -138,6 +142,7 @@ class CurveShapesTest(NamespaceCase):
         self.assertIsNone(control.getColor())
 
     def test_linear_unit_independent(self):
+        """UIの長さの単位がmでも、setCurveShapesDataとgetCurveShapesDataはcmの同じCV位置を扱い、単位を変えない。"""
         control = self.make_control()
         data = control.getCurveShapesData()
         target = mlib.getNode(cmds.createNode("transform", name=self.name("target")))
@@ -149,6 +154,7 @@ class CurveShapesTest(NamespaceCase):
         self.assert_same_curves(control, target)
 
     def test_one_undo_restores_previous_shapes(self):
+        """setCurveShapesDataは1回のUndoで前のカーブ形状へ戻り、Redoで読み込んだ形状になる。"""
         control = self.make_control()
         data = control.getCurveShapesData()
         target = mlib.getNode(cmds.circle(name=self.name("target"), radius=5.0, constructionHistory=False)[0])
@@ -162,6 +168,7 @@ class CurveShapesTest(NamespaceCase):
         self.assert_same_curves(control, target)
 
     def test_other_shape_types_are_kept(self):
+        """setCurveShapesDataはロケーターなどカーブ以外のShapeを残し、shapesが空のデータではカーブのShapeだけを消す。"""
         control = self.make_control()
         data = control.getCurveShapesData()
         target = mlib.getNode(cmds.spaceLocator(name=self.name("target"))[0])
@@ -173,6 +180,7 @@ class CurveShapesTest(NamespaceCase):
         self.assertEqual([shape.getName(full=True) for shape in target.getShape(all=True)], [locator])
 
     def test_joint(self):
+        """JointでもsetCurveShapesDataでカーブ形状と色を設定でき、getCurveShapesDataが同じデータを返す。"""
         control = self.make_control()
         data = control.getCurveShapesData()
         cmds.select(clear=True)
@@ -186,6 +194,7 @@ class CurveShapesTest(NamespaceCase):
             self.assertEqual(entry, {key: value for key, value in expected.items() if key != "points"})
 
     def test_malformed_data_changes_nothing(self):
+        """壊れたデータと別の形式のファイルはValueError、dict以外はTypeErrorになり、どの場合も既存のカーブ形状を変えない。"""
         control = self.make_control()
         good = control.getCurveShapesData()
         target = mlib.getNode(cmds.circle(name=self.name("target"), radius=5.0, constructionHistory=False)[0])

@@ -45,6 +45,7 @@ class ShapesConstraintsTest(unittest.TestCase):
         return mlib_cmds.createNode("transform")
 
     def test_joint_chain_from_here_and_ik_handle_queries(self):
+        """getChainFromHereは分岐の手前か指定した子孫までを返し、IkHandle.getJointsはtipOnly・includeTipで先端を選べる。"""
         cmds.select(clear=True)
         j1 = mlib.Joint(cmds.joint(position=(0, 0, 0)))
         j2 = mlib.Joint(cmds.joint(position=(2, 0, 0)))

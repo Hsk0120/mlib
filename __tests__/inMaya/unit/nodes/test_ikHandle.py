@@ -119,6 +119,7 @@ class IkHandleDagAdditionsTest(_Case):
         self.handle = mlib.createIkHandle(self.joints[0], self.joints[2], solver="ikRPsolver", name=self.name("ikh#"))
 
     def test_solver(self):
+        """getSolverはcmds.ikHandleと同じ名前を返し、setSolverは値を返さず1回のUndoで戻り、str以外はTypeError、ikSplineSolverと無い名前はValueErrorになる。"""
         handle = self.handle
         self.assertEqual(handle.getSolver(), "ikRPsolver")
         self.assertEqual(handle.getSolver(), cmds.ikHandle(handle.getName(full=True), query=True, solver=True))
@@ -136,6 +137,7 @@ class IkHandleDagAdditionsTest(_Case):
         self.assertIsNone(handle.getSolver())
 
     def test_spline_handle_is_rejected(self):
+        """ikSplineSolverのハンドルでsetSolverを呼ぶとValueErrorになり、ソルバーは変わらない。"""
         cmds.select(clear=True)
         joints = [cmds.joint(name=self.name(f"s{i}"), position=(0, i, 0)) for i in range(3)]
         cmds.select(clear=True)

@@ -12,6 +12,7 @@ import mlib
 
 class NodeDgTimerTest(NamespaceCase):
     def test_state_results_reset_and_undo_queue(self):
+        """setDgTimer・resetDgTimerは値を返さずUndoに積まず、getDgTimerはMFnDependencyNodeのdgTimer・dgCallbacksと同じ値を返す。"""
         node = mlib.getNode(cmds.createNode("multiplyDivide", name=self.ns + ":node"))
         fn = om2.MFnDependencyNode(node.mnode())
         undo_name = cmds.undoInfo(query=True, undoName=True)

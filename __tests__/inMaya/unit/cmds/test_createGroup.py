@@ -79,6 +79,7 @@ class CreateGroupTest(_Case):
         self.assertEqual(cmds.ls(selection=True), [])
 
     def test_undo_one_step(self):
+        """createGroupは1回のUndoで取り消せて子が元の階層へ戻り、Redoで再びグループの子になる。"""
         child = self.transform("child#")
         child_name = child.getName(full=True)
         self.flushUndo()

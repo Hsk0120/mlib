@@ -28,14 +28,17 @@ class LocatorTest(unittest.TestCase):
                 cmds.delete(node)
 
     def test_node_resolves_to_locator_wrapper(self):
+        """locatorのシェイプをNodeで取得するとLocatorのクラスで返る。"""
         self.assertIsInstance(self.locator, Locator)
 
     def test_local_position_default(self):
+        """LocatorはgetPosition・setPositionを持たず、localPositionのPlugの既定値は3成分とも0。"""
         self.assertFalse(hasattr(Locator, "getPosition"))
         self.assertFalse(hasattr(Locator, "setPosition"))
         self.assertEqual(self.locator.getPlug("localPosition").get(), (0.0, 0.0, 0.0))
 
     def test_local_position_round_trips(self):
+        """localPositionのPlugへのsetは値を返さず、通常・fastとも書いた値がcmds.getAttrと一致する。"""
         plug = self.locator.getPlug("localPosition")
         for fast in (False, True):
             with self.subTest(fast=fast):

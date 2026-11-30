@@ -51,6 +51,7 @@ class VectorRandomTest(unittest.TestCase):
         self.assertLessEqual(diff, tol, msg or f"actual={fmt(actual)} expected={fmt(expected)}")
 
     def test_operators_match_om2(self):
+        """ランダムな入力で、Vectorの四則・内積・外積・長さ・正規化・距離・isEquivalentと自身を書き換える演算がom2.MVectorと一致する。"""
         rng = random.Random(SEED)
         for index in range(COUNT):
             a, b = random_vector(rng), random_vector(rng)
@@ -87,6 +88,7 @@ class VectorRandomTest(unittest.TestCase):
                 self.assertVectorClose(value, ((ma + mb - om2.MVector(1, 2, 3)) * k) ^ mb, tol=1e-7)
 
     def test_matrix_products_match_om2(self):
+        """ランダムなマトリクスで、VectorとMatrixの積・transformVector・transformPoint・transformAsNormalがom2と一致する。"""
         rng = random.Random(SEED + 1)
         for index in range(COUNT):
             a = random_vector(rng)
@@ -105,6 +107,7 @@ class VectorRandomTest(unittest.TestCase):
                 self.assertVectorClose(copied, ma * matrix, tol=1e-8)
 
     def test_rotations_match_om2(self):
+        """ランダムな入力で、Vector.rotateByがオイラー回転でもクォータニオンでもom2と一致し、rotateToはom2と同じ値のQuaternionを返す。"""
         rng = random.Random(SEED + 2)
         for index in range(COUNT):
             a, b = random_vector(rng), random_vector(rng)
@@ -121,6 +124,7 @@ class VectorRandomTest(unittest.TestCase):
                 self.assertVectorClose(ma.normal().rotateBy(to), om2.MVector(*b).normal(), tol=1e-8)
 
     def test_angle_projection_and_cotan(self):
+        """ランダムな入力で、angleTo・projected・orthogonal・cotanがom2で計算した角度・射影・直交成分・余接と一致する。"""
         rng = random.Random(SEED + 3)
         for index in range(COUNT):
             a, b = random_vector(rng), random_vector(rng)
@@ -138,6 +142,7 @@ class VectorRandomTest(unittest.TestCase):
                 self.assertAlmostEqual(math.atan2(1.0, va.cotan(b)), angle, places=9)
 
     def test_lerp_and_slerp(self):
+        """ランダムな入力で、lerpは線形補間、slerpは向きを角度のt倍だけ回して長さを線形補間した値になり、spin=-1は逆回りで同じ終点へ着く。"""
         rng = random.Random(SEED + 4)
         for index in range(COUNT):
             a, b = random_vector(rng), random_vector(rng)
@@ -161,6 +166,7 @@ class VectorRandomTest(unittest.TestCase):
                     self.assertVectorClose(half, turned * length, tol=1e-7)
 
     def test_slerp_parallel_inputs(self):
+        """平行・反平行のベクトルどうしのslerpでも、長さは線形補間、角度は0かπのt倍になる。"""
         rng = random.Random(SEED + 5)
         for index in range(40):
             a = random_vector(rng)
@@ -176,6 +182,7 @@ class VectorRandomTest(unittest.TestCase):
                 self.assertAlmostEqual(Vector(a).angleTo(result), expected_angle, places=7)
 
     def test_mirror_center_and_closest_axis(self):
+        """ランダムな入力で、Translate.mirrorは軸名でも平面名でもpivotを中心に1成分だけを反転し、getClosestAxisは成分が最大の軸(includeNegative=Trueは符号つき)を返す。"""
         rng = random.Random(SEED + 6)
         names = {0: ("x", "yz", 0), 1: ("y", "XZ", 1), 2: ("z", "xy", 2)}
         for index in range(COUNT):
@@ -197,6 +204,7 @@ class VectorRandomTest(unittest.TestCase):
                 self.assertAlmostEqual(Vector.fromAxis(expected_signed) * Vector(a), absolute[signed], places=12)
 
     def test_center_planar_and_barycentric(self):
+        """ランダムな入力で、getBarycentricWeightsは三角形の平面・線分へ射影した位置のウェイト、getCenterは平均の位置を返し、isPlanarは同じ平面の点だけをTrueにする。"""
         rng = random.Random(SEED + 7)
         for index in range(COUNT):
             points = [random_vector(rng) for _ in range(3)]

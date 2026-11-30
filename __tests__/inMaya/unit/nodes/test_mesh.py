@@ -40,6 +40,7 @@ class ShapesConstraintsTest(unittest.TestCase):
         return mlib_cmds.createNode("transform")
 
     def test_mesh_and_curve_geometry(self):
+        """MeshとNurbsCurveの要素数・点の位置・長さを返し、worldSpaceの点は移動を反映し、getLengthのtoleranceが0ならValueError。"""
         cube = mlib.Node(cmds.polyCube(constructionHistory=False)[0])
         mesh = cube.getShape()
         self.assertIsInstance(mesh, mlib.Mesh)
@@ -62,6 +63,7 @@ class ShapesConstraintsTest(unittest.TestCase):
             shape.getLength(tolerance=0)
 
     def test_mesh_normals_object_and_world_space(self):
+        """getVertexNormalsは頂点の数だけ長さ1の法線を返し、worldSpace=Trueでは回転を反映し、angleWeightedも受ける。"""
         cube = mlib.Node(cmds.polyCube(constructionHistory=False)[0])
         mesh = cube.getShape()
 

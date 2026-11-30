@@ -15,6 +15,7 @@ class OutlinerVisibilityTest(unittest.TestCase):
     """複数ノードへの順次操作とUndoを検証する。"""
 
     def test_visibility_and_undo(self):
+        """undoChunkの中のsetVisibility(False)はhiddenInOutlinerを変えず、1回のUndoで全ノードの表示が戻る。"""
         nodes = [mlib.createNode("transform"), mlib.createNode("joint")]
 
         def visibility():

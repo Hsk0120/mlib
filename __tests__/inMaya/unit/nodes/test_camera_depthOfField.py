@@ -12,6 +12,7 @@ import mlib
 
 class CameraDepthOfFieldTest(NamespaceCase):
     def test_range_matches_native_and_does_not_change_inputs(self):
+        """getDepthOfFieldRangeはMFnCameraのcomputeDepthOfFieldと同じ範囲を返し、アトリビュートとUndoを変えず、単位を変えても同じ値になる。"""
         name = cmds.camera(name=self.ns + ":camera")[1]
         camera = mlib.getNode(name)
         cmds.setAttr(name + ".focusDistance", 100)

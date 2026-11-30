@@ -104,6 +104,7 @@ class UnlockedInfluencesTest(_RigCase):
         self.assertTrue(cmds.getAttr(self.tip + ".lockInfluenceWeights"))
 
     def test_errors(self):
+        """unlockedInfluencesは、インフルエンスでないジョイントと空のlistでValueError。"""
         skin = self.skinned()
         cmds.select(clear=True)
         other = cmds.joint(name=self.name("other"))
@@ -165,6 +166,7 @@ class InvertShapeTest(_RigCase):
         self.check_matches(front=front)
 
     def test_undo_once(self):
+        """invertShapeはnameで指定した名前の形状を作り、1回のUndoで作ったノードがすべて消える。"""
         skin, sculpt = self.posed_and_sculpted()
         before = set(cmds.ls(self.ns + ":*"))
         self.flushUndo()
@@ -175,6 +177,7 @@ class InvertShapeTest(_RigCase):
         self.assertUndoEmpty()
 
     def test_errors(self):
+        """invertShapeは頂点数の違うメッシュと空のnameでValueError、メッシュでないノードとstrでないnameでTypeError。"""
         skin, sculpt = self.posed_and_sculpted()
         other = cmds.polyCube(name=self.name("cube"))[0]
         self.assertRaises(ValueError, skin.invertShape, other)

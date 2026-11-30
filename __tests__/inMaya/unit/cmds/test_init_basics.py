@@ -29,6 +29,7 @@ class NodeCreationTest(unittest.TestCase):
         cmds.namespace(set=self.previous_namespace)
 
     def test_create_node_returns_registered_wrapper(self):
+        """createNodeにjointを渡すと登録済みのJointを返し、名前と型が指定どおりになる。"""
         joint = mlib_cmds.createNode(type="joint", name="mlibCreateJoint")
 
         self.assertIsInstance(joint, Joint)
@@ -36,6 +37,7 @@ class NodeCreationTest(unittest.TestCase):
         self.assertEqual(joint.getType(), "joint")
 
     def test_cmds_package_reexports_node_commands(self):
+        """mlib.createNodeとmlib.lsはmlib.cmdsの関数と同じオブジェクトで、createNodeはNodeを返す。"""
         self.assertTrue(callable(mlib_cmds.createNode))
         self.assertTrue(callable(mlib_cmds.ls))
         self.assertIs(mlib.createNode, mlib_cmds.createNode)
@@ -46,6 +48,7 @@ class NodeCreationTest(unittest.TestCase):
         self.assertEqual(transform.getName(), "mlibCreateTransform")
 
     def test_root_create_node_forwards_create_node_flags(self):
+        """mlib.createNodeにtypeとnameを渡すと、その名前と型のNodeを返す。"""
         transform = mlib.createNode(type="transform", name="mlibCreateTransform")
 
         self.assertIsInstance(transform, Node)
@@ -53,10 +56,12 @@ class NodeCreationTest(unittest.TestCase):
         self.assertEqual(transform.getType(), "transform")
 
     def test_create_node_rejects_invalid_node_type(self):
+        """createNodeのtypeに空文字を渡すとValueErrorになる。"""
         with self.assertRaises(ValueError):
             mlib_cmds.createNode(type="")
 
     def test_node_resolves_unregistered_derived_type_via_inheritance(self):
+        """個別に登録していないairFieldをgetNodeで取ると、Mayaの継承に従ってTransformの派生で返る。"""
         # airField はmlibが個別登録していない組み込みノードタイプだが、Mayaの
         # 継承チェーン上は transform の派生であるため、Transform で解決される。
         name = cmds.createNode("airField", name="mlibCreateAirField")
@@ -67,6 +72,7 @@ class NodeCreationTest(unittest.TestCase):
             cmds.delete(name)
 
     def test_node_wraps_existing_nodes_without_scene_changes(self):
+        """getNodeは名前・MObject・MDagPathからシーンと選択を変えずにJointを返し、無い名前はRuntimeError、NoneはTypeErrorになる。"""
         name = cmds.createNode("joint", name="mlibCreateJoint")
         before = cmds.ls(long=True)
         selection = cmds.ls(sl=True, long=True)
@@ -103,6 +109,7 @@ class SceneEditingCommandsTest(unittest.TestCase):
         return node
 
     def test_ls_returns_wrapped_nodes_and_type_specific_collections(self):
+        """lsはNodesを返し、要素がすべてジョイントならJoints、skinClusterならSkinClustersで返す。"""
         a = self.create_transform("mlibLsTransformA")
         b = self.create_transform("mlibLsTransformB")
 
@@ -132,6 +139,7 @@ class SceneEditingCommandsTest(unittest.TestCase):
         self.assertIn(skin_name, [item.getName() for item in skin_result])
 
     def test_obj_exists_reflects_scene_state(self):
+        """cmds.objExistsにNodeと名前のどちらを渡しても、あるノードでTrue、無い名前でFalseを返す。"""
         self.assertTrue(cmds.objExists("persp"))
         self.assertFalse(cmds.objExists("mlibObjExistsMissing"))
         node = self.create_transform("mlibObjExistsPresent")
@@ -139,6 +147,7 @@ class SceneEditingCommandsTest(unittest.TestCase):
         self.assertTrue(cmds.objExists(node.getName()))
 
     def test_delete_removes_single_and_multiple_nodes(self):
+        """deleteはNodeと名前のリストのどちらでもノードを消し、空のリストはValueErrorになる。"""
         a = self.create_transform("mlibDeleteA")
         b = self.create_transform("mlibDeleteB")
         mlib_cmds.delete(a)
@@ -149,6 +158,7 @@ class SceneEditingCommandsTest(unittest.TestCase):
             mlib_cmds.delete([])
 
     def test_duplicate_returns_wrapped_copy(self):
+        """duplicateは指定した名前の複製を作り、元とは別のNodeを返す。"""
         original = self.create_transform("mlibDuplicateSource")
         copy = mlib_cmds.duplicate(original, name="mlibDuplicateCopy")
         self.created.append(copy.getName())
@@ -181,6 +191,7 @@ class SelectionAndAnimationCommandsTest(unittest.TestCase):
         return node
 
     def test_select_sets_and_clears_selection(self):
+        """selectはNodeのリストと名前で選択を置き換え、clear=Trueで選択を空にする。"""
         a = self.create_transform("mlibSelectA")
         b = self.create_transform("mlibSelectB")
 
@@ -194,11 +205,13 @@ class SelectionAndAnimationCommandsTest(unittest.TestCase):
         self.assertEqual(cmds.ls(sl=True), [])
 
     def test_current_time_query_and_set_round_trip(self):
+        """cmds.currentTimeで設定した時間が、戻り値と照会の両方で10.0になる。"""
         result = cmds.currentTime(10)
         self.assertEqual(result, 10.0)
         self.assertEqual(cmds.currentTime(query=True), 10.0)
 
     def test_set_keyframe_on_plug_and_query_via_cmds(self):
+        """Plugをcmds.setKeyframeへ渡してキーを打て、cmds.keyframeで時間1と24が返る。"""
         node = self.create_transform("mlibSetKeyframe")
 
         cmds.currentTime(1)
@@ -210,6 +223,7 @@ class SelectionAndAnimationCommandsTest(unittest.TestCase):
         self.assertEqual(sorted(times), [1.0, 24.0])
 
     def test_bake_results_creates_keys_across_range(self):
+        """Plugでキーを打ったあとcmds.bakeResultsを実行すると、1〜10の各フレームにキーができる。"""
         node = self.create_transform("mlibBakeResults")
         cmds.currentTime(1)
         cmds.setKeyframe(node.getPlug("translateX"), value=0.0)

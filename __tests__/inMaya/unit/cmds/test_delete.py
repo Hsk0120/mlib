@@ -536,6 +536,7 @@ class OverriddenDeleteTest(_CmdsCase):
     """deleteを上書きしたクラスがあると1つずつ消し、親と一緒に消えた子は飛ばす。"""
 
     def test_children_removed_with_parent_are_skipped(self):
+        """親と一緒に消える子は、上書きしたdeleteを呼ばずに飛ばし、1回のUndoで親子とも戻る。"""
         calls = []
 
         class CountingTransform(mlib.Transform):

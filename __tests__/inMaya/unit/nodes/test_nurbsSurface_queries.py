@@ -12,6 +12,7 @@ import mlib
 
 class SurfaceQueriesTest(NamespaceCase):
     def test_derivatives_knots_trim_and_ray(self):
+        """getKnotsとgetAtParam(what="derivatives")はom2と一致し、getRayIntersectionは当たらなければNoneでUndoに残らず、長さ0の向き・範囲外のパラメーターはValueError、boolでないsecondOrderはTypeError。"""
         name = cmds.nurbsPlane(name=self.name("surface"), axis=(0, 1, 0), constructionHistory=False)[0]
         surface = mlib.Node(name).getShape()
         fn = surface.mfn()
@@ -37,6 +38,7 @@ class SurfaceQueriesTest(NamespaceCase):
             surface.getAtParam(0.5, 0.5, secondOrder=1, what="derivatives")
 
     def test_world_space_and_trimmed_regions(self):
+        """トリムしたサーフェスで、isPointInTrimmedRegionは切り取られた側だけTrueを返し、ws=Trueの微分とgetRayIntersectionは移動・スケール後のワールドの値になる。"""
         name = cmds.nurbsPlane(name=self.name("trimSurface"), axis=(0, 1, 0), width=10, constructionHistory=False)[0]
         boundary = cmds.curveOnSurface(name, degree=1, positionUV=[(0.2, 0.2), (0.8, 0.2), (0.8, 0.8), (0.2, 0.8), (0.2, 0.2)])
         cmds.trim(name, boundary, constructionHistory=False, replaceOriginal=True, locatorU=0.5, locatorV=0.5, selected=0)

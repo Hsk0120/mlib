@@ -35,6 +35,7 @@ class ArgumentHintTest(_SpecCase):
     """よくある引数の誤りの案内。"""
 
     def test_space_keywords_suggest_world_space(self):
+        """位置・回転・マトリクスのget/setへspaceを渡すと、worldSpace=Trueを案内するTypeErrorになり、Undoに何も残らない。"""
         node = Node(self.make())
         calls = (
             ("setTranslation", ((1, 2, 3),)),
@@ -53,6 +54,7 @@ class ArgumentHintTest(_SpecCase):
                     self.assertTrue(cmds.undoInfo(query=True, undoQueueEmpty=True))
 
     def test_spread_components_suggest_a_sequence(self):
+        """setTranslation・setRotate・setScaleへ成分を3つに分けて渡すと、並びで渡す書き方を案内するTypeErrorになり、値は変わらない。"""
         node = Node(self.make())
         for method in ("setTranslation", "setRotate", "setScale"):
             with self.subTest(method=method):
@@ -61,6 +63,7 @@ class ArgumentHintTest(_SpecCase):
         self.assertEqual(cmds.getAttr(str(node) + ".t")[0], (0.0, 0.0, 0.0))
 
     def test_locked_or_connected_child_is_named(self):
+        """ロックされた成分・接続された成分があるsetTranslation・setRotateは、その成分と接続元の名前を含むRuntimeErrorになり、safe=Trueは残りの成分だけを書く。"""
         name = self.make()
         node = Node(name)
         cmds.setAttr(name + ".ty", lock=True)
@@ -74,6 +77,7 @@ class ArgumentHintTest(_SpecCase):
             node.setRotate((10, 20, 30))
 
     def test_driven_key_existing_input_is_explained(self):
+        """すでに別の入力が接続されたアトリビュートへのDrivenKey.setKeyは、接続元の名前を含むRuntimeErrorになる。"""
         driver = Node(self.make(text="driver"))
         driven = Node(self.make(text="driven"))
         source = self.make("plusMinusAverage", "pma")
@@ -87,6 +91,7 @@ class ChildrenTypeTest(_SpecCase):
     """getChildren(type=)。"""
 
     def test_type_filter_matches_list_relatives(self):
+        """getChildren(type=)の結果はcmds.listRelativesのtype指定と一致し、型の違う親の下の子孫も見つけ、str以外はTypeError、空文字はValueError。"""
         root = self.make("joint", "root")
         child = self.make("joint", "child", parent=root)
         group = self.make("transform", "grp", parent=child)
@@ -115,6 +120,7 @@ class PlugArgumentTest(_SpecCase):
     """resetAttrs・setAttrFlags の Plug 指定。"""
 
     def test_set_attr_flags_accepts_plugs(self):
+        """setAttrFlagsはPlugと名前の混ざった並びを受けて1回のUndoで戻り、ほかのノードのPlugはValueError、Plugでも名前でもない要素はTypeError。"""
         node = Node(self.make())
         self.flushUndo()
         self.assertIsNone(node.setAttrFlags([node.tx, "ty", node.getPlug("rotateX")], locked=True))
@@ -134,6 +140,7 @@ class BulkWriteTest(_SpecCase):
     """複数形の一括の書込み。"""
 
     def test_bulk_writes_match_singular_and_undo_once(self):
+        """NodesのsetAttrFlags・setLocked・setVisibility・setColorは全要素へ書き込み、1回のUndoで全要素が戻る。"""
         names = [self.make(text=f"n{index}") for index in range(3)]
         nodes = Nodes(names)
         # setAttrFlags・setLocked は明示メソッドを持たず、各要素への転送なので、戻り値は要素ごとのリストになる。
@@ -154,6 +161,7 @@ class BulkWriteTest(_SpecCase):
                 )
 
     def test_bulk_fast_and_reset(self):
+        """Nodes.resetAttrsのfast=Trueは全要素を既定値へ戻してUndoに残さず、boolでないfastはTypeError。"""
         names = [self.make(text=f"f{index}") for index in range(2)]
         for name in names:
             cmds.setAttr(name + ".tx", 4)
@@ -167,6 +175,7 @@ class BulkWriteTest(_SpecCase):
             nodes.setLocked(True, fast=1)
 
     def test_set_parent_and_joints(self):
+        """Nodes.setParentは全要素を同じ親の下へ移し、Joints.setRadiusは値を返さず全要素へ書いて1回のUndoで戻る。"""
         group = self.make(text="grp")
         names = [self.make(text=f"p{index}") for index in range(2)]
         Nodes(names).setParent(group)
@@ -179,6 +188,7 @@ class BulkWriteTest(_SpecCase):
         self.assertEqual([joint.getRadius() for joint in joints], [1.0, 1.0])
 
     def test_unsupported_items_are_rejected_before_writing(self):
+        """setVisibilityを持たない要素が混ざったNodesの一括の書込みは、どの要素も変える前にTypeErrorになる。"""
         dg = self.make("multiplyDivide", "md")
         transform = self.make(text="dag")
         with self.assertRaisesRegex(TypeError, r"すべての要素がsetVisibility\(\)に対応している必要があります"):
@@ -190,6 +200,7 @@ class UndoNameTest(_SpecCase):
     """Undo の表示名。"""
 
     def test_user_chunk_names_are_kept(self):
+        """undoChunkへ渡した名前は、コンテキストでもデコレーターでもそのままUndoの表示名になる。"""
         node = Node(self.make())
         with undoChunk("mlibMyToolStep"):
             node.setTranslation((1, 0, 0))

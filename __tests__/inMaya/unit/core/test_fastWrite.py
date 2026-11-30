@@ -104,6 +104,7 @@ class SetPlugTypeTest(NamespaceCase):
         cmds.setAttr(self.node + ".zzText", "before", type="string")
 
     def test_string_attribute_rejects_non_string(self):
+        """set_plug・prepare_dataは、stringのアトリビュートへstr以外(5・1.5・None)を渡すとTypeErrorで値は変わらない。"""
         for value in (5, 1.5, None):
             with self.subTest(value=value):
                 with self.assertRaises(TypeError):

@@ -12,6 +12,7 @@ import mlib
 
 class GeometryIndexQueriesTest(NamespaceCase):
     def test_sparse_outputs_and_input_shapes(self):
+        """ジオメトリを1つ外したclusterで、getGeometryIndicesと入力側のgetGeometryがMFnGeometryFilterと一致し、範囲外の番号はIndexError。"""
         meshes = [cmds.polyCube(name=self.ns + ":mesh", constructionHistory=False)[0] for _ in range(3)]
         cluster = mlib.getNode(cmds.cluster(meshes, useComponentTags=False)[0])
         cmds.cluster(cluster.getName(), edit=True, geometry=meshes[1], remove=True)

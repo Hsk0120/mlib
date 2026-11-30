@@ -100,6 +100,7 @@ class _JsonBlendCase(NamespaceCase):
 
 class ExportImportTest(_JsonBlendCase):
     def test_export_import_into_fresh_blendshape(self):
+        """exportTargetsで書いたファイルをmodeがemptyのimportTargetsで別のblendShapeへ読むと、デルタ・ウェイト・中間ターゲット・接続・フォルダーと変形結果が同じになる。"""
         written = self.bs.exportTargets(self.path)
         self.assertEqual(str(written), os.path.realpath(self.path))
         with open(self.path, encoding="utf-8") as stream:
@@ -136,6 +137,7 @@ class ExportImportTest(_JsonBlendCase):
                 self.assertEqual(self.points(mesh), self.points(self.base))
 
     def test_data_round_trip_is_json_compatible(self):
+        """getTargetsDataの戻り値はJSONにでき、setTargetsDataで別のblendShapeへ同じフォルダー構成を作れる。"""
         data = self.bs.getTargetsData()
         text = std_json.dumps(data, allow_nan=False)
         self.assertEqual([target["name"] for target in data["targets"]], ["smile", "frown", "extra"])
@@ -146,6 +148,7 @@ class ExportImportTest(_JsonBlendCase):
         self.assertEqual(bs.getTargetsData()["folders"], data["folders"])
 
     def test_connected_target_is_baked(self):
+        """形状がつながったターゲットはgetTargetsDataで今のデルタとして書き出され、setTargetsDataのあとは形状への接続を持たない。"""
         geo = self.lifted(self.name("liveGeo"), 1.0, 2.0)
         live = self.bs.addTarget(geo, name="live")
         cmds.xform(f"{geo}.vtx[0]", translation=(0, 5, 0), relative=True)
@@ -160,6 +163,7 @@ class ExportImportTest(_JsonBlendCase):
         self.assertFalse(cmds.listConnections(f"{bs}.inputTarget[0].inputTargetGroup[{bs.getTargetIndex('live')}].inputTargetItem[6000].inputGeomTarget"))
 
     def test_one_undo(self):
+        """importTargetsは1回のUndoでターゲットがすべて消え、Redoで戻る。"""
         _mesh, bs = self.fresh()
         self.flushUndo()
         bs.importTargets(self.bs.exportTargets(self.path), namespaceMap={self.ns: self.other})
@@ -171,6 +175,7 @@ class ExportImportTest(_JsonBlendCase):
 
 class ModeAndErrorTest(_JsonBlendCase):
     def test_replace_mode_replaces_same_name_and_adds_missing(self):
+        """既定のmodeのimportTargetsは同じ名前のターゲットを番号を保って置き換え、無いものを足し、ファイルに無いターゲットは残す。"""
         self.bs.exportTargets(self.path)
         expected = {name: self.deltas(self.bs, name) for name in ("smile", "frown", "extra")}
         folders = self.folders(self.bs)
@@ -198,6 +203,7 @@ class ModeAndErrorTest(_JsonBlendCase):
         self.assertEqual(len([entry for entry in folders if "folder" in entry]), 1)
 
     def test_empty_mode_rejects_existing_targets(self):
+        """setTargetsDataのmodeがemptyでターゲットがあるとValueErrorで何も変えず、不正なmodeやデータの形も例外になる。"""
         data = self.bs.getTargetsData()
         before = self.bs.getTargetsData()
         with self.assertRaises(ValueError):
@@ -212,6 +218,7 @@ class ModeAndErrorTest(_JsonBlendCase):
             self.bs.setTargetsData({"bases": []})
 
     def test_topology_mismatch_changes_nothing(self):
+        """頂点数が違うメッシュへのimportTargetsはValueErrorになり、ターゲットを作らずUndoにも残らない。"""
         self.bs.exportTargets(self.path)
         _mesh, bs = self.fresh(subdivisions=3)
         self.flushUndo()
@@ -222,6 +229,7 @@ class ModeAndErrorTest(_JsonBlendCase):
         self.assertUndoEmpty()
 
     def test_missing_driver_is_reported(self):
+        """ドライバーが見つからないとreport.missingにプラグ名が入り、接続せずに保存したときの値を書く。"""
         self.bs.exportTargets(self.path)
         _mesh, bs = self.fresh()
         report = bs.importTargets(self.path, namespaceMap={self.ns: self.ns + "Missing"})
@@ -230,6 +238,7 @@ class ModeAndErrorTest(_JsonBlendCase):
         self.assertAlmostEqual(cmds.getAttr(f"{bs}.smile"), 0.7, places=6)
 
     def test_rejects_other_format(self):
+        """形式名が違うファイルをimportTargetsへ渡すとValueErrorになる。"""
         from mlib.json.file import _dump
 
         _dump({"bases": []}, self.path, "mlib.other", 1)

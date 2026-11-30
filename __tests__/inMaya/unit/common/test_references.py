@@ -47,6 +47,7 @@ class CreateReferenceTest(unittest.TestCase):
             os.rmdir(self.tmp_dir)
 
     def test_creates_reference_under_requested_namespace(self):
+        """createReferenceは指定した名前空間へ読み込み済みのReferenceを作り、getAssociatedNamespaceがその名前空間を返す。"""
         self.created = createReference(self.ref_path, namespace="mlibCreateReferenceNs")
         self.assertIsInstance(self.created, Reference)
         self.assertTrue(self.created.isLoaded())
@@ -54,10 +55,12 @@ class CreateReferenceTest(unittest.TestCase):
         self.assertEqual(self.created.getAssociatedNamespace(), Namespace("mlibCreateReferenceNs"))
 
     def test_created_reference_is_included_in_list_references(self):
+        """createReferenceで作ったリファレンスはlistReferencesの結果に入る。"""
         self.created = createReference(self.ref_path, namespace="mlibCreateReferenceNs2")
         self.assertIn(self.created.getName(), [reference.getName() for reference in listReferences()])
 
     def test_invalid_path_raises_value_error(self):
+        """空文字列のパスをcreateReferenceへ渡すとValueErrorになる。"""
         with self.assertRaises(ValueError):
             createReference("")
 

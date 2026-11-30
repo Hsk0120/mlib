@@ -18,6 +18,7 @@ class BlendShapeBaseWeightsTest(NamespaceCase):
         return blend, base, target
 
     def test_defaults_do_not_materialize_elements(self):
+        """getTargetWeightsはベースのウェイトの既定1.0を要素を作らずに返し、target=Noneのベースのウェイトとターゲットのウェイトは別に書ける。"""
         blend, base, _target = self.setup_blend()
         path = blend.getName(full=True) + ".inputTarget[0].baseWeights"
         before = cmds.getAttr(path, multiIndices=True)
@@ -36,6 +37,7 @@ class BlendShapeBaseWeightsTest(NamespaceCase):
         self.assertEqual(cmds.getAttr(path + "[2]"), 0.5)
 
     def test_dense_sparse_undo_redo_and_fast(self):
+        """setTargetWeightsはlistでもdictでも値を返さず1回のUndoで戻り、fast=TrueはUndoに載せない。"""
         blend, _base, _target = self.setup_blend()
         self.flushUndo()
         self.assertIsNone(blend.setTargetWeights(None, [0.25] * 8))
@@ -61,6 +63,7 @@ class BlendShapeBaseWeightsTest(NamespaceCase):
         self.assertTrue(cmds.undoInfo(query=True, undoQueueEmpty=True))
 
     def test_preflight_lock_and_connection(self):
+        """ロックした要素があるとfastに関係なくRuntimeErrorで何も書かず、接続した要素はcheck=TrueでRuntimeErrorになる。"""
         blend, _base, _target = self.setup_blend()
         path = blend.getName(full=True) + ".inputTarget[0].baseWeights[7]"
         cmds.setAttr(path, lock=True)
@@ -82,6 +85,7 @@ class BlendShapeBaseWeightsTest(NamespaceCase):
             self.assertEqual(blend.getTargetWeights(), [1.0] * 8)
 
     def test_values_and_flags_are_validated_before_update(self):
+        """数の違うlist・範囲外の番号・不正な型のweightsやfast・checkは書く前に例外になり、空のdictはUndoに載らない。"""
         blend, _base, _target = self.setup_blend()
         for weights, exception in [([1.0], ValueError), ({8: 0.0}, IndexError), ({True: 0.5}, TypeError), ({0: "bad"}, TypeError), ("bad", TypeError)]:
             with self.subTest(weights=weights), self.assertRaises(exception):
@@ -97,6 +101,7 @@ class BlendShapeBaseWeightsTest(NamespaceCase):
         self.assertTrue(cmds.undoInfo(query=True, undoQueueEmpty=True))
 
     def test_multiple_bases_and_generic_mask_are_separate(self):
+        """ベースごとのウェイトは別々に保たれ、ベースでないジオメトリはValueErrorになり、デフォーマーのウェイト(weightList)とも別の値として効く。"""
         blend, base, target = self.setup_blend()
         second = cmds.polyCube(name=self.name("second"), constructionHistory=False)[0]
         blend.addBaseGeometry(second)
@@ -122,6 +127,7 @@ class BlendShapeBaseWeightsTest(NamespaceCase):
         self.assertAlmostEqual(cmds.pointPosition(base + ".vtx[0]", local=True)[1], expected)
 
     def test_plural_updates_share_one_undo(self):
+        """NodesからのsetTargetWeightsは各要素へ書いてNoneのlistを返し、1回のUndoでまとめて戻る。"""
         first, _base, _target = self.setup_blend()
         second, _other_base, _other_target = self.setup_blend()
         blends = mlib.Nodes([first, second])

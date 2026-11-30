@@ -68,6 +68,7 @@ class ExtensionsTest(unittest.TestCase):
         (folder / "sample.py").write_text(body, encoding="utf-8")
 
     def test_discovery_reload_and_removal(self):
+        """拡張のnodes・plugsはmlib.reloadで登録されて再読み込みでクラスが作り直され、対応表から外すと登録も消える。"""
         path = self.package("mlib_fixture_valid", "MLIB_EXTENSION_API = 1\ndef is_available(): return True\n")
         self.wrappers(path, "nodes", "from mlib.nodes import Node\nclass Sample(Node): pass\n", type_name="fixtureNode", class_name="Sample")
         self.wrappers(path, "plugs", "from mlib.plugs import Plug\nclass SamplePlug(Plug): pass\n", type_name="fixtureData", class_name="SamplePlug")
@@ -86,6 +87,7 @@ class ExtensionsTest(unittest.TestCase):
         self.assertIsNone(mlib.Node._registry.lookup("fixtureNode"))
 
     def test_unavailable_and_unmarked(self):
+        """is_availableがFalseの拡張はunavailable、MLIB_EXTENSION_APIの無いパッケージはskippedになる。"""
         self.package("mlib_fixture_unavailable", "MLIB_EXTENSION_API = 1\ndef is_available(): return False\n")
         self.package("mlib_fixture_unmarked", "")
         mlib.reload()
@@ -176,6 +178,7 @@ class ExtensionsTest(unittest.TestCase):
         self.assertIs(sys.modules["mlib_fixture_reentry"], module)
 
     def test_collision_is_atomic_and_errors_visible(self):
+        """登録済みの型名と重なる拡張はerrorになって一部だけの登録を残さず、is_availableの例外はreasonに出る。"""
         path = self.package("mlib_fixture_conflict", "MLIB_EXTENSION_API = 1\ndef is_available(): return True\n")
         self.wrappers(path, "nodes", "from mlib.nodes import Node\nclass Sample(Node): pass\n", type_name="fixturePartial", class_name="Sample")
         self.wrappers(path, "plugs", "from mlib.plugs import Plug\nclass Sample(Plug): pass\n", type_name="double3", class_name="Sample")

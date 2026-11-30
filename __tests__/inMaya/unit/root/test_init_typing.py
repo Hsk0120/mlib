@@ -37,6 +37,7 @@ def direct_names(relative):
 
 class TypingExportsTest(unittest.TestCase):
     def test_root_commands(self):
+        """ルートの__all__(クラス名を除く)は通常importと定義から解決でき、cmdsの公開名はルートの関数・モジュールと重なるもの以外、同じオブジェクトを指す。"""
         # クラス名はルートの__getattr__で所属パッケージから取得する(unit/root/test_init_classes.py)。
         self.assertTrue((set(mlib.__all__) - set(mlib._classes)).issubset(direct_names("__init__.py")))
         self.assertEqual(typing_names("__init__.py"), set())
@@ -50,10 +51,12 @@ class TypingExportsTest(unittest.TestCase):
                 self.assertIs(root_value, getattr(mlib.cmds, name))
 
     def test_cmds_package(self):
+        """mlib.cmdsの__all__は通常importで解決でき、TYPE_CHECKINGの中のimportが無い。"""
         self.assertTrue(set(mlib.cmds.__all__).issubset(direct_names("cmds/__init__.py")))
         self.assertEqual(typing_names("cmds/__init__.py"), set())
 
     def test_nodes_package(self):
+        """mlib.nodesの__all__は通常importで解決でき、TYPE_CHECKINGの中のimportが無い。"""
         self.assertTrue(set(mlib.nodes.__all__).issubset(direct_names("nodes/__init__.py")))
         self.assertEqual(typing_names("nodes/__init__.py"), set())
 

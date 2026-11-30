@@ -19,6 +19,7 @@ class BlendShapeAddTargetTest(NamespaceCase):
         return target
 
     def test_shared_weight_across_bases_and_undo(self):
+        """2つ目のベースへ同じindexでaddTargetすると既存のウェイトのPlugと接続を共有して1回のUndoで戻り、重複はValueError。"""
         base_a, base_b = self.cube("baseA"), self.cube("baseB")
         target_a = self.target(base_a, "targetA", 2)
         target_b = self.target(base_b, "targetB", 3)
@@ -52,6 +53,7 @@ class BlendShapeAddTargetTest(NamespaceCase):
             blend.addBaseGeometry(base_b)
 
     def test_full_weight_json_and_validation(self):
+        """addTargetのfullWeight・inBetweenはgetTargetsDataとsetTargetsDataの往復で保たれ、不正なindex・fullWeight・baseは例外で何も足さない。"""
         base = self.cube("base")
         target = self.target(base, "target", 2)
         between = self.target(base, "between", 0.8)

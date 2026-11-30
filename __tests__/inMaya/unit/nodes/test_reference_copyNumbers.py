@@ -13,6 +13,7 @@ import mlib
 
 class ReferenceCopyNumbersTest(NamespaceCase):
     def test_multiple_copies_and_referenced_attribute_origin(self):
+        """同じファイルを3回リファレンスするとgetCopyNumbersは使用中の番号を返し、isNewAttributeはファイルにあったアトリビュートでFalse、シーンで足したものでTrueになる。"""
         with tempfile.TemporaryDirectory() as directory:
             filename = str(Path(directory) / "reference.ma")
             source = cmds.createNode("transform", name=self.ns + ":source")

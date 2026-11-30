@@ -185,12 +185,14 @@ class RemovedNamesTest(unittest.TestCase):
     """旧名は単数・複数形のどちらにも無い(別名も残さない)。"""
 
     def test_singular_classes_have_no_removed_names(self):
+        """REMOVEDの表の旧名は、単数のクラスにアトリビュートとして残っていない。"""
         for cls, names in REMOVED.items():
             for name in names:
                 with self.subTest(cls=cls.__name__, name=name):
                     self.assertFalse(hasattr(cls, name), f"{cls.__name__}.{name} remains")
 
     def test_plural_classes_have_no_removed_names(self):
+        """REMOVEDの表の旧名は、対応する複数形のクラスにも残っていない。"""
         for cls, plural in PLURALS.items():
             for base, names in REMOVED.items():
                 if not issubclass(cls, base):
@@ -355,6 +357,7 @@ class RemovedNamesTest(unittest.TestCase):
                     self.assertIsNot(parameters["scn"].default, True)
 
     def test_connections_have_no_pcls(self):
+        """NodeとPlugのgetConnectionsは引数pclsを持たない。"""
         for cls in (Node, Plug):
             with self.subTest(cls=cls.__name__):
                 self.assertNotIn("pcls", inspect.signature(cls.getConnections).parameters)
@@ -404,6 +407,7 @@ class RequiredNamesTest(unittest.TestCase):
     """新名は単数に定義され、複数形へ同じ署名で転送される。"""
 
     def test_singular_classes_define_required_names(self):
+        """REQUIREDの表の新しい名前は、単数のクラスに呼び出せるメソッドとして定義される。"""
         for cls, names in REQUIRED.items():
             for name in names:
                 with self.subTest(cls=cls.__name__, name=name):
@@ -446,6 +450,7 @@ class RequiredNamesTest(unittest.TestCase):
                 self.assertNotIn(name, Transform.__dict__)
 
     def test_rotate_accepts_order(self):
+        """Transform.getRotateのorderはキーワード専用で、既定はNone。"""
         parameters = inspect.signature(Transform.getRotate).parameters
         self.assertIn("order", parameters)
         self.assertEqual(parameters["order"].kind, inspect.Parameter.KEYWORD_ONLY)
@@ -458,6 +463,7 @@ class RequiredNamesTest(unittest.TestCase):
         self.assertNotIn("r", parameters)
 
     def test_get_plugs_signature(self):
+        """Node.getPlugsはuserDefined(既定False)とchildren(既定True)を持つ。"""
         parameters = inspect.signature(Node.getPlugs).parameters
         self.assertIn("userDefined", parameters)
         self.assertIn("children", parameters)
@@ -472,6 +478,7 @@ class RequiredNamesTest(unittest.TestCase):
                 self.assertEqual(parameters[name].kind, inspect.Parameter.KEYWORD_ONLY)
 
     def test_enum_names_accepts_value(self):
+        """Plug.getEnumNamesのvalue・nameの既定はNone、currentの既定はFalse。"""
         parameters = inspect.signature(Plug.getEnumNames).parameters
         for name in ("value", "name"):
             with self.subTest(name=name):
@@ -479,6 +486,7 @@ class RequiredNamesTest(unittest.TestCase):
         self.assertIs(parameters["current"].default, False)
 
     def test_ui_units_on_limits(self):
+        """Plug.getRangeとgetDefaultのuiUnitsはキーワード専用。"""
         for name in ("getRange", "getDefault"):
             with self.subTest(name=name):
                 parameters = inspect.signature(getattr(Plug, name)).parameters
@@ -497,6 +505,7 @@ class SourceTextTest(unittest.TestCase):
     )
 
     def test_no_old_definitions_in_sources(self):
+        """nodes・plugsのソースに、旧名のdefと旧名をキーにした文字列が残っていない。"""
         root = Path(mlib.__file__).resolve().parent
         pattern = re.compile(r"^\s*def ({})\(|\"({})\":".format("|".join(self.OLD_NAMES), "|".join(self.OLD_NAMES)), re.MULTILINE)
         offenders = []
@@ -547,6 +556,7 @@ class RenamedArgumentsTest(unittest.TestCase):
         )
 
     def test_old_argument_names_are_absent(self):
+        """改名した公開引数は、署名に旧名が無く新しい名前がある。"""
         for label, function, old, new in self.renamed():
             with self.subTest(function=label, old=old):
                 parameters = inspect.signature(function).parameters
@@ -554,6 +564,7 @@ class RenamedArgumentsTest(unittest.TestCase):
                 self.assertIn(new, parameters)
 
     def test_old_keyword_raises_type_error(self):
+        """旧名のキーワード(to_unit・seconds_per_sample・top_level_only)で呼ぶとTypeErrorになる。"""
         from mlib.common import DampedSpring, references, units
 
         calls = (

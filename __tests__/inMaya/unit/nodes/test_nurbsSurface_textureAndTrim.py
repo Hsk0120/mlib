@@ -26,6 +26,7 @@ class SurfaceTextureAndTrimTest(NamespaceCase):
         cmds.trim(name, boundary, constructionHistory=False, replaceOriginal=True, locatorU=0.05, locatorV=0.05, selected=0)
 
     def test_trim_boundary_outer_inner_and_untrimmed(self):
+        """getTrimBoundaryInfoはトリムなしで空、穴を開けると外側と内側の境界の種類とエッジ数を返し、Undoに積まない。"""
         for sphere in (False, True):
             surface = self.surface(sphere)
             self.assertEqual(surface.getTrimBoundaryInfo(), [[]])
@@ -46,6 +47,7 @@ class SurfaceTextureAndTrimTest(NamespaceCase):
         self.assertUndoEmpty()
 
     def test_uv_absent_default_and_invalid_shape(self):
+        """明示的なテクスチャUVが無いサーフェスのgetUVDataと、形状が空のnurbsSurfaceの照会はRuntimeError。"""
         for sphere in (False, True):
             surface = self.surface(sphere)
             self.flushUndo()
@@ -58,6 +60,7 @@ class SurfaceTextureAndTrimTest(NamespaceCase):
                 operation()
 
     def test_explicit_uv_partial_assignments_periodic_and_trim(self):
+        """getUVDataはUV・パッチごとの数・UVの番号をMFnNurbsSurfaceと同じ値で返し、戻り値を書き換えてもシーンは変わらない。"""
         for kind in ("plane", "sphere", "trim"):
             with self.subTest(kind=kind):
                 surface = self.surface(sphere=kind == "sphere", patches=2)

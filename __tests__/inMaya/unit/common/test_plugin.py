@@ -46,23 +46,27 @@ class PluginTest(unittest.TestCase):
             cmds.unloadPlugin(self.pluginName)
 
     def test_constructor_rejects_invalid_names(self):
+        """Pluginは空文字の名前をValueError、str以外をTypeErrorにする。"""
         with self.assertRaises(ValueError):
             Plugin("")
         with self.assertRaises(TypeError):
             Plugin(123)
 
     def test_name_and_string_representations(self):
+        """Pluginのnameとstrはプラグイン名を返し、reprにも名前が入る。"""
         plugin = Plugin(self.pluginName)
         self.assertEqual(plugin.name, self.pluginName)
         self.assertEqual(str(plugin), self.pluginName)
         self.assertIn(self.pluginName, repr(plugin))
 
     def test_is_registered_and_is_loaded_for_known_plugin(self):
+        """ロード済みのプラグインでisRegisteredとisLoadedがTrueを返す。"""
         plugin = Plugin(self.pluginName)
         self.assertTrue(plugin.isRegistered())
         self.assertTrue(plugin.isLoaded())
 
     def test_is_registered_and_is_loaded_for_unknown_plugin(self):
+        """無いプラグインではisRegisteredとisLoadedがFalse、getPathとgetVersionがNoneを返す。"""
         plugin = Plugin("mlibDoesNotExistPlugin123")
         self.assertFalse(plugin.isRegistered())
         self.assertFalse(plugin.isLoaded())
@@ -70,6 +74,7 @@ class PluginTest(unittest.TestCase):
         self.assertIsNone(plugin.getVersion())
 
     def test_path_and_version_for_known_plugin(self):
+        """getPathはプラグインのファイルのパス、getVersionはVersion、text=Trueではstrを返し、bool以外のtextはTypeErrorになる。"""
         plugin = Plugin(self.pluginName)
         path = plugin.getPath()
         self.assertIsInstance(path, str)
@@ -82,6 +87,7 @@ class PluginTest(unittest.TestCase):
                 plugin.getVersion(text=value)
 
     def test_unload_load_and_skip_existing_round_trip(self):
+        """unloadとload(skipExisting=True)は値を返さず状態を切り替え、ロード済みでのloadはcmds.loadPluginを呼ばない。"""
         plugin = Plugin(self.pluginName)
         self.assertTrue(plugin.isLoaded())
 
@@ -110,6 +116,7 @@ class PluginTest(unittest.TestCase):
         load.assert_not_called()
 
     def test_equality_and_hash(self):
+        """同じ名前のPluginは等しくハッシュも同じで、別の名前やstrとは等しくない。"""
         self.assertEqual(Plugin(self.pluginName), Plugin(self.pluginName))
         self.assertNotEqual(Plugin(self.pluginName), Plugin("otherPlugin"))
         self.assertEqual(hash(Plugin(self.pluginName)), hash(Plugin(self.pluginName)))
@@ -133,6 +140,7 @@ class PluginListingTest(unittest.TestCase):
     """Plugin.loaded() を検証する。"""
 
     def test_loaded_includes_known_loaded_plugin(self):
+        """Plugin.loadedはPluginのリストを返し、名前と並びがcmds.pluginInfoの一覧と同じになる。"""
         was_loaded = cmds.pluginInfo("matrixNodes", query=True, loaded=True)
         if not was_loaded:
             cmds.loadPlugin("matrixNodes")
@@ -161,6 +169,7 @@ class PluginVersionTest(unittest.TestCase):
             cmds.unloadPlugin(self.pluginName)
 
     def test_version_parts_match_version_string(self):
+        """getVersionのpartsが、text=Trueの文字列をVersion.parseした結果と一致する。"""
         plugin = Plugin(self.pluginName)
         self.assertEqual(plugin.getVersion().parts, Version.parse(plugin.getVersion(text=True)).parts)
 
@@ -173,6 +182,7 @@ class PluginVersionTest(unittest.TestCase):
             version.isAtLeast("bad")
 
     def test_unknown_plugin_has_no_version(self):
+        """無いプラグインのgetVersionはtextの指定に関係なくNoneを返す。"""
         plugin = Plugin("mlibDoesNotExistPlugin123")
         self.assertIsNone(plugin.getVersion())
         self.assertIsNone(plugin.getVersion(text=True))

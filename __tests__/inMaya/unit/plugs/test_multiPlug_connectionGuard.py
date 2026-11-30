@@ -11,6 +11,7 @@ import mlib
 
 class MultiConnectionTest(NamespaceCase):
     def test_connected_child_rejected_before_shift(self):
+        """子が接続された要素のremoveElementはbreakConnections=FalseならRuntimeErrorで、既定では接続ごと消し、通常はUndoで戻りfastはUndoに残らない。"""
         for fast in (False, True):
             with self.subTest(fast=fast):
                 node = mlib.createNode("plusMinusAverage", name=self.name("sum"))
@@ -35,6 +36,7 @@ class MultiConnectionTest(NamespaceCase):
                 driver.delete()
 
     def test_shift_protects_later_connections(self):
+        """shift=TrueのremoveElementは、後ろの要素に接続がありbreakConnections=FalseならRuntimeErrorで何も変えず、boolでないbreakConnectionsはTypeError。"""
         node = mlib.createNode("plusMinusAverage", name=self.name("sum"))
         driver = mlib.createNode("transform", name=self.name("driver"))
         array = node.getPlug("input1D")

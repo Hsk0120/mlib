@@ -128,6 +128,7 @@ class UnitsTest(unittest.TestCase):
         cmds.currentUnit(linear=self.previous_linear, angle=self.previous_angle, time=self.previous_time)
 
     def test_native_units_forces_cm_and_radians_then_restores(self):
+        """nativeUnitsの中ではUI単位がcmとラジアンになり、抜けると元のmとdegへ戻る。"""
         cmds.currentUnit(linear="m")
         cmds.currentUnit(angle="deg")
 
@@ -141,6 +142,7 @@ class UnitsTest(unittest.TestCase):
         self.assertEqual(cmds.currentUnit(query=True, angle=True), "deg")
 
     def test_native_units_restores_even_on_exception(self):
+        """nativeUnitsの中で例外が出ても、長さのUI単位は元のmへ戻る。"""
         cmds.currentUnit(linear="m")
         with self.assertRaises(ValueError):
             with nativeUnits():

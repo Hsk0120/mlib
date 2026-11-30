@@ -36,14 +36,17 @@ class ClusterTest(unittest.TestCase):
                 cmds.delete(node)
 
     def test_node_resolves_to_cluster_wrapper(self):
+        """clusterノードの名前から作ったNodeは、Clusterのインスタンスになる。"""
         self.assertIsInstance(self.cluster, Cluster)
 
     def test_weighted_node_returns_handle_transform(self):
+        """getWeightedNodeは、clusterのハンドルのtransformをNodeで返す。"""
         weightedNode = self.cluster.getWeightedNode()
         self.assertIsInstance(weightedNode, Node)
         self.assertEqual(weightedNode.getName(), self.handle_name)
 
     def test_geometry_returns_affected_shape(self):
+        """getGeometry(all=True)は変形先のシェイプ1つを返し、引数なしのgetGeometryはその最初の要素を返す。"""
         geometry = self.cluster.getGeometry(all=True)
         self.assertEqual(len(geometry), 1)
         self.assertTrue(geometry[0].getName().startswith(self.mesh))

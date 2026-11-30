@@ -92,6 +92,7 @@ class AnimCurveTest(_RemainingCase):
     """setBreakdown の型の例外。キーとブレイクダウンの状態は変わらない。"""
 
     def test_set_breakdown_types(self):
+        """getKeyframesで取ったキーのsetBreakdownにbool以外を渡すとTypeErrorで、キーの値とブレークダウンは変わらない。"""
         curve = self.node("animCurveTL")
         name = curve.getName(full=True)
         cmds.setKeyframe(name, time=1, value=0)
@@ -141,6 +142,7 @@ class CameraTest(_RemainingCase):
     """getFieldOfView の単位の値の例外。"""
 
     def test_get_field_of_view_unit(self):
+        """Camera.getFieldOfViewは未対応のunitでValueError。"""
         camera = mlib.getNode(cmds.camera()[1])
         self.assertFails(ValueError, camera.getFieldOfView, unit="bad")
 
@@ -153,6 +155,7 @@ class DagNodeTest(_RemainingCase):
         return (cmds.getAttr(plug), cmds.listConnections(plug, source=True, destination=False, plugs=True))
 
     def test_set_visibility_locked_or_connected(self):
+        """visibilityがロック・接続されているとsetVisibilityはfast・checkの指定に関係なくRuntimeErrorで、値は変わらない。"""
         for case in ("locked", "connected"):
             for fast in (False, True):
                 for check in (False, True):
@@ -186,6 +189,7 @@ class DagPoseTest(_RemainingCase):
     """merge はロックされたポーズを書き換えず RuntimeError。ポーズとメンバーは変わらない。"""
 
     def test_merge_with_locked_pose(self):
+        """統合先か統合元のdagPoseがロックされているとmergeはRuntimeErrorで、メンバーも統合元も残る。"""
         names = self.joints((0, 0, 0), (0, 1, 0))
         for case in ("target", "source"):
             with self.subTest(case=case):
@@ -203,6 +207,7 @@ class GeometryFilterTest(_RemainingCase):
     """loadDeformerWeights はロックされたウェイトへ書き込めず RuntimeError。ウェイトは変わらない。"""
 
     def test_load_into_locked_weights(self):
+        """weights全体か要素がロックされているとcheck=TrueのloadDeformerWeightsは通常・fastともRuntimeErrorで、ウェイトは変わらない。"""
         cases = (
             ("weightList[0].weights", False),
             ("weightList[0].weights", True),
@@ -229,6 +234,7 @@ class IkHandleTest(_RemainingCase):
         return cmds.listConnections(handle.getName(full=True) + ".ikSolver", source=True, destination=False)
 
     def test_set_solver_errors(self):
+        """IkHandle.setSolverは文字列以外でTypeError、知らないソルバー名でValueErrorで、ソルバーは変わらない。"""
         names = self.joints((0, 0, 0), (0, 1, 0), (0, 2, 1))
         handle = mlib.getNode(cmds.ikHandle(startJoint=names[0], endEffector=names[2], solver="ikSCsolver")[0])
         for error, solver in ((TypeError, 1), (ValueError, "bogus")):
@@ -236,6 +242,7 @@ class IkHandleTest(_RemainingCase):
                 self.assertFails(error, handle.setSolver, solver, state=lambda: self.solver(handle))
 
     def test_set_solver_on_spline_handle(self):
+        """スプラインIKのハンドルでsetSolverにikRPsolverを渡すとValueErrorで、ソルバーは変わらない。"""
         names = self.joints((0, 0, 0), (0, 1, 0), (0, 2, 0), (0, 3, 0))
         handle = mlib.getNode(cmds.ikHandle(startJoint=names[0], endEffector=names[3], solver="ikSplineSolver")[0])
         self.assertFails(ValueError, handle.setSolver, "ikRPsolver", state=lambda: self.solver(handle))
@@ -245,6 +252,7 @@ class JointTest(_RemainingCase):
     """setDegreesOfFreedom の軸の文字の例外。jointType は変わらない。"""
 
     def test_set_degrees_of_freedom_values(self):
+        """setDegreesOfFreedomはxyz以外の文字・重複した軸でValueErrorで、通常・fastともjointTypeは変わらない。"""
         name = self.joints((0, 0, 0))[0]
         joint = mlib.getNode(name)
 
@@ -261,6 +269,7 @@ class MeshTest(_RemainingCase):
     """UVシェルとカラーセットの複製の引数の例外。セットは変わらない。"""
 
     def test_argument_errors(self):
+        """getShellsのuvSetとcopySetの名前は、型が違えばTypeError、空・存在しない名前・同じ名前はValueErrorで、セットは変わらない。"""
         mesh = self.shape(self.cube())
         name = mesh.getName(full=True)
         cmds.polyColorPerVertex(name + ".vtx[*]", rgb=(1, 0, 0), colorDisplayOption=True)
@@ -288,6 +297,7 @@ class NodeTest(_RemainingCase):
     """getSets の型・値と、削除したノードの isShared。"""
 
     def test_get_sets_type(self):
+        """Node.getSetsのtypeは文字列以外でTypeError、空文字でValueError。"""
         node = self.node("transform")
         for error, value in ((TypeError, 1), (ValueError, "")):
             with self.subTest(type=value):
@@ -298,6 +308,7 @@ class NurbsSurfaceTest(_RemainingCase):
     """曲面の照会の値・番号の例外。CV は変わらない。"""
 
     def test_param_values(self):
+        """NurbsSurface.getAtParamはNaN・範囲外のパラメーター、不正なaimAxis・aimAxisと同じupAxisでValueErrorで、CVは変わらない。"""
         surface = self.shape(cmds.nurbsPlane(constructionHistory=False)[0])
         nan = float("nan")
         cases = (
@@ -360,6 +371,7 @@ class ReferenceTest(_RemainingCase):
         self.assertFails(NotImplementedError, self.inner.setReferenceLocked, True, state=self.locked)
 
     def test_argument_errors(self):
+        """getEdits・removeEdits・replaceFileは引数の型が違えばTypeError、空や未対応の値はValueErrorで、リファレンスの状態は変わらない。"""
         transform = self.node("transform")
         cases = (
             (TypeError, "getEdits", (), {"editCommand": 1}),
@@ -391,6 +403,7 @@ class ScaleGeometryTest(_RemainingCase):
     """Shape・Transform の scaleGeometry は範囲外の番号で IndexError。頂点は変わらない。"""
 
     def test_out_of_range_indices(self):
+        """scaleGeometryは範囲外・負の頂点番号でIndexErrorで、Transform・シェイプのどちらも通常・fastとも頂点は動かない。"""
         transform = self.cube()
         node = mlib.getNode(transform)
 
@@ -470,6 +483,7 @@ class SkinClusterTest(_RemainingCase):
         self.assertFails(RuntimeError, node.removeInfluences, unused=True, state=lambda: self.state(node))
 
     def test_unbind_deleted(self):
+        """削除済みのSkinClusterのunbindはRuntimeError。"""
         node, _ = self.skin()
         self.assertFails(RuntimeError, self.kill(node).unbind)
 
@@ -498,6 +512,7 @@ class TransformTest(_RemainingCase):
         return (tuple(cmds.xform(name, query=True, matrix=True)), cmds.xform(name, query=True, rotatePivot=True), cmds.getAttr(name + ".rotateAxis"))
 
     def test_argument_errors(self):
+        """setMatrix・setScale・getQuaternion・setQuaternion・getClosestAxisToVectorは不正な引数でTypeErrorかValueErrorで、トランスフォームの値は変わらない。"""
         nan = float("nan")
         cases = (
             (TypeError, "setMatrix", ("matrix",), {"fast": 1}),
@@ -528,6 +543,7 @@ class TransformTest(_RemainingCase):
                 self.assertFails(error, getattr(node, method), *args, state=lambda: self.state(node), **flags)
 
     def test_deleted_transform(self):
+        """削除済みのTransformのgetClosestAxisToVector・getUnusedIntermediateShapes・mirrorGeometryはRuntimeError。"""
         cases = (("getClosestAxisToVector", ((1, 0, 0),)), ("getUnusedIntermediateShapes", ()), ("mirrorGeometry", ()))
         for method, args in cases:
             with self.subTest(method=method):

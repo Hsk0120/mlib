@@ -252,6 +252,7 @@ class DeformerWeightsFileTest(_RigCase):
         self.assertRaises(TypeError, cluster.loadDeformerWeights, self.path, fast=1)
 
     def test_skin_cluster_rejected(self):
+        """skinClusterを相手にしたdumpDeformerWeights・loadDeformerWeights・copyDeformerWeightsToはTypeError、範囲外のgeometryIndexはIndexErrorになる。"""
         skin = self.skinned()
         cluster = self.two_cubes()
         self.assertRaises(TypeError, skin.dumpDeformerWeights, self.path)
@@ -263,6 +264,7 @@ class DeformerWeightsFileTest(_RigCase):
 
 class CopyDeformerWeightsTest(_RigCase):
     def test_copy_and_undo(self):
+        """copyDeformerWeightsToは相手のデフォーマーへウェイトを写して相手を返し、1回のUndoで戻り、fast=TrueはUndoに残さない。"""
         first = cmds.polyCube(name=self.name("a"))[0]
         second = cmds.polyCube(name=self.name("b"))[0]
         source = mlib.getNode(cmds.cluster(first, name=self.name("src"))[0])
@@ -283,6 +285,7 @@ class CopyDeformerWeightsTest(_RigCase):
         self.assertUndoEmpty()
 
     def test_other_geometry_and_errors(self):
+        """otherGeometryIndexで同じデフォーマーの別の形状へ写せ、頂点数の違いはValueError、デフォーマー以外とfastがbool以外はTypeError、範囲外の番号はIndexErrorになる。"""
         first = cmds.polyCube(name=self.name("a"))[0]
         second = cmds.polyCube(name=self.name("b"))[0]
         sphere = cmds.polySphere(name=self.name("s"))[0]

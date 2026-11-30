@@ -39,6 +39,7 @@ class JointOrientToRotateTest(unittest.TestCase):
             self.assertAlmostEqual(a, b, places=7)
 
     def test_all_orders_units_and_scale_compensation(self):
+        """freezeRotateは全部の回転順序・角度の単位・segmentScaleCompensateで、自身と子のマトリクスを保ってrotateかjointOrientを0にする。"""
         for order in range(6):
             for unit in ("deg", "rad"):
                 for ssc in (False, True):
@@ -68,6 +69,7 @@ class JointOrientToRotateTest(unittest.TestCase):
                         self.assertMatrix(child, child_before)
 
     def test_hierarchy_undo_redo(self):
+        """親子のfreezeRotate(toRotate=True)はマトリクスを保ち、ジョイントごとに1回のUndoとredoで戻せる。"""
         root = self.joint()
         child = self.joint(root)
         nodes = [root, child]
@@ -89,6 +91,7 @@ class JointOrientToRotateTest(unittest.TestCase):
             self.assertMatrix(n, state[2])
 
     def test_preflight_rejects_lock_and_input_without_partial_edit(self):
+        """rotateかjointOrientにロック・接続・キーがあるとfreezeRotateはRuntimeErrorで、値を途中まで書き換えない。"""
         for attribute in ("rotateX", "jointOrient", "jointOrientY"):
             b = self.joint()
             before = (cmds.getAttr(b + ".rotate"), cmds.getAttr(b + ".jointOrient"))
@@ -115,6 +118,7 @@ class JointOrientToRotateTest(unittest.TestCase):
             mlib.getNode(b).freezeRotate()
 
     def test_zero_is_noop_and_invalid_raises(self):
+        """jointOrientが0ならtoRotate=Trueは何もせず、boolでないtoRotateと位置での指定はTypeError、削除後はRuntimeError。"""
         node = self.joint()
         cmds.setAttr(node + ".jointOrient", 0, 0, 0)
         cmds.setAttr(node + ".rotateX", 720)
@@ -136,6 +140,7 @@ class JointOrientToRotateTest(unittest.TestCase):
             wrapper.freezeRotate()
 
     def test_freeze_skinned_joints_undo_redo(self):
+        """バインド済みのジョイントのfreezeRotateは、頂点の位置・bindPreMatrix・ウェイトを変えず、Undoとredoで戻せる。"""
         for skinning_method in (0, 1, 2):
             for both in (False, True):
                 with self.subTest(skinning_method=skinning_method, both=both):

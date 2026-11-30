@@ -112,6 +112,7 @@ class BakeResultsTest(NamespaceCase):
         self.assertNotIn(orig_curve, {curve.getName() for curve in curves})
 
     def test_shape_false(self):
+        """shape=Falseでも、指定したアトリビュートへ接続されたAnimCurveを1つ返す。"""
         curves = bakeResults(self.target, attributes=["translateX"], time=(1, 3), shape=False)
         self.assertEqual(len(curves), 1)
         self.assertIsInstance(curves[0], AnimCurve)

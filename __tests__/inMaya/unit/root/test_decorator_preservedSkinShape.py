@@ -70,6 +70,7 @@ class SkinProtectionDiagnosticsTest(unittest.TestCase):
         return skins, calls, messages, entered
 
     def test_query_failure_is_reported_without_stopping_other_skin(self):
+        """moveJointsModeの照会に失敗したskinClusterは警告を1回出して切り替えと復元を飛ばし、ほかのskinClusterの処理と本体は続ける。"""
         _, calls, messages, entered = self._exercise("query")
         self.assertEqual(entered, [True])
         self.assertNotIn(("skinA", "switch"), calls)
@@ -80,6 +81,7 @@ class SkinProtectionDiagnosticsTest(unittest.TestCase):
         self.assertIn("moveJointsModeを取得できませんでした", messages[0])
 
     def test_switch_failure_still_restores_known_previous_mode(self):
+        """moveJointsModeを有効にできなかったskinClusterも、警告を1回出したうえで元のモードへ戻す。"""
         _, calls, messages, _ = self._exercise("switch")
         self.assertIn(("skinA", "restore"), calls)
         self.assertIn(("skinB", "restore"), calls)
@@ -87,12 +89,14 @@ class SkinProtectionDiagnosticsTest(unittest.TestCase):
         self.assertIn("moveJointsModeを有効にできませんでした", messages[0])
 
     def test_recache_failure_does_not_skip_mode_restore(self):
+        """バインドマトリクスの再キャッシュに失敗しても警告を出し、モードの復元とほかのskinClusterの再キャッシュを行う。"""
         _, calls, messages, _ = self._exercise("recache")
         self.assertIn(("skinA", "restore"), calls)
         self.assertIn(("skinB", "recache"), calls)
         self.assertIn("バインドマトリクスを再キャッシュできませんでした", messages[0])
 
     def test_restore_failure_keeps_original_body_exception_and_other_cleanup(self):
+        """モードの復元に失敗しても警告を1回出すだけで、本体の例外はそのまま伝わり、ほかのskinClusterの復元も行う。"""
         _, calls, messages, entered = self._exercise("restore", ValueError("body"))
         self.assertEqual(entered, [True])
         self.assertIn(("skinB", "restore"), calls)
@@ -100,6 +104,7 @@ class SkinProtectionDiagnosticsTest(unittest.TestCase):
         self.assertIn("moveJointsModeを元に戻せませんでした", messages[0])
 
     def test_bad_formatter_does_not_interrupt_cleanup_or_replace_body_exception(self):
+        """ログのフォーマッターが壊れていて警告を出せなくても、残りのskinClusterの復元を続け、本体の例外を置き換えない。"""
         skins = [SimpleNamespace(_full_name=lambda: "skinA"), SimpleNamespace(_full_name=lambda: "skinB")]
         collection = SimpleNamespace(getSkinClusters=lambda *, influence: skins if influence else [])
         handler = next(item for item in logger.getLogger().handlers if isinstance(item, logger.MayaHandler))

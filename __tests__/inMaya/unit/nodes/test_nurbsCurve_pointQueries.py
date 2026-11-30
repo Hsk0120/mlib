@@ -16,6 +16,7 @@ class CurvePointTest(NamespaceCase):
         self.shape = self.transform.getShape()
 
     def test_point_on_curve_and_off_curve(self):
+        """isPointOnCurveはカーブ上の点だけTrue(toleranceの範囲内も)で、getParam(point=)はカーブ上の点のパラメーターを返し、カーブから外れた点はRuntimeError。"""
         self.assertTrue(self.shape.isPointOnCurve((1, 0, 0)))
         self.assertAlmostEqual(self.shape.getParam(point=(1, 0, 0)), 0.5)
         self.assertFalse(self.shape.isPointOnCurve((1, 1, 0)))
@@ -25,6 +26,7 @@ class CurvePointTest(NamespaceCase):
         self.assertTrue(self.shape.isPointOnCurve((1, 0.001, 0), tolerance=0.01))
 
     def test_world_space_and_read_only(self):
+        """移動・スケールしたカーブで、getParamとisPointOnCurveはworldSpace(ws)の指定どおりの空間で点を判定し、ノードもUndoも増やさない。"""
         cmds.setAttr(self.transform.getName() + ".translateX", 10)
         cmds.setAttr(self.transform.getName() + ".scaleX", 3)
         before = cmds.ls(long=True)
@@ -36,6 +38,7 @@ class CurvePointTest(NamespaceCase):
         self.assertEqual(cmds.undoInfo(query=True, undoName=True), undo_name)
 
     def test_invalid_inputs(self):
+        """getParamとisPointOnCurveは、worldSpaceとwsの同時指定ではTypeError、負のtoleranceとnanの点ではValueError。"""
         for method in (lambda point, **kwargs: self.shape.getParam(point=point, **kwargs), self.shape.isPointOnCurve):
             with self.assertRaises(TypeError):
                 method((1, 0, 0), worldSpace=False, ws=False)

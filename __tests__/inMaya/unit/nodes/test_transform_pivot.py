@@ -244,6 +244,7 @@ class PivotTranslationTest(_SpecCase):
         self.node = Node(self.name_)
 
     def test_get_matches_attributes(self):
+        """getPivot(translation=True)はrotatePivotTranslate・scalePivotTranslateと同じVectorを返し、既定ではピボットをTranslateで返す。"""
         for kind, attribute in (("rotate", "rotatePivotTranslate"), ("scale", "scalePivotTranslate")):
             with self.subTest(kind=kind):
                 value = self.node.getPivot(kind=kind, translation=True)
@@ -255,6 +256,7 @@ class PivotTranslationTest(_SpecCase):
         self.assertSequenceAlmostEqual(tuple(self.node.getPivot()), tuple(om2.MFnTransform(self.node.mpath()).rotatePivot(om2.MSpace.kPreTransform))[:3])
 
     def test_set_writes_only_the_translation_and_undoes_once(self):
+        """setPivot(translation=True)は指定したkindのピボットの補正値だけを書き、1回のUndoで戻る。"""
         for kind, attribute, other in (("rotate", "rotatePivotTranslate", "scalePivotTranslate"), ("scale", "scalePivotTranslate", "rotatePivotTranslate")):
             with self.subTest(kind=kind):
                 before = cmds.getAttr(self.name_ + "." + attribute)[0]

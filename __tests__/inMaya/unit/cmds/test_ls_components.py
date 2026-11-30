@@ -23,6 +23,7 @@ class LsComponentsTest(unittest.TestCase):
         cmds.select(self.selection, replace=True) if self.selection else cmds.select(clear=True)
 
     def test_mixed_selection_and_multiple_meshes(self):
+        """ノードと複数のメッシュの頂点が混ざった選択から、typeにvertexを指定すると頂点だけを選択順に返す。"""
         cmds.select([self.joint, self.mesh + ".vtx[1:3]", self.other + ".vtx[0]"], r=True)
         items = mlib.ls(sl=True)
         self.assertEqual(len(items), 5)
@@ -34,6 +35,7 @@ class LsComponentsTest(unittest.TestCase):
         self.assertEqual(mlib.ls(sl=True, type="face"), [])
 
     def test_component_names_ranges_and_no_conversion(self):
+        """範囲指定のコンポーネント名をflattenの有無に関係なく各型で返し、ノードやほかの種類のコンポーネントからは変換しない。"""
         curve = cmds.curve(name=self.ns + ":curve", d=1, p=[(0, 0, 0), (1, 0, 0)])
         for name, path, kind in (
             ("vertex", self.mesh + ".vtx[0:1]", mlib.Vertex),
@@ -50,6 +52,7 @@ class LsComponentsTest(unittest.TestCase):
         self.assertEqual(mlib.ls(self.mesh + ".f[0]", type="vertex"), [])
 
     def test_invalid_names_empty_and_existing_returns(self):
+        """短縮名typも使え、Noneと空は空を返し、ノード・Plugの戻り値の型は変わらず、slとselectionの同時指定はTypeError。"""
         cmds.select(self.mesh + ".vtx[0]", r=True)
         self.assertEqual(len(mlib.ls(sl=True, typ="vertex")), 1)
         for value in (None, []):
@@ -63,6 +66,7 @@ class LsComponentsTest(unittest.TestCase):
             mlib.ls(sl=True, selection=True, type="vertex")
 
     def test_instance_path(self):
+        """インスタンスのパスで指定した頂点は、そのインスタンスのパスを保つ。"""
         instance = cmds.instance(self.mesh, name=self.ns + ":instance")[0]
         vertex = mlib.ls(instance + ".vtx[0]", type="vertex")[0]
         self.assertIn(instance, vertex.getName(full=True))

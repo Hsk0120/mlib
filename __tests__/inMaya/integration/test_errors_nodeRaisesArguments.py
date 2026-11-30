@@ -99,6 +99,7 @@ class AnimCurveTest(_ArgumentCase):
         return (cmds.keyframe(name, query=True, timeChange=True), cmds.keyframe(name, query=True, valueChange=True))
 
     def test_argument_errors(self):
+        """AnimCurveの単位・時刻・番号・許容値が不正ならTypeError・IndexError・ValueErrorで、キーは変わらない。"""
         curve = self.curve()
         cases = (
             (TypeError, "getKeyValues", (), {"unit": 1}),
@@ -136,6 +137,7 @@ class BlendShapeTest(_ArgumentCase):
         return (cmds.getAttr(item + ".inputComponentsTarget"), cmds.listConnections(item + ".inputGeomTarget", plugs=True))
 
     def test_argument_errors(self):
+        """BlendShapeのターゲット・ベース・頂点番号・引数の型が不正なら例外になり、ターゲットのデータは変わらない。"""
         node = self.blend_shape()
         cases = (
             (ValueError, "getTargetItemIndices", (5,), {}),
@@ -199,6 +201,7 @@ class CameraTest(_ArgumentCase):
         return values
 
     def test_argument_errors(self):
+        """Cameraの設定・照会は引数の型や値が不正ならTypeError・ValueError・NotImplementedErrorで、カメラの値は変わらない。"""
         nan = float("nan")
         cases = (
             (TypeError, "setVerticalLocked", (1,), {}),
@@ -252,6 +255,7 @@ class DagNodeTest(_ArgumentCase):
     """DAG ノードの引数・ロックの例外。"""
 
     def test_argument_errors(self):
+        """getSetsAndMembersのrenderableOnlyとgetObjectGroupComponentsの引数は型が不正ならTypeError。"""
         transform = self.cube()
         node = mlib.getNode(transform)
         with self.subTest(method="getSetsAndMembers"):
@@ -264,6 +268,7 @@ class DagPoseTest(_ArgumentCase):
     """dagPose の引数の例外。"""
 
     def test_remove_members_type(self):
+        """DagPose.removeMembersはノードでない値(1.5)でTypeErrorになり、メンバーは変わらない。"""
         joints = self.joints((0, 0, 0), (0, 1, 0))
         pose = mlib.getNode(cmds.dagPose(joints, save=True))
 
@@ -277,6 +282,7 @@ class GeometryFilterTest(_ArgumentCase):
     """デフォーマー(cluster)の groupId・コピー先の例外。"""
 
     def test_argument_errors(self):
+        """copyDeformerWeightsToは存在しないコピー先でRuntimeErrorになり、ウェイトの要素は変わらない。"""
         deformer = mlib.getNode(cmds.cluster(self.cube())[0])
         with self.subTest(method="copyDeformerWeightsTo"):
             weights = deformer.getName(full=True) + ".weightList[0].weights"
@@ -299,6 +305,7 @@ class IkHandleTest(_ArgumentCase):
         return cmds.ikHandle(handle.getName(full=True), query=True, jointList=True)
 
     def test_set_chain_errors(self):
+        """setChainはジョイントでないノードでTypeError、順が逆・別のチェーンのジョイントでValueErrorになり、チェーンは変わらない。"""
         handle, joints = self.handle()
         other = self.joints((5, 0, 0), (5, 1, 0))
         cases = ((TypeError, ("transform", joints[2])), (ValueError, (joints[2], joints[0])), (ValueError, (joints[0], other[1])))
@@ -308,6 +315,7 @@ class IkHandleTest(_ArgumentCase):
                 self.assertFails(error, handle.setChain, *args, state=lambda: self.chain(handle))
 
     def test_set_chain_rejects_invalid_or_locked(self):
+        """setChainはikHandleがロックされているか削除済みならRuntimeError。"""
         with self.subTest(case="locked"):
             handle, joints = self.handle()
             cmds.lockNode(handle.getName(full=True), lock=True)
@@ -323,6 +331,7 @@ class JointTest(_ArgumentCase):
     """joint のロック・引数の例外。"""
 
     def test_locked_attributes(self):
+        """setSegmentScaleCompensate・setRadiusは、アトリビュートがロックされているとfastに関係なくRuntimeErrorで値は変わらない。"""
         cases = (("setSegmentScaleCompensate", "segmentScaleCompensate", False), ("setRadius", "radius", 2.0))
         for method, attribute, value in cases:
             for fast in (False, True):
@@ -332,12 +341,14 @@ class JointTest(_ArgumentCase):
                     self.assertFails(RuntimeError, getattr(joint, method), value, fast=fast, state=lambda: cmds.getAttr(plug))
 
     def test_reset_scale_orientation_on_locked_joint(self):
+        """resetScaleOrientationはジョイントがロックされているとRuntimeErrorになり、子のjointOrientは変わらない。"""
         names = self.joints((0, 0, 0), (0, 1, 0))
         joint = mlib.getNode(names[0])
         cmds.lockNode(names[0], lock=True)
         self.assertFails(RuntimeError, joint.resetScaleOrientation, state=lambda: cmds.getAttr(names[1] + ".jointOrient"))
 
     def test_bone_segments_space_flags(self):
+        """getBoneSegmentsはworldSpaceがboolでない場合と、worldSpaceとwsの同時指定でTypeError。"""
         joint = mlib.getNode(self.joints((0, 0, 0), (0, 1, 0))[0])
         for args, flags in (((1,), {}), ((True,), {"ws": True})):
             with self.subTest(args=args, flags=flags):
@@ -365,6 +376,7 @@ class MeshTest(_ArgumentCase):
         )
 
     def test_argument_errors(self):
+        """Meshの法線・接線・UV・頂点カラー・セットの照会と編集は、引数の型・値・番号が不正なら例外になりメッシュは変わらない。"""
         nan = float("nan")
         cases = (
             (TypeError, "getVertexNormals", (1,), {}),
@@ -450,6 +462,7 @@ class NodeTest(_ArgumentCase):
     """Node の比較・交換の引数の型。"""
 
     def test_unsupported_other(self):
+        """swapConnections・isAncestorOfはノードでない相手(1.5)でTypeError、isAncestorOfのdirectがboolでなくてもTypeError。"""
         cases = (("swapConnections", "multiplyDivide", {}), ("isAncestorOf", "transform", {}), ("isAncestorOf", "transform", {"direct": True}))
         for method, kind, flags in cases:
             with self.subTest(method=method, flags=flags):
@@ -469,6 +482,7 @@ class NurbsCurveTest(_ArgumentCase):
         return (cmds.getAttr(name + ".cv[*]"), cmds.getAttr(name + ".spans"))
 
     def test_argument_errors(self):
+        """NurbsCurveのsetKnots・reduceKnotMultiplicity・removeKnot・getCollocatedCVGroupsは引数が不正ならTypeError・ValueErrorで、CVは変わらない。"""
         curve = self.curve()
         cases = (
             (TypeError, "setKnots", ("abc",), {}),
@@ -484,6 +498,7 @@ class NurbsCurveTest(_ArgumentCase):
                 self.assertFails(error, getattr(curve, method), *args, state=lambda: self.state(curve), **flags)
 
     def test_locked_curve(self):
+        """removeKnot・makeMultipleEndKnotsは、ロックされたカーブでRuntimeErrorになりCVは変わらない。"""
         for method, args in (("removeKnot", (1.0,)), ("makeMultipleEndKnots", ())):
             with self.subTest(method=method):
                 curve = self.curve()
@@ -491,6 +506,7 @@ class NurbsCurveTest(_ArgumentCase):
                 self.assertFails(RuntimeError, getattr(curve, method), *args, state=lambda: self.state(curve))
 
     def test_fast_mirror_with_history(self):
+        """fast=Trueのmirrorは、ヒストリーのあるカーブでNotImplementedErrorになりCVは変わらない。"""
         curve = self.shape(cmds.circle()[0])
         self.assertFails(NotImplementedError, curve.mirror, fast=True, state=lambda: self.state(curve))
 
@@ -502,6 +518,7 @@ class NurbsSurfaceTest(_ArgumentCase):
         return self.shape(cmds.nurbsPlane(constructionHistory=False, patchesU=patches)[0])
 
     def test_argument_errors(self):
+        """NurbsSurface.removeKnotはallがboolでないとTypeErrorになり、CVは変わらない。"""
         surface = self.surface()
 
         def cvs():
@@ -513,6 +530,7 @@ class NurbsSurfaceTest(_ArgumentCase):
                 self.assertFails(error, getattr(surface, method), *args, state=cvs, **flags)
 
     def test_locked_surface(self):
+        """NurbsSurface.removeKnotは、ロックされた曲面でRuntimeErrorになりspansUは変わらない。"""
         surface = self.surface(patches=2)
         cmds.lockNode(surface.getName(full=True), lock=True)
         self.assertFails(RuntimeError, surface.removeKnot, 0.5, state=lambda: cmds.getAttr(surface.getName(full=True) + ".spansU"))
@@ -522,6 +540,7 @@ class ObjectSetTest(_ArgumentCase):
     """objectSet の引数の例外。メンバーは変わらない。"""
 
     def test_argument_errors(self):
+        """ObjectSetのgetMembers・addMembers・removeMembers・combine・isSubSetは引数が不正ならTypeError・ValueErrorで、メンバーは変わらない。"""
         object_set = mlib.getNode(cmds.sets(empty=True))
 
         def members():
@@ -552,6 +571,7 @@ class ConstraintCacheTest(_ArgumentCase):
     """createCache の時刻の型。"""
 
     def test_time_type(self):
+        """orientConstraint・parentConstraintのcreateCacheは、開始時刻が数値でないとTypeError。"""
         for kind in ("orientConstraint", "parentConstraint"):
             with self.subTest(kind=kind):
                 targets = [cmds.createNode("transform", skipSelect=True) for _ in range(2)]
@@ -586,6 +606,7 @@ class ReferenceTest(_ArgumentCase):
         super().tearDown()
 
     def test_argument_errors(self):
+        """ReferenceのsetReferenceLocked・cleanEdits・getEditsは引数の型や値が不正ならTypeError・ValueErrorで、lockedは変わらない。"""
         live = self.reference
 
         def locked():
@@ -630,6 +651,7 @@ class SkinClusterTest(_ArgumentCase):
         )
 
     def test_argument_errors(self):
+        """SkinClusterのウェイト・インフルエンス・設定のメソッドは、引数の型・値・頂点番号が不正なら例外になりウェイトと設定は変わらない。"""
         node, joints = self.skin()
         stranger = self.joints((9, 9, 9))[0]
         cases = (
@@ -689,6 +711,7 @@ class SkinClusterTest(_ArgumentCase):
             self.assertFails(RuntimeError, enter, joints[0], state=lambda: cmds.getAttr(plug))
 
     def test_locked_settings(self):
+        """setDropoffRate・setMode・setWeights・setWeightsDataは、書き込み先のアトリビュートがロックされているとRuntimeError。"""
         cases = (
             ("setDropoffRate", ("joint", 4.0), {}, "dropoff"),
             ("setMode", ("dualQuaternion",), {"kind": "skinning"}, "skinningMethod"),
@@ -714,6 +737,7 @@ class SkinClusterTest(_ArgumentCase):
         return value
 
     def test_locked_node(self):
+        """setMoveJointsMode・normalizeWeights(force=True)は、ロックされたskinClusterでRuntimeError。"""
         for method, args, flags in (("setMoveJointsMode", (True,), {}), ("normalizeWeights", (), {"force": True})):
             with self.subTest(method=method):
                 node, _ = self.skin()
@@ -728,6 +752,7 @@ class SkinClusterTest(_ArgumentCase):
                 self.assertFails(NotImplementedError, getattr(node, method), *args, state=lambda: self.state(node))
 
     def test_import_missing_file(self):
+        """importWeightsは読み込めないファイルでOSErrorになり、ウェイトは変わらない。"""
         node, _ = self.skin()
         self.assertFails(OSError, node.importWeights, self.temp_file("missing.json"), state=lambda: self.state(node))
 
@@ -742,6 +767,7 @@ class TransformTest(_ArgumentCase):
         return (tuple(cmds.xform(name, query=True, matrix=True)), cmds.xform(name, query=True, rotatePivot=True), points)
 
     def test_argument_errors(self):
+        """Transformのset系・get系・ピボット・ミラーのメソッドは、引数の型・値・番号が不正なら例外になりトランスフォームは変わらない。"""
         nan = float("nan")
         cases = (
             (TypeError, "deleteConstraints", (), {"fast": 1}),
@@ -799,10 +825,12 @@ class TransformTest(_ArgumentCase):
         self.assertFails(TypeError, joint.centerPivot, fast=True, state=lambda: self.state(joint))
 
     def test_fast_mirror_geometry_with_history(self):
+        """fast=TrueのmirrorGeometryは、ヒストリーのあるメッシュでNotImplementedErrorになり頂点は変わらない。"""
         node = mlib.getNode(self.cube(history=True))
         self.assertFails(NotImplementedError, node.mirrorGeometry, fast=True, state=lambda: self.state(node))
 
     def test_locked_channels(self):
+        """setTranslation・setRotate・setScale・setShear・mirrorTransform・setPivotは、対象のアトリビュートがロックされているとRuntimeError。"""
         relative = {"relative": True}
         pivot = {"translation": True}
         cases = (
@@ -836,6 +864,7 @@ class TransformTest(_ArgumentCase):
                 self.assertFails(DeletedAttributeError, getattr(node, method), plug, state=lambda: self.state(node), **flags)
 
     def test_import_missing_curve_file(self):
+        """importCurveShapesは読み込めないファイルでOSErrorになり、トランスフォームは変わらない。"""
         node = self.node("transform")
         self.assertFails(OSError, node.importCurveShapes, self.temp_file("missing.json"), state=lambda: self.state(node))
 

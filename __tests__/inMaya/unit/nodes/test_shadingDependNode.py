@@ -34,6 +34,7 @@ class MaterialNodesTest(unittest.TestCase):
         cmds.namespace(removeNamespace=self.ns, deleteNamespaceContent=True)
 
     def test_maya_inheritance(self):
+        """マテリアルとテクスチャーのクラスの継承がMayaのノード型の継承に沿い、BlinnはReflect、ReflectはLambertの派生になる。"""
         for kind in ("lambert", "blinn", "phong", "phongE", "standardSurface", "surfaceShader", "file", "place2dTexture", "place3dTexture"):
             node = mlib.createNode(kind)
             native = cmds.nodeType(kind, isTypeName=True, inherited=True)
@@ -47,6 +48,7 @@ class MaterialNodesTest(unittest.TestCase):
         self.assertFalse(issubclass(StandardSurface, Lambert))
 
     def test_assignment_faces_and_undo(self):
+        """ShadingEngine.assignはメッシュ全体とフェースへ割り当てられ、getMaterialとgetShadingEnginesに反映されてUndoで戻る。"""
         mesh = Node(cmds.polyCube()[0]).getShape()
         material = mlib.getNode(cmds.shadingNode("lambert", asShader=True))
         second = mlib.getNode(cmds.shadingNode("standardSurface", asShader=True))
@@ -68,6 +70,7 @@ class MaterialNodesTest(unittest.TestCase):
         self.assertEqual(mesh.getFaces(0).getMaterial(), material)
 
     def test_instance_assignments(self):
+        """インスタンスごとに別のShadingEngineをassignでき、各インスタンスのgetShadingEnginesが割り当てたものを返す。"""
         transform = Node(cmds.polyCube()[0])
         instance = Node(cmds.instance(transform.getName(full=True))[0])
         a = mlib.getNode(cmds.sets(renderable=True, noSurfaceShader=True, empty=True))
@@ -80,6 +83,7 @@ class MaterialNodesTest(unittest.TestCase):
         self.assertEqual(instance.getShape().getShadingEngines(), [b])
 
     def test_texture_connections(self):
+        """connectTextureはplace2dTextureをfileのuvCoordへつなぎ、2回呼んでもエラーにならない。"""
         texture = mlib.createNode("file")
         place = mlib.createNode("place2dTexture")
         self.assertIsInstance(texture, File)
@@ -88,6 +92,7 @@ class MaterialNodesTest(unittest.TestCase):
         place.connectTexture(texture)
 
     def test_shader_ports_and_aliases(self):
+        """setShaderはプラグとノードを受けてUndoで戻り、kindでvolumeを選べ、不正なkindはValueErrorになる。"""
         material = mlib.getNode(cmds.shadingNode("surfaceShader", n="surface", asShader=True))
         group = mlib.getNode(cmds.sets(renderable=True, noSurfaceShader=True, empty=True, n="surfaceSG"))
         self.assertIsNone(group.getShader())

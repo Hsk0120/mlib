@@ -58,6 +58,7 @@ class CreateDagPoseTest(NamespaceCase):
         self.assertEqual(set(cmds.ls(type="dagPose")), before)
 
     def test_long_and_short_names_together(self):
+        """nameとn、bindPoseとbpのように長い名前と短縮名を同時に渡すとTypeErrorで、dagPoseを作らない。"""
         before = cmds.ls(type="dagPose")
         for flags in ({"name": self.name("a"), "n": self.name("b")}, {"bindPose": True, "bp": True}):
             with self.subTest(flags=sorted(flags)), self.assertRaises(TypeError):

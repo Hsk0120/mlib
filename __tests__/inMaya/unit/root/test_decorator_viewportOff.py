@@ -11,6 +11,7 @@ from mlib.decorator import viewportOff
 
 class ViewportOffTest(unittest.TestCase):
     def test_batch_context_and_decorator(self):
+        """バッチモードのviewportOffはコンテキストでもデコレーターでもUIのコマンドを呼ばず、本体の戻り値と例外をそのまま通す。"""
         calls = []
 
         @viewportOff()
@@ -28,6 +29,7 @@ class ViewportOffTest(unittest.TestCase):
         self.assertEqual(calls, [1, 2])
 
     def test_bake_results_undo(self):
+        """viewportOffの中で実行したcmds.bakeResultsは全フレームにキーを打ち、1回のUndoで元のキーへ戻る。"""
         node = cmds.createNode("transform")
         try:
             cmds.setKeyframe(node, attribute="tx", time=1, value=0)

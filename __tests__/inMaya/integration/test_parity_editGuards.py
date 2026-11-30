@@ -12,6 +12,7 @@ import mlib
 
 class GuardTest(NamespaceCase):
     def test_hik_name(self):
+        """getHikJointNameはMFnIkJointのhikJointNameと同じ値か同じRuntimeErrorになり、MFnIkJointが無い版ではNotImplementedError。"""
         joint = mlib.createNode("joint", name=self.name("joint"))
         if hasattr(oma2, "MFnIkJoint"):
             try:
@@ -26,6 +27,7 @@ class GuardTest(NamespaceCase):
                 joint.getHikJointName()
 
     def test_swap_guards(self):
+        """swapConnectionsは自身が相手ならValueError、アトリビュートの構成が違う相手ならNotImplementedErrorで、Undoに何も残さない。"""
         a = mlib.createNode("network", name=self.name("a"))
         b = mlib.createNode("network", name=self.name("b"))
         with self.assertRaises(ValueError):
@@ -38,6 +40,7 @@ class GuardTest(NamespaceCase):
         self.assertTrue(b.hasAttr("extra"))
 
     def test_ik_rejects_rp(self):
+        """ikRPsolverのikHandleのsetChainはNotImplementedErrorで、startJointの接続もUndoキューも変わらない。"""
         cmds.select(clear=True)
         a = cmds.joint(name=self.name("a"))
         b = cmds.joint(name=self.name("b"), position=(2, 1, 0))
@@ -51,6 +54,7 @@ class GuardTest(NamespaceCase):
         self.assertTrue(cmds.undoInfo(q=True, undoQueueEmpty=True))
 
     def test_surface_rejects_uv_and_lock(self):
+        """NurbsSurface.setKnotsはロック中ならRuntimeError、UVを割り当てた曲面ならNotImplementedErrorで、ノットもUndoキューも変わらない。"""
         surface = mlib.getNode(cmds.nurbsPlane(name=self.name("surface"), constructionHistory=False)[0]).getShape()
         before = surface.getKnots()
         cmds.lockNode(surface.getName(full=True), lock=True)

@@ -242,6 +242,7 @@ class EulerRotateTest(_Case):
     """EulerRotate の追加メソッド。"""
 
     def test_gimbal_lock(self):
+        """isGimbalLockedは中間の軸が90度のときTrueを返し、toleranceで幅を広げられ、負のtoleranceはValueErrorになる。"""
         self.assertTrue(EulerRotate(10, 90, 30, unit="deg").isGimbalLocked())
         self.assertTrue(EulerRotate(10, -270, 30, unit="deg").isGimbalLocked())
         self.assertFalse(EulerRotate(90, 0, 90, unit="deg").isGimbalLocked())
@@ -253,6 +254,7 @@ class EulerRotateTest(_Case):
             EulerRotate().isGimbalLocked(-0.1)
 
     def test_reverse_direction(self):
+        """reverseDirectionは同じ向きのまま中間の軸を逆回り(-120度を240度)にした値を新しく返し、元の値は変えない。"""
         rotation = EulerRotate(30, -120, 45, "zxy", unit="deg")
         reversed_rotation = rotation.reverseDirection()
         self.assertEqual(reversed_rotation.order, rotation.order)
@@ -264,6 +266,7 @@ class EulerRotateTest(_Case):
         self.assertSequenceAlmostEqual(rotation.asDegrees(), (30, -120, 45))
 
     def test_from_yaw_pitch(self):
+        """fromYawPitchは回転順序の最初の軸の回転を0にしたまま、その軸を指定した方向へ向け、ゼロベクトルや不正な入力は例外になる。"""
         direction = Vector(1.0, 2.0, -3.0)
         for order in ("xyz", "yzx", "zxy", "xzy", "yxz", "zyx"):
             with self.subTest(order=order):

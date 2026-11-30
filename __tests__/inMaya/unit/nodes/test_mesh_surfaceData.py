@@ -19,6 +19,7 @@ class MeshSurfaceDataTest(NamespaceCase):
         return mlib.getNode(name).getShape()
 
     def test_normal_ids_hard_soft_and_independent_values(self):
+        """getNormalDataはハード・ソフトの法線の数と番号をMFnMeshと同じに返し、戻り値を書き換えてもメッシュは変わらない。"""
         mesh = self.mesh()
         for angle, number in ((0, 24), (180, 8)):
             with self.subTest(angle=angle):
@@ -40,6 +41,7 @@ class MeshSurfaceDataTest(NamespaceCase):
                 self.assertUndoEmpty()
 
     def test_normal_data_custom_locked_world_and_plural(self):
+        """getNormalDataはロックした法線を含めてオブジェクト・ワールドの両方でMFnMeshと一致し、Nodesからも呼べて、boolでない空間指定はTypeError。"""
         mesh = self.mesh()
         mesh.setFaceVertexNormals([(1, 2, 3)], faceVertices=[0], fast=True)
         self.assertTrue(mesh.getVertexFaces([0])[0].getNormal(lockedOnly=True))
@@ -60,6 +62,7 @@ class MeshSurfaceDataTest(NamespaceCase):
         self.assertUndoEmpty()
 
     def test_holes_keep_face_and_loop_order(self):
+        """getHolesは穴ごとのフェース番号と頂点の並びをMFnMeshと同じ順で返し、穴の無いメッシュでは空のlistを返す。"""
         points = [
             (-4, 0, -4),
             (4, 0, -4),
@@ -90,6 +93,7 @@ class MeshSurfaceDataTest(NamespaceCase):
         self.assertUndoEmpty()
 
     def test_color_removal_only_requested_corner_and_undo(self):
+        """VertexFace.removeColorは指定した面頂点の色だけを消して値を返さず、ヒストリーの有無に関係なく1回のUndoで戻る。"""
         for history, moved in ((False, False), (True, False), (True, True)):
             with self.subTest(history=history, moved=moved):
                 mesh = self.mesh(history)
@@ -112,6 +116,7 @@ class MeshSurfaceDataTest(NamespaceCase):
                 self.assertEqual(mesh.getVertexColors(perFace=True), after)
 
     def test_color_removal_repeated_history_color(self):
+        """ヒストリーのあるメッシュで色を2回設定した後のremoveColorは色を消し、1回のUndoで最後に設定した色へ戻る。"""
         mesh = self.mesh(history=True)
         corner = mesh.getVertexFaces([0])[0]
         corner.setColor((1, 0, 0))
@@ -124,6 +129,7 @@ class MeshSurfaceDataTest(NamespaceCase):
         self.assertUndoEmpty()
 
     def test_color_set_restored_when_command_fails(self):
+        """removeFaceVertexColorsは途中でコマンドが失敗しても、現在のカラーセットを元へ戻し色を変えない。"""
         mesh = self.mesh()
         mesh.createSet("first", kind="color")
         mesh.createSet("second", kind="color")
@@ -137,6 +143,7 @@ class MeshSurfaceDataTest(NamespaceCase):
         self.assertEqual(mesh.getVertexColors(perFace=True, colorSet="first"), before)
 
     def test_color_set_restore_and_fast_queue(self):
+        """removeFaceVertexColors(colorSet=)は指定のセットだけを消して現在のセットを保ち、通常は1回のUndoで戻り、fast=TrueはUndoに残らない。"""
         for fast in (False, True):
             with self.subTest(fast=fast):
                 mesh = self.mesh()
@@ -163,6 +170,7 @@ class MeshSurfaceDataTest(NamespaceCase):
                     self.assertUndoEmpty()
 
     def test_color_removal_validation_and_history_preflight(self):
+        """removeFaceVertexColorsは不正な引数で例外になり、ヒストリーで頂点を動かしたメッシュではコマンドを呼ぶ前に拒否して色を変えない。"""
         mesh = self.mesh()
         mesh.setVertexColors([(1, 0, 0)], faceVertices=[0], fast=True, perFace=True)
         other = self.mesh()
@@ -190,6 +198,7 @@ class MeshSurfaceDataTest(NamespaceCase):
         self.assertUndoEmpty()
 
     def test_color_removal_empty_and_plural(self):
+        """色の無いメッシュと空のfaceVerticesではremoveFaceVertexColorsがUndoを残さず、VertexFacesのremoveColorは1回のUndoで戻る。"""
         mesh = self.mesh()
         self.flushUndo()
         self.assertIsNone(mesh.removeFaceVertexColors())
@@ -207,6 +216,7 @@ class MeshSurfaceDataTest(NamespaceCase):
         self.assertUndoEmpty()
 
     def test_locked_mesh_is_rejected_without_update(self):
+        """ロックしたメッシュのremoveFaceVertexColorsはfastに関係なくRuntimeErrorで、色もUndoも変わらない。"""
         mesh = self.mesh()
         mesh.setVertexColors([(1, 0, 0)], faceVertices=[0], fast=True, perFace=True)
         before = mesh.getVertexColors(perFace=True)

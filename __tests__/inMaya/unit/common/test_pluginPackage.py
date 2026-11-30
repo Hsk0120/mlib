@@ -92,6 +92,7 @@ class PluginPackageFlowTest(unittest.TestCase):
         return result, loader
 
     def test_constructor_validation(self):
+        """PluginPackageは空の名前・pluginsなし・不正なminimumVersionでValueError、名前がNoneでTypeError、Pluginは文字列以外でTypeError。"""
         with self.assertRaises(ValueError):
             PluginPackage("", plugins=("a",))
         with self.assertRaises(TypeError):
@@ -104,6 +105,7 @@ class PluginPackageFlowTest(unittest.TestCase):
             Plugin(3)
 
     def test_accessors_and_defaults(self):
+        """name・plugins・module・minimumVersion・minimumMayaは渡した値を返し、省いたものはNone。"""
         package = self.make()
         self.assertEqual(package.name, "ProductX")
         self.assertEqual([p.name for p in package.plugins], ["pluginA", "pluginB"])
@@ -117,6 +119,7 @@ class PluginPackageFlowTest(unittest.TestCase):
         self.assertIsNone(default.minimumMaya)
 
     def test_old_maya_is_skipped(self):
+        """MayaがminimumMayaより古いとtryLoadはSKIPPEDを返し、ロードもダイアログの表示も行わない。"""
         self.fake.year = "2024"
         result, loader = self.run_flow(self.make(), (3, 0, 0, 0))
         self.assertEqual(result, SKIPPED)
@@ -124,6 +127,7 @@ class PluginPackageFlowTest(unittest.TestCase):
         self.assertEqual(self.shown, [])
 
     def test_supported_version_loads_without_dialog(self):
+        """必要な版が入っていればtryLoadはLOADEDを返し、ダイアログも警告も出さない。"""
         result, loader = self.run_flow(self.make(), (3, 0, 0, 0), loadedVersion=(3, 0, 0, 0))
         self.assertEqual(result, LOADED)
         loader.assert_called_once_with()
@@ -143,10 +147,12 @@ class PluginPackageFlowTest(unittest.TestCase):
         self.assertEqual(self.shown, [])
 
     def test_newer_version_is_accepted(self):
+        """必要な版より新しい版でもtryLoadはLOADEDを返す。"""
         result, _ = self.run_flow(self.make(), (3, 1, 0, 8), loadedVersion=(3, 1, 0, 8))
         self.assertEqual(result, LOADED)
 
     def test_missing_shows_dialog_and_does_not_load(self):
+        """入っていなければtryLoadはMISSINGを返し、ロードせずに案内のダイアログと警告を1回ずつ出す。"""
         result, loader = self.run_flow(self.make(), None)
         self.assertEqual(result, MISSING)
         loader.assert_not_called()
@@ -156,22 +162,26 @@ class PluginPackageFlowTest(unittest.TestCase):
         self.assertEqual(len(self.fake.warnings), 1)
 
     def test_old_version_is_missing(self):
+        """入っている版が古いとtryLoadはMISSINGを返してロードせず、ダイアログに今の版を表示する。"""
         result, loader = self.run_flow(self.make(), (2, 15, 0, 0))
         self.assertEqual(result, MISSING)
         loader.assert_not_called()
         self.assertIn("2.15.0.0", self.shown[0])
 
     def test_already_loaded_old_plugin_is_reported(self):
+        """ロード済みのプラグインの版が古いとtryLoadはOUTDATEDを返し、ダイアログを1回出す。"""
         result, _ = self.run_flow(self.make(), (3, 0, 0, 0), loadedVersion=(2, 15, 0, 0))
         self.assertEqual(result, OUTDATED)
         self.assertEqual(len(self.shown), 1)
 
     def test_load_failure_is_reported_without_dialog(self):
+        """プラグインのロードに失敗するとtryLoadはLOAD_FAILEDを返し、ダイアログは出さない。"""
         result, _ = self.run_flow(self.make(), (3, 0, 0, 0), failed=["pluginB"])
         self.assertEqual(result, LOAD_FAILED)
         self.assertEqual(self.shown, [])
 
     def test_no_minimum_version_only_needs_installation(self):
+        """minimumVersionがNoneなら、版に関係なく入っていればロードしてLOADEDを返す。"""
         package = self.make(minimumVersion=None)
         result, loader = self.run_flow(package, (1, 0))
         self.assertEqual(result, LOADED)
@@ -201,6 +211,7 @@ class PluginPackageFlowTest(unittest.TestCase):
                 self.assertIs(package.isInstalled(), expected)
 
     def test_dialog_options(self):
+        """dialog=False・warn=Falseならダイアログも警告も出さず、既定では警告アイコンのダイアログを1回出す。"""
         package = self.make()
         with mock.patch.object(PluginPackage, "getVersion", _versions(None)):
             self.assertEqual(package.tryLoad(dialog=False, warn=False), MISSING)
@@ -212,6 +223,7 @@ class PluginPackageFlowTest(unittest.TestCase):
         self.assertEqual(self.fake.dialogs[0]["icon"], "warning")
 
     def test_dialog_is_skipped_in_batch(self):
+        """バッチモードではtryLoadがMISSINGを返してもダイアログを出さない。"""
         self.fake.batch = True
         package = self.make()
         with mock.patch.object(PluginPackage, "getVersion", _versions(None)):
@@ -219,6 +231,7 @@ class PluginPackageFlowTest(unittest.TestCase):
         self.assertEqual(self.fake.dialogs, [])
 
     def test_custom_install_hint(self):
+        """installHintに渡した文がgetMessageの文に入る。"""
         package = self.make(installHint="社内サーバーから入手してください。")
         self.assertIn("社内サーバー", package.getMessage())
 
@@ -227,6 +240,7 @@ class PluginPackageRealTest(unittest.TestCase):
     """実際の Maya に対する確認。"""
 
     def test_unknown_package_is_not_installed(self):
+        """存在しないパッケージはgetVersionがNone、isInstalledがFalseで、tryLoadはMISSINGを返してdialogを1回呼ぶ。"""
         package = PluginPackage("Unknown", plugins=("mlibDoesNotExistPlugin123",), module="mlibDoesNotExistModule123", minimumVersion="1.0")
         self.assertIsNone(package.getVersion())
         self.assertIsNone(package.getVersion(loaded=True))
@@ -236,6 +250,7 @@ class PluginPackageRealTest(unittest.TestCase):
         self.assertEqual(len(shown), 1)
 
     def test_standard_plugin_package_loads(self):
+        """標準のmatrixNodesのパッケージはtryLoadでLOADEDになり、loaded=TrueのgetVersionはPluginの版と同じ。"""
         name = "matrixNodes"
         was_loaded = cmds.pluginInfo(name, query=True, loaded=True)
         try:
@@ -249,6 +264,7 @@ class PluginPackageRealTest(unittest.TestCase):
                 cmds.unloadPlugin(name)
 
     def test_unknown_package_without_minimum_version_is_missing_after_load_fails(self):
+        """minimumVersionの無い存在しないパッケージは、tryLoadがMISSINGを返してdialogを1回呼ぶ。"""
         package = PluginPackage("Unknown", plugins=("mlibDoesNotExistPlugin123",))
         shown = []
         self.assertEqual(package.tryLoad(dialog=shown.append), MISSING)
@@ -287,6 +303,7 @@ class PluginPackageRealTest(unittest.TestCase):
                 cmds.unloadPlugin(name)
 
     def test_installed_version_falls_back_to_plugin_version(self):
+        """モジュールが無ければgetVersionはプラグインの版を返し、loadedがbool以外ならTypeError。"""
         package = PluginPackage("Matrix nodes", plugins=("matrixNodes",), module="mlibDoesNotExistModule123")
         self.assertEqual(package.getVersion(), Plugin("matrixNodes").getVersion())
         self.assertEqual(package.getVersion(loaded=False), package.getVersion())
@@ -312,6 +329,7 @@ class BifrostTest(unittest.TestCase):
             self.skipTest("Maya 2025以降でBifrost 3.0.0以降が導入された環境でのみ実行する")
 
     def test_try_load(self):
+        """BifrostのパッケージはtryLoadでLOADEDになり、全プラグインがロードされて版は3.0.0以上。"""
         shown = []
         self.assertEqual(self.package.tryLoad(dialog=shown.append), LOADED)
         self.assertEqual(shown, [])
@@ -320,6 +338,7 @@ class BifrostTest(unittest.TestCase):
         self.assertTrue(self.package.getVersion(loaded=True).isAtLeast("3.0.0"))
 
     def test_too_new_version_is_reported_missing(self):
+        """minimumVersionが入っている版より新しいとtryLoadはMISSINGを返し、ダイアログに必要な版を表示する。"""
         package = PluginPackage("Bifrost", plugins=("bifrostGraph",), module="Bifrost", minimumVersion="99.0")
         shown = []
         self.assertEqual(package.tryLoad(dialog=shown.append), MISSING)

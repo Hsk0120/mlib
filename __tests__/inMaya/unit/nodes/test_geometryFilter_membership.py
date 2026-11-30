@@ -20,6 +20,7 @@ class GeometryFilterMembershipTest(NamespaceCase):
         return cmds.polyCube(name=self.name("mesh#"), constructionHistory=False)[0]
 
     def test_sparse_output_index_and_reverse_lookup(self):
+        """ジオメトリを1つ外して番号が飛んでも、getGeometryIndicesとgetGeometryは残りの番号で対応し、外したものは例外。"""
         shapes = [self.cube() for _ in range(3)]
         cluster = mlib.getNode(cmds.cluster(shapes, name=self.name("cluster#"))[0])
         fn = oma2.MFnGeometryFilter(cluster.mnode())
@@ -38,6 +39,7 @@ class GeometryFilterMembershipTest(NamespaceCase):
             cluster.getGeometryIndices(shapes[1])
 
     def test_partial_membership_and_set_do_not_change_selection(self):
+        """getGeometryComponentsは一部の頂点だけを返し、getDeformerSetはMFnGeometryFilterのdeformerSetと一致し、選択とUndoを変えない。"""
         shape = self.cube()
         cluster = mlib.getNode(cmds.cluster(shape + ".vtx[1:3]", name=self.name("cluster#"), useComponentTags=False)[0])
         cmds.select(shape, replace=True)
@@ -54,12 +56,14 @@ class GeometryFilterMembershipTest(NamespaceCase):
         self.assertEqual(cmds.undoInfo(query=True, undoName=True), undo_name)
 
     def test_component_tag_deformer_has_no_set(self):
+        """コンポーネントタグのデフォーマーではgetDeformerSetがNoneで、getGeometryComponentsは頂点の番号を返す。"""
         shape = self.cube()
         cluster = mlib.getNode(cmds.cluster(shape + ".vtx[2:4]", name=self.name("cluster#"), useComponentTags=True)[0])
         self.assertIsNone(cluster.getDeformerSet())
         self.assertEqual(list(cluster.getGeometryComponents()[0].indices), [2, 3, 4])
 
     def test_nurbs_components_keep_uv_numbers(self):
+        """NURBSサーフェスのgetGeometryComponentsは、CVの番号をuとvから求めた通し番号(u*numCVsInV+v)で返す。"""
         shape = cmds.nurbsPlane(name=self.name("surface"), patchesU=2, patchesV=2, constructionHistory=False)[0]
         cluster = mlib.getNode(cmds.cluster(shape + ".cv[1:2][2:3]", name=self.name("cluster#"))[0])
         components = cluster.getGeometryComponents()
@@ -68,6 +72,7 @@ class GeometryFilterMembershipTest(NamespaceCase):
         self.assertEqual(list(components[0].indices), [u * fn.numCVsInV + v for u in (1, 2) for v in (2, 3)])
 
     def test_invalid_indices_and_non_dag_input(self):
+        """geometryIndexがintでないとTypeError、無い番号はIndexError、DAGでないノードはTypeError、削除後はRuntimeError。"""
         cluster = mlib.getNode(cmds.cluster(self.cube(), name=self.name("cluster#"))[0])
         for value in (True, 0.0, "0"):
             for method in (cluster.getGeometry, lambda **flags: cluster.getGeometry(input=True, **flags), cluster.getGeometryComponents):
@@ -85,6 +90,7 @@ class GeometryFilterMembershipTest(NamespaceCase):
             cluster.getDeformerSet()
 
     def test_transform_with_two_output_shapes_is_ambiguous(self):
+        """出力のShapeを2つ持つtransformをgetGeometryIndicesへ渡すとValueErrorで、Shapeを渡せば番号が返る。"""
         first, second = self.cube(), self.cube()
         cluster = mlib.getNode(cmds.cluster([first, second], name=self.name("cluster#"))[0])
         output = mlib.getNode(second).getShape()

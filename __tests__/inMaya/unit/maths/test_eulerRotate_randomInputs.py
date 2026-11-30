@@ -62,6 +62,7 @@ class EulerRotateRandomTest(unittest.TestCase):
         self.assertClose(om2.MMatrix(actual), om2.MMatrix(expected), tol)
 
     def test_conversions_match_om2(self):
+        """ランダムな値で、asQuaternion・asMatrix・bound・alternateSolution・inverse・reverseDirectionがom2.MEulerRotationと同じ結果になる。"""
         rng = random.Random(SEED)
         for index in range(COUNT):
             order = index % 6
@@ -88,6 +89,7 @@ class EulerRotateRandomTest(unittest.TestCase):
                 self.assertClose(value.reverseDirection().asQuaternion(), -euler.asQuaternion(), tol=1e-9)
 
     def test_reorder_for_all_order_pairs(self):
+        """回転順序のすべての組で、reorderとdecomposeがom2と同じ値を返し、同じ向きのマトリクスになり、自身は変えない。"""
         rng = random.Random(SEED + 1)
         for index in range(COUNT):
             source = index % 6
@@ -109,6 +111,7 @@ class EulerRotateRandomTest(unittest.TestCase):
                 self.assertSameMatrix(decomposed.asMatrix(), euler.asMatrix(), tol=1e-9)
 
     def test_gimbal_neighborhood(self):
+        """中間の軸が90度に近い値で、isGimbalLockedの判定とreorder・asQuaternion・asDecomposedEulerRotateがom2と合う。"""
         rng = random.Random(SEED + 2)
         for index in range(COUNT):
             order = index % 6
@@ -132,6 +135,7 @@ class EulerRotateRandomTest(unittest.TestCase):
                 self.assertSameMatrix(decomposed.asMatrix(), euler.asMatrix(), tol=1e-5)
 
     def test_closest_solution_and_cut(self):
+        """closestSolutionとclosestCutがom2と同じ値を返し、closestCutは各成分を1周の整数倍だけ動かして目標から半周以内にする。"""
         rng = random.Random(SEED + 3)
         for index in range(COUNT):
             order = index % 6
@@ -152,6 +156,7 @@ class EulerRotateRandomTest(unittest.TestCase):
                     self.assertLessEqual(abs(got - goal), math.pi + 1e-9)
 
     def test_arithmetic_matches_om2(self):
+        """加算・減算・スカラーとの乗除・符号の反転・EulerRotateやQuaternionとの積が、回転順序が違う相手でもom2と同じ結果になる。"""
         rng = random.Random(SEED + 4)
         for index in range(COUNT):
             order = index % 6
@@ -178,6 +183,7 @@ class EulerRotateRandomTest(unittest.TestCase):
                 self.assertClose(quat, a * b.asQuaternion())
 
     def test_mirror_follows_matrix_mirror(self):
+        """mirrorの結果のマトリクスは、元のマトリクスで指定した軸以外の2列の符号を反転したものと同じで、回転順序は変わらない。"""
         rng = random.Random(SEED + 5)
         for index in range(COUNT):
             order = index % 6
@@ -195,6 +201,7 @@ class EulerRotateRandomTest(unittest.TestCase):
                 self.assertSameMatrix(value.asMatrix(), expected, tol=1e-9)
 
     def test_from_yaw_pitch_points_base_axis(self):
+        """fromYawPitchは回転順序の最初の軸の回転を0にし、その軸を指定した方向へ向ける。"""
         rng = random.Random(SEED + 6)
         for index in range(COUNT):
             order = index % 6
@@ -219,6 +226,7 @@ class EulerRotateNodeRandomTest(NamespaceCase):
     PREFIX = "mlibEulerRandom_"
 
     def test_as_matrix_matches_transform_node(self):
+        """asMatrixはtransformのmatrixアトリビュートと一致し、reorderはxformのpreserveつきの回転順序の変更と同じ向きになる。"""
         rng = random.Random(SEED + 7)
         node = self.make("transform", "node#")
         for index in range(72):

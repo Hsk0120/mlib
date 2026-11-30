@@ -181,6 +181,8 @@ class SlotStateCopyTest(unittest.TestCase):
     """数学の値の派生クラスが持つ__slots__の値は、複数あってもすべてコピーへ写す。"""
 
     def test_several_slots_are_copied(self):
+        """__slots__を複数持つVectorの派生クラスは、copyとdeepcopyで値のあるスロットがすべて写り、未設定のスロットは未設定のままになる。"""
+
         class Tagged(mlib.Vector):
             __slots__ = ("first", "second", "unset")
 

@@ -30,6 +30,7 @@ class PackageLayoutTest(unittest.TestCase):
                     self.assertIs(current, getattr(owner, name))
 
     def test_exports_and_command_identity_after_reload(self):
+        """reload後も各パッケージの公開名がそろい、ルートのコマンドはmlib.cmdsと同じ関数で、Object・extensionsはルートに無い。"""
         importlib.reload(mlib)
         mlib.reload()
         for package, names in {
@@ -58,6 +59,7 @@ class PackageLayoutTest(unittest.TestCase):
             self.assertFalse(issubclass(cls, mlib.core.object.Object))
 
     def test_reload_removes_obsolete_package_names(self):
+        """mlib.reloadは廃止したパッケージ名のモジュール参照とルートのObjectを取り除く。"""
         # 旧版を読み込んでいたセッションの残存モジュール参照を再現する。
         obsolete = (
             "_core",

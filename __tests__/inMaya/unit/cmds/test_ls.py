@@ -326,6 +326,7 @@ class LsDeletedInputTest(_ContractCase):
     """位置引数の削除済みの対象はValueErrorにする。"""
 
     def test_deleted_node_and_plug(self):
+        """削除済みのノードとそのPlugを位置引数で渡したlsはValueErrorになる。"""
         name = self.make("transform", "gone")
         node = mlib.getNode(name)
         plug = node.getPlug("tx")

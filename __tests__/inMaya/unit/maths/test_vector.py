@@ -337,6 +337,7 @@ class VectorTest(_Case):
     """Vector の追加メソッド。"""
 
     def test_scalar_helpers(self):
+        """distanceToのsquared、isZeroのtolerance、abs、cotanの値と、不正な引数のTypeError・ValueErrorを確かめる。"""
         v = Vector(1.0, -2.0, 3.0)
         self.assertAlmostEqual(v.distanceTo((2.0, 0.0, 3.0), squared=True), 5.0)
         self.assertAlmostEqual(v.distanceTo(om2.MPoint(1, -2, 3), squared=True), 0.0)
@@ -367,6 +368,7 @@ class VectorTest(_Case):
                     call()
 
     def test_slerp(self):
+        """slerpは長さも補間し、spin=-1は逆回り、反平行でも長さを保ち、不正な引数はTypeError・ValueError。"""
         a = Vector(2.0, 0.0, 0.0)
         b = Vector(0.0, 4.0, 0.0)
         middle = a.slerp(b, 0.5)
@@ -392,6 +394,7 @@ class VectorTest(_Case):
                     a.slerp(*args)
 
     def test_closest_axis(self):
+        """getClosestAxisは最も近い軸の名前を返し、includeNegativeで負の軸も選び、ゼロベクトルはValueError。"""
         cases = (((0.2, -0.9, 0.1), True, "-y"), ((0.2, -0.9, 0.1), False, "x"), ((1, 1, 0), True, "x"), ((0, 0, -3), True, "-z"), ((0, 0.5, 0.4), False, "y"))
         for value, negative, expected in cases:
             with self.subTest(value=value, negative=negative):
@@ -403,6 +406,7 @@ class VectorTest(_Case):
             Vector(1, 0, 0).getClosestAxis(includeNegative=1)
 
     def test_barycentric_center_planar(self):
+        """getBarycentricWeights・getCenter・isPlanarの値と、退化した入力・空の列のValueErrorを確かめる。"""
         p0, p1, p2 = (0, 0, 0), (4, 0, 0), (0, 2, 0)
         weights = Vector(1.0, 0.5, 3.0).getBarycentricWeights(p0, p1, p2)
         self.assertSequenceAlmostEqual(weights, (0.5, 0.25, 0.25))

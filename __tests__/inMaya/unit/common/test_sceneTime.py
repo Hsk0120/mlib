@@ -144,6 +144,7 @@ class TimeUndoParityTest(_SpecCase):
         return tuple(cmds.playbackOptions(query=True, **{flag: True}) for flag in flags)
 
     def test_set_current_undo_matches_cmds(self):
+        """Time.setCurrentの結果とUndoでの戻り方がcmds.currentTimeと同じになる。"""
         cmds.currentUnit(time="film")
         results = []
         for setter in (lambda: Time.setCurrent(7), lambda: cmds.currentTime(7)):
@@ -156,6 +157,7 @@ class TimeUndoParityTest(_SpecCase):
         self.assertEqual(results[0][0], 7.0)
 
     def test_set_range_undo_matches_cmds(self):
+        """Time.setRangeの結果とUndoでの戻り方が、animationの指定ごとにcmds.playbackOptionsと同じになる。"""
         cmds.currentUnit(time="film")
         for animation in (False, True):
             flags = ("animationStartTime", "animationEndTime") if animation else ("minTime", "maxTime")

@@ -11,6 +11,7 @@ class OpenMayaEntriesTest(unittest.TestCase):
     """関数セット・イテレーター・Plug の読み取りに使う名前がそろっている。"""
 
     def test_classes(self):
+        """om2にMFnSet・MNamespace・MFnMatrixData・MItDag・MFnReference、oma2にMFnGeometryFilter・MAnimControlがある。"""
         for name in ("MFnSet", "MNamespace", "MFnMatrixData", "MItDag", "MFnReference"):
             with self.subTest(name=name):
                 self.assertTrue(hasattr(om2, name))
@@ -19,6 +20,7 @@ class OpenMayaEntriesTest(unittest.TestCase):
                 self.assertTrue(hasattr(oma2, name))
 
     def test_methods(self):
+        """mlibが使うMGlobal・MFnMesh・MFnNurbsCurve・MPlug・MAnimControlのメソッドがom2・oma2にある。"""
         for owner, name in (
             (om2.MGlobal, "getActiveSelectionList"),
             (om2.MFnMesh, "getPoint"),
@@ -33,6 +35,7 @@ class OpenMayaEntriesTest(unittest.TestCase):
                 self.assertTrue(hasattr(owner, name))
 
     def test_current_time_type(self):
+        """MAnimControl.currentTimeはMTimeを返す。"""
         self.assertIsInstance(oma2.MAnimControl.currentTime(), om2.MTime)
 
 

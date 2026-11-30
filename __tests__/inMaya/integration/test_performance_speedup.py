@@ -98,6 +98,7 @@ class CompoundDirectReadTest(unittest.TestCase):
                 self.assertEqual(a, b)
 
     def test_get_matches_child_plugs_in_any_ui_units(self):
+        """コンパウンドアトリビュートのget()は、UIの単位を変えても子Plugのget()を並べた値と同じになる。"""
         for linear, angle, time in (("cm", "rad", "film"), ("m", "deg", "ntsc")):
             cmds.currentUnit(linear=linear, angle=angle, time=time)
             for name in self.names:
@@ -112,6 +113,7 @@ class CompoundDirectReadTest(unittest.TestCase):
                     self.assertEqual(tuple(ui), tuple(child.get(uiUnits=True) for child in plug.getChildren()))
 
     def test_get_returns_math_types_and_current_values(self):
+        """translate・shear・rotateなどのget()は数学型で今の値を返し、型の混ざったコンパウンドアトリビュートは子ごとの型で返す。"""
         translate = self.wrapper.getPlug("translate")
         self.assertIsInstance(translate.get(), mlib.Translate)
         self.assertIsInstance(self.wrapper.getPlug("shear").get(), mlib.Shear)
@@ -127,6 +129,7 @@ class CompoundDirectReadTest(unittest.TestCase):
         self.assertEqual(mixed[7], {3: 0.5})
 
     def test_deleted_attribute_and_node_still_raise(self):
+        """アトリビュートやノードを削除した後のget()はRuntimeErrorになり、Undoで戻すと再び読める。"""
         plug = self.wrapper.getPlug("vecD")
         plug.get()
         cmds.deleteAttr(self.node + ".vecD")
@@ -172,6 +175,7 @@ class TransformStaticReadTest(unittest.TestCase):
             self.assertAlmostEqual(a, b, places=9)
 
     def test_get_translate_matches_xform(self):
+        """getTranslationはcmとmのどちらの単位でも、cmds.xformのピボット位置とgetAttrの値に合う。"""
         for unit, scale in (("cm", 1.0), ("m", 0.01)):
             cmds.currentUnit(linear=unit)
             for target in (self.node, self.child_joint):
@@ -182,6 +186,7 @@ class TransformStaticReadTest(unittest.TestCase):
                     self.assert_close(node.getTranslation(at=1), [v / scale for v in cmds.getAttr(target + ".t")[0]])
 
     def test_set_translate_round_trip_and_undo(self):
+        """setTranslation(worldSpace=True)はワールドの位置を書いて1回のUndoで戻り、fast=Trueでも同じ位置になる。"""
         node = mlib.getNode(self.node)
         before = cmds.getAttr(self.node + ".t")[0]
         node.setTranslation((3, -2, 1), worldSpace=True)
@@ -193,6 +198,7 @@ class TransformStaticReadTest(unittest.TestCase):
         self.assert_close(cmds.xform(self.child_joint, q=True, ws=True, rotatePivot=True), (0.5, 0.25, -0.5))
 
     def test_invalid_node_raises_like_get_plug(self):
+        """削除済みのノードのgetTranslationは、getPlugと同じ文言のRuntimeErrorになる。"""
         node = mlib.getNode(self.node)
         cmds.delete(self.node)
         with self.assertRaises(RuntimeError) as expected:
@@ -220,6 +226,7 @@ class ChildWrapperAndBulkTest(unittest.TestCase):
         cmds.namespace(removeNamespace=self.ns, deleteNamespaceContent=True)
 
     def test_children_types_and_paths_match_node_constructor(self):
+        """getChildren(shapes=True, allDescendents=True)の各要素は、MDagPathから作ったNodeと同じ型・同じインスタンスのパスになる。"""
         root = mlib.getNode(self.root)
         children = root.getChildren(shapes=True, allDescendents=True)
         # listRelativesは同じノードの別インスタンスのパスを1つにまとめるが、getChildrenは残す。
@@ -258,6 +265,7 @@ class CompoundBulkSetTest(unittest.TestCase):
         return [cmds.getAttr(self.node + "." + attribute + axis) for axis in "XYZ"]
 
     def test_values_units_and_single_undo(self):
+        """double3への1回のset()は単位を換算して3つの子へ書き、1回のUndoで直前のset()だけが戻る。"""
         node = mlib.getNode(self.node)
         cmds.currentUnit(linear="mm", angle="deg")
         node.translate.set((1.0, 2, -3.5))
@@ -274,6 +282,7 @@ class CompoundBulkSetTest(unittest.TestCase):
         self.assertNotEqual(self.values("rotate"), [0.0, 0.0, 0.0])
 
     def test_locked_and_connected_children_keep_partial_update_rules(self):
+        """ロック・接続した子があるとset()は何も書かずにRuntimeErrorになり、safe=Trueでは書ける子だけ書いて失敗の数を返す。"""
         node = mlib.getNode(self.node)
         cmds.setAttr(self.node + ".translateY", lock=True)
         with self.assertRaisesRegex(RuntimeError, "アトリビュートがロックされているか、接続されています: .*translateY"):
@@ -292,6 +301,7 @@ class CompoundBulkSetTest(unittest.TestCase):
         self.assertEqual(self.values("vecD"), [7.0, 0.0, 0.0])
 
     def test_attribute_changed_callbacks_stay_per_child(self):
+        """translateへの1回のset()でも、アトリビュート変更のコールバックはtx・ty・tzの子ごとに届く。"""
         node = mlib.getNode(self.node)
         changed = []
 
@@ -320,6 +330,7 @@ class UndoChunkStateTest(unittest.TestCase):
             cmds.delete(self.node)
 
     def test_enabled_chunk_keeps_name_nesting_and_single_undo(self):
+        """Undoが有効なとき、入れ子のundoChunkは外側の名前で1回のUndoにまとまり、例外で抜けてもチャンクを閉じる。"""
         cmds.undoInfo(state=True)
 
         @undoChunk("mlibSpeedupOuter")
@@ -345,6 +356,7 @@ class UndoChunkStateTest(unittest.TestCase):
         self.assertEqual(cmds.undoInfo(query=True, undoName=True), "mlibSpeedupError")
 
     def test_disabled_undo_skips_open_and_close(self):
+        """Undoが無効なときundoChunkは状態を1回問い合わせるだけで開閉せず、undoTransactionは自分のチャンクを開閉する。"""
         cmds.undoInfo(state=False)
         calls = []
         original = cmds.undoInfo
@@ -372,6 +384,7 @@ class UndoChunkStateTest(unittest.TestCase):
         self.assertEqual(cmds.getAttr(self.node + ".ty"), 4.0)
 
     def test_connect_records_constant_only_when_undo_is_enabled(self):
+        """Undoが有効なときのconnectはUndoで接続前の値へ戻り、無効なときも接続して自身のPlugを返す。"""
         source = cmds.createNode("transform", name=self.node + "Src")
         try:
             cmds.undoInfo(state=True)
@@ -567,6 +580,7 @@ class LookupWrapperTest(unittest.TestCase):
         return type(item), item.getName(full=True), path
 
     def test_ls_matches_individual_resolution(self):
+        """mlib.lsはノード・Plug・コンポーネントの名前を、1つずつNode・Plug・Selectionで解決したときと同じ型・名前・パスで返す。"""
         from mlib.common.selection import Selection
         from mlib.nodes.node import Node
         from mlib.plugs.plug import Plug
@@ -600,6 +614,7 @@ class LookupWrapperTest(unittest.TestCase):
         self.assertEqual(result, expected)
 
     def test_get_node_and_plug_match_constructors(self):
+        """getNode・getPlug・Nodesは、NodeとPlugの入力解決と同じ参照・同じ文言の例外になる。"""
         from mlib.nodes.node import Node
         from mlib.plugs.plug import Plug
 
@@ -634,6 +649,7 @@ class LookupWrapperTest(unittest.TestCase):
             self.assertEqual(plug.getName(full=True), Plug._resolve_input(name).getName(full=True))
 
     def test_hierarchy_wrappers(self):
+        """getShape・getParent・getInstancesはcmdsと同じパスとNodeと同じ型を返し、アンダーワールドの根を越えるgetParentはRuntimeErrorになる。"""
         from mlib.nodes.node import Node
 
         ns = self.ns + ":"
@@ -685,6 +701,7 @@ class CollectionWrapperTest(unittest.TestCase):
         cmds.namespace(removeNamespace=self.ns, deleteNamespaceContent=True)
 
     def test_nodes_duplicates_match_uuid_and_path_keys(self):
+        """Nodesは同じノードを最初の1つにまとめ、別インスタンスのパスは残し、JointsへJoint以外を渡すとTypeErrorになる。"""
         from mlib.nodes import Joints, Nodes
         from mlib.nodes.node import Node
 
@@ -706,6 +723,7 @@ class CollectionWrapperTest(unittest.TestCase):
             Joints([*self.joints, self.md])
 
     def test_nodes_reject_removed_instance_without_duplicates(self):
+        """参照していたインスタンスのパスが消えたNodeをNodesへ渡すと、重複が無くてもRuntimeErrorになる。"""
         from mlib.nodes import Nodes
 
         holder = cmds.createNode("transform", name=self.ns + ":holder")
@@ -717,6 +735,7 @@ class CollectionWrapperTest(unittest.TestCase):
             Nodes(wrappers)
 
     def test_api_listing_wrappers_match_node_construction(self):
+        """getInfluencesと、DisplayLayer・ShadingEngineのgetMembersは、名前からNodeを作ったときと同じ型とパスで返す。"""
         from mlib.nodes.node import Node
 
         skin = mlib.getNode(self.skin)
@@ -764,6 +783,7 @@ class UndoTransactionNestingTest(unittest.TestCase):
                 cmds.delete(name)
 
     def test_named_transaction_opens_only_its_own_chunks(self):
+        """名前付きundoTransactionの内側ではundoChunkを開かず、全体が外側の名前の1回のUndoで戻りRedoできる。"""
         from unittest import mock
 
         from mlib.decorator import _chunk_active
@@ -803,6 +823,7 @@ class UndoTransactionNestingTest(unittest.TestCase):
         self.assertAlmostEqual(cmds.getAttr(self.node + ".rx"), 28.64788975654116)  # 0.5 rad を度で読む
 
     def test_unnamed_transaction_keeps_inner_chunk_name(self):
+        """名前を省いたundoTransactionでも、中の書き込みが1回のUndoでまとめて戻る。"""
         # 名前を省略したundoTransactionは、最初の内側のチャンク名がUndoの表示名になる(従来どおり)。
         with undoTransaction():
             mlib.getNode(self.node).getPlug("tx").set(2)
@@ -811,6 +832,7 @@ class UndoTransactionNestingTest(unittest.TestCase):
         self.assertEqual((cmds.getAttr(self.node + ".tx"), cmds.getAttr(self.node + ".ty")), (0.0, 0.0))
 
     def test_rollback_and_disabled_state(self):
+        """例外で抜けたundoTransactionはブロック内の変更だけを巻き戻し、Undoが無効なときも中の書き込みは行われる。"""
         from mlib.decorator import _chunk_active, _undo_recording
 
         node = mlib.getNode(self.node)
@@ -851,6 +873,7 @@ class MultiAndWeightRunTest(unittest.TestCase):
             cmds.namespace(removeNamespace=self.ns, deleteNamespaceContent=True)
 
     def test_multi_get_matches_element_get(self):
+        """MultiPlug.get()は型ごとのマルチアトリビュートで、要素ごとのget()を論理番号で並べた辞書と同じ値・型・例外になる。"""
         node = cmds.createNode("transform", name=self.ns + ":arr")
         specs = {
             "dbl": dict(attributeType="double"),
@@ -910,6 +933,7 @@ class MultiAndWeightRunTest(unittest.TestCase):
             array.get()
 
     def test_multi_get_world_space_instances(self):
+        """インスタンスのあるシェイプのworldMatrixなどのget()は、論理番号0と1の値を要素ごとのget()と同じに返す。"""
         loc = cmds.spaceLocator(name=self.ns + ":loc")[0]
         grp = cmds.group(loc, name=self.ns + ":grp")
         cmds.instance(grp, name=self.ns + ":grp2")
@@ -922,6 +946,7 @@ class MultiAndWeightRunTest(unittest.TestCase):
             self.assertEqual(actual, expected)
 
     def test_vector_copies_are_base_vectors(self):
+        """Vectorの派生クラスでもnormal・rotateBy・transformAsNormalはVector型で、MVectorと同じ値を返す。"""
         from mlib.maths import EulerRotate, Matrix, Quaternion, Vector
 
         class Sub(Vector):
@@ -943,6 +968,7 @@ class MultiAndWeightRunTest(unittest.TestCase):
             Vector(1, 2, 3).rotateBy("x")
 
     def test_vertex_normals_match_vector_construction(self):
+        """Mesh.getVertexNormalsはworldSpaceとangleWeightedの組み合わせごとに、MFnMeshの法線と同じ値をVectorで返す。"""
         from mlib.maths import Vector
 
         plane = cmds.polyPlane(subdivisionsX=3, subdivisionsY=3, name=self.ns + ":nrm")[0]
@@ -958,6 +984,7 @@ class MultiAndWeightRunTest(unittest.TestCase):
                 self.assertEqual([tuple(map(repr, v)) for v in actual], [tuple(map(repr, Vector(v))) for v in raw])
 
     def test_component_quaternion_static_read(self):
+        """_component_quaternionはrotate・rotateAxis・jointOrientをPlugの値から作ったクォータニオンと同じに返し、setMatrix(get=True)は今のチャンネルの値を返す。"""
         cmds.select(clear=True)
         joint = cmds.joint(name=self.ns + ":jnt")
         cmds.setAttr(joint + ".jo", 10, 20, 30)
@@ -1038,6 +1065,7 @@ class FastPathOverheadTest(unittest.TestCase):
             cmds.namespace(removeNamespace=self.ns, deleteNamespaceContent=True)
 
     def test_double3_fast_checks_writable_once_in_order(self):
+        """double3へのfast=True・check=Trueのset()は書き込めるかを親と子で1回ずつ調べ、ロックを範囲より先に報告し、Undoに載せない。"""
         from unittest import mock
 
         from mlib.core import fastWrite
@@ -1068,6 +1096,7 @@ class FastPathOverheadTest(unittest.TestCase):
             plug.set((1.0, 2.0), fast=True)
 
     def test_connect_fast_message_and_return(self):
+        """fast=Trueのconnectは自身を返してUndoに載せず、ロック中・入力ありは決まった文言のRuntimeError、force=Trueではつなぎ替える。"""
         a = cmds.createNode("transform", name=self.ns + ":a")
         b = cmds.createNode("transform", name=self.ns + ":b")
         c = cmds.createNode("transform", name=self.ns + ":c")
@@ -1088,6 +1117,7 @@ class FastPathOverheadTest(unittest.TestCase):
         self.assertFalse(cmds.isConnected(a + ".tx", b + ".tx"))
 
     def test_create_and_delete_fast_wrappers(self):
+        """fast=Trueで作ったノードは名前から取り直したものと同じ型とパスで、fastの削除は見つからない名前があると何も消さずRuntimeErrorになる。"""
         cmds.namespace(setNamespace=self.ns)
         try:
             created = [mlib.createNode("joint", fast=True), mlib.createNode("locator", name="loc", fast=True), mlib.createNode("multiplyDivide", fast=True)]
@@ -1130,6 +1160,7 @@ class WrapperCreationCostTest(unittest.TestCase):
             cmds.namespace(removeNamespace=self.ns, deleteNamespaceContent=True)
 
     def test_fast_wrappers_match_constructor(self):
+        """getChildren・_wrap_resolved・lsが作るラッパーは、名前からNodeを作ったときと同じ型・状態・名前・ハッシュになる。"""
         from mlib.nodes.node import Node
 
         ns = self.ns
@@ -1149,6 +1180,7 @@ class WrapperCreationCostTest(unittest.TestCase):
         self.assertEqual([self._state(n) for n in mlib.ls(ns + ":*")], [self._state(Node(n)) for n in cmds.ls(ns + ":*", long=True)])
 
     def test_overridden_init_is_still_called(self):
+        """_wrap_resolvedで作ったSkinClusterでも__init__が呼ばれ、_skin_fnを持つ。"""
         from mlib.nodes import SkinCluster
         from mlib.nodes.node import Node
 
@@ -1163,6 +1195,7 @@ class WrapperCreationCostTest(unittest.TestCase):
         self.assertFalse(hasattr(wrapped, "fn"))
 
     def test_registry_changes_apply_to_next_wrapper(self):
+        """登録表へクラスを登録すると次のgetNode・lsからそのクラスになり、元へ戻すと生成クラスに戻る。"""
         from mlib.nodes.node import Node
 
         registry = Node._registry
@@ -1188,6 +1221,7 @@ class WrapperCreationCostTest(unittest.TestCase):
         self.assertNotIsInstance(restored, Probe)
 
     def test_plug_handle_shared_with_validity(self):
+        """動的アトリビュートのPlugは、アトリビュートを削除するとisValidがFalseになり、Undoで戻すとTrueに戻る。"""
         node = cmds.createNode("transform", name=self.ns + ":p")
         cmds.addAttr(node, longName="dynA", attributeType="double")
         cmds.undoInfo(state=True)
@@ -1223,6 +1257,7 @@ class ConnectionHistoryAttrListTest(unittest.TestCase):
             cmds.deleteExtension(nodeType="transform", attribute=self.extension, forceDelete=True)
 
     def test_node_connections_match_per_plug_lookup(self):
+        """Node.getConnectionsはフラグの組み合わせごとにPlug単位で調べた結果と同じで、旧名のc・connectionsはTypeErrorになる。"""
         flag_sets = [
             {},
             {"asPair": True},
@@ -1251,6 +1286,7 @@ class ConnectionHistoryAttrListTest(unittest.TestCase):
         )
 
     def test_overriding_plug_subclass_is_still_called(self):
+        """getConnectionsを上書きするPlugの派生クラスがあるときも、Node.getConnectionsの結果は変わらない。"""
         import gc
 
         from mlib.nodes.node import _subclass_overrides
@@ -1274,6 +1310,7 @@ class ConnectionHistoryAttrListTest(unittest.TestCase):
         self.assertFalse(_subclass_overrides(Plug, "getConnections"))
 
     def test_history_matches_node_wrappers(self):
+        """getHistoryはcmds.listHistoryから重複を除いて型で絞った結果と同じで、削除済みのノードはRuntimeErrorになる。"""
         from mlib.nodes.node import Node
 
         cube = cmds.polyCube(name=self.ns + ":cube")[0]
@@ -1300,6 +1337,7 @@ class ConnectionHistoryAttrListTest(unittest.TestCase):
             dead.getHistory()
 
     def test_extra_attrs_skip_static_and_extension(self):
+        """getPlugs(userDefined=True)は動的アトリビュートだけを定義順に返し、静的・エクステンション・削除済みのアトリビュートを含めない。"""
         loc = self._scene()[0]
         self.extension = "speedupR11Ext"
         cmds.addAttr(loc, longName="dynV", attributeType="double3")
@@ -1324,6 +1362,7 @@ class ConnectionHistoryAttrListTest(unittest.TestCase):
         self.assertEqual([p.getAttributeName() for p in node.getPlugs(userDefined=True, children=False)], ["dynM", "dynV", "late"])
 
     def test_container_membership_and_namespace_nodes(self):
+        """Container.getMembersとNamespace.getNodesはOpenMayaの列挙と同じ型と名前で返し、メンバーでないノードのremoveMembersはValueErrorになる。"""
         from mlib.common.namespace import Namespace
         from mlib.nodes.node import Node
 

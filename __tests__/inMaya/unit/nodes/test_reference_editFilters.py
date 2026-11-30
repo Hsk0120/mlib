@@ -14,6 +14,7 @@ import mlib
 
 class ReferenceEditFiltersTest(NamespaceCase):
     def test_filters_match_native_for_loaded_and_unloaded_reference(self):
+        """getEditsのwhat・editCommand・onReferenceNodeの絞り込みは、読み込み済みでも解除後でもcmds.referenceQueryと同じ結果になり、不正な指定は例外になる。"""
         node = self.make(text="source")
         with tempfile.TemporaryDirectory() as directory:
             path = str(Path(directory) / "source.ma")
@@ -65,6 +66,7 @@ class ReferenceEditFiltersTest(NamespaceCase):
                 cmds.file(removeReference=True, referenceNode=ref_name)
 
     def test_nested_stored_edits_keep_original_names(self):
+        """入れ子のリファレンスの編集は、onReferenceNodeに渡した保存元ごとにcmds.referenceQueryと同じ文字列で返り、保存元が違えば結果も違う。"""
         with tempfile.TemporaryDirectory() as directory:
             leaf = Path(directory) / "leaf.ma"
             middle = Path(directory) / "middle.ma"

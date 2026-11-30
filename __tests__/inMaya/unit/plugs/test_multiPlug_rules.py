@@ -124,6 +124,7 @@ class GetElementTest(_Case):
     """getElement(index)は未作成の要素も参照し、getElement()は既存要素だけを返す。"""
 
     def test_missing_element_reference(self):
+        """getElement(index)はまだ無い要素の参照を要素を作らずに返し、引数なしのgetElementは値を書いた後の既存の要素だけを返す。"""
         cmds.addAttr(self.node.getName(full=True), longName="values", attributeType="double", multi=True)
         multi = self.node.getPlug("values")
         element = multi.getElement(4)
@@ -136,6 +137,7 @@ class GetElementTest(_Case):
         self.assertEqual(cmds.getAttr(self.node.getName(full=True) + ".values", multiIndices=True), [4])
 
     def test_errors(self):
+        """getElementは、負の番号と上限を超える番号ではIndexError、boolと文字列の番号ではTypeError。"""
         multi = self.node.getPlug("worldMatrix")
         for index, error in ((-1, IndexError), (2147483648, IndexError), (True, TypeError), ("1", TypeError)):
             with self.subTest(index=index):
@@ -147,6 +149,7 @@ class PlugNamesTest(_Case):
     """getNameは論理番号を省かず、アトリビュート部分はgetPlugへ戻せる。getAttrNameは無い。"""
 
     def test_names(self):
+        """Plug.getNameは論理番号つきのショート名のパスを返し、そのアトリビュート部分はgetPlugとcmds.objExistsへそのまま渡せる。"""
         name = self.node.getName()
         cmds.addAttr(self.node.getName(full=True), longName="items", shortName="its", attributeType="compound", numberOfChildren=1, multi=True)
         cmds.addAttr(self.node.getName(full=True), longName="weight", shortName="wt", attributeType="double", parent="items")

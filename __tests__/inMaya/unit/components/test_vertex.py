@@ -67,6 +67,7 @@ class ShapesConstraintsTest(unittest.TestCase):
                 self.assertAlmostEqual(component, value, delta=max(1e-5, abs(value) * 1e-6))
 
     def test_component_collections_and_live_positions(self):
+        """getVertices・getCVsは重複を除いた順の複数形を返し、位置は毎回シーンから読み、名前の変更に追従し、削除後はRuntimeError。"""
         for shape in self.mirror_shapes():
             is_mesh = isinstance(shape, mlib.Mesh)
             component_type = mlib.Vertex if is_mesh else mlib.CV
@@ -96,6 +97,7 @@ class ShapesConstraintsTest(unittest.TestCase):
                 single.getPosition()
 
     def test_xyz_and_mesh_components(self):
+        """getPositionはx・y・zで読め、Edges・Faces・UVsの数がメッシュと一致し、カーブから作るとTypeError。"""
         mesh, curve = self.mirror_shapes()
         for item in (mesh.getVertices(0), curve.getCVs(0)):
             position = item.getPosition()

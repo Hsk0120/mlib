@@ -29,6 +29,7 @@ class CommonMethodsTest(unittest.TestCase):
         return mlib.createNode(type, name=self.namespace + ":" + name, **kwargs)
 
     def test_center_pivot_preserves_geometry_and_undo(self):
+        """centerPivotは値を返さずピボットを動かし、頂点のワールド位置は変えず、UndoとRedoができる。"""
         name = cmds.polyCube(name=self.namespace + ":pivotMesh")[0]
         node = mlib.getNode(name)
         cmds.move(3, 1, -2, name + ".vtx[*]", relative=True)
@@ -47,6 +48,7 @@ class CommonMethodsTest(unittest.TestCase):
         self.assertEqual(cmds.xform(name, query=True, pivots=True), after)
 
     def test_match_transform_matches_maya_and_undo(self):
+        """matchTransformは値を返さず、cmds.matchTransformと同じワールドのマトリクスになり、UndoとRedoができる。"""
         parent = self.create("parent")
         parent.getPlug("translate").set((4, 2, -1))
         target = self.create("target")
@@ -69,6 +71,7 @@ class CommonMethodsTest(unittest.TestCase):
             self.assertAlmostEqual(a, b)
 
     def test_match_position_only_and_noop(self):
+        """rotationとscaleをFalseにすると位置だけ合わせ、3つともFalseならUndoに残さず、transformでない相手はTypeErrorになる。"""
         actual, target = self.create("actual"), self.create("target")
         cmds.setAttr(actual.getName(full=True) + ".rotate", 15, 0, 0)
         target.getPlug("translate").set((7, 8, 9))

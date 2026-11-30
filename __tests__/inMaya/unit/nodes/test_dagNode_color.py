@@ -55,6 +55,7 @@ class SetColorTest(_Case):
     """描画のオーバーライド色。"""
 
     def test_index_and_rgb_on_node_itself(self):
+        """setColorは番号ならoverrideColor、RGBならoverrideColorRGBを自身にだけ書き、Shapeの色は変えない。"""
         shape = self.curve()
         transform = shape.getTransform()
         name = transform.getName(full=True)
@@ -78,6 +79,7 @@ class SetColorTest(_Case):
         self.assertEqual(transform.getColor(), 4)
 
     def test_transform_without_shapes_and_joint(self):
+        """Shapeの無いtransformとジョイントにも、setColorで番号とRGBの色を付けられる。"""
         group = mlib.getNode(self.make("transform", "grp"))
         group.setColor(6)
         self.assertEqual(cmds.getAttr(group.getName(full=True) + ".overrideColor"), 6)
@@ -86,6 +88,7 @@ class SetColorTest(_Case):
         self.assertSequenceAlmostEqual(joint.getColor(), (0, 1, 0))
 
     def test_undo_once(self):
+        """setColorのRGBの指定は、1回のUndoで色なしへ戻る。"""
         shape = self.curve()
         transform = shape.getTransform()
         self.flushUndo()
@@ -93,6 +96,7 @@ class SetColorTest(_Case):
         self.assertUndoesInOneStep(lambda: self.assertIsNone(transform.getColor()), lambda: self.assertIsNotNone(transform.getColor()))
 
     def test_invalid_inputs(self):
+        """setColorはboolやstrやfloatでTypeError、範囲外の番号・成分数の違い・nanでValueErrorになり、色を変えない。"""
         shape = self.curve()
         for error, value in (
             (TypeError, True),
@@ -111,6 +115,7 @@ class SetColorTest(_Case):
         self.assertIsNone(shape.getColor())
 
     def test_locked_attribute_rolls_back(self):
+        """overrideColorがロックされているとsetColorはRuntimeErrorで、overrideEnabledも元のまま残す。"""
         transform = self.curve().getTransform()
         name = transform.getName(full=True)
         cmds.setAttr(name + ".overrideColor", lock=True)
@@ -202,6 +207,7 @@ class DisplayColorTest(NamespaceCase):
             self.assertAlmostEqual(value, wanted, places=5)
 
     def test_old_names_are_gone(self):
+        """getOverrideColor・setOutlinerColorなどの古い名前は、DagNodeにもNodesにも無い。"""
         for name in ("getOverrideColor", "setOverrideColor", "getOutlinerColor", "setOutlinerColor"):
             self.assertFalse(hasattr(DagNode, name), name)
             self.assertFalse(hasattr(Nodes, name), name)
@@ -248,6 +254,7 @@ class DisplayColorTest(NamespaceCase):
         return joint
 
     def test_shape_flag_writes_every_shape_only(self):
+        """toShape=TrueのsetColorはすべてのShapeにだけ色を書き、getColor(toShape=True)で読め、自身の色はNoneのまま。"""
         joint = self.curve_joint()
         shapes = [shape.getName(full=True) for shape in joint.getShape(all=True)]
         self.assertEqual(len(shapes), 2)
@@ -265,6 +272,7 @@ class DisplayColorTest(NamespaceCase):
         self.assertIsNone(joint.getColor(toShape=True))
 
     def test_shape_flag_without_shape_uses_node(self):
+        """Shapeを持たないノードとShape自身では、toShape=Trueは自身の色を読み書きする。"""
         self.b.setColor(6, toShape=True)
         self.assertEqual(cmds.getAttr(self.b.getName(full=True) + ".overrideColor"), 6)
         self.assertEqual(self.b.getColor(toShape=True), 6)
@@ -273,6 +281,7 @@ class DisplayColorTest(NamespaceCase):
         self.assertEqual(shape.getColor(toShape=True), 4)
 
     def test_shape_flag_undo_and_fast(self):
+        """toShape=TrueのsetColorは1回のUndoで戻り、fast=TrueはUndoに積まない。"""
         joint = self.curve_joint()
         cmds.flushUndo()
         joint.setColor(13, toShape=True)
@@ -284,6 +293,7 @@ class DisplayColorTest(NamespaceCase):
         self.assertRgb(joint.getColor(toShape=True), (0, 1, 0))
 
     def test_shape_flag_locked_shape_changes_nothing(self):
+        """Shapeの1つがロックされていると、toShape=True・check=TrueのsetColorはRuntimeErrorで、ほかのShapeも変えない。"""
         joint = self.curve_joint()
         names = [shape.getName(full=True) for shape in joint.getShape(all=True)]
         cmds.setAttr(names[1] + ".overrideColor", lock=True)
@@ -294,6 +304,7 @@ class DisplayColorTest(NamespaceCase):
                 self.assertFalse(cmds.getAttr(names[0] + ".overrideEnabled"))
 
     def test_shape_flag_on_nodes(self):
+        """NodesのsetColor・setColorsもtoShape=Trueを受け、Shapeの色だけを書く。"""
         first, second = self.curve_joint(), self.a
         nodes = Nodes([first, second])
         nodes.setColor(17, toShape=True)
@@ -306,6 +317,7 @@ class DisplayColorTest(NamespaceCase):
         self.assertEqual(nodes.getColor(toShape=True), [13, 14])
 
     def test_shape_flag_must_be_bool(self):
+        """toShapeがboolでない値と、知らない引数shapeはTypeErrorで、色を変えない。"""
         nodes = Nodes([self.a, self.b])
         for call in (
             lambda: self.a.setColor(1, shape="yes"),
@@ -320,6 +332,7 @@ class DisplayColorTest(NamespaceCase):
         self.assertEqual(nodes.getColor(), [None, None])
 
     def test_none_disables(self):
+        """setColor(None)は色の上書きを無効にし、getColorはNoneを返す(outlinerも同じ)。"""
         self.a.setColor((1, 0, 0), outliner=True)
         self.a.setColor(None, outliner=True)
         self.assertIsNone(self.a.getColor(outliner=True))
@@ -329,6 +342,7 @@ class DisplayColorTest(NamespaceCase):
         self.assertFalse(cmds.getAttr(self.a.getName(full=True) + ".overrideEnabled"))
 
     def test_fast_matches_normal_without_undo(self):
+        """fast=TrueのsetColorはUndoに積まず、渡した色がgetColorで読める。"""
         cmds.flushUndo()
         self.a.setColor((0.1, 0.2, 0.3), fast=True, outliner=True)
         self.b.setColor(None, fast=True)
@@ -336,6 +350,7 @@ class DisplayColorTest(NamespaceCase):
         self.assertRgb(self.a.getColor(outliner=True), (0.1, 0.2, 0.3))
 
     def test_undo_in_one_step(self):
+        """outliner=TrueのsetColorは1回のUndoで戻り、redoで同じ色になる。"""
         cmds.flushUndo()
         self.a.setColor((0.1, 0.2, 0.3), outliner=True)
         cmds.undo()
@@ -344,6 +359,7 @@ class DisplayColorTest(NamespaceCase):
         self.assertRgb(self.a.getColor(outliner=True), (0.1, 0.2, 0.3))
 
     def test_invalid_inputs_change_nothing(self):
+        """outliner=TrueのsetColorも不正な色はTypeErrorかValueError、boolでないfastはTypeErrorで、色を変えない。"""
         for error, value in (
             (TypeError, True),
             (TypeError, "red"),
@@ -361,6 +377,7 @@ class DisplayColorTest(NamespaceCase):
         self.assertIsNone(self.a.getColor(outliner=True))
 
     def test_locked_attribute_is_rejected(self):
+        """outlinerColorがロックされていると、check=TrueのsetColorはfastでも通常でもRuntimeErrorで、useOutlinerColorを変えない。"""
         cmds.setAttr(self.a.getName(full=True) + ".outlinerColor", lock=True)
         for fast in (False, True):
             with self.subTest(fast=fast):
@@ -369,6 +386,7 @@ class DisplayColorTest(NamespaceCase):
                 self.assertFalse(cmds.getAttr(self.a.getName(full=True) + ".useOutlinerColor"))
 
     def test_nodes_same_color(self):
+        """Nodes.setColorは全部の要素へ同じ色を書いてNoneを返し、getColorは要素ごとのlistを返す。"""
         nodes = Nodes([self.a, self.b])
         self.assertEqual(nodes.getColor(outliner=True), [None, None])
         self.assertIsNone(nodes.setColor((0, 1, 0), outliner=True))
@@ -378,6 +396,7 @@ class DisplayColorTest(NamespaceCase):
         self.assertEqual(nodes.getColor(), [17, 17])
 
     def test_nodes_one_color_each(self):
+        """Nodes.setColorsは要素ごとの色(Noneは無効)を書き、全体が1回のUndoで戻る。"""
         nodes = Nodes([self.a, self.b])
         self.assertIsNone(nodes.setColors([13, None]))
         self.assertEqual(nodes.getColor(), [13, None])
@@ -389,6 +408,7 @@ class DisplayColorTest(NamespaceCase):
         self.assertEqual(nodes.getColor(outliner=True), [None, None])
 
     def test_nodes_each_validates_before_writing(self):
+        """Nodes.setColorsは数の違いと範囲外の番号でValueError、strでTypeErrorになり、どの要素も変えない。"""
         nodes = Nodes([self.a, self.b])
         with self.assertRaises(ValueError):
             nodes.setColors([(1, 0, 0)], outliner=True)
@@ -400,6 +420,7 @@ class DisplayColorTest(NamespaceCase):
         self.assertEqual(nodes.getColor(), [None, None])
 
     def test_nodes_reject_non_dag(self):
+        """DAGでないノードを含むNodesのgetColorとsetColorsはTypeError。"""
         other = mlib.getNode(cmds.createNode("multiplyDivide", name=self.name("md")))
         nodes = Nodes([self.a, other])
         with self.assertRaises(TypeError):

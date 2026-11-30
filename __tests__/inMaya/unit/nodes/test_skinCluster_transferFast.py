@@ -60,6 +60,7 @@ class TransferWeightsTest(NamespaceCase):
                 self.assertSequenceAlmostEqual(got, before[row], places=5)
 
     def test_fast_without_normalize_moves_value_only(self):
+        """normalizeWeightsが0のときのfastは、移し元のウェイトの値を移し先へ移して移し元を0にし、移し元が0の頂点は変えず、Undoに載らない。"""
         skin, mesh, joints = self.skinned()
         cmds.setAttr(skin.getName(full=True) + ".normalizeWeights", 0)
         before = self.weights(skin, mesh)

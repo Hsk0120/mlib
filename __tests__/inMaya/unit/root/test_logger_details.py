@@ -23,6 +23,7 @@ class DetailedNotificationTest(unittest.TestCase):
     """詳細はScript Editor、本文はViewportへ表示する。"""
 
     def test_formatter_and_exception_are_only_in_script_editor(self):
+        """MayaHandlerはフォーマッターの書式とトレースバックをスクリプトエディターにだけ出し、ビューポートにはエスケープした要約だけを出す。"""
         try:
             raise ValueError("exception detail")
         except ValueError:
@@ -42,6 +43,7 @@ class DetailedNotificationTest(unittest.TestCase):
         self.assertNotIn("CUSTOM", summary)
 
     def test_stack_info_and_info_level_do_not_create_viewport_notification(self):
+        """INFOのレコードはstack_infoを付けてdisplayInfoへ出し、ビューポートの通知は作らない。"""
         record = logging.LogRecord("mlib", logging.INFO, __file__, 0, "value=%s", (3,), None, sinfo="stack detail")
         display = mock.Mock()
         with mock.patch.object(om2, "MGlobal", SimpleNamespace(displayInfo=display)), mock.patch.object(cmds, "inViewMessage") as viewport:
@@ -50,6 +52,7 @@ class DetailedNotificationTest(unittest.TestCase):
         viewport.assert_not_called()
 
     def test_missing_formatter_field_falls_back_to_exception_details(self):
+        """フォーマッターに無いフィールドがあっても、元のメッセージと例外の詳細に書式の失敗を添えて表示する。"""
         try:
             raise ValueError("original detail")
         except ValueError:

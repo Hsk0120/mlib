@@ -12,6 +12,7 @@ import mlib
 
 class PlugSetAttrCommandsTest(NamespaceCase):
     def test_commands_match_native_and_do_not_edit(self):
+        """getSetAttrCmdsはMPlug.getSetAttrCmdsと同じ結果を返して値とUndoを変えず、不正な引数はTypeError・ValueError。"""
         node = mlib.getNode(cmds.createNode("transform", name=self.ns + ":node"))
         plug = node.getPlug("translateX")
         plug.set(3.5)

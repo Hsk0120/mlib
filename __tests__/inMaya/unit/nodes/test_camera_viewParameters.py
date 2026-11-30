@@ -12,6 +12,7 @@ import mlib
 
 class CameraViewParametersTest(NamespaceCase):
     def test_flags_and_aspect_match_native_without_edit(self):
+        """getViewParametersはフラグとアスペクト比の全組み合わせでMFnCameraと一致し、Undoを増やさず、不正な値は例外になる。"""
         _transform, name = cmds.camera(name=self.ns + ":camera")
         camera = mlib.getNode(name)
         cmds.setAttr(name + ".overscan", 1.5)

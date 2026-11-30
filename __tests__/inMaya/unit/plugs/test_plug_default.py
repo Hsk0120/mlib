@@ -18,6 +18,7 @@ class PlugDefaultTest(NamespaceCase):
         return mlib.getPlug(node + ".extra")
 
     def test_normal_native_undo_and_fast(self):
+        """setDefaultは値を返さず現在の値を変えずに既定値を変え、通常はUndoで既定値が0へ戻り(Maya標準の制限)、fast=TrueはUndoに残らない。"""
         for fast in (False, True):
             untouched = self.make_plug(defaultValue=7)
             untouched.setDefault(9, fast=fast)
@@ -38,6 +39,7 @@ class PlugDefaultTest(NamespaceCase):
                 self.assertEqual(plug.getDefault(), 9)
 
     def test_supported_types_and_units(self):
+        """setDefaultは整数・小数・bool・enum・角度・距離のアトリビュートに使えて、角度の既定は度、uiUnits=TrueならUIの単位で読み、unitとの同時指定はValueError。"""
         old_angle = cmds.currentUnit(query=True, angle=True)
         old_linear = cmds.currentUnit(query=True, linear=True)
         try:
@@ -68,6 +70,7 @@ class PlugDefaultTest(NamespaceCase):
             cmds.currentUnit(angle=old_angle, linear=old_linear)
 
     def test_rejections_leave_default_unchanged(self):
+        """setDefaultはNaN・無限大・範囲外でValueError、time・message・マルチアトリビュート・標準のアトリビュートでTypeError、ロック中はRuntimeError。"""
         for fast in (False, True):
             plug = self.make_plug(defaultValue=7, minValue=0, maxValue=10)
             for value in (float("nan"), float("inf"), 11, -1):
@@ -87,6 +90,7 @@ class PlugDefaultTest(NamespaceCase):
                 plug.setDefault(9, fast=fast)
 
     def test_definition_restrictions(self):
+        """setDefaultはコンパウンドとその子でTypeError、enumに無い値・shortの範囲外でValueError、整数への小数でTypeError、ロックしたノードでRuntimeError。"""
         for fast in (False, True):
             node = self.make()
             cmds.addAttr(node, longName="compound", attributeType="double3")
@@ -111,6 +115,7 @@ class PlugDefaultTest(NamespaceCase):
                 cmds.lockNode(node, lock=False)
 
     def test_file_roundtrip_and_reference_rejection(self):
+        """setDefaultで変えた既定値はma・mbの書き出しと読み込みで保たれ、リファレンスのアトリビュートではRuntimeError。"""
         with tempfile.TemporaryDirectory() as directory:
             for fast in (False, True):
                 for extension, file_type in (("ma", "mayaAscii"), ("mb", "mayaBinary")):
@@ -140,6 +145,7 @@ class PlugDefaultTest(NamespaceCase):
                         cmds.file(removeReference=True, referenceNode=reference)
 
     def test_connected_value_is_preserved(self):
+        """入力の接続があるPlugのsetDefaultは、接続と現在の値を保ったまま既定値だけを変える。"""
         for fast in (False, True):
             source = self.make_plug()
             target = self.make_plug(defaultValue=7)
@@ -151,6 +157,7 @@ class PlugDefaultTest(NamespaceCase):
             self.assertEqual(target.getDefault(), 9)
 
     def test_fast_preserves_undo_queue_and_plural_dispatch(self):
+        """PlugsからのsetDefault(fast=True)は各Plugの既定値を変え、Undoキューにも無効にしたUndoの状態にも影響しない。"""
         first = self.make_plug(defaultValue=7)
         second = self.make_plug(defaultValue=7)
         self.flushUndo()

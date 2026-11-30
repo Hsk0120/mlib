@@ -100,6 +100,7 @@ class CreateNurbsPlaneNameTest(_Case):
     """名前を省くと、Mayaの既定の名前で作る。"""
 
     def test_without_name(self):
+        """nameを省いたcreateNurbsPlaneは、nurbsPlaneで始まる名前のnurbsSurfaceを返す。"""
         cmds.namespace(set=self.ns)
         try:
             shape = mlib.createNurbsPlane()

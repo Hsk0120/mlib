@@ -25,6 +25,7 @@ class MeshFaceVerticesTest(NamespaceCase):
             self.assertAlmostEqual(actual, target, places=5)
 
     def test_normal_edit_and_lock_undo(self):
+        """setFaceVertexNormalsは指定した頂点フェースの法線だけを書いてロックし、VertexFace.setNormalのlockedはロックだけを切り替え、どれも1回のUndoで戻る。"""
         for history in (False, True):
             with self.subTest(history=history):
                 mesh = self.mesh(history)
@@ -72,6 +73,7 @@ class MeshFaceVerticesTest(NamespaceCase):
                 self.assertEqual(components.getNormal(lockedOnly=True), mesh.getVertexNormals(perFace=True, lockedOnly=True, faceVertices=components))
 
     def test_fast_normals_and_world_space(self):
+        """VertexFace.setNormalのws=Trueは回転・スケールした親の下でもワールドの向きで法線を書き、fast=Trueは法線もロックの切り替えもUndoに残さない。"""
         for fast in (False, True):
             with self.subTest(fast=fast):
                 mesh = self.mesh()
@@ -95,6 +97,7 @@ class MeshFaceVerticesTest(NamespaceCase):
                 self.assertEqual(cmds.undoInfo(query=True, undoQueueEmpty=True), fast)
 
     def test_normal_validation_before_update(self):
+        """法線の照会と設定は、長さ0・数の食い違い・nanではValueError、同時に指定できない引数の組み合わせではTypeErrorになって何も変えず、ヒストリのあるメッシュのfastはNotImplementedError。"""
         mesh = self.mesh()
         before = mesh.getVertexNormals(perFace=True)
         calls = [
@@ -181,6 +184,7 @@ class MeshFaceVerticesTest(NamespaceCase):
                 operation()
 
     def test_tangents_and_binormals_match_openmaya(self):
+        """getFaceVertexTangentsとVertexFace.getTangentは、ローカルでもワールドでも指定したUVセットのom2の接線・従法線と一致し、現在のUVセットを変えない。"""
         mesh = self.mesh()
         mesh.copySet("map1", "extra")
         mesh.setCurrentSet("map1")
@@ -206,6 +210,7 @@ class MeshFaceVerticesTest(NamespaceCase):
         self.assertEqual(mesh.getCurrentSet(), "map1")
 
     def test_uv_inspection_and_missing_tangents(self):
+        """Face.getArea(uv=True)とisKindはUVの面積・裏返り・面積0を判定し、UVの無いフェースの面積と接線はRuntimeError、負のtoleranceはValueError。"""
         mesh = self.mesh()
         mesh.setUVData([(0, 0), (1, 0), (1, 1), (0, 1)], [4, 4, 4, 0, 0, 0], [0, 1, 2, 3, 3, 2, 1, 0, 0, 0, 0, 0], fast=True)
         self.assertAlmostEqual(mesh.getFaces(0).getArea(uv=True), 1.0)
@@ -224,6 +229,7 @@ class MeshFaceVerticesTest(NamespaceCase):
             mesh.getFaces(0).isKind("zeroUVArea", tolerance=-1)
 
     def test_uv_data_changes_count_and_assignments_with_undo(self):
+        """setUVDataはUVの数と割り当てを変えてgetUVDataで読み戻せ、選択・ヒストリを変えず一時のメッシュも残さず、Undoとredoで戻る。"""
         for history in (False, True):
             with self.subTest(history=history):
                 mesh = self.mesh(history)
@@ -284,6 +290,7 @@ class MeshFaceVerticesTest(NamespaceCase):
             cmds.file(rename=scene_name or "untitled")
 
     def test_uv_data_preserves_other_mesh_data(self):
+        """setUVDataは指定したUVセットだけを書き、現在のUVセット・ほかのUVセット・頂点の位置・法線・頂点カラー・シェーディングの割り当て・セットのメンバーを変えない。"""
         mesh = self.mesh(True)
         mesh.copySet("map1", "other")
         mesh.setCurrentSet("other")
@@ -317,6 +324,7 @@ class MeshFaceVerticesTest(NamespaceCase):
             self.assertVector(value, expected)
 
     def test_uv_validation_and_fast_empty(self):
+        """setUVDataは数の合わない入力・範囲外の番号ではValueError、boolの番号ではTypeErrorになって何も変えず、fast=Trueの空のUVはUndoに残らず、ヒストリのあるメッシュのfastはNotImplementedError。"""
         mesh = self.mesh()
         before = mesh.getUVData()
         invalid = [([(0, 0)], [4], [0] * 4), ([(0, 0)], [4] * 6, [0] * 23), ([(0, 0)], [4] * 6, [1] * 24)]
@@ -335,6 +343,7 @@ class MeshFaceVerticesTest(NamespaceCase):
             history.setUVData(*before, fast=True)
 
     def test_uv_transfer_failure_removes_temporary_mesh(self):
+        """setUVDataの途中でcmds.polyTransferが失敗しても、UV・シーンのノード・選択は元のままで、一時のメッシュが残らない。"""
         mesh = self.mesh(True)
         before = mesh.getUVData()
         nodes = set(cmds.ls(long=True))
@@ -347,6 +356,7 @@ class MeshFaceVerticesTest(NamespaceCase):
         self.assertEqual(cmds.ls(selection=True, long=True), selection)
 
     def test_locked_mesh_rejected_before_update(self):
+        """ロックしたメッシュへのsetUVData・setFaceVertexNormals・setVertexColorsは、通常でもfastでもRuntimeErrorになり、UVは変わらない。"""
         mesh = self.mesh()
         before = mesh.getUVData()
         cmds.lockNode(mesh.getName(full=True), lock=True)
@@ -365,6 +375,7 @@ class MeshFaceVerticesTest(NamespaceCase):
         self.assertEqual(mesh.getUVData(), before)
 
     def test_face_colors_do_not_average_and_undo(self):
+        """setVertexColors(perFace=True)は、同じ頂点を共有する頂点フェースへ別々の色を平均せずに書き、Undoとredoで戻る。"""
         for history in (False, True):
             with self.subTest(history=history):
                 mesh = self.mesh(history)
@@ -381,6 +392,7 @@ class MeshFaceVerticesTest(NamespaceCase):
                 self.assertEqual(targets[0].getColor(), (1, 0, 0, 0.25))
 
     def test_face_colors_named_set_fast_and_validation(self):
+        """colorSetを指定した色の読み書きは現在のカラーセットを変えず、fast=TrueはUndoに残らず、数の食い違いはValueError、perFaceと合わないvertices・faceVerticesはTypeError、ヒストリのあるメッシュのfastはNotImplementedError。"""
         mesh = self.mesh()
         mesh.createSet("first", kind="color")
         mesh.createSet("second", kind="color")
@@ -436,6 +448,7 @@ class MeshFaceVerticesTest(NamespaceCase):
         self.assertEqual(mesh.getVertexColors(colorSet="first")[0], (1, 0, 0, 1))
 
     def test_face_colors_distinguish_missing_from_black_and_negative(self):
+        """VertexFace.getColorは色の無い頂点フェースではNoneを返し、黒や負の値を書いたものはその値のまま返す。"""
         mesh = self.mesh()
         component = mesh.getVertexFaces([0])[0]
         vertex = component.getMultiIndex()[0]
@@ -448,6 +461,7 @@ class MeshFaceVerticesTest(NamespaceCase):
         self.assertEqual(component.getColor(), (-1, -1, -1, -1))
 
     def test_all_points_at_overlapping_uv_and_boundary(self):
+        """getPointsAtUVは、UVが重なる全フェースの位置をUVの境界上でもom2と同じ値で返し、UVの外では空、ws=Trueはワールドの位置を返す。"""
         mesh = self.mesh()
         mesh.setUVData([(0, 0), (1, 0), (1, 1), (0, 1)], [4] * 6, [0, 1, 2, 3] * 6, fast=True)
         for uv in ((0.5, 0.5), (0, 0)):

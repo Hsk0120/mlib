@@ -75,6 +75,7 @@ class SurfaceCVTest(_Case):
     """SurfaceCV・SurfaceCVs。"""
 
     def test_index_and_names(self):
+        """SurfaceCVは(u, v)と通し番号のどちらでも作れて名前はcv[u][v]になり、範囲外・不正な番号・曲面以外は例外になる。"""
         shape = self.surface()
         count_u, count_v = shape.getNumCVs()
         cv = SurfaceCV(shape, (2, 3))
@@ -108,6 +109,7 @@ class SurfaceCVTest(_Case):
             SurfaceCV(self.cube()[1], 0)
 
     def test_resolve_from_names_and_selection(self):
+        """cv[u][v]の名前はObjectとmlib.lsでSurfaceCVに解決され、SurfaceCVsはmlib.selectで選択できる。"""
         shape = self.surface()
         name = shape.getName(full=True)
         resolved = Object(name + ".cv[1][4]")
@@ -119,6 +121,7 @@ class SurfaceCVTest(_Case):
         self.assertEqual(_flat(cmds.ls(selection=True)), {"cv[0][0]", "cv[3][1]"})
 
     def test_positions_and_write(self):
+        """getPositionはcmds.pointPositionと一致し、setPositionは1回のUndoで戻り、fast=TrueはUndoに残らず、mirrorはxを反転する。"""
         shape = self.surface()
         name = shape.getName(full=True)
         cv = SurfaceCV(shape, (1, 2))
@@ -145,6 +148,7 @@ class SurfaceCVTest(_Case):
         self.assertAlmostEqual(cvs.getCenter().y, (shape.getPoints()[0].y + cv.getPosition().y) / 2.0)
 
     def test_periodic_surface(self):
+        """周期的な曲面(sphere)で重なるCVは同じ座標を読み書きし、名前は重なる前の番号になる。"""
         transform = cmds.sphere(name=self.name("sphere#"), sections=8, spans=4, constructionHistory=False)[0]
         shape = mlib.getNode(cmds.listRelatives(transform, shapes=True, fullPath=True)[0])
         count_u, count_v = shape.getNumCVs()
@@ -162,6 +166,7 @@ class SurfaceCVTest(_Case):
         self.assertEqual(len(_flat(cvs.getNames(full=True))), len(_flat(shape.getName(full=True) + ".cv[*][*]")))
 
     def test_fast_rejects_history_and_deleted(self):
+        """ヒストリーのある曲面でfast=TrueのsetPositionはNotImplementedError、削除後の照会はRuntimeErrorでisValidはFalse。"""
         transform = cmds.nurbsPlane(name=self.name("hist#"), constructionHistory=True)[0]
         shape = mlib.getNode(cmds.listRelatives(transform, shapes=True, fullPath=True)[0])
         cv = SurfaceCV(shape, (0, 0))

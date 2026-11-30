@@ -12,6 +12,7 @@ import mlib
 
 class CameraFrustumTest(NamespaceCase):
     def test_projection_queries_match_openmaya(self):
+        """getFrustum・getFieldOfView・getProjectionMatrixはMFnCameraの値と一致してUndoに残らず、不正な入力はValueError・TypeError。"""
         _, shape = cmds.camera(name=self.name("camera"))
         camera = mlib.Node(shape)
         cmds.setAttr(shape + ".overscan", 1.5)

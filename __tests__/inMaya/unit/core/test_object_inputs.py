@@ -33,18 +33,21 @@ class CoerceTest(unittest.TestCase):
         return Node(node_name)
 
     def test_to_name_passes_through_string_without_resolving(self):
+        """Object._input_nameは、存在しない名前の文字列も解決せずそのまま返す。"""
         # 存在しない名前でも解決を試みず、そのまま返す。
         from mlib.core.object import Object
 
         self.assertEqual(Object._input_name("doesNotExistYet"), "doesNotExistYet")
 
     def test_to_name_uses_full_name_for_node(self):
+        """Object._input_nameは、Nodeを渡すとフルパスの名前を返す。"""
         from mlib.core.object import Object
 
         node = self.create_transform("mlibCoerceToName")
         self.assertEqual(Object._input_name(node), node.getName(full=True))
 
     def test_to_name_rejects_invalid_types_and_empty_string(self):
+        """Object._input_nameは、intを渡すとTypeError、空文字を渡すとValueErrorになる。"""
         from mlib.core.object import Object
 
         with self.assertRaises(TypeError):
@@ -53,6 +56,7 @@ class CoerceTest(unittest.TestCase):
             Object._input_name("")
 
     def test_to_names_wraps_single_node_or_string(self):
+        """Object._input_namesは、Node1つや文字列1つを要素1つのlistにして返す。"""
         from mlib.core.object import Object
 
         node = self.create_transform("mlibCoerceToNamesSingle")
@@ -60,6 +64,7 @@ class CoerceTest(unittest.TestCase):
         self.assertEqual(Object._input_names("literalName"), ["literalName"])
 
     def test_to_names_rejects_mixed_iterable(self):
+        """Object._input_namesは、Nodeと文字列を混ぜたlistを渡すとTypeErrorになる。"""
         from mlib.core.object import Object
 
         node = self.create_transform("mlibCoerceToNamesMixed")
@@ -67,11 +72,13 @@ class CoerceTest(unittest.TestCase):
             Object._input_names([node, "literalName"])
 
     def test_to_names_empty_iterable_returns_empty_list(self):
+        """Object._input_namesは、空のlistを渡すと空のlistを返す。"""
         from mlib.core.object import Object
 
         self.assertEqual(Object._input_names([]), [])
 
     def test_to_names_propagates_element_errors(self):
+        """Object._input_namesは、要素がintならTypeError、空文字ならValueErrorになる。"""
         from mlib.core.object import Object
 
         with self.assertRaises(TypeError):
@@ -80,12 +87,14 @@ class CoerceTest(unittest.TestCase):
             Object._input_names([""])
 
     def test_to_node_returns_same_instance_for_node_input(self):
+        """Node._resolve_inputは、Nodeを渡すと同じインスタンスを返す。"""
         from mlib.nodes.node import Node
 
         node = self.create_transform("mlibCoerceToNodeSame")
         self.assertIs(Node._resolve_input(node), node)
 
     def test_to_node_resolves_string_to_node(self):
+        """Node._resolve_inputは、ノード名の文字列を同じノードを指すNodeにして返す。"""
         from mlib.nodes.node import Node
 
         node = self.create_transform("mlibCoerceToNodeResolve")
@@ -94,12 +103,14 @@ class CoerceTest(unittest.TestCase):
         self.assertEqual(resolved.getName(full=True), node.getName(full=True))
 
     def test_to_node_rejects_invalid_type(self):
+        """Node._resolve_inputは、intを渡すとTypeErrorになる。"""
         from mlib.nodes.node import Node
 
         with self.assertRaises(TypeError):
             Node._resolve_input(123)
 
     def test_to_node_raises_when_string_does_not_resolve(self):
+        """Node._resolve_inputは、存在しないノード名を渡すとRuntimeErrorになる。"""
         from mlib.nodes.node import Node
 
         with self.assertRaises(RuntimeError):
@@ -128,6 +139,7 @@ class CoerceObjectInputTest(unittest.TestCase):
             cmds.namespace(removeNamespace=":" + self.namespace, deleteNamespaceContent=True)
 
     def test_plug_and_mplug_become_unique_plug_names(self):
+        """短い名前が重なるノードのPlugとMPlugは、Object._input_nameで一意なノード名とロング名のアトリビュートの名前になる。"""
         from mlib.core.object import Object
         from mlib.nodes.node import Node
 
@@ -142,6 +154,7 @@ class CoerceObjectInputTest(unittest.TestCase):
         self.assertEqual(Node._unique_node_name(self.node.mnode()), self.node.getName())
 
     def test_multi_plug_is_not_expanded(self):
+        """MultiPlugは要素へ展開されず、マルチアトリビュート全体の名前1つになる。"""
         from mlib.core.object import Object
 
         self.network.addAttr("values", attributeType="double", multi=True)
@@ -153,6 +166,7 @@ class CoerceObjectInputTest(unittest.TestCase):
         self.assertEqual(Object._input_names([multi_plug, multi_plug[0]]), [self.network.getName() + ".values", self.network.getName() + ".values[0]"])
 
     def test_components_are_expanded(self):
+        """Object._input_namesはVerticesを範囲指定の名前にまとめ、Object._input_nameへVerticesを渡すとTypeErrorになる。"""
         from mlib.core.object import Object
 
         vertex = Vertex(self.mesh, 1)
@@ -167,6 +181,7 @@ class CoerceObjectInputTest(unittest.TestCase):
             Object._input_name(vertices)
 
     def test_compact_names_keep_held_order(self):
+        """getNamesのcompact=Trueは保持順のまま連続する番号を範囲にまとめ、bool以外のフラグはTypeError、範囲外の番号はValueErrorになる。"""
         from mlib.core.object import Object
 
         prefix = self.mesh.getName(full=True) + ".vtx"
@@ -198,6 +213,7 @@ class CoerceObjectInputTest(unittest.TestCase):
             Object._input_names(vertices)
 
     def test_api_objects(self):
+        """Object._input_nameはMObjectとMDagPathを名前にし、アトリビュートのMObjectはTypeError、空のMObjectとMPlugはValueErrorになる。"""
         from mlib.core.object import Object
 
         self.assertEqual(Object._input_name(self.node.mnode()), self.node.getName(full=True))
@@ -211,6 +227,7 @@ class CoerceObjectInputTest(unittest.TestCase):
             Object._input_name(om2.MPlug())
 
     def test_instanced_dag_path_is_preserved(self):
+        """インスタンスを通るMDagPathは、Object._input_nameでそのインスタンスのフルパスのまま名前になる。"""
         from mlib.core.object import Object
 
         instance = cmds.instance(self.cube, name="cubeInstance")[0]
@@ -221,6 +238,7 @@ class CoerceObjectInputTest(unittest.TestCase):
         self.assertEqual(Object._input_name(path), path.fullPathName())
 
     def test_nested_iterables_selection_and_generators(self):
+        """Object._input_namesは、入れ子のlist・ジェネレーター・Selectionを順に平らにして名前のlistにする。"""
         from mlib.core.object import Object
 
         vertex = Vertex(self.mesh, 0)
@@ -232,6 +250,7 @@ class CoerceObjectInputTest(unittest.TestCase):
         )
 
     def test_invalid_objects_raise_value_error(self):
+        """削除済みのノードを指すNode・Plug・MObject・MDagPath・MPlug・Vertexは、Object._input_nameでValueErrorになる。"""
         from mlib.core.object import Object
 
         plug = self.twin.getPlug("tx")
@@ -246,6 +265,7 @@ class CoerceObjectInputTest(unittest.TestCase):
                     Object._input_name(value)
 
     def test_to_node_resolves_owners(self):
+        """Node._resolve_inputはPlug・MPlug・MObject・MDagPath・コンポーネントから持ち主のノードを返し、SelectionはTypeErrorになる。"""
         from mlib.nodes.node import Node
 
         plug = self.node.getPlug("tx")
@@ -259,6 +279,7 @@ class CoerceObjectInputTest(unittest.TestCase):
             Node._resolve_input(Selection([self.node]))
 
     def test_to_node_rejects_plugs_of_deleted_attributes(self):
+        """削除済みのアトリビュートのPlugとMPlugはDeletedAttributeError(ValueErrorの派生)になり、ノードごと削除したPlugは無効なノードを返す。"""
         from mlib.core.object import Object
         from mlib.nodes.node import Node
         from mlib.plugs.plug import DeletedAttributeError
@@ -285,6 +306,7 @@ class CoerceObjectInputTest(unittest.TestCase):
         self.assertFalse(Node._resolve_input(doomed).isValid())
 
     def test_to_node_name_resolves_owner_full_paths(self):
+        """Node._input_nameはPlugやVertexから持ち主のフルパスを返し、VerticesはTypeError、重なる短い名前はRuntimeError、削除済みと空文字はValueErrorになる。"""
         from mlib.nodes.node import Node
 
         plug = self.node.getPlug("tx")
@@ -305,7 +327,7 @@ class CoerceObjectInputTest(unittest.TestCase):
             Node._input_name("")
 
     def test_to_plug(self):
-
+        """Plug._resolve_inputはPlug・MPlug・フルパスの名前を受け、重なる短い名前はRuntimeError、ノードはTypeError、無いアトリビュートはAttributeErrorになる。"""
         plug = self.node.getPlug("tx")
         self.assertIs(Plug._resolve_input(plug), plug)
         self.assertEqual(Plug._resolve_input(plug.mplug()).getName(full=True), plug.getName(full=True))
@@ -322,6 +344,7 @@ class CoerceObjectInputTest(unittest.TestCase):
         self.assertIsInstance(Plug._resolve_input(plug.mplug()), Plug)
 
     def test_to_names_can_reject_plugs(self):
+        """Object._input_namesのallow_plugs=Falseは、PlugやMPlugを含む入力でTypeErrorになり、文字列はそのまま通す。"""
         from mlib.core.object import Object
 
         plug = self.node.getPlug("tx")
@@ -335,7 +358,7 @@ class CoerceObjectInputTest(unittest.TestCase):
         self.assertEqual(Object._input_names(names, allow_plugs=False), names)
 
     def test_attribute_path_plug(self):
-
+        """Plug._attribute_path_plugは番号つき・短縮名・別名のパスをMPlugにし、解決できないパスや上限を超える番号ではNoneを返す。"""
         average = Node(cmds.createNode("plusMinusAverage", name="pma"))
         mobject = average.mnode()
         cases = {"input1D[3]": "input1D[3]", "input3D[2].input3Dx": "input3D[2].input3Dx", "i3[2].i3y": "input3D[2].input3Dy", "output3D": "output3D"}

@@ -49,6 +49,7 @@ class CommonMethodsTest(unittest.TestCase):
         return mlib.createNode(type, name=self.namespace + ":" + name, **kwargs)
 
     def test_reset_compound_and_undo(self):
+        """コンパウンドアトリビュートのPlug.resetは値を返さず既定値へ戻し、Undo・Redoができる。"""
         node = self.create("control")
         plug = node.getPlug("translate")
         plug.set((2, 3, 4))
@@ -60,6 +61,7 @@ class CommonMethodsTest(unittest.TestCase):
         self.assertEqual(tuple(plug.get()), (0, 0, 0))
 
     def test_attr_flags_batch_undo(self):
+        """setAttrFlagsは複数のアトリビュートのlocked・keyable・channelBoxをまとめて変え、1回のUndoで戻り、bool以外はTypeError。"""
         node = self.create("flags")
         attrs = ["translateX", "translateY"]
         before = [(node.getPlug(a).isLocked(), node.getPlug(a).getFlags()["keyable"]) for a in attrs]
@@ -77,6 +79,7 @@ class CommonMethodsTest(unittest.TestCase):
             node.setAttrFlags(attrs, locked="false")
 
     def test_reset_custom_defaults_and_units(self):
+        """Plug.resetは、UI単位がm・radでも、長さ・角度・時間・double・enumのアトリビュートを指定した既定値へ戻す。"""
         node = self.create("defaults")
         linear = cmds.currentUnit(query=True, linear=True)
         angle = cmds.currentUnit(query=True, angle=True)
@@ -97,6 +100,7 @@ class CommonMethodsTest(unittest.TestCase):
             cmds.currentUnit(linear=linear, angle=angle)
 
     def test_reset_attrs_skips_locked_and_connected_channels(self):
+        """resetAttrsはロック・接続のあるチャンネルを飛ばし、ロックしたものを名前で指定するとRuntimeError、文字列のPlug.resetはTypeError。"""
         node, source = self.create("control"), self.create("driver")
         node.getPlug("translate").set((2, 3, 4))
         node.getPlug("translateX").setFlags(locked=True)
@@ -121,6 +125,7 @@ class CommonMethodsTest(unittest.TestCase):
         return joints, mlib.getNode(mesh), skin
 
     def test_history_filtered_and_empty(self):
+        """getHistoryはtypeで絞れ(基底の型名でも可)、指定なしはcmds.listHistoryから自身を除いた順と一致し、該当なしは空。"""
         _joints, mesh, skin = self.skin()
         self.assertIn(skin.getUuid(), [node.getUuid() for node in mesh.getHistory(type="skinCluster")])
         self.assertIn(skin.getUuid(), [node.getUuid() for node in mesh.getHistory(type="geometryFilter")])
@@ -154,6 +159,7 @@ class NodeApiTest(unittest.TestCase):
         return node
 
     def test_rename_namespace_and_add_attr(self):
+        """rename・setNamespaceは値を返さず名前を変え(無い名前空間は作る)、addAttrは既定値を持つPlugを返す。"""
         transform = self.create_transform("mlibNodeApiRename")
         renamed = transform.rename("mlibNodeApiRenamed")
         self.assertIsNone(renamed)
@@ -175,6 +181,7 @@ class NodeApiTest(unittest.TestCase):
         self.assertEqual(plug.get(), 1.5)
 
     def test_parent_and_connections(self):
+        """setParentで親を付け外しでき、getConnectionsはsource・destination・typeの指定に合う接続先のPlugだけを返す。"""
         parent = self.create_transform("mlibNodeApiParent")
         child = self.create_transform("mlibNodeApiChild")
         source = self.create_transform("mlibNodeApiSource")
@@ -211,6 +218,7 @@ class NodeApiTest(unittest.TestCase):
         self.assertEqual(source.getConnections(type="mesh", skipConversionNodes=True), [])
 
     def test_node_lock_and_referenced_and_type_checks(self):
+        """isLockedはlockNodeの状態、isFromReferencedFileはFalse、isTypeは基底の型名でもTrueを返し、空の型名はValueError。"""
         transform = self.create_transform("mlibNodeApiLockType")
 
         self.assertFalse(transform.isLocked())
@@ -227,10 +235,12 @@ class NodeApiTest(unittest.TestCase):
             transform.isType("")
 
     def test_node_classification(self):
+        """getClassificationはcmds.getClassificationと同じ値を返す。"""
         transform = self.create_transform("mlibNodeApiTypeId")
         self.assertEqual(transform.getClassification(), cmds.getClassification("transform"))
 
     def test_direct_parent_child_relationship_and_attribute_count(self):
+        """isAncestorOfはdirect=Trueなら直接の子だけTrue、既定は孫より下もTrueで、bool以外のdirectはTypeError、自身が無効ならRuntimeError。"""
         grandparent = self.create_transform("mlibNodeApiDirectGP")
         parent = self.create_transform("mlibNodeApiDirectP")
         child = self.create_transform("mlibNodeApiDirectC")
@@ -270,6 +280,7 @@ class NodeApiTest(unittest.TestCase):
         self.assertGreater(parent.mfn().attributeCount(), 0)
 
     def test_node_plugs_enumerates_attributes_as_plug_objects(self):
+        """getPlugsはアトリビュートをPlugで返し、keyable=Trueならcmds.listAttr(keyable=True)と同じ名前になる。"""
         transform = self.create_transform("mlibNodeApiPlugs")
 
         plugs = transform.getPlugs()
@@ -284,6 +295,7 @@ class NodeApiTest(unittest.TestCase):
         self.assertEqual({plug.getAttributeName() for plug in keyable_plugs}, keyable_names)
 
     def test_node_aliases_returns_alias_plug_pairs(self):
+        """getAliasesは別名が無ければ空、aliasAttrで付けたあとは別名とPlugの組を返す。"""
         transform = self.create_transform("mlibNodeApiAliases")
         self.assertEqual(transform.getAliases(), [])
 
@@ -295,6 +307,7 @@ class NodeApiTest(unittest.TestCase):
         self.assertEqual(plug.getName(full=True), transform.getPlug("translateX").getName(full=True))
 
     def test_node_is_valid_is_alive_and_has_attr(self):
+        """isValid・isAliveは存在するノードでTrue、hasAttrはアトリビュートの有無を返し、削除後のisValidはFalse。"""
         transform = self.create_transform("mlibNodeApiValidity")
         self.assertTrue(transform.isValid())
         self.assertTrue(transform.isAlive())
@@ -312,6 +325,7 @@ class NodeApiTest(unittest.TestCase):
             self.assertAlmostEqual(actual, expected, places=places)
 
     def test_om2_function_sets_accept_mlib_maths_values(self):
+        """Translate・EulerRotate・Quaternion・Scale・Matrixをom2のfunction setへそのまま渡せ、書いた値をmlibの取得メソッドで読める。"""
         node = self.create_transform("mlibNodeApiOm2Values")
         transformFn = om2.MFnTransform(node.mpath())
         transformFn.setTranslation(Translate(1.0, 2.0, 3.0), om2.MSpace.kTransform)
@@ -345,6 +359,7 @@ class NodeApiTest(unittest.TestCase):
         self.assertEqual(node.getPlug("offsetParentMatrix").get(), Matrix(translate=(10.0, 0.0, 0.0)))
 
     def test_user_attribute_names_excludes_compound_children(self):
+        """getPlugs(userDefined=True, children=False)は、コンパウンドアトリビュートの子を除き、追加した順で返す。"""
         node = self.create_transform("mlibNodeApiUserAttrNames")
         node.addAttr("attrA", attributeType="double", defaultValue=0.0)
         cmds.addAttr(node.getName(full=True), longName="attrCompound", attributeType="double3")
@@ -356,11 +371,13 @@ class NodeApiTest(unittest.TestCase):
         self.assertEqual([p.getAttributeName() for p in node.getPlugs(userDefined=True, children=False)], ["attrA", "attrCompound", "attrB"])
 
     def test_unresolvable_node_name_raises_runtime_error(self):
+        """存在しない名前でNodeを作るとRuntimeErrorになり、元の例外を__cause__に持つ。"""
         with self.assertRaises(RuntimeError) as context:
             Node("mlibNodeApiDoesNotExist")
         self.assertIsInstance(context.exception.__cause__, RuntimeError)
 
     def test_unsupported_node_input_type_raises_type_error(self):
+        """対応しない型(int)でNodeを作るとTypeError。"""
         with self.assertRaises(TypeError):
             Node(12345)
 
@@ -1012,6 +1029,7 @@ class HistoryInvalidNodeTest(unittest.TestCase):
     """無効なノードの getHistory が RuntimeError になることを確かめる。"""
 
     def test_deleted_node_raises_runtime_error(self):
+        """削除したノードのgetHistoryは、futureの指定によらず、無効なノードを示す文言のRuntimeError。"""
         node = mlib.getNode(cmds.createNode("transform", name="mlibContractA_history_" + uuid.uuid4().hex))
         cmds.delete(node.getName(full=True))
         with self.assertRaisesRegex(RuntimeError, r"無効な\w+のため、ヒストリの取得はできません"):
@@ -1036,6 +1054,7 @@ class DestroyedNodeTest(unittest.TestCase):
     """Undo の記録から消えて破棄されたノードの基本メソッドが、異常終了せず RuntimeError になる。"""
 
     def test_destroyed_node_basic_queries_raise(self):
+        """破棄されたノードのgetType・isLocked・getNameなどはRuntimeError、strは空文字列、isTypeはFalseを返す。"""
         state = cmds.undoInfo(query=True, state=True)
         node = mlib.getNode(cmds.createNode("multiplyDivide", name="mlibContractA_dead_" + uuid.uuid4().hex))
         cmds.undoInfo(state=False)

@@ -42,6 +42,7 @@ class NodeApiTest(unittest.TestCase):
         return node
 
     def test_multi_plug_next_available_set_and_remove_element(self):
+        """getNextAvailable(vacant=True)は空いている最初の番号(startがあればそれ以降)を返し、removeElementは無い番号でIndexError。"""
         self.create_transform("mlibNodeApiMultiNextAvailSource")
         target = self.create_transform("mlibNodeApiMultiNextAvailTarget")
         multi_plug = target.addAttr("samples", attributeType="double", multi=True)
@@ -70,6 +71,7 @@ class NodeApiTest(unittest.TestCase):
             self.assertAlmostEqual(actual, expected, places=places)
 
     def test_multi_plug_elements_returns_all_existing(self):
+        """番号を省いたgetElementは、今ある要素をすべて返し、各要素はisMulti(element=True)がTrue。"""
         target = self.create_transform("mlibNodeApiMultiElements")
         multi_plug = target.getPlug("worldMatrix")
         multi_plug.getElement(0)

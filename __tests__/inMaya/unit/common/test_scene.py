@@ -64,6 +64,7 @@ class ScenePathTest(unittest.TestCase):
     """Scene は Path の派生で、パスの操作はそのまま使える(シーンは変えない)。"""
 
     def test_is_path(self):
+        """SceneはPathの派生で、stem・suffixが使え、with_suffix・parentもSceneを返し、reprはScene('a.ma')の形になる。"""
         scene = Scene("C:/shots/shot010.ma") if sys.platform == "win32" else Scene("/shots/shot010.ma")
         self.assertIsInstance(scene, Path)
         self.assertEqual(scene.stem, "shot010")
@@ -74,6 +75,7 @@ class ScenePathTest(unittest.TestCase):
         self.assertEqual(repr(Scene("a.ma")), "Scene('a.ma')")
 
     def test_is_exported(self):
+        """mlib.Sceneとmlib.common.Sceneは同じクラスを返す。"""
         self.assertIs(mlib.Scene, Scene)
         self.assertIs(mlib.common.Scene, Scene)
 
@@ -96,9 +98,11 @@ class SceneFileTest(_PreservedSceneCase):
         shutil.rmtree(str(self.folder), ignore_errors=True)
 
     def test_current_is_none_for_untitled_scene(self):
+        """名前の無いシーンではScene.getCurrentはNoneを返す。"""
         self.assertIsNone(Scene.getCurrent())
 
     def test_open_file_makes_it_current(self):
+        """openFileで開いたファイルが今のシーンになり、中のノードがあり、isModifiedはFalseになる。"""
         self.source.openFile()
         current = Scene.getCurrent()
         self.assertIsInstance(current, Scene)
@@ -108,6 +112,7 @@ class SceneFileTest(_PreservedSceneCase):
         self.assertFalse(Scene.isModified())
 
     def test_open_and_new_refuse_unsaved_changes_without_force(self):
+        """未保存の変更があるとopenFile・newFileはRuntimeErrorでシーンを変えず、force=Trueなら実行する。"""
         cmds.createNode("transform", name="mlibSceneUnsaved")
         self.assertTrue(Scene.isModified())
         with self.assertRaises(RuntimeError):
@@ -122,10 +127,12 @@ class SceneFileTest(_PreservedSceneCase):
         self.assertTrue(cmds.objExists("mlibSceneHelper"))
 
     def test_open_missing_file_raises(self):
+        """無いファイルのopenFileはFileNotFoundError。"""
         with self.assertRaises(FileNotFoundError):
             Scene(self.folder / "missing.ma").openFile(force=True)
 
     def test_save_renames_current_scene(self):
+        """saveは指定のパスへ保存して今のシーンの名前を変え、同じファイルへはforceなしで保存し直せる。"""
         cmds.createNode("transform", name="mlibSceneSaved")
         target = Scene(self.folder / "saved.mb")
         target.save()
@@ -138,6 +145,7 @@ class SceneFileTest(_PreservedSceneCase):
         self.assertFalse(Scene.isModified())
 
     def test_save_refuses_other_existing_file_and_bad_suffix(self):
+        """saveは今のシーンと別の既にあるファイルならFileExistsError、.ma・.mb以外の拡張子ならValueError、force=Trueなら上書きする。"""
         with self.assertRaises(FileExistsError):
             self.source.save()
         self.assertIsNone(Scene.getCurrent())
@@ -147,6 +155,7 @@ class SceneFileTest(_PreservedSceneCase):
         self.assertTrue(self.source.isCurrent())
 
     def test_import_file_returns_new_nodes(self):
+        """importFileは指定の名前空間へ入れたノードをNodesで返し、今のシーンの名前は変えない。"""
         nodes = self.source.importFile(namespace="mlibSceneImport")
         self.assertIsInstance(nodes, mlib.Nodes)
         names = {node.getName() for node in nodes}
@@ -172,15 +181,18 @@ class SceneFileTest(_PreservedSceneCase):
                     self.assertIs(bool(cmds.file(query=True, prompt=True)), state)
 
     def test_import_missing_file_raises(self):
+        """無いファイルのimportFileはFileNotFoundError。"""
         with self.assertRaises(FileNotFoundError):
             Scene(self.folder / "missing.ma").importFile()
 
     def test_reference(self):
+        """referenceはReferenceを返し、指定の名前空間にファイルのノードが入る。"""
         reference = self.source.reference(namespace="mlibSceneRef")
         self.assertIsInstance(reference, Reference)
         self.assertTrue(cmds.objExists("mlibSceneRef:mlibSceneHelper"))
 
     def test_export_all_and_selected(self):
+        """exportは引数なしで全体、ノードを渡すとそのノードだけを書き出し、選択と今のシーンの名前は変えない。"""
         cmds.createNode("transform", name="mlibSceneA")
         b = cmds.createNode("transform", name="mlibSceneB")
         cmds.select("mlibSceneA", replace=True)
@@ -301,6 +313,7 @@ class SceneFileTest(_PreservedSceneCase):
         self.assertIsNone(Scene.getCurrent())
 
     def test_export_refuses_existing_file_empty_nodes_and_current_scene(self):
+        """exportは既にあるファイルならFileExistsError、空のnodesならValueError、今のシーンのファイルへはforce=TrueでもRuntimeError。"""
         with self.assertRaises(FileExistsError):
             self.source.export()
         self.source.export(force=True)

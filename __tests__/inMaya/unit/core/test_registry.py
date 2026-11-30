@@ -35,28 +35,33 @@ class NodeRegistryTest(unittest.TestCase):
         self.registry = NodeRegistry(_FallbackClass)
 
     def test_unregistered_type_falls_back_and_lookup_returns_none(self):
+        """未登録の型名でwrapper_classはフォールバックのクラスを返し、lookupはNoneを返す。"""
         self.assertIs(self.registry.wrapper_class("unregisteredType"), _FallbackClass)
         self.assertIs(self.registry.wrapper_class("unregisteredType"), _FallbackClass)
         self.assertIsNone(self.registry.lookup("unregisteredType"))
 
     def test_register_and_get(self):
+        """registerした型名はwrapper_classとlookupで登録したクラスを返し、ほかの型名はフォールバックのまま。"""
         self.registry.register("myType", _RegisteredClass)
         self.assertIs(self.registry.wrapper_class("myType"), _RegisteredClass)
         self.assertIs(self.registry.lookup("myType"), _RegisteredClass)
         self.assertIs(self.registry.wrapper_class("otherType"), _FallbackClass)
 
     def test_register_rejects_invalid_input(self):
+        """registerは空の型名でValueError、クラスでない値でTypeError。"""
         with self.assertRaises(ValueError):
             self.registry.register("", _RegisteredClass)
         with self.assertRaises(TypeError):
             self.registry.register("myType", object())
 
     def test_clear_removes_all_registrations(self):
+        """clearの後は、登録していた型名もフォールバックのクラスを返す。"""
         self.registry.register("myType", _RegisteredClass)
         self.registry.clear()
         self.assertIs(self.registry.wrapper_class("myType"), _FallbackClass)
 
     def test_replace_replaces_existing_registrations(self):
+        """replaceは以前の登録を捨て、渡した対応表だけを登録する。"""
         self.registry.register("staleType", _RegisteredClass)
         self.registry.replace({"myType": _RegisteredClass})
         self.assertIs(self.registry.wrapper_class("staleType"), _FallbackClass)
@@ -79,17 +84,21 @@ class NodeRegistryInheritedTypesTest(unittest.TestCase):
     """resolve_inherited_types=True 時の継承チェーン経由の解決を検証する(実際のMayaノードタイプ継承を使う)。"""
 
     def test_falls_back_to_nearest_registered_ancestor(self):
+        """resolve_inherited_types=Trueなら、未登録のjointは登録済みの祖先transformのクラスを返す。"""
         registry = NodeRegistry(_FallbackClass, resolve_inherited_types=True)
         registry.register("transform", _RegisteredClass)
         # joint は transform を継承する組み込みノードタイプ。joint 自体は未登録。
         self.assertIs(registry.wrapper_class("joint"), _RegisteredClass)
 
     def test_disabled_by_default_ignores_inheritance(self):
+        """resolve_inherited_typesを指定しなければ、祖先のtransformを登録していてもjointはフォールバックになる。"""
         registry = NodeRegistry(_FallbackClass)
         registry.register("transform", _RegisteredClass)
         self.assertIs(registry.wrapper_class("joint"), _FallbackClass)
 
     def test_exact_match_takes_precedence_over_ancestor(self):
+        """jointとtransformの両方を登録していれば、jointは祖先でなく自身の登録クラスを返す。"""
+
         class _JointClass:
             pass
 
@@ -99,11 +108,13 @@ class NodeRegistryInheritedTypesTest(unittest.TestCase):
         self.assertIs(registry.wrapper_class("joint"), _JointClass)
 
     def test_unrecognized_type_falls_back_without_raising(self):
+        """Mayaが認識しない型名は、継承を調べる設定でも例外にせずフォールバックのクラスを返す。"""
         registry = NodeRegistry(_FallbackClass, resolve_inherited_types=True)
         registry.register("transform", _RegisteredClass)
         self.assertIs(registry.wrapper_class("mlibBogusTypeXYZ"), _FallbackClass)
 
     def test_no_ancestor_registered_falls_back(self):
+        """祖先を1つも登録していないlocatorは、継承を調べる設定でもフォールバックのクラスを返す。"""
         registry = NodeRegistry(_FallbackClass, resolve_inherited_types=True)
         # locator の系統には何も登録しないため、フォールバックのままになる。
         self.assertIs(registry.wrapper_class("locator"), _FallbackClass)
@@ -113,6 +124,7 @@ class NodeTypeHierarchyTest(unittest.TestCase):
     """mlib.core.registry._inherited_node_types の照会・キャッシュを検証する。"""
 
     def test_chain_is_self_first_then_ancestors_toward_base(self):
+        """_inherited_node_types("joint")は自身を先頭に、transformを経てcontainerBaseで終わる並びを返す。"""
         chain = _inherited_node_types("joint")
         self.assertEqual(chain[0], "joint")
         self.assertEqual(chain[-1], "containerBase")
@@ -120,9 +132,11 @@ class NodeTypeHierarchyTest(unittest.TestCase):
         self.assertLess(chain.index("transform"), chain.index("containerBase"))
 
     def test_unrecognized_type_returns_itself_only(self):
+        """_inherited_node_typesは、Mayaが認識しない型名ではその型名だけのtupleを返す。"""
         self.assertEqual(_inherited_node_types("mlibBogusTypeXYZ"), ("mlibBogusTypeXYZ",))
 
     def test_repeated_calls_return_cached_equal_result(self):
+        """_inherited_node_typesを同じ型名で2回呼ぶと、同じ内容の結果を返す。"""
         first = _inherited_node_types("locator")
         second = _inherited_node_types("locator")
         self.assertEqual(first, second)

@@ -29,6 +29,7 @@ class ConvenienceTest(unittest.TestCase):
         cmds.undoInfo(state=True)
 
     def test_alias_key_undo(self):
+        """Plug.setAliasとPlug.setKeyは値を返さず、それぞれ1回のUndoで別名とキーが消える。"""
         node = mlib.createNode("transform")
         plug = node.tx
         self.assertIsNone(plug.setAlias("travel"))
@@ -42,6 +43,7 @@ class ConvenienceTest(unittest.TestCase):
         self.assertFalse(cmds.keyframe(str(plug), q=True, kc=True))
 
     def test_sparse_brackets(self):
+        """マルチアトリビュートの[]は飛び飛びの論理番号の要素を返し、getは値のある番号だけのdict、コンパウンドの[0]は最初の子、messageの要素は接続元をたどれる。"""
         node = mlib.createNode("transform")
         array = node.addAttr("samples", at="double", multi=True)
         element = array[8]
@@ -58,6 +60,7 @@ class ConvenienceTest(unittest.TestCase):
         self.assertEqual(message[4].getConnections(input=True, skipConversionNodes=True).getNode(), other)
 
     def test_matrix_interop(self):
+        """MatrixはMTransformationMatrixへそのまま渡せ、offsetParentMatrixへ書いたMatrixは同じ値で読み戻せる。"""
         matrix = Matrix(translate=(2, 3, 4), scale=(2, 3, 4))
         value = om2.MTransformationMatrix(matrix)
         self.assertTrue(Matrix(value.asMatrix()).isEquivalent(matrix))
@@ -66,6 +69,7 @@ class ConvenienceTest(unittest.TestCase):
         self.assertTrue(node.getPlug("offsetParentMatrix").get().isEquivalent(matrix))
 
     def test_compound_brackets_and_cmds_boundary(self):
+        """コンパウンドアトリビュートの[]は番号・ロング名・ショート名で子を返し、範囲外はIndexError、int以外の番号はTypeError、無い名前はAttributeErrorで、safe=Trueのsetはロックされた子を数えて残りを書く。"""
         node = mlib.createNode("transform")
         compound = node.getPlug("translate")
         self.assertEqual(compound[0], node.tx)
@@ -94,6 +98,7 @@ class ConvenienceTest(unittest.TestCase):
         self.assertEqual(tuple(compound.get()), (1, 0, 3))
 
     def test_instances_and_traversal(self):
+        """getChildrenのsortByは幅優先・深さ優先の順で子孫を返して中間オブジェクトのShapeを除き、getInstancesとgetParent(instances=True)はインスタンスの数だけ返す。"""
         root = mlib.createNode("transform", name="root")
         a = mlib.createNode("transform", name="a", parent=root)
         b = mlib.createNode("transform", name="b", parent=root)
@@ -113,6 +118,7 @@ class ConvenienceTest(unittest.TestCase):
         self.assertNotEqual(c.getInstances()[0].getName(full=True), c.getInstances()[1].getName(full=True))
 
     def test_animation_layers(self):
+        """Plug.getAnimLayersは上のレイヤーからベースまでの順で返し、selected=Trueは選択中のレイヤーとベース、exact=Trueは選択中のレイヤーだけを返す。"""
         node = mlib.createNode("transform")
         self.assertEqual(node.tx.getAnimLayers().getNames(), [])
         first = cmds.animLayer("first", attribute=str(node.tx))
@@ -128,6 +134,7 @@ class ConvenienceTest(unittest.TestCase):
         self.assertEqual(node.ry.getAnimLayers().getNames(), [first, base])
 
     def test_underworld_traversal(self):
+        """getChildrenは既定ではサーフェス上のカーブをたどらず、underWorld=Trueのときだけ->を含むパスのノードまで返す。"""
         surface = cmds.nurbsPlane(ch=False)[0]
         shape = cmds.listRelatives(surface, s=True, f=True)[0]
         cmds.curveOnSurface(shape, d=1, uv=[(0.1, 0.1), (0.9, 0.9)])
@@ -140,6 +147,7 @@ class ConvenienceTest(unittest.TestCase):
             self.assertIn("->", paths[-1])
 
     def test_layer_proxy_mute_pairblend(self):
+        """getAnimLayersはプロキシアトリビュート・ミュート・pairBlendを挟んでもレイヤーを見つけ、pairBlendが入力2だけを使うモードではベースだけを返す。"""
         node = mlib.createNode("transform")
         layer = cmds.animLayer("layer", attribute=str(node.tx))
         base = cmds.animLayer(q=True, root=True)

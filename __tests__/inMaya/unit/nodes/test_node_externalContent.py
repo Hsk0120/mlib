@@ -12,6 +12,7 @@ import mlib
 
 class NodeExternalContentTest(NamespaceCase):
     def test_file_and_audio_report_native_entries_without_changes(self):
+        """file・audioノードのgetExternalContentはmfnのgetExternalContentと同じ内容の複製を返し、選択・時間・Undoを変えない。"""
         for kind, attr, role in (("file", "fileTextureName", "sourceImages"), ("audio", "filename", "audio")):
             node = mlib.getNode(self.make(kind))
             path = "missing_content/image.png" if kind == "file" else "missing_content/sound.wav"
@@ -34,6 +35,7 @@ class NodeExternalContentTest(NamespaceCase):
             self.assertUndoEmpty()
 
     def test_empty_deleted_and_plural(self):
+        """外部ファイルの無いノードのgetExternalContentは空で、複数形は要素ごとのlistを返し、削除後はRuntimeError。"""
         first, second = self.make(), self.make()
         self.assertEqual(mlib.ls(first, second).getExternalContent(), [[], []])
         node = mlib.getNode(first)

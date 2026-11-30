@@ -58,6 +58,7 @@ class AngleUnitArgumentTest(_ErrorCase):
     """AimConstraint.setRestRotate の unit の検証(getはEulerRotateを返し、unitを持たない)。"""
 
     def test_unit_type_and_name(self):
+        """getRestRotateはunitを受けずTypeError、setRestRotateのunitは文字列以外でTypeError、未対応の名前でValueError。"""
         aim = mlib.getNode(self.make("aimConstraint"))
         for method in ("getRestRotate",):
             with self.subTest(method=method), self.assertRaises(TypeError):
@@ -85,6 +86,7 @@ class AnimCurveErrorTest(_ErrorCase):
         self.assertEqual(self.curve.getKeyCount(), 2)
 
     def test_unit_arguments(self):
+        """getKeyValues・evaluate・getTangentのunitとtimeUnitは、文字列以外でTypeError、未対応の名前でValueError。"""
         calls = (
             ("getKeyValues", lambda **kw: self.curve.getKeyValues(**kw)),
             ("evaluate", lambda **kw: self.curve.evaluate(5, **kw)),
@@ -105,6 +107,7 @@ class AnimCurveErrorTest(_ErrorCase):
                     call(timeUnit="minute")
 
     def test_evaluate_input(self):
+        """evaluateは数値にできない型でTypeError、数字でない文字列・無限大・NaNでValueErrorで、評価しても現在の時間は変わらない。"""
         time = cmds.currentTime(query=True)
         for value in (object(), None, [1]):
             with self.subTest(value=value):
@@ -120,6 +123,7 @@ class AnimCurveErrorTest(_ErrorCase):
         self.assertEqual(cmds.currentTime(query=True), time)
 
     def test_evaluate_empty_curve_rejected_before_input_conversion(self):
+        """キーの無いカーブのevaluateは、変換できない入力でも先にRuntimeErrorになる。"""
         empty = mlib.createNode("animCurveTL", name=self.name("empty"))
         with self.assertRaises(RuntimeError):
             empty.evaluate(1)
@@ -128,6 +132,7 @@ class AnimCurveErrorTest(_ErrorCase):
             empty.evaluate(object())
 
     def test_get_tangent_index(self):
+        """キーの番号がbool・整数以外・範囲外だとgetTangentまででIndexErrorになり、正しい番号のinTangentTypeはcmds.keyTangentと一致する。"""
         for index in (True, False, 1.0, "0", -1, 2, 99):
             with self.subTest(index=index):
                 with self.assertRaises(IndexError):
@@ -136,6 +141,7 @@ class AnimCurveErrorTest(_ErrorCase):
         self.assertEqual(info["inTangentType"], cmds.keyTangent(self.curve.getName(full=True), query=True, index=(1, 1), inTangentType=True)[0])
 
     def test_get_driven_plugs(self):
+        """getDrivenPlugsは駆動先のPlugを返し、接続が無ければ空、削除済みのカーブではRuntimeError。"""
         plugs = self.curve.getDrivenPlugs()
         self.assertEqual([plug.getName(full=True) for plug in plugs], [mlib.getPlug(self.target + ".rx").getName(full=True)])
         self.assertEqual(mlib.createNode("animCurveTL", name=self.name("free")).getDrivenPlugs(), [])
@@ -173,6 +179,7 @@ class BlendShapeErrorTest(_ErrorCase):
         return deltas, source
 
     def test_get_base_geometry(self):
+        """getBaseGeometryはベースのシェイプを返し、削除済みのblendShapeではRuntimeError。"""
         shape = cmds.listRelatives(self.base, shapes=True, fullPath=True)[0]
         self.assertEqual([node.getName(full=True) for node in self.bs.getBaseGeometry()], [shape])
         with self.assertRaises(RuntimeError):
@@ -184,6 +191,7 @@ class BlendShapeErrorTest(_ErrorCase):
         return node
 
     def test_get_in_between_weights(self):
+        """getInBetweenWeightsは中間ターゲットのウェイトを返し、targetとbaseの型が違えばTypeError、存在しない指定はValueError。"""
         between = self.cube("between")
         cmds.blendShape(self.bs.getName(full=True), edit=True, inBetween=True, target=(self.base, 0, between, 0.5))
         self.assertEqual(self.bs.getInBetweenWeights(0), [0.5])
@@ -203,6 +211,7 @@ class BlendShapeErrorTest(_ErrorCase):
                 self.bs.getInBetweenWeights(0, base=self.cube("other"))
 
     def test_reduce_target_deltas_invalid_arguments(self):
+        """resetTargetVerticesは不正な型でTypeError、不正な値でValueErrorで、ターゲットのデータは変わらない。"""
         before = self.item_state()
         type_errors = (dict(tolerance="a"), dict(disconnect=1), dict(fast=1), dict(target=1.5), dict(tolerance=None), dict(vertices=[0]))
         value_errors = (dict(tolerance=-1), dict(tolerance=float("inf")), dict(tolerance=float("nan")), dict(target="missing"), dict(fullWeight=0.5))
@@ -216,6 +225,7 @@ class BlendShapeErrorTest(_ErrorCase):
                 self.assertEqual(self.item_state(), before)
 
     def test_reduce_target_deltas_connected_target(self):
+        """ターゲットが接続されているとresetTargetVerticesは通常・fastともRuntimeErrorで、disconnect=Trueなら接続を切って取り除く。"""
         before = self.item_state()
         self.assertEqual(before[0].keys(), {0})
         for fast in (False, True):
@@ -228,6 +238,7 @@ class BlendShapeErrorTest(_ErrorCase):
         self.assertEqual(self.item_state(), ({}, None))
 
     def test_targets_data_requires_mesh_bases(self):
+        """getTargetsDataは4つのキーの辞書を返し、ベースがメッシュでなければTypeError、削除済みならRuntimeError。"""
         data = self.bs.getTargetsData()
         self.assertEqual(sorted(data), ["bases", "blendShape", "folders", "targets"])
         curve_bs = self.curve_blend_shape()
@@ -237,6 +248,7 @@ class BlendShapeErrorTest(_ErrorCase):
             self.dead_blend_shape().getTargetsData()
 
     def test_export_targets_errors(self):
+        """exportTargetsはベースがメッシュでなければTypeError、フォルダーが無ければOSErrorで何も作らず、成功すると書いたファイルのパスを返す。"""
         path = os.path.join(self.directory, "targets.json")
         with self.assertRaises(TypeError):
             self.curve_blend_shape().exportTargets(path)
@@ -282,6 +294,7 @@ class DagNodeInvalidTest(_ErrorCase):
     )
 
     def test_deleted_node(self):
+        """削除済みのDagNodeの照会はRuntimeErrorで、getSiblingsだけは空を返す。"""
         node = self.dead("transform")
         for method, flags in self.DELETED:
             with self.subTest(method=method, flags=flags):
@@ -291,6 +304,7 @@ class DagNodeInvalidTest(_ErrorCase):
         self.assertEqual(node.getSiblings(), [])
 
     def test_removed_instance_path(self):
+        """インスタンスのパスが取り除かれるとノードは有効なままで、そのパスを使う照会はRuntimeError。"""
         first, second = self.make("transform", "first"), self.make("transform", "second")
         child = self.make("transform", "child", parent=first)
         cmds.parent(child, second, addObject=True)
@@ -304,6 +318,7 @@ class DagNodeInvalidTest(_ErrorCase):
                     getattr(instance, method)(**flags)
 
     def test_get_color_shape_flag(self):
+        """getColorのtoShapeはbool以外でTypeErrorで、色を設定していなければNoneを返す。"""
         node = mlib.getNode(self.make("transform"))
         for value in (1, 0, None, "true"):
             with self.subTest(shape=value):
@@ -312,6 +327,7 @@ class DagNodeInvalidTest(_ErrorCase):
         self.assertIsNone(node.getColor(toShape=True))
 
     def test_get_bind_poses_with_invalid_connection(self):
+        """bindPoseにdagPose以外がつながっていると、メッシュ・インフルエンスのどちらのgetBindPosesもRuntimeError。"""
         (joint,) = self.joints("bindJoint")
         cube = self.cube("skinned")
         skin = mlib.getNode(cmds.skinCluster(joint, cube, name=self.name("skin"))[0])
@@ -340,6 +356,7 @@ class DagPoseErrorTest(_ErrorCase):
         return [node.getName(full=True) for node in self.pose.getMembers()]
 
     def test_queries_on_deleted_pose(self):
+        """削除済みのdagPoseの照会とaddMembersはRuntimeError。"""
         pose = mlib.getNode(cmds.rename(cmds.dagPose(self.root, save=True, selection=True), self.name("gone")))
         cmds.delete(pose.getName(full=True))
         for method in ("getNotAtPose", "getSkinClusters", "isBindPose", "getMemberIndices", "getMembers"):
@@ -350,6 +367,7 @@ class DagPoseErrorTest(_ErrorCase):
             pose.addMembers(self.free)
 
     def test_add_members_invalid_input_keeps_members(self):
+        """addMembersは不正な型でTypeError、空・シェイプ・DAGでないノードでValueError、存在しない名前でRuntimeErrorで、メンバーは変わらない。"""
         before = self.members()
         shape = cmds.listRelatives(self.cube("mesh"), shapes=True, fullPath=True)[0]
         cases = (
@@ -381,6 +399,7 @@ class GeometryFilterWeightTest(_ErrorCase):
         self.cluster.setDeformerWeights([0.5] * 8)
 
     def test_get_errors(self):
+        """getDeformerWeightsのgeometryIndexは整数以外でTypeError、範囲外でIndexError。"""
         self.assertEqual(self.cluster.getDeformerWeights(), [0.5] * 8)
         for value in (1.0, True, "0"):
             with self.subTest(geometryIndex=value):
@@ -392,6 +411,7 @@ class GeometryFilterWeightTest(_ErrorCase):
                     self.cluster.getDeformerWeights(geometryIndex=value)
 
     def test_skin_cluster_has_no_deformer_weights(self):
+        """skinClusterのgetDeformerWeights・setDeformerWeightsはTypeError。"""
         (joint,) = self.joints("joint")
         skin = mlib.getNode(cmds.skinCluster(joint, self.cube("skinned"), name=self.name("skin"))[0])
         with self.assertRaises(TypeError):
@@ -400,6 +420,7 @@ class GeometryFilterWeightTest(_ErrorCase):
             skin.setDeformerWeights([1.0] * 8)
 
     def test_set_invalid_arguments_keep_weights(self):
+        """setDeformerWeightsは不正な型でTypeError、数の違い・NaN・重複した頂点でValueError、範囲外の番号でIndexErrorで、ウェイトは変わらない。"""
         cases = (
             (TypeError, dict(weights=[1.0] * 8, fast=1)),
             (TypeError, dict(weights=[1.0] * 8, geometryIndex=1.0)),
@@ -423,6 +444,7 @@ class GeometryFilterWeightTest(_ErrorCase):
                     self.assertEqual(self.cluster.getDeformerWeights(), [0.5] * 8)
 
     def test_set_locked_or_connected_attribute(self):
+        """weightsがロック・接続されているとsetDeformerWeightsは通常・fastともRuntimeErrorで、ウェイトは変わらない。"""
         weights = self.cluster.getName(full=True) + ".weightList[0].weights"
         cmds.setAttr(weights, lock=True)
         for fast in (False, True):
@@ -443,6 +465,7 @@ class IkHandleErrorTest(_ErrorCase):
     """IkHandle.getEffector。"""
 
     def test_effector(self):
+        """getEffectorはエフェクターを返し、削除済みのikHandleではRuntimeError。"""
         start, _, end = self.joints("a", "b", "c")
         cmds.setAttr(end + ".tz", 1)
         handle, effector = cmds.ikHandle(startJoint=start, endEffector=end, name=self.name("ik"))
@@ -467,6 +490,7 @@ class JointDisconnectInverseScaleTest(_ErrorCase):
         return cmds.listConnections(self.child + ".inverseScale", source=True, destination=False)
 
     def test_errors_keep_connection(self):
+        """disconnectInverseScaleはfastがbool以外でTypeError、ロック中・削除済みでRuntimeErrorで接続を保ち、成功するとNoneを返して接続が切れる。"""
         before = self.source()
         self.assertTrue(before)
         with self.assertRaises(TypeError):
@@ -495,6 +519,7 @@ class MeshClosestVertexTest(_ErrorCase):
         self.mesh = mlib.getNode(cmds.listRelatives(self.cube("mesh"), shapes=True, fullPath=True)[0])
 
     def test_errors(self):
+        """getClosestVerticesは点の型やworldSpaceが不正ならTypeError、成分がNaN・無限大ならValueError。"""
         self.assertEqual(self.mesh.getVertices(self.mesh.getClosestVertices([(0.5, 0.5, 0.5)])[0]).index, 3)
         for point in ("abc", object(), ("a", 0, 0)):
             with self.subTest(point=point):
@@ -510,6 +535,7 @@ class MeshClosestVertexTest(_ErrorCase):
                     self.mesh.getClosestVertices([point])
 
     def test_mesh_without_vertices(self):
+        """頂点の無いメッシュのgetClosestVerticesはValueError。"""
         parent = om2.MSelectionList().add(self.make("transform", "emptyMesh")).getDependNode(0)
         shape = om2.MFnMesh().create([], [], [], parent=parent)
         empty = mlib.getNode(om2.MFnDagNode(shape).fullPathName())

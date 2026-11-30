@@ -46,6 +46,7 @@ class NamespaceApiTest(unittest.TestCase):
         self._cleanup()
 
     def test_namespace_hierarchy(self):
+        """Namespace.createで作った子はstrがフルの名前になり、getParentとgetChildrenで親子をたどれる。"""
         child = Namespace.create(f"{self.root_name}:child")
         self.assertTrue(self.root.exists())
         self.assertEqual(str(child), self.root_name + ":child")
@@ -53,6 +54,7 @@ class NamespaceApiTest(unittest.TestCase):
         self.assertIn(child, self.root.getChildren())
 
     def test_nodes_and_node_namespace(self):
+        """setNamespaceで移したノードはgetNamespaceがその名前空間を返し、getNodesに含まれる。"""
         node = mlib.createNode(type="transform", name="namespaceNode")
         node.setNamespace(self.root)
         self.assertEqual(node.getNamespace(), self.root)
@@ -60,6 +62,7 @@ class NamespaceApiTest(unittest.TestCase):
         cmds.delete(node.getName())
 
     def test_nodes_recurse_includes_child_namespace_nodes(self):
+        """getNodesは直下のノードだけを返し、allDescendents=Trueで子の名前空間も含め、typeで絞れて、型の違う引数はTypeErrorになる。"""
         child = Namespace.create(f"{self.root_name}:child")
         top_node = mlib.createNode(type="transform", name="mlibNamespaceRecurseTop")
         top_node.setNamespace(self.root)
@@ -87,6 +90,7 @@ class NamespaceApiTest(unittest.TestCase):
         cmds.delete(top_node.getName(), child_node.getName())
 
     def test_children_returns_only_direct_child_namespaces(self):
+        """getChildrenは直下の名前空間だけを返し、孫は含めない。"""
         child = Namespace.create(f"{self.root_name}:child")
         Namespace.create(f"{self.root_name}:child:grandchild")
 
@@ -94,9 +98,11 @@ class NamespaceApiTest(unittest.TestCase):
         self.assertEqual(children, [child])
 
     def test_exists_is_false_for_unknown_namespace(self):
+        """無い名前空間のexistsはFalseを返す。"""
         self.assertFalse(Namespace(":mlibNamespaceDoesNotExist").exists())
 
     def test_current_set_as_current_and_as_current_context(self):
+        """setCurrentで現在の名前空間が変わり、asCurrentはブロックを抜けると例外のときも元へ戻す。"""
         root_current = Namespace.getCurrent()
         try:
             self.root.setCurrent()
@@ -118,6 +124,7 @@ class NamespaceApiTest(unittest.TestCase):
                 root_current.setCurrent()
 
     def test_set_as_current_raises_for_missing_namespace(self):
+        """無い名前空間のsetCurrentはRuntimeErrorになる。"""
         try:
             Namespace(":mlibNamespaceDoesNotExist").setCurrent()
         except RuntimeError:
@@ -126,6 +133,7 @@ class NamespaceApiTest(unittest.TestCase):
             raise AssertionError("setCurrent on a missing namespace should raise RuntimeError")
 
     def test_rename_move_and_remove(self):
+        """renameで名前、setParentで親を変えられ、deleteで名前空間が無くなる。"""
         child = Namespace.create(f"{self.root_name}:child")
         destination = Namespace.create(":mlibNamespaceDestination")
         try:

@@ -168,6 +168,7 @@ class SetWeightsTest(_SkinCase):
         self.assertRowsAlmostEqual(self.rows(), expected)
 
     def test_bool_flags_are_typed(self):
+        """setWeightsのnormalizeとbroadcastにbool以外を渡すとTypeErrorになる。"""
         for flag in ("normalize", "broadcast"):
             with self.subTest(flag=flag):
                 with self.assertRaises(TypeError):
@@ -353,6 +354,7 @@ class VertexWeightsTest(_SkinCase):
         self.assertSequenceAlmostEqual(self.row(5), before)
 
     def test_set_undo_fast_and_errors(self):
+        """vertexを指定したsetWeightsは1回のUndoで戻り、fast=TrueはUndoに残らず、不正な頂点やウェイトは通常でもfastでも例外になる。"""
         j0 = self.joints[0]
         before = self.row(2)
         self.flushUndo()
@@ -469,6 +471,7 @@ class PruneWeightsTest(_SkinCase):
         cmds.setAttr(self.joints[0] + ".liw", False)
 
     def test_threshold_errors(self):
+        """pruneWeightsは数値以外のthresholdをTypeError、負・nan・無限をValueError、bool以外のnormalizeをTypeErrorにする。"""
         for threshold, error in (
             (True, TypeError),
             ("0.1", TypeError),
@@ -531,6 +534,7 @@ class MirrorWeightsTest(NamespaceCase):
             self.assertSequenceAlmostEqual(self.row(index), [1.0, 0.0, 0.0], places=6)
 
     def test_argument_errors(self):
+        """mirrorWeightsは不正なplane・surfaceAssociation・influenceAssociationをValueError、型の違う引数をTypeErrorにする。"""
         cases = (
             ({"plane": "w"}, ValueError),
             ({"plane": "xyz"}, ValueError),

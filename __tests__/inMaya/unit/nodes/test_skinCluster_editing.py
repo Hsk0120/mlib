@@ -52,6 +52,7 @@ class SkinWeightEditingTest(unittest.TestCase):
         self.assertTrue(self.skin.hasInfluence(self.child))
 
     def test_remove_influence_transfers_and_keeps_joint(self):
+        """removeInfluencesはジョイントを消さずにインフルエンスから外し、そのウェイトを親へ足して、Undoとredoで戻る。"""
         self.skin.removeInfluences(mlib.getNode(self.child), requireAncestor=False)
         self.assertTrue(cmds.objExists(self.child))
         self.assertFalse(self.skin.hasInfluence(self.child))
@@ -65,6 +66,7 @@ class SkinWeightEditingTest(unittest.TestCase):
         self.assertFalse(self.skin.hasInfluence(self.child))
 
     def test_joint_entry_and_last_influence_guard(self):
+        """Joint.removeInfluenceは値を返さず、skinClusterを省いても外せ、最後の1つのインフルエンスを外そうとするとValueErrorでジョイントもskinClusterも残る。"""
         joint = mlib.getNode(self.child)
         self.assertIsNone(joint.removeInfluence(self.skin))
         self.assertFalse(self.skin.hasInfluence(self.child))
@@ -78,6 +80,7 @@ class SkinWeightEditingTest(unittest.TestCase):
         self.assertTrue(cmds.objExists(self.skin.getName(full=True)))
 
     def test_normalize_undo_and_decimal_sum(self):
+        """normalizeWeightsは合計を1にし、ndigits=2では丸めた値の合計がちょうど1になり、normalizeWeightsアトリビュートを変えず、Undoとredoで戻る。"""
         self.skin.setWeights(self.names, [1, 1, 1], broadcast=True)
         self.skin.normalizeWeights()
         self.assertAlmostEqual(sum(self.weights()[:3]), 1)
@@ -93,6 +96,7 @@ class SkinWeightEditingTest(unittest.TestCase):
         self.assertEqual(self.weights()[:3], [0.34, 0.33, 0.33])
 
     def test_zero_and_locked_rejected_before_changes(self):
+        """normalizeWeightsは、合計が0の頂点ではValueError、ウェイトをロックしたインフルエンスがあるとRuntimeErrorになり、ウェイトを変えない。"""
         self.skin.setWeights(self.names, [0, 0, 0], broadcast=True)
         with self.assertRaises(ValueError):
             self.skin.normalizeWeights()
@@ -104,6 +108,7 @@ class SkinWeightEditingTest(unittest.TestCase):
         self.assertEqual(self.weights(), before)
 
     def test_max_setting_preserves_weights_and_prune(self):
+        """setMaxInfluencesは既定ではウェイトを変えず、prune=Trueは小さいウェイトを落として残りを正規化し、どちらも1回のUndoで戻る。"""
         before, old_max = self.weights(), self.skin.getMaxInfluences()
         self.skin.setMaxInfluences(2, maintain=True)
         self.assertEqual(self.skin.getMaxInfluences(), 2)
@@ -135,6 +140,7 @@ class SkinWeightEditingTest(unittest.TestCase):
             self.skin.setMaxInfluences(3, maintain=1)
 
     def test_invalid_arguments_and_failure_propagation(self):
+        """normalizeWeightsのndigitsとsetMaxInfluencesの数は範囲外でValueError、int以外でTypeErrorになり、removeInfluenceの途中の失敗はそのまま伝わってインフルエンスが残る。"""
         before = self.weights()
         for ndigits, error in ((-1, ValueError), (16, ValueError), (1.5, TypeError), (True, TypeError)):
             with self.subTest(ndigits=ndigits), self.assertRaises(error):
@@ -149,6 +155,7 @@ class SkinWeightEditingTest(unittest.TestCase):
         self.assertTrue(self.skin.hasInfluence(self.child))
 
     def test_transfer_preserves_non_normalized_totals(self):
+        """合計が1でないウェイトでも、removeInfluencesは外したインフルエンスの値をそのまま親へ足し、正規化しない。"""
         self.skin.setWeights(self.names, [0.4, 1, 0.6], broadcast=True)
         self.skin.removeInfluences(self.child, requireAncestor=False)
         values = list(self.skin.getWeights([self.parent, self.other]))

@@ -75,6 +75,7 @@ class MatrixRandomTest(unittest.TestCase):
         self.assertClose(actual, expected, tol)
 
     def test_products_inverse_transpose_match_om2(self):
+        """ランダムなマトリクスの積・和・差・スカラー倍・inverse・transpose・adjoint・行列式が、om2.MMatrixの結果と一致する。"""
         rng = random.Random(SEED)
         for index in range(COUNT):
             a = om2_compose(*random_parts(rng))
@@ -107,6 +108,7 @@ class MatrixRandomTest(unittest.TestCase):
                 self.assertClose(product, a * b)
 
     def test_point_and_vector_transforms_match_om2(self):
+        """transformPoint・transformVector・MVectorとの積・getAxisが、om2のMPoint・MVectorとMMatrixの計算と一致する。"""
         rng = random.Random(SEED + 1)
         for index in range(COUNT):
             matrix = om2_compose(*random_parts(rng))
@@ -123,6 +125,7 @@ class MatrixRandomTest(unittest.TestCase):
                     self.assertClose(value.getAxis(axis), [sign * matrix.getElement(row, col) for col in range(3)])
 
     def test_compose_and_decompose_match_transformation_matrix(self):
+        """compose・decompose・extractと各成分のプロパティが、om2.MTransformationMatrixの合成・分解と一致し、分解した値から元へ戻る。"""
         rng = random.Random(SEED + 2)
         for index in range(COUNT):
             translate, euler, scale, shear = random_parts(rng)
@@ -162,6 +165,7 @@ class MatrixRandomTest(unittest.TestCase):
                 self.assertEqual(value.hasNonUniformScale(1e-6), not uniform or any(abs(s) > 1e-6 for s in shear))
 
     def test_component_setters_keep_other_parts(self):
+        """rotate・scale・shear・translateへの代入は、その成分だけを置き換えてほかの成分を保つ。"""
         rng = random.Random(SEED + 3)
         for index in range(COUNT):
             translate, euler, scale, shear = random_parts(rng, negative=False)
@@ -179,6 +183,7 @@ class MatrixRandomTest(unittest.TestCase):
                 self.assertClose(value, om2_compose(new_translate, new_euler, new_scale, new_shear), tol=1e-8)
 
     def test_mirror_follows_behavior_rule(self):
+        """mirrorは軸の列以外の回転の成分の符号を反転し、位置をpivotについて反転して、det3x3の符号を保つ。"""
         rng = random.Random(SEED + 4)
         for index in range(COUNT):
             matrix = om2_compose(*random_parts(rng))
@@ -197,6 +202,7 @@ class MatrixRandomTest(unittest.TestCase):
                 self.assertAlmostEqual(value.det3x3(), matrix.det3x3(), places=9)
 
     def test_near_singular_inverse(self):
+        """スケールがごく小さいマトリクスのinverseはom2と同じ値を返し、特異なマトリクスではValueError。"""
         rng = random.Random(SEED + 5)
         for index in range(COUNT):
             translate, euler, scale, shear = random_parts(rng)
@@ -221,6 +227,7 @@ class MatrixRandomTest(unittest.TestCase):
                 self.assertClose(value.transpose(), matrix.transpose())
 
     def test_fromAxes_rows(self):
+        """Matrix.fromAxesは、x・y・zの軸とpositionをそのまま1行目から4行目に持つマトリクスを返す。"""
         rng = random.Random(SEED + 6)
         for index in range(COUNT):
             x, y, z, position = (random_vector(rng) for _ in range(4))
@@ -235,6 +242,7 @@ class MatrixSceneRandomTest(NamespaceCase):
     PREFIX = "mlibMatrixRandom_"
 
     def test_blend_matches_blend_matrix_node(self):
+        """Matrix.blendは、同じ入力とweightを与えたblendMatrixノードのoutputMatrixと一致する。"""
         if not cmds.pluginInfo("matrixNodes", query=True, loaded=True):
             cmds.loadPlugin("matrixNodes", quiet=True)
         node = self.make("blendMatrix", "blend#")
@@ -252,6 +260,7 @@ class MatrixSceneRandomTest(NamespaceCase):
                 self.assertLessEqual(max_diff(value, expected), 1e-6, f"actual={fmt(value)} expected={fmt(expected)}")
 
     def test_fromAim_matches_aim_constraint(self):
+        """Matrix.fromAimは、同じaim・up・軸を設定したaimConstraintで動くノードのworldMatrixと一致する。"""
         rng = random.Random(SEED + 8)
         target = self.make("transform", "target#")
         driven = self.make("transform", "driven#")
@@ -273,6 +282,7 @@ class MatrixSceneRandomTest(NamespaceCase):
                 self.assertLessEqual(max_diff(value, expected), 1e-6, f"actual={fmt(value)} expected={fmt(expected)}")
 
     def test_compose_matches_transform_node(self):
+        """Matrix.composeは、同じtranslate・rotate・scale・shearを設定したtransformのmatrixと一致し、rotateがQuaternionでも同じ。"""
         rng = random.Random(SEED + 9)
         node = self.make("transform", "node#")
         for index in range(60):

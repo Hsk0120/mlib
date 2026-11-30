@@ -168,6 +168,7 @@ def main(output_dir=None, finished=None):
                 capture("viewport_restored")
 
             def test_logger_notification(self):
+                """MayaHandlerで警告のログを出し、通知が出た画面をスクリーンショットに残す。"""
                 import logging
 
                 from mlib.logger import MayaHandler

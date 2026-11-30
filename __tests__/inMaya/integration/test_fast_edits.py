@@ -24,6 +24,7 @@ class FastEditTest(unittest.TestCase):
         return stack
 
     def test_plug_and_undo(self):
+        """Plug.setのfast=Trueはcmdsを呼ばずUndoにも残さず、fastがbool以外はTypeError、ロック中はRuntimeErrorになる。"""
         node = mlib.getNode(cmds.createNode("transform"))
         sentinel = cmds.createNode("transform")
         cmds.setAttr(sentinel + ".tx", 5)
@@ -49,6 +50,7 @@ class FastEditTest(unittest.TestCase):
         self.assertEqual(node.getPlug("tx").get(), 12)
 
     def test_transform_and_joint(self):
+        """transformとjointで、fast=TrueのsetTranslationとsetRotateが通常の書き込みと同じマトリクスになる。"""
         for kind in ("transform", "joint"):
             node = mlib.getNode(cmds.createNode(kind))
             node.setTranslation((2, 3, 4), at=4)
@@ -63,6 +65,7 @@ class FastEditTest(unittest.TestCase):
                 self.assertAlmostEqual(a, b, places=7)
 
     def test_skin(self):
+        """normalizeWeightsの0・1・2それぞれで、fast=TrueのSkinCluster.setWeightsが通常の書き込みと同じウェイトになる。"""
         mesh = cmds.polyPlane(ch=False, sx=2, sy=2)[0]
         joints = [cmds.createNode("joint") for _ in range(3)]
         skin = mlib.getNode(cmds.skinCluster(joints, mesh, toSelectedBones=True)[0])
@@ -76,6 +79,7 @@ class FastEditTest(unittest.TestCase):
             self.assertEqual(list(skin.getWeights(joints)), expected)
 
     def test_units_flags_and_ls_joints(self):
+        """fastの書き込みはUIの角度・長さの単位に左右されず、lsが返すJointsの移動とsetAttrFlagsもcmdsを呼ばずに書ける。"""
         node = mlib.getNode(cmds.createNode("transform"))
         old_angle = cmds.currentUnit(query=True, angle=True)
         old_linear = cmds.currentUnit(query=True, linear=True)
@@ -102,6 +106,7 @@ class FastEditTest(unittest.TestCase):
             self.assertEqual(cmds.getAttr(joint + ".translate")[0], (1, 2, 3))
 
     def test_skin_sparse_subset_and_limits(self):
+        """インフルエンスを外したskinClusterで、一部のジョイントだけのfastのsetWeightsがmaxInfluencesとロックのもとでも通常と同じ結果になる。"""
         mesh = cmds.polyPlane(ch=False, sx=1, sy=1)[0]
         joints = [cmds.createNode("joint") for _ in range(4)]
         skin = mlib.getNode(cmds.skinCluster(joints, mesh, toSelectedBones=True)[0])
@@ -120,6 +125,7 @@ class FastEditTest(unittest.TestCase):
             self.assertEqual(list(skin.getWeights(joints)), expected)
 
     def test_data_types_and_connections(self):
+        """fastのPlug.setはstring・doubleArray・matrix・time・enumを書け、範囲外の値と入力接続のあるPlugはRuntimeErrorになる。"""
         node = mlib.getNode(cmds.createNode("network"))
         for name, kind in [("text", "string"), ("numbers", "doubleArray"), ("matrixValue", "matrix")]:
             cmds.addAttr(node.getName(full=True), longName=name, dataType=kind)

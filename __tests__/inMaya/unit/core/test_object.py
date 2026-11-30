@@ -188,6 +188,7 @@ class AsStringTest(unittest.TestCase):
     """asStringは各型のstr()と同じで、コンポーネントは無効なら例外にする。"""
 
     def test_invalid_objects(self):
+        """asStringは削除したNode・Plugで空文字列を返し、削除したメッシュのVertexではRuntimeError。"""
         node_name = cmds.createNode("transform", name="mlibAsStringNode#", skipSelect=True)
         cube = cmds.polyCube(name="mlibAsStringCube#", constructionHistory=False)[0]
         node = mlib.getNode(node_name)

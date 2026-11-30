@@ -82,6 +82,7 @@ class NodeApiTest(unittest.TestCase):
         return node
 
     def test_dag_paths_and_shapes(self):
+        """getName(full=True)はDAGパスを返し、getShapeとgetTransformでTransformとShapeを行き来できる。"""
         transform = self.create_transform("mlibNodeApiTransform")
         shape_name = cmds.createNode("mesh", parent=transform.getName())
         self.created.append(shape_name)
@@ -93,6 +94,7 @@ class NodeApiTest(unittest.TestCase):
         self.assertTrue(shape.getName(full=True).endswith("|" + shape_name))
 
     def test_ancestor_and_root_queries(self):
+        """isAncestorOfは祖先から子孫への向きだけTrue(自身はFalse)で、getRootは階層の一番上のノード(一番上なら自身)を返す。"""
         grandparent = self.create_transform("mlibNodeApiRootGP")
         parent = self.create_transform("mlibNodeApiRootP")
         child = self.create_transform("mlibNodeApiRootC")
@@ -110,6 +112,7 @@ class NodeApiTest(unittest.TestCase):
         self.assertEqual(grandparent.getRoot().getName(full=True), grandparent.getName(full=True))
 
     def test_shape_is_intermediate_object(self):
+        """isIntermediateObjectはShapeのintermediateObjectアトリビュートの値を返す。"""
         mesh_transform_name = cmds.polyCube(name="mlibNodeApiIntermediate", constructionHistory=False)[0]
         self.created.append(mesh_transform_name)
         shape = Node(mesh_transform_name).getShape()
@@ -153,6 +156,7 @@ class DagQueryTest(_Case):
     """getCommonAncestor・getBoundingBoxCorners・isInstanced・getInstanceIndex。"""
 
     def test_common_ancestor(self):
+        """getCommonAncestorは最も近い共通の祖先(一方が祖先ならそのノード)を返し、別の階層どうしはNone、DAGでないノードはTypeError、削除済みはRuntimeError。"""
         root = self.transform("root#")
         hip = self.transform("hip#", root.getName(full=True))
         hand = self.transform("hand#", self.transform("arm#", hip.getName(full=True)).getName(full=True))
@@ -194,6 +198,7 @@ class DagQueryTest(_Case):
             node.getBoundingBox(corners=True)
 
     def test_instances(self):
+        """isInstancedはインスタンスがあるときだけTrue、getInstanceIndexはインスタンスごとの番号を返し、削除済みのノードではどちらもRuntimeError。"""
         cube = cmds.polyCube(name=self.name("cube#"), constructionHistory=False)[0]
         group = cmds.group(cube, name=self.name("grp#"))
         single = self.transform("single#")

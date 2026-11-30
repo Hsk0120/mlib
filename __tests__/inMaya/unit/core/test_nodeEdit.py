@@ -114,6 +114,7 @@ class CreateNodeFastTest(NamespaceCase):
     PREFIX = "mlibNodeEditCreate_"
 
     def test_unsupported_flags_are_rejected_before_creating(self):
+        """対応しないフラグを渡したfastの作成はNotImplementedErrorになり、ノードを作らない。"""
         before = set(cmds.ls(self.ns + ":*"))
         with self.assertRaises(NotImplementedError):
             nodeEdit.create_node("transform", {"name": self.name("made"), "foo": 1})
@@ -122,6 +123,7 @@ class CreateNodeFastTest(NamespaceCase):
         self.assertEqual(set(cmds.ls(self.ns + ":*")), before)
 
     def test_fast_create_is_not_undoable(self):
+        """create_nodeで作ったtransformはUndoに載らない。"""
         self.flushUndo()
         made = nodeEdit.create_node("transform", {"name": self.name("made")})
         name = om2.MFnDependencyNode(made).name()

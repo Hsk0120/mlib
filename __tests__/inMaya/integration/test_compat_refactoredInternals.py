@@ -186,6 +186,7 @@ class EdgeLoopOrderTest(_Case):
             position += 1
 
     def test_loop_is_walked_in_both_directions(self):
+        """getLoopの番号はcmds.polySelectのedgeLoopと同じ集合で、起点から両方向へたどった順に並ぶ。"""
         plane = cmds.polyPlane(name=self.name("p"), subdivisionsX=5, subdivisionsY=4, constructionHistory=False)[0]
         cylinder = cmds.polyCylinder(name=self.name("c"), subdivisionsAxis=8, subdivisionsHeight=3, constructionHistory=False)[0]
         for name in (plane, cylinder):
@@ -201,6 +202,7 @@ class ConvertedInputTest(_Case):
     """入力を変換してから使う箇所が、変換の必要な入力でも同じ結果になること。"""
 
     def test_mesh_set_points_accepts_om2_points_and_vectors(self):
+        """Mesh.setPointsはMPoint・MVector・MFloatPoint・listの混在を受け、点の並びでない値はTypeErrorで何も変えない。"""
         cube = cmds.polyCube(name=self.name("cube"), constructionHistory=False)[0]
         mesh = mlib.getNode(cube).getShape()
         points = [(float(i), 1.0, 2.0) for i in range(8)]
@@ -229,6 +231,7 @@ class ConvertedInputTest(_Case):
                 self.assertSequenceAlmostEqual(CV(shape, 9).getPosition(), (5.0, 6.0, 7.0), places=6)
 
     def test_uvs_set_u_keeps_v(self):
+        """UVsのsetPosition(axis="u", each=True)はuだけを書き、vを変えない。"""
         cube = cmds.polyCube(name=self.name("cube"), constructionHistory=False)[0]
         uvs = mlib.getNode(cube).getShape().getUVs([2, 3])
         before = [tuple(row) for row in uvs.getPosition()]
@@ -354,6 +357,7 @@ class ConvertedInputTest(_Case):
             cmds.keyTangent(g=True, inTangentType=saved[0], outTangentType=saved[1])
 
     def test_blend_shape_item_index_is_int(self):
+        """_weight_itemはウェイトからinputTargetItemの番号(1.0は6000、0.5は5500)をintで返す。"""
         for weight, expected in ((1.0, 6000), (0.5, 5500), (-5, 0), (0.001, 5001)):
             with self.subTest(weight=weight):
                 item = _weight_item(weight)
@@ -398,6 +402,7 @@ class NarrowedExceptionTest(_Case):
     """``except Exception`` を絞った所と、三項演算子・suppressにした所。"""
 
     def test_matrix_reinit_flag_matches_api_version(self):
+        """_reinit_is_safeはMayaのAPIの版が20240000以上のときだけTrueを返す。"""
         self.assertEqual(matrix_module._reinit_is_safe(), om2.MGlobal.apiVersion() >= 20240000)
 
     def test_channel_equals_returns_false_for_unreadable(self):
@@ -522,6 +527,7 @@ class WrapAndCacheTest(_Case):
     """``Nodes._wrap`` の型の選び方と、名前を変えたキャッシュ。"""
 
     def test_nodes_wrap_picks_the_plural_class(self):
+        """Nodes._wrapは要素がすべてジョイントならJoints、skinClusterならSkinClustersを選び、合わない要素を足すとNodesへ戻る。"""
         joints = [mlib.getNode(self.make("joint", "j#")) for _ in range(2)]
         transform = mlib.getNode(self.make())
         mesh = cmds.polyCube(name=self.name("cube"), constructionHistory=False)[0]
@@ -594,6 +600,7 @@ class WrapAndCacheTest(_Case):
         self.assertIn("matrix", reloaded_transform._transform_attributes)
 
     def test_double3_value_types(self):
+        """double3のPlugのgetはtranslate・rotate・scale・shearで専用の数学型、ほかはVectorを返す。"""
         node = mlib.getNode(self.make())
         cmds.addAttr(node.getName(full=True), longName="custom", attributeType="double3")
         for axis in "XYZ":
@@ -617,6 +624,7 @@ class JsonHelpersTest(_Case):
     """``_current_fps`` と ``ValidationReport._add_skipped``・``warn``。"""
 
     def test_current_fps_follows_the_time_unit(self):
+        """_current_fpsは現在の時間単位(film・ntsc・pal・game・ntscf)のfpsをfloatで返す。"""
         saved = cmds.currentUnit(query=True, time=True)
         try:
             for unit, fps in (("film", 24.0), ("ntsc", 30.0), ("pal", 25.0), ("game", 15.0), ("ntscf", 60.0)):
@@ -628,6 +636,7 @@ class JsonHelpersTest(_Case):
             cmds.currentUnit(time=saved)
 
     def test_add_skipped_records_name_and_reason(self):
+        """ValidationReport._add_skippedは「名前: 理由」をskippedへ足してNoneを返し、validとmissingは変えない。"""
         report = ValidationReport()
         self.assertIsNone(report._add_skipped("pCube1.tx", "locked"))
         report._add_skipped("pCube1.tx", "locked")

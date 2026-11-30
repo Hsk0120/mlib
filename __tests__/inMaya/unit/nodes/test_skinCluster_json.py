@@ -92,6 +92,7 @@ class DataTest(SkinWeightsCase):
     """データの形と往復。"""
 
     def test_data_layout(self):
+        """getWeightsDataは頂点数・インフルエンス・形状・ウェイト・位置・ロック・設定を持つ、JSONへ書けるdictを返す。"""
         data = self.skin.getWeightsData()
         self.assertEqual(data["vertexCount"], self.count)
         self.assertEqual([item["name"] for item in data["influences"]], [joint.rpartition("|")[2] for joint in self.joints])
@@ -108,6 +109,7 @@ class DataTest(SkinWeightsCase):
         std_json.dumps(data, allow_nan=False)
 
     def test_sparse_weights(self):
+        """getWeightsDataのweightsは、値が0のインフルエンスを省いて番号と値だけを持つ。"""
         rows = [[1.0, 0.0, 0.0, 0.0]] * self.count
         self.skin.setWeights(self.joints, rows, rows=True)
         data = self.skin.getWeightsData()
@@ -115,6 +117,7 @@ class DataTest(SkinWeightsCase):
         self.assertEqual(data["weights"]["values"], [[1.0]] * self.count)
 
     def test_round_trip_exact(self):
+        """exportWeightsはmlib.skinWeightsの形式で書いて実際のパスを返し、importWeightsは空の報告を返してウェイトを元どおりにする。"""
         expected = self.allWeights()
         written = self.skin.exportWeights(self.path)
         self.assertEqual(str(written), os.path.realpath(self.path))
@@ -129,12 +132,14 @@ class DataTest(SkinWeightsCase):
         self.assertRowsAlmostEqual(self.allWeights(), expected, places=12)
 
     def test_set_weights_data_round_trip(self):
+        """getWeightsDataの結果をsetWeightsDataへ渡すと、書き換えたウェイトが同じ値に戻る。"""
         data = self.skin.getWeightsData()
         self.scramble()
         self.skin.setWeightsData(data)
         self.assertEqual(self.skin.getWeightsData()["weights"], data["weights"])
 
     def test_wrong_format_and_bad_data(self):
+        """別の形式のファイル・行数の合わないweights・知らないmethodはValueError、dict以外のデータとfastがbool以外はTypeErrorになる。"""
         _dump({"a": 1}, self.path, "mlib.pose", 1)
         with self.assertRaises(ValueError):
             self.skin.importWeights(self.path)
@@ -154,6 +159,7 @@ class MappingTest(SkinWeightsCase):
     """influence の対応付け・欠け・追加。"""
 
     def test_namespace_mapping(self):
+        """importWeightsのnamespaceMapで、別の名前空間の同じ名前のジョイントへ同じウェイトを読み込める。"""
         expected = self.allWeights()
         self.skin.exportWeights(self.path)
         other = self.ns + "B"
@@ -167,6 +173,7 @@ class MappingTest(SkinWeightsCase):
         self.assertRowsAlmostEqual(self.allWeights(skin, joints), expected, places=12)
 
     def test_missing_influence_is_reported_and_renormalized(self):
+        """見つからないインフルエンスはmissingに報告され、残りのインフルエンスのウェイトを合計1へ正規化して読み込む。"""
         expected = self.allWeights()
         self.skin.exportWeights(self.path)
         renamed = cmds.rename(self.joints[3], "renamedJ3")
@@ -181,6 +188,7 @@ class MappingTest(SkinWeightsCase):
             self.assertSequenceAlmostEqual(row[:3], [value * scale for value in saved[:3]], places=12)
 
     def test_vertex_only_on_missing_influence_is_skipped(self):
+        """見つからないインフルエンスだけにウェイトがある頂点はskippedに報告され、その頂点のウェイトは変わらない。"""
         rows = self.pattern(self.count, 4)
         rows[0] = [0.0, 0.0, 0.0, 1.0]
         self.skin.setWeights(self.joints, rows, rows=True)
@@ -194,6 +202,7 @@ class MappingTest(SkinWeightsCase):
         self.assertSequenceAlmostEqual(self.allWeights(joints=joints)[0], [1.0, 0.0, 0.0, 0.0])
 
     def test_extra_influence_is_added(self):
+        """ファイルにあってskinClusterに無いインフルエンスは、importWeightsが追加してから同じウェイトを読み込む。"""
         expected = self.allWeights()
         self.skin.exportWeights(self.path)
         mesh = self.makePlane(self.ns, "partial", 4)
@@ -204,6 +213,7 @@ class MappingTest(SkinWeightsCase):
         self.assertRowsAlmostEqual(self.allWeights(skin), expected, places=12)
 
     def test_target_only_influence_is_zeroed(self):
+        """skinClusterにだけあってファイルに無いインフルエンスは、importWeightsの後で全頂点のウェイトが0になる。"""
         cmds.select(clear=True)
         extra = cmds.ls(cmds.joint(name=self.name("extra"), position=(0, 3, 0)), long=True)[0]
         cmds.select(clear=True)
@@ -216,6 +226,7 @@ class MappingTest(SkinWeightsCase):
         self.assertTrue(all(value == 0.0 for value in self.skin.getWeights([extra])))
 
     def test_no_influence_found_raises(self):
+        """インフルエンスが1つも見つからないnamespaceMapを渡すと、importWeightsはValueErrorになりウェイトを変えない。"""
         self.skin.exportWeights(self.path)
         before = self.allWeights()
         with self.assertRaises(ValueError):
@@ -227,6 +238,7 @@ class VertexMethodTest(SkinWeightsCase):
     """頂点の対応(index・position)。"""
 
     def test_index_mismatch_raises_without_change(self):
+        """頂点数の違うメッシュへ既定(番号で対応)のimportWeightsを呼ぶと、頂点数を伝えるValueErrorになりウェイトを変えない。"""
         self.skin.exportWeights(self.path)
         mesh = self.makePlane(self.ns, "dense", 8)
         skin = mlib.bindSkin(self.joints, mesh)
@@ -237,6 +249,7 @@ class VertexMethodTest(SkinWeightsCase):
         self.assertRowsAlmostEqual(self.allWeights(skin), before)
 
     def test_position_on_different_resolution(self):
+        """method="position"なら分割数の違うメッシュへ読み込め、同じ位置の頂点は同じウェイトになり、どの頂点も合計が1になる。"""
         expected = self.allWeights()
         source_points = [tuple(round(value, 6) for value in point) for point in self.skin.getWeightsData()["positions"]]
         self.skin.exportWeights(self.path)
@@ -260,6 +273,7 @@ class StateTest(SkinWeightsCase):
     """ロック・DQ ブレンドウェイト・設定。"""
 
     def test_lock_state_restored(self):
+        """importWeightsは、今のロックに関係なくウェイトを読み込み、インフルエンスのロック(liw)を保存したときの状態にする。"""
         cmds.setAttr(self.joints[1] + ".liw", True)
         expected = self.allWeights()
         self.skin.exportWeights(self.path)
@@ -271,6 +285,7 @@ class StateTest(SkinWeightsCase):
         self.assertRowsAlmostEqual(self.allWeights(), expected, places=12)
 
     def test_dq_blend_weights(self):
+        """weightBlendedのblendWeightsはgetWeightsDataに入り、importWeightsでスキニングの方式と一緒に戻る。"""
         self.skin.setMode("weightBlended", kind="skinning")
         blend = [vertex / float(self.count) for vertex in range(self.count)]
         cmds.setAttr(f"{self.skin.getName(full=True)}.blendWeights[0:{self.count - 1}]", *blend)
@@ -284,6 +299,7 @@ class StateTest(SkinWeightsCase):
         self.assertSequenceAlmostEqual(self.skin.getWeightsData()["blendWeights"], blend)
 
     def test_settings(self):
+        """importWeightsは、スキニングの方式・maxInfluences・maintainMaxInfluences・正規化の方式を保存したときの値へ戻す。"""
         self.skin.setMode("dualQuaternion", kind="skinning")
         self.skin.setMaxInfluences(3, maintain=False)
         self.skin.setMode("post", kind="normalize")
@@ -298,6 +314,7 @@ class StateTest(SkinWeightsCase):
         self.assertEqual(self.skin.getMode(kind="normalize"), "post")
 
     def test_locked_setting_is_skipped(self):
+        """ロックしたmaxInfluencesは書き換えず、importWeightsの報告のskippedに入る。"""
         self.skin.setMaxInfluences(3)
         self.skin.exportWeights(self.path)
         self.skin.setMaxInfluences(5)
@@ -315,6 +332,7 @@ class UndoFastTest(SkinWeightsCase):
     """1 回の Undo と fast。"""
 
     def test_one_undo_restores(self):
+        """importWeightsで変わったウェイト・ロック・スキニングの方式は、1回のUndoでまとめて戻る。"""
         expected = self.allWeights()
         cmds.setAttr(self.joints[0] + ".liw", True)
         self.skin.setMode("dualQuaternion", kind="skinning")
@@ -339,6 +357,7 @@ class UndoFastTest(SkinWeightsCase):
         self.assertUndoesInOneStep(before, after)
 
     def test_undo_restores_added_influence(self):
+        """importWeightsが追加したインフルエンスは、1回のUndoで外れて元の2つに戻る。"""
         self.skin.exportWeights(self.path)
         mesh = self.makePlane(self.ns, "partial", 4)
         skin = mlib.bindSkin(self.joints[:2], mesh)
@@ -349,6 +368,7 @@ class UndoFastTest(SkinWeightsCase):
         self.assertEqual(len(skin.getInfluences()), 2)
 
     def test_fast_has_no_undo_and_same_result(self):
+        """fast=TrueのimportWeightsはUndoに残さず、ウェイト・ロック・設定・blendWeightsが保存したときと同じになる。"""
         self.skin.setMode("weightBlended", kind="skinning")
         cmds.setAttr(self.joints[2] + ".liw", True)
         blend = [vertex / float(self.count) for vertex in range(self.count)]
@@ -371,6 +391,7 @@ class BindSkinTest(SkinWeightsCase):
     """bindSkin のファイルからの作成。"""
 
     def test_bind_from_file(self):
+        """bindSkinのweightsにファイルを渡すと、ファイルのインフルエンス・ウェイト・設定でバインドし、1回のUndoでskinClusterが消える。"""
         self.skin.setMode("dualQuaternion", kind="skinning")
         self.skin.setMaxInfluences(3, maintain=False)
         cmds.setAttr(self.joints[1] + ".liw", True)
@@ -388,6 +409,7 @@ class BindSkinTest(SkinWeightsCase):
         self.assertFalse(cmds.ls(cmds.listHistory(mesh) or [], type="skinCluster"))
 
     def test_bind_from_file_with_namespace_and_position(self):
+        """bindSkinのweightsはnamespaceMapとmethod="position"を受け、別の名前空間のジョイントへ同じウェイトでバインドする。"""
         expected = self.allWeights()
         self.skin.exportWeights(self.path)
         other = self.ns + "B"
@@ -400,6 +422,7 @@ class BindSkinTest(SkinWeightsCase):
         self.assertRowsAlmostEqual(self.allWeights(skin, joints), expected, places=12)
 
     def test_bind_from_file_rejects_before_binding(self):
+        """頂点数の合わないファイルはバインドする前にValueErrorになり、ジョイントもweightsも無い呼び出しはValueError、weightsなしのnamespaceMapはTypeErrorになる。"""
         self.skin.exportWeights(self.path)
         mesh = self.makePlane(self.ns, "dense", 8)
         with self.assertRaises(ValueError):
@@ -411,6 +434,7 @@ class BindSkinTest(SkinWeightsCase):
             mlib.bindSkin(self.joints, mesh, namespaceMap={"a": "b"})
 
     def test_bind_without_file_is_unchanged(self):
+        """weightsを渡さないbindSkinは、maxInfluencesが4で正規化がinteractiveの既定のままバインドする。"""
         mesh = self.makePlane(self.ns, "plain", 2)
         skin = mlib.bindSkin(self.joints[:2], mesh)
         self.assertEqual(skin.getMaxInfluences(), 4)
@@ -458,6 +482,7 @@ class NgSkinLayersTest(SkinWeightsCase):
         return sorted((layer.name, names.get(layer.parent_id), round(layer.opacity, 6), sorted(layer.get_used_influences())) for layer in items)
 
     def test_layers_round_trip(self):
+        """ngSkinTools2のレイヤーはexportWeightsで保存され、importWeightsで名前・親・不透明度ごと作り直され、Undoでレイヤーが無くなる。"""
         expected = self.skin.getWeightsData()
         self.assertEqual([layer["name"] for layer in expected["ngSkinLayers"]], ["base", "top", "child"])
         layout = self.describe(self.layers)
@@ -477,6 +502,7 @@ class NgSkinLayersTest(SkinWeightsCase):
         self.assertEqual(self.api.Layers(self.skin.getName()).list(), [])
 
     def test_layers_into_another_skin(self):
+        """namespaceMapを使って別のskinClusterへ読み込むと、同じ構成のレイヤーと同じウェイトが作られる。"""
         expected = self.skin.getWeightsData()
         self.skin.exportWeights(self.path)
         other = self.ns + "B"
@@ -491,6 +517,7 @@ class NgSkinLayersTest(SkinWeightsCase):
         self.assertRowsAlmostEqual(skin.getWeightsData()["weights"]["values"], expected["weights"]["values"], places=6)
 
     def test_existing_layers_are_kept_without_saved_layers(self):
+        """ngSkinLayersがNoneのデータをsetWeightsDataへ渡すと、既存のレイヤーは残り、報告のskippedに1件入る。"""
         data = self.skin.getWeightsData()
         data["ngSkinLayers"] = None
         report = self.skin.setWeightsData(data)

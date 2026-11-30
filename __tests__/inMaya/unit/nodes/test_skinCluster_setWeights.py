@@ -50,6 +50,7 @@ class SkinWeightRangeWriteTest(unittest.TestCase):
         return str(context.exception)
 
     def test_consecutive_runs(self):
+        """_consecutive_runsは論理番号の並びを、連続して増える区間ごとの(開始位置・開始番号・数)に分ける。"""
         self.assertEqual(SkinCluster._consecutive_runs([]), [])
         self.assertEqual(SkinCluster._consecutive_runs([0, 1, 2, 3]), [(0, 0, 4)])
         self.assertEqual(SkinCluster._consecutive_runs([0, 1, 3, 2]), [(0, 0, 2), (2, 3, 1), (3, 2, 1)])
@@ -94,6 +95,7 @@ class SkinWeightRangeWriteTest(unittest.TestCase):
         self.assertEqual(list(self.skin.getWeights(order)), values)
 
     def test_undo_redo_restores_ranges_in_one_step(self):
+        """範囲でまとめて書いたsetWeightsは、1回のUndoで元へ戻り、Redoで書いた値に戻る。"""
         before = self.raw(range(5))
         values = [0.2] * 5
         self.skin.setWeights(self.joints, values, broadcast=True)
@@ -126,19 +128,24 @@ class SkinWeightRangeWriteTest(unittest.TestCase):
         self.assertEqual(self.raw(range(4)), before)
 
     def test_locked_middle_element_updates_preceding_only(self):
+        """行の途中の要素がロックされていると、手前の要素だけ書いて要素ごとのsetAttrと同じ文言のRuntimeErrorになる。"""
         self.assert_partial_failure(1, 2, lambda: cmds.setAttr(self.element(1, 2), lock=True))
 
     def test_locked_first_element(self):
+        """行の最初の要素がロックされていると、その頂点は何も書かずに同じ文言のRuntimeErrorになる。"""
         self.assert_partial_failure(2, 0, lambda: cmds.setAttr(self.element(2, 0), lock=True))
 
     def test_locked_last_element(self):
+        """行の最後の要素がロックされていると、手前の3つだけ書いて同じ文言のRuntimeErrorになる。"""
         self.assert_partial_failure(3, 3, lambda: cmds.setAttr(self.element(3, 3), lock=True))
 
     def test_connected_element_updates_preceding_only(self):
+        """入力が接続された要素があると、手前の要素だけ書いて要素ごとのsetAttrと同じ文言のRuntimeErrorになる。"""
         source = cmds.createNode("transform", name=self.ns + ":driver")
         self.assert_partial_failure(1, 1, lambda: cmds.connectAttr(source + ".translateX", self.element(1, 1)))
 
     def test_locked_row_fails_at_first_element(self):
+        """頂点のweights全体がロックされていると、その頂点の最初の要素で同じ文言のRuntimeErrorになる。"""
         self.assert_partial_failure(2, 0, lambda: cmds.setAttr(f"{self.prefix}[2].weights", lock=True))
 
     def test_fast_rejects_locked_or_connected_before_changes(self):

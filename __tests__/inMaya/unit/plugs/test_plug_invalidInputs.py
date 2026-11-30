@@ -47,6 +47,7 @@ class InvalidPlugTest(_Case):
     """ノードが削除されたPlugの操作は RuntimeError にする。"""
 
     def test_queries_and_key_edits_raise_runtime_error(self):
+        """削除したノードのPlugのisNewAttribute・removeKey・moveKey・setKeyTangent・setDirtyはRuntimeErrorになる。"""
         plug = self.deleted_plug()
         calls = {
             "isNewAttribute": plug.isNewAttribute,
@@ -60,6 +61,7 @@ class InvalidPlugTest(_Case):
                 call()
 
     def test_evaluate_on_deleted_plug_raises_runtime_error(self):
+        """削除したノードのPlugのevaluateはRuntimeErrorになる。"""
         with self.assertRaises(RuntimeError):
             self.deleted_plug().evaluate()
 
@@ -82,6 +84,7 @@ class ArgumentTest(_Case):
     """引数の型・値の誤り。"""
 
     def test_get_name_rejects_non_bool_full(self):
+        """getNameとPlugs.getNamesのfullにbool以外を渡すとTypeErrorになる。"""
         plug = self.node.getPlug("tx")
         self.assertEqual(plug.getName(full=True), self.path + ".translateX")
         for value in (1, None, "yes"):
@@ -92,6 +95,7 @@ class ArgumentTest(_Case):
                     Plugs([plug]).getNames(full=value)
 
     def test_set_if_changed_rejects_non_finite_and_non_scalar(self):
+        """setIfChangedはcheck=TrueでnanとinfをValueErrorにし、コンパウンドアトリビュートへ渡した値はTypeErrorで何も書かない。"""
         plug = self.node.getPlug("tx")
         for value in (math.nan, math.inf):
             with self.subTest(value=value), self.assertRaises(ValueError):
@@ -101,12 +105,14 @@ class ArgumentTest(_Case):
         self.assertEqual(cmds.getAttr(self.path + ".translate"), [(0.0, 0.0, 0.0)])
 
     def test_set_enum_names_on_static_attribute_is_refused_by_maya(self):
+        """静的アトリビュートのrotateOrderへのsetEnumNamesはRuntimeErrorになり、列挙の名前は変わらない。"""
         before = cmds.attributeQuery("rotateOrder", node=self.path, listEnum=True)
         with self.assertRaises(RuntimeError):
             self.node.getPlug("rotateOrder").setEnumNames(["a", "b"])
         self.assertEqual(cmds.attributeQuery("rotateOrder", node=self.path, listEnum=True), before)
 
     def test_missing_attribute_names_raise_attribute_error(self):
+        """存在しないアトリビュート名をisConnected・connect・disconnect・connectTo・insertInputへ渡すとMissingAttributeErrorになり、接続は作られない。"""
         plug = self.node.getPlug("tx")
         missing = self.path + ".zzNoSuch"
         adder = mlib.createNode("addDoubleLinear", name=self.name("adl"))
@@ -125,6 +131,7 @@ class ArgumentTest(_Case):
         self.assertEqual(cmds.listConnections(self.path, source=True, destination=False) or [], [])
 
     def test_ambiguous_name_is_not_resolved_to_one_plug(self):
+        """同じ名前のノードが2つあるPlugの名前は、1つに決めて返さず、MissingAttributeErrorでないRuntimeErrorになる。"""
         first = self.make("transform", "groupA")
         second = self.make("transform", "groupB")
         self.make("transform", "dup", parent=first)
@@ -150,6 +157,7 @@ class StateTest(_Case):
         self.assertEqual(cmds.getAttr(self.path + ".tx"), 0.0)
 
     def test_get_connections_with_asPair_returns_pairs(self):
+        """getConnections(asPair=True)は接続が無ければ空、あればcmds.listConnectionsと同じ自身と相手のペアを返す。"""
         plug = self.node.getPlug("tx")
         self.assertEqual(list(plug.getConnections(asPair=True)), [])
         cmds.connectAttr(self.path + ".ty", self.path + ".tx")
@@ -163,6 +171,7 @@ class FastBranchTest(_Case):
     """fastの書き込みで、単位付きの既定値と、無いエイリアスの解除。"""
 
     def test_set_default_fast_matches_normal_for_unit_attributes(self):
+        """doubleLinearとdoubleAngleのsetDefault(fast=True)は通常と同じ既定値になり、Undoに載らない。"""
         for kind, value in (("doubleLinear", 2.5), ("doubleAngle", 90.0)):
             with self.subTest(kind=kind):
                 normal = "zzN" + kind
@@ -178,6 +187,7 @@ class FastBranchTest(_Case):
                 )
 
     def test_set_alias_fast_without_alias_does_nothing(self):
+        """エイリアスの無いPlugへのsetAlias(None, fast=True)は何もせず、Undoにも載らない。"""
         self.flushUndo()
         self.node.getPlug("tx").setAlias(None, fast=True)
         self.assertUndoEmpty()

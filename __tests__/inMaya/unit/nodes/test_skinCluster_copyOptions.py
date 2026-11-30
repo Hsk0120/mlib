@@ -25,6 +25,7 @@ class SkinClusterCopyOptionsTest(NamespaceCase):
         self.source_skin.setWeights(self.joints, self.expected)
 
     def test_uv_transfer_ignores_separation_and_preserves_current_sets(self):
+        """copyWeightsToのuvSpaceは離れた位置のメッシュへもUVで対応させてウェイトを写し、現在のUVセットを変えず、1回のUndoで戻る。"""
         target = self._plane(100)
         skin = self._bind(target, self.joints)
         for shape in (self.source, target):
@@ -45,6 +46,7 @@ class SkinClusterCopyOptionsTest(NamespaceCase):
         self.assertSequenceAlmostEqual(skin.getWeights(self.joints), after)
 
     def test_autobind_uv_and_single_undo(self):
+        """skinClusterの無いメッシュへのcopyWeightsToはバインドしてからウェイトを写し、1回のUndoでskinClusterごと消え、redoで戻る。"""
         target = self._plane(100)
         self.flushUndo()
         skin = self.source_skin.copyWeightsTo(target, uvSpace=("map1", "map1"))
@@ -57,6 +59,7 @@ class SkinClusterCopyOptionsTest(NamespaceCase):
         self.assertSequenceAlmostEqual(skin.getWeights(self.joints), self.expected)
 
     def test_model_space_and_label_association(self):
+        """copyWeightsToのsampleSpace=1とinfluenceAssociation="label"は、ラベルが同じインフルエンスどうしでウェイトを写す。"""
         target = self._plane()
         joints = [self.make("joint", "other#") for _ in range(2)]
         for index, (source, destination) in enumerate(zip(self.joints, reversed(joints))):
@@ -68,6 +71,7 @@ class SkinClusterCopyOptionsTest(NamespaceCase):
         self.assertSequenceAlmostEqual(skin.getWeights(list(reversed(joints))), self.expected)
 
     def test_missing_and_unassigned_uv_rejected_before_autobind(self):
+        """無いUVセット・UVが割り当てられていないメッシュのuvSpaceは、バインドする前にValueErrorになり、skinClusterもUndoも残さない。"""
         target = self._plane()
         for uv_space in (("missing", "map1"), ("map1", "missing")):
             self.flushUndo()
@@ -84,6 +88,7 @@ class SkinClusterCopyOptionsTest(NamespaceCase):
         self.assertUndoEmpty()
 
     def test_invalid_options_rejected_before_autobind(self):
+        """copyWeightsToのsurfaceAssociation・influenceAssociation・uvSpace・sampleSpace・normalizeの不正な値は、バインドする前にTypeErrorかValueErrorになる。"""
         target = self._plane()
         cases = (
             ({"surfaceAssociation": "bad"}, ValueError),
@@ -105,6 +110,7 @@ class SkinClusterCopyOptionsTest(NamespaceCase):
         self.assertUndoEmpty()
 
     def test_blend_weights_and_locked_influence_match_native_command(self):
+        """ウェイトをロックしたインフルエンスがありnormalize=Falseのとき、copyWeightsToの結果はウェイトもブレンドウェイトもcmds.copySkinWeightsと一致する。"""
         skin = self._bind(self._plane(), self.joints)
         reference = self._bind(self._plane(), self.joints)
         for cluster in (self.source_skin, skin, reference):
@@ -126,6 +132,7 @@ class SkinClusterCopyOptionsTest(NamespaceCase):
         self.assertSequenceAlmostEqual(skin.getBlendWeights(), [0, 0.25, 0.75, 1])
 
     def test_native_lock_behavior_does_not_unlock_targets(self):
+        """skinCluster・シェイプ・weightList・インフルエンスがロックされていても、copyWeightsToはロックを外さずにウェイトを写して1回のUndoで戻る(Maya 2023のweightListのロックだけはRuntimeError)。"""
         for lock in ("skin", "shape", "weights", "influence"):
             with self.subTest(lock=lock):
                 target = self._plane()
@@ -168,6 +175,7 @@ class SkinClusterCopyOptionsTest(NamespaceCase):
                     cmds.setAttr(self.joints[0] + ".liw", False)
 
     def test_locked_weight_descendants_reject_only_unsupported_undo_version(self):
+        """weightListの要素・子がロックされたcopyWeightsToは、Undoで戻せないMaya 2023だけRuntimeErrorになり、ほかの版ではウェイトを写してUndoで戻る。"""
         for attribute in ("weightList[0]", "weightList[0].weights", "weightList[0].weights[0]"):
             with self.subTest(attribute=attribute):
                 skin = self._bind(self._plane(), self.joints)
@@ -185,6 +193,7 @@ class SkinClusterCopyOptionsTest(NamespaceCase):
                 self.assertUndoEmpty()
 
     def test_surface_associations_and_spaces_match_native(self):
+        """copyWeightsToは、surfaceAssociationの3種類とsampleSpaceの0・1のどの組み合わせでもcmds.copySkinWeightsと同じウェイトになる。"""
         for surface in ("closestPoint", "closestComponent", "rayCast"):
             for space in (0, 1):
                 with self.subTest(surface=surface, space=space):
@@ -203,6 +212,7 @@ class SkinClusterCopyOptionsTest(NamespaceCase):
                     self.assertSequenceAlmostEqual(skin.getWeights(self.joints), reference.getWeights(self.joints))
 
     def test_overlapping_uv_matches_native_without_inventing_correspondence(self):
+        """UVが重なったメッシュどうしのuvSpaceでのcopyWeightsToは、独自の対応付けをせずcmds.copySkinWeightsと同じウェイトになる。"""
         shapes = []
         for _ in range(3):
             name = cmds.polyPlane(name=self.name("overlap#"), subdivisionsX=2, subdivisionsY=1, constructionHistory=False)[0]

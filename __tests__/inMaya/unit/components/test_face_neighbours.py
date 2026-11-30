@@ -17,6 +17,7 @@ import mlib
 
 class FaceNeighboursTest(NamespaceCase):
     def test_cube_neighbours_exclude_face_members(self):
+        """立方体のFace.getConnectedはMItMeshPolygonと同じエッジ・頂点を返し、フェース自身のエッジ・頂点を含まない。"""
         node = cmds.polyCube(name=self.ns + ":cube")[0]
         shape = mlib.getNode(node).getShape()
         face = shape.getFaces(0)
@@ -33,6 +34,7 @@ class FaceNeighboursTest(NamespaceCase):
         self.assertEqual(face.isKind("starlike"), iterator.isStarlike())
 
     def test_isolated_face_has_no_external_neighbours(self):
+        """フェース1枚だけのメッシュではgetConnectedがどのtypeでも空で、メッシュを削除した後はRuntimeErrorになる。"""
         node = cmds.polyCreateFacet(point=[(0, 0, 0), (2, 0, 0), (1, 0, 1)], name=self.ns + ":triangle")[0]
         face = mlib.getNode(node).getShape().getFaces(0)
         self.assertEqual(len(face.getConnected(type="edge")), 0)

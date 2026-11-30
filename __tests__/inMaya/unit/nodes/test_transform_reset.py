@@ -18,6 +18,7 @@ class TransformResetScaleTest(unittest.TestCase):
         cmds.delete(self.root)
 
     def test_reset_each(self):
+        """resetAttrsは指定したアトリビュートだけを既定値へ戻し、呼び出しごとにUndoで戻り、fastと独自の既定値にも対応する。"""
         nodes = [Node(cmds.createNode("transform", parent=self.root)) for _ in range(2)]
         for node in nodes:
             cmds.setAttr(node.getName(full=True) + ".translate", 1, 2, 3)
@@ -39,6 +40,7 @@ class TransformResetScaleTest(unittest.TestCase):
         self.assertEqual(nodes[0].getPlug("customValue").get(), 7)
 
     def test_reset_pivot_preserves_matrix(self):
+        """setPivot((0, 0, 0), kind="both")はワールドのマトリクスを保ったままピボットを0にし、Undoしてもマトリクスは同じ。"""
         node = Node(cmds.createNode("transform", parent=self.root))
         cmds.setAttr(self.root + ".rotate", 20, 30, 40)
         cmds.setAttr(node.getName(full=True) + ".translate", 3, 4, 5)
@@ -55,6 +57,7 @@ class TransformResetScaleTest(unittest.TestCase):
             self.assertTrue(before.isEquivalent(node.getMatrix(worldSpace=True), 1e-8))
 
     def test_scale_shapes_in_each_space(self):
+        """scaleGeometryはメッシュ・カーブ・サーフェスの点をpivotを中心に拡縮し、ノードのマトリクスを変えず、Undoで戻り、NaNはValueError。"""
         factories = (
             lambda: cmds.polyCube(constructionHistory=False)[0],
             lambda: cmds.curve(degree=1, point=[(1, 2, 3), (3, 4, 5), (2, 4, 1)]),
@@ -89,6 +92,7 @@ class TransformResetScaleTest(unittest.TestCase):
             shape.scaleGeometry(2, indices=[index])
 
     def test_periodic_curve_and_unit_scale(self):
+        """UI単位がmでも、周期カーブのscaleGeometryはすべてのCVをpivotを中心に指定の倍率で拡縮する。"""
         transform = cmds.parent(cmds.circle(constructionHistory=False)[0], self.root)[0]
         shape = Node(transform).getShape()
         unit = cmds.currentUnit(query=True, linear=True)

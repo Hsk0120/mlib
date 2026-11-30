@@ -34,6 +34,7 @@ class CommonMethodsTest(unittest.TestCase):
         return joints, mlib.getNode(mesh), skin
 
     def test_unused_influences_undo_and_joint_survival(self):
+        """removeInfluences(unused=True)はウェイトが0のインフルエンスだけを外してジョイントは残し、UndoとRedoで戻る。"""
         joints, _mesh, skin = self.skin()
         names = [joint.getName(full=True) for joint in joints]
         skin.setWeights(names, [1, 0, 0], broadcast=True)
@@ -50,6 +51,7 @@ class CommonMethodsTest(unittest.TestCase):
         self.assertEqual(skin.removeInfluences(unused=True), [])
 
     def test_unused_influences_keep_small_weights_and_reject_empty_binding(self):
+        """getInfluences(unused=True)はごく小さいウェイトを持つものを含めず、全部が0のときのremoveInfluencesはValueErrorになる。"""
         joints, _mesh, skin = self.skin()
         names = [joint.getName(full=True) for joint in joints]
         skin.setWeights(names, [1 - 1e-8, 1e-8, 0], broadcast=True)
@@ -72,6 +74,7 @@ class InfluencesColorsTest(unittest.TestCase):
         return mlib.createNode(kind, name=self.ns + ":" + kind)
 
     def test_add_zero_influences_and_undo(self):
+        """addInfluencesは正規化の設定とロックに関係なく既存のウェイトを変えずにウェイト0で足し、Undoで戻り、ジョイント以外はValueErrorになる。"""
         joints = [self.getNode("joint") for _ in range(4)]
         mesh = cmds.polyCube(name=self.ns + ":mesh")[0]
         name = cmds.skinCluster([j.getName(full=True) for j in joints[:2]], mesh, name=self.ns + ":skin")[0]

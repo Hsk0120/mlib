@@ -348,6 +348,7 @@ class JointDeleteTest(NamespaceCase):
         self.assertUntouched()
 
     def test_empty_joints_delete_does_nothing(self):
+        """空のJointsのdeleteは、例外にならずジョイントもウェイトも変えない。"""
         Joints([]).delete()
         self.assertUntouched()
 

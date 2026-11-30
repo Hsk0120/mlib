@@ -140,6 +140,7 @@ class ReloadCommandsTest(unittest.TestCase):
     """一時パッケージを別プロセスで読み込み、公開 API と再読み込みを検証する。"""
 
     def test_explicit_commands_and_reload(self):
+        """一時フォルダーへ複製したmlibを別プロセスのmayapyで読み込み、コマンドの明示公開とreloadの検証スクリプトが終了コード0で通る。"""
         source = Path(__file__).resolve().parents[3]
         with tempfile.TemporaryDirectory(prefix="mlib_commands_") as directory:
             shutil.copytree(source, Path(directory) / "mlib", ignore=shutil.ignore_patterns("_docs", "_tools", "__tests__", "__pycache__"))

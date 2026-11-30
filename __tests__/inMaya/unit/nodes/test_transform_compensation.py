@@ -12,6 +12,7 @@ import mlib
 
 class CompensationTest(NamespaceCase):
     def test_pivot_translation_spaces_and_undo(self):
+        """setPivot(translation=True)はrotate・scaleのピボット補正をローカルとワールドで書け、getPivotで同じ値が読め、1回のUndoで戻る。"""
         parent = mlib.Node(self.make(text="parent"))
         parent.setRotate((12, 33, 8))
         parent.setScale((2, 3, 4))
@@ -35,6 +36,7 @@ class CompensationTest(NamespaceCase):
                     self.assertSequenceAlmostEqual(child.getPivot(ws=world, kind=kind, translation=True), (2, 4, 6))
 
     def test_compensation_offset_parent_and_joint(self):
+        """offsetParentMatrix・inheritsTransform・jointOrientがあっても、ワールドのピボット補正は書いた値のまま読める。"""
         parent = mlib.Node(self.make(text="parent"))
         parent.setRotate((12, 33, 8))
         parent.setScale((2, 3, 4))
@@ -56,6 +58,7 @@ class CompensationTest(NamespaceCase):
                         self.assertSequenceAlmostEqual(node.getPivot(ws=True, kind=kind, translation=True), (2, 4, 6))
 
     def test_shear_by_matches_function_set(self):
+        """setShear(relative=True)はMFnTransform.shearByと同じ値になり、値を返さず、1回のUndoで戻る。"""
         node = mlib.Node(self.make(text="value"))
         reference = mlib.Node(self.make(text="reference"))
         node.setShear((0.2, 0.4, 0.8))
@@ -69,6 +72,7 @@ class CompensationTest(NamespaceCase):
         self.assertUndoEmpty()
 
     def test_pivot_vectors_match_world_displacement(self):
+        """ワールドのピボット補正は、補正を書いたときのワールド位置の移動量と一致する(ジョイントのsegmentScaleCompensateの有無でも同じ)。"""
         parent = mlib.Node(self.make(text="parent"))
         parent.setScale((2, 3, 4))
         parent.setRotate((12, 33, 8))
@@ -93,6 +97,7 @@ class CompensationTest(NamespaceCase):
                         self.assertSequenceAlmostEqual(node.getPivot(worldSpace=True, kind=kind, translation=True), (2, 4, 6))
 
     def test_invalid_inputs_leave_channels(self):
+        """補正でkind="both"・NaNのシアーはValueError、getPivotへ位置でboolを渡すとTypeErrorで、Undoに何も残さない。"""
         node = mlib.Node(self.make())
         self.flushUndo()
         with self.assertRaises(ValueError):

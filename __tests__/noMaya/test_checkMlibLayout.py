@@ -634,6 +634,7 @@ class ModernPracticeLayoutTest(unittest.TestCase):
         self.assertEqual(calls, [1])
 
     def test_assert_fix_handles_multiline_and_no_message(self):
+        """rewrite_input_assertsは複数行でメッセージの無いassertを引数なしのValueErrorのraiseへ書き換える。"""
         source = self.source("def run(value):\n    assert (\n        value > 0\n    )\n    return value")
         fixed = layout.rewrite_input_asserts(source, [2], "ValueError")
         namespace = {}
@@ -643,6 +644,7 @@ class ModernPracticeLayoutTest(unittest.TestCase):
         self.assertEqual(raised.exception.args, ())
 
     def test_assert_fix_refuses_shared_lines_comments_and_unknown_selection(self):
+        """rewrite_input_assertsはほかの文と同じ行・コメントつきのassertと、空・存在しない行・対応しない例外型の指定をValueErrorで断る。"""
         for text in (
             "def run(value): assert value",
             "def run(value):\n    assert value; return value",
@@ -659,11 +661,13 @@ class ModernPracticeLayoutTest(unittest.TestCase):
                 layout.rewrite_input_asserts(source, lines, error)
 
     def test_enumerate_candidate_is_informational(self):
+        """range(len(nodes))で添字と要素を使うループはL041になり、L041は情報表示に含まれる。"""
         text = "for index in range(len(nodes)):\n    print(index, nodes[index])"
         self.assertIn("L041", self.codes(text))
         self.assertIn("L041", layout.INFORMATIONAL)
 
     def test_assert_fix_refuses_shadowed_exception_names(self):
+        """例外の名前が引数・代入・importで上書きされている場合、rewrite_input_assertsはValueErrorで断る。"""
         for text in (
             "def run(value, TypeError):\n    assert value",
             "TypeError = CustomError\ndef run(value):\n    assert value",
@@ -675,12 +679,14 @@ class ModernPracticeLayoutTest(unittest.TestCase):
                 layout.rewrite_input_asserts(source, [selected], "TypeError")
 
     def test_index_algorithms_and_updates_are_not_simple_enumeration(self):
+        """添字で書き込む・隣を読む・要素を使わない・範囲を縮めたループはL041にしない。"""
         for body in ("nodes[index] = index", "print(nodes[index + 1])", "print(index)", "nodes.append(nodes[index])", "del nodes[index]", "nodes[index] += 1"):
             with self.subTest(body=body):
                 self.assertNotIn("L041", self.codes("for index in range(len(nodes)):\n    " + body))
         self.assertNotIn("L041", self.codes("for index in range(len(nodes) - 1):\n    print(nodes[index])"))
 
     def test_assert_cli_requires_explicit_selection_and_keeps_bom_crlf(self):
+        """--fix-assertsは--lineが無いと終了コード2、無い行を含むと1で書き換えず、成功時はBOMとCRLFを保つ。"""
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "example.py"
             original = b'\xef\xbb\xbfdef run(value):\r\n    assert value > 0, "positive"\r\n    return value\r\n'

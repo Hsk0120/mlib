@@ -43,6 +43,7 @@ class SkinClusterTransferWeightsBatchTest(unittest.TestCase):
         cmds.select(clear=True)
 
     def test_restores_prior_selection_after_transfer(self):
+        """transferWeightsの後、呼ぶ前に選択していたメッシュが選択されたまま残る。"""
         cmds.select(self.mesh_transform, replace=True)
 
         self.skin.transferWeights([(self.child, self.root)])
@@ -50,6 +51,7 @@ class SkinClusterTransferWeightsBatchTest(unittest.TestCase):
         self.assertEqual(cmds.ls(sl=True, long=True), cmds.ls(self.mesh_transform, long=True))
 
     def test_restores_empty_selection_when_nothing_was_selected(self):
+        """何も選択していない状態でtransferWeightsを呼ぶと、後も選択は空のまま。"""
         cmds.select(clear=True)
 
         self.skin.transferWeights([(self.child, self.root)])
@@ -57,6 +59,7 @@ class SkinClusterTransferWeightsBatchTest(unittest.TestCase):
         self.assertEqual(cmds.ls(sl=True), [])
 
     def test_influences_still_include_both_joints_after_transfer(self):
+        """transferWeightsはウェイトを移すだけで、移した元と先のどちらもインフルエンスに残る。"""
         # transferWeights はウェイト移送のみを行い influence の削除はしない。
         self.skin.transferWeights([(self.child, self.root)])
 
@@ -83,11 +86,13 @@ class SkinClusterInfluenceTest(unittest.TestCase):
         cmds.select(clear=True)
 
     def test_has_influence_true_and_false(self):
+        """hasInfluenceはインフルエンスのジョイントでTrue、そうでない名前でFalseを返す。"""
         self.assertTrue(self.skin.hasInfluence(self.root))
         self.assertTrue(self.skin.hasInfluence(self.mid))
         self.assertFalse(self.skin.hasInfluence("mlibNotAnInfluence"))
 
     def test_transfer_weight_moves_weight_between_named_influences(self):
+        """transferWeightsは(元, 先)の組で指定したインフルエンスのウェイトを全頂点で移し、元のインフルエンスは外さない。"""
         self.skin.setWeights([self.root, self.mid], [0.0, 1.0], broadcast=True)
         self.assertEqual(list(self.skin.getWeights([self.root])), [0.0] * 8)
         self.assertEqual(list(self.skin.getWeights([self.mid])), [1.0] * 8)
@@ -100,6 +105,7 @@ class SkinClusterInfluenceTest(unittest.TestCase):
         self.assertIn(self.mid, [node.getName() for node in self.skin.getInfluences()])
 
     def test_remove_influence_drops_influence_from_skin_cluster(self):
+        """removeInfluencesは指定したジョイントをインフルエンスから外し、外したノードをNodesで返す。"""
         self.assertIn(self.mid, [node.getName() for node in self.skin.getInfluences()])
         removed = self.skin.removeInfluences(self.mid)
         # 戻り値は、外したノードの Nodes(mid は joint なので Joints)。
@@ -130,6 +136,7 @@ class SkinClustersBatchTest(unittest.TestCase):
         cmds.select(clear=True)
 
     def test_transfer_target_finds_nearest_influence_ancestor(self):
+        """Joint.getTransferTargetは、同じskinClusterのインフルエンスである最も近い祖先のジョイントを返す。"""
         mid_joint = Joint(self.mid)
         self.assertEqual(mid_joint.getTransferTarget(self.skin), Joint(self.root))
 
@@ -137,6 +144,7 @@ class SkinClustersBatchTest(unittest.TestCase):
         self.assertEqual(leaf_joint.getTransferTarget(self.skin), Joint(self.mid))
 
     def test_sorted_by_depth_orders_deepest_first(self):
+        """Joints.sortedByDepthは、階層の深いジョイントから順に並べて返す。"""
         joints = Joints([self.root, self.mid, self.leaf])
         ordered = [joint.getName() for joint in joints.sortedByDepth()]
         self.assertEqual(ordered, [self.leaf, self.mid, self.root])
@@ -160,6 +168,7 @@ class SkinClustersBatchTest(unittest.TestCase):
         self.assertEqual(list(self.skin.getWeights([self.root])), expected)
 
     def test_remove_influences_keeps_joint_node_but_drops_influence(self):
+        """removeInfluences(requireAncestor=False)はウェイトを残りへ移してインフルエンスを外し、ジョイントと階層は残す。"""
         self.skin.setWeights([self.root, self.mid, self.leaf], [0.0, 1.0, 0.0], broadcast=True)
 
         mid_joints = Joints([self.mid])
@@ -199,6 +208,7 @@ class SkinClusterExportImportWeightsTest(unittest.TestCase):
         cmds.select(clear=True)
 
     def test_export_then_import_round_trips_weights(self):
+        """exportWeightsで保存したウェイトをimportWeightsで元へ戻せて、importWeightsは1回のUndo・Redoで行き来する。"""
         self.skin.setWeights([self.root, self.child], [0.75, 0.25], broadcast=True)
         original_weights = list(self.skin.getWeights([self.root, self.child]))
 
@@ -214,6 +224,7 @@ class SkinClusterExportImportWeightsTest(unittest.TestCase):
         self.assertEqual(list(self.skin.getWeights([self.root, self.child])), original_weights)
 
     def test_set_weights_undo_redo_with_flat_values(self):
+        """setWeightsは頂点ごとに並べた1次元のウェイトを書き込み、1回のUndo・Redoで行き来する。"""
         joints = [self.root, self.child]
         before = list(self.skin.getWeights(joints))
         values = [value for i in range(8) for value in (i / 16.0, 0.25)]
@@ -225,6 +236,7 @@ class SkinClusterExportImportWeightsTest(unittest.TestCase):
         self.assertEqual(list(self.skin.getWeights(joints)), values)
 
     def test_partial_weights_and_tool_chunk(self):
+        """一部のインフルエンスだけのsetWeightsはほかの値を変えず、undoChunkの中の別の編集と合わせて1回のUndoで戻る。"""
         joints = [self.root, self.child]
         before = list(self.skin.getWeights(joints))
         with undoChunk("weightTool"):
@@ -241,6 +253,7 @@ class SkinClusterExportImportWeightsTest(unittest.TestCase):
         self.assertFalse(cmds.getAttr(self.mesh_transform + ".visibility"))
 
     def test_sparse_influence_indices(self):
+        """インフルエンスを外して番号が飛んだskinClusterでも、setWeightsは指定したジョイントへ書き込みUndoで戻る。"""
         extra = cmds.createNode("joint", parent=self.root)
         cmds.skinCluster(self.skin.getName(), edit=True, addInfluence=extra, weight=0)
         cmds.skinCluster(self.skin.getName(), edit=True, removeInfluence=self.child)
@@ -251,6 +264,7 @@ class SkinClusterExportImportWeightsTest(unittest.TestCase):
         self.assertEqual(list(self.skin.getWeights([self.root, extra])), before)
 
     def test_invalid_weights_do_not_partially_write(self):
+        """setWeightsは数の合わない値・NaN・無限大でValueErrorになり、ウェイトを途中まで書き込まない。"""
         joints = [self.root, self.child]
         before = list(self.skin.getWeights(joints))
         for values in ([0.5] * 3, [float("nan"), 1], [1, float("inf")]):
@@ -259,6 +273,7 @@ class SkinClusterExportImportWeightsTest(unittest.TestCase):
             self.assertEqual(list(self.skin.getWeights(joints)), before)
 
     def test_import_adds_removed_influence_back(self):
+        """importWeightsは、保存後に外されたインフルエンスを足し直してからウェイトを復元する。"""
         self.skin.setWeights([self.root, self.child], [0.75, 0.25], broadcast=True)
         self.skin.exportWeights(self.path)
         cmds.skinCluster(self.skin.getName(), edit=True, removeInfluence=self.child)
@@ -268,6 +283,7 @@ class SkinClusterExportImportWeightsTest(unittest.TestCase):
         self.assertEqual(list(self.skin.getWeights([self.root, self.child])), [0.75, 0.25] * 8)
 
     def test_import_raises_when_vertex_count_mismatch(self):
+        """importWeightsは、保存後にメッシュの頂点数が変わっているとValueError。"""
         self.skin.exportWeights(self.path)
         cmds.polyExtrudeFacet(self.mesh_transform + ".f[0]")
 
@@ -275,6 +291,7 @@ class SkinClusterExportImportWeightsTest(unittest.TestCase):
             self.skin.importWeights(self.path)
 
     def test_old_format_methods_are_removed(self):
+        """SkinClusterに以前のdumpWeights・loadWeightsが残っていない。"""
         self.assertFalse(hasattr(SkinCluster, "dumpWeights"))
         self.assertFalse(hasattr(SkinCluster, "loadWeights"))
 
@@ -297,6 +314,7 @@ class SkinClusterRedistributeWeightsTest(unittest.TestCase):
             cmds.delete(self.root)
 
     def test_redistribute_weights_applies_easing_and_keeps_each_vertex_normalized(self):
+        """redistributeWeightsは指定した頂点だけにcubicのイージングを掛けて正規化し、ほかの頂点は変えない。"""
         self.skin.setWeights([self.root, self.child], [0.75, 0.25], broadcast=True)
 
         self.skin.redistributeWeights([0, 3], curve="cubic")
@@ -319,6 +337,7 @@ class SkinClusterRedistributeWeightsTest(unittest.TestCase):
             self.assertAlmostEqual(weights[vertex * 2] + weights[vertex * 2 + 1], 1.0, places=9)
 
     def test_redistribute_weights_is_undoable(self):
+        """redistributeWeightsは1回のUndoで元のウェイトへ戻り、Redoでやり直せる。"""
         self.skin.setWeights([self.root, self.child], [0.75, 0.25], broadcast=True)
         before = list(self.skin.getWeights([self.root, self.child]))
 
@@ -332,6 +351,7 @@ class SkinClusterRedistributeWeightsTest(unittest.TestCase):
         self.assertEqual(list(self.skin.getWeights([self.root, self.child])), after)
 
     def test_redistribute_weights_empty_vertices_is_a_noop(self):
+        """redistributeWeightsへ空の頂点のlistを渡すと、ウェイトは変わらない。"""
         self.skin.setWeights([self.root, self.child], [0.75, 0.25], broadcast=True)
         before = list(self.skin.getWeights([self.root, self.child]))
 
@@ -340,6 +360,7 @@ class SkinClusterRedistributeWeightsTest(unittest.TestCase):
         self.assertEqual(list(self.skin.getWeights([self.root, self.child])), before)
 
     def test_redistribute_weights_accepts_every_curve_name(self):
+        """redistributeWeightsはeasing.CURVESのすべての名前を受け、linearは値を変えず、ほかは大きい側のウェイトを増やす。"""
         for curve in easing.CURVES:
             with self.subTest(curve=curve):
                 self.skin.setWeights([self.root, self.child], [0.75, 0.25], broadcast=True)
@@ -355,6 +376,7 @@ class SkinClusterRedistributeWeightsTest(unittest.TestCase):
                     self.assertGreater(weights[0], 0.75)
 
     def test_redistribute_weights_rejects_old_curve_name(self):
+        """redistributeWeightsは以前の曲線名sinusoidalでValueErrorになり、ウェイトは変わらない。"""
         self.skin.setWeights([self.root, self.child], [0.75, 0.25], broadcast=True)
         before = list(self.skin.getWeights([self.root, self.child]))
         with self.assertRaises(ValueError):
@@ -362,6 +384,7 @@ class SkinClusterRedistributeWeightsTest(unittest.TestCase):
         self.assertEqual(list(self.skin.getWeights([self.root, self.child])), before)
 
     def test_redistribute_weights_raises_for_unsupported_method_and_out_of_range_vertex(self):
+        """redistributeWeightsは無い曲線名でValueError、範囲外の頂点番号でIndexError。"""
         with self.assertRaises(ValueError):
             self.skin.redistributeWeights([0], curve="not_a_method")
         with self.assertRaises(ValueError):
@@ -371,6 +394,7 @@ class SkinClusterRedistributeWeightsTest(unittest.TestCase):
             self.skin.redistributeWeights([999], curve="cubic")
 
     def test_redistribute_weights_raises_type_error_for_non_string_method(self):
+        """redistributeWeightsはcurveがstrでない(None・3・list)とTypeErrorになり、ウェイトは変わらない。"""
         self.skin.setWeights([self.root, self.child], [0.75, 0.25], broadcast=True)
         before = list(self.skin.getWeights([self.root, self.child]))
 
@@ -382,6 +406,7 @@ class SkinClusterRedistributeWeightsTest(unittest.TestCase):
         self.assertEqual(list(self.skin.getWeights([self.root, self.child])), before)
 
     def test_redistribute_weights_keeps_zero_weight_influences_at_zero(self):
+        """redistributeWeightsはどの曲線でも、ウェイト0のインフルエンスを0のまま保つ。"""
         # どの曲線も ease(0) == 0 のため、効いていない influence に
         # ウェイトが新たに配られることはない。
         grandchild = cmds.createNode("joint", name="mlibSkinRedistributeGrandchild", parent=self.child)

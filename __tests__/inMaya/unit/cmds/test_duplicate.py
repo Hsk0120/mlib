@@ -247,6 +247,7 @@ class NodeDuplicateTest(NamespaceCase):
         super().tearDown()
 
     def test_returns_same_wrapper_type(self):
+        """Node.duplicateはtransform・joint・DGノード・locatorの親で、元と同じラッパー型の別のノードを返す。"""
         cases = (
             ("transform", mlib.createNode("transform", name=self.ns + ":xform"), "transform"),
             ("joint", mlib.getNode(self.root), "joint"),
@@ -262,6 +263,7 @@ class NodeDuplicateTest(NamespaceCase):
                 self.assertTrue(cmds.objExists(copied.getName(full=True)))
 
     def test_shape_returns_duplicated_shape(self):
+        """シェイプのduplicateは同じ型のシェイプを別の親の下の同じ並び順で返す。"""
         cmds.cluster(self.cube)
         shapes = cmds.listRelatives(self.cube, shapes=True, fullPath=True)
         for index, shape_name in enumerate(shapes):
@@ -276,6 +278,7 @@ class NodeDuplicateTest(NamespaceCase):
                 self.assertEqual(children[index], copied.getName(full=True))
 
     def test_name_suffix_and_flags(self):
+        """Node.duplicateは名前・suffix(子孫にも付く)・parentOnly(短縮名po)を受ける。"""
         root = mlib.getNode(self.root)
         named = root.duplicate(self.ns + ":copy")
         self.assertEqual(_short(named), "copy")
@@ -288,6 +291,7 @@ class NodeDuplicateTest(NamespaceCase):
         self.assertEqual(short.getChildren(), [])
 
     def test_undo_once(self):
+        """Node.duplicateは1回のUndoで複製したノードがすべて消える。"""
         node = mlib.getNode(self.root)
         before = set(cmds.ls(long=True))
         self.flushUndo()
@@ -297,6 +301,7 @@ class NodeDuplicateTest(NamespaceCase):
         self.assertEqual(set(cmds.ls(long=True)), before)
 
     def test_invalid_inputs(self):
+        """削除したノードのduplicateはRuntimeError、parentOnlyとpoの同時指定・文字列でないsuffixはTypeError、空白を含むsuffixはValueErrorで何も作らない。"""
         node = mlib.createNode("transform", name=self.ns + ":gone")
         cmds.delete(node.getName(full=True))
         with self.assertRaisesRegex(RuntimeError, "のため、複製はできません"):
@@ -318,6 +323,7 @@ class DuplicateRefusedTest(NamespaceCase):
     PREFIX = "mlibDuplicateRefused_"
 
     def test_internal_node(self):
+        """複製できないtime1をmlib.duplicateへ渡すとRuntimeErrorで、timeノードは増えない。"""
         before = cmds.ls(type="time")
         with self.assertRaises(RuntimeError):
             mlib.duplicate("time1")

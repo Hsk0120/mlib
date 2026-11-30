@@ -18,6 +18,7 @@ class NameMappingTest(unittest.TestCase):
     """名前の変換の順序。"""
 
     def test_order_and_priority(self):
+        """convertはnameMapをreplaceより優先し、namespaceMapと組み合わせてパスの各階層にも適用する。"""
         mapping = NameMapping(nameMap={"arm_L_jnt": "leftArm"}, replace=[("_L_", "_R_")], namespaceMap={"chrA": "chrB"})
         self.assertEqual(mapping.convert("chrA:arm_L_jnt"), "chrB:leftArm")
         self.assertEqual(mapping.convert("chrA:leg_L_jnt"), "chrB:leg_R_jnt")
@@ -25,6 +26,7 @@ class NameMappingTest(unittest.TestCase):
         self.assertEqual(mapping._apply_path("|chrA:root|chrA:arm_L_jnt"), "|chrB:root|chrB:leftArm")
 
     def test_namespaces(self):
+        """namespaceMapは名前空間の追加・除去・入れ子への置き換えができ、指定なしのNameMappingは名前を変えない。"""
         mapping = NameMapping(namespaceMap={"": "chrB", ":chrA:": "", "chrC": "x:y"})
         self.assertEqual(mapping.convert("root"), "chrB:root")
         self.assertEqual(mapping.convert("chrA:root"), "root")
@@ -33,6 +35,7 @@ class NameMappingTest(unittest.TestCase):
         self.assertEqual(NameMapping().convert("a:b"), "a:b")
 
     def test_invalid(self):
+        """NameMappingは型の違う対応表でTypeError、要素数の足りない・空文字列のreplaceでValueError、文字列以外のconvertはTypeError。"""
         for kwargs, error in (
             ({"nameMap": []}, TypeError),
             ({"replace": "ab"}, TypeError),

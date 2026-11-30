@@ -35,6 +35,7 @@ class ReferenceTest(NamespaceCase):
         self.joint_b = cmds.createNode("joint", name=self.other + ":arm", parent=self.root_b)
 
     def test_node_ref(self):
+        """NodeRef.captureは名前・型・DAGパスを記録してJSONを往復でき、resolveはnamespaceMapで別の名前空間のノードを返し、無い名前空間はNoneになる。"""
         ref = NodeRef.capture(self.joint)
         self.assertEqual(ref.name, self.name("arm"))
         self.assertEqual(ref.type, "joint")
@@ -46,6 +47,7 @@ class ReferenceTest(NamespaceCase):
         self.assertIsNone(ref.resolve(NameMapping(namespaceMap={self.ns: "missingNs"})))
 
     def test_node_ref_type_and_ambiguity(self):
+        """NodeRef.resolveは型が違うとNone、同じ名前が2つあるときはDAGパスで1つに決め、DAGパスが無ければNoneを返す。"""
         ref = NodeRef.capture(self.joint)
         full = cmds.ls(self.joint, long=True)[0]
         wrong_type = NodeRef(ref.name, dagPath=ref.dagPath, type="transform")
@@ -56,6 +58,7 @@ class ReferenceTest(NamespaceCase):
         self.assertTrue(cmds.objExists(twin))
 
     def test_plug_ref(self):
+        """PlugRef.captureはロング名のアトリビュートパスを記録して辞書を往復でき、resolveはnamespaceMapで別の名前空間のPlugを返し、無いアトリビュートはNoneになる。"""
         node = mlib.getNode(self.joint)
         ref = PlugRef.capture(node.getPlug("tx"))
         self.assertEqual(ref.attribute, "translateX")

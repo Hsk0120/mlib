@@ -101,6 +101,7 @@ class QueryTest(_PoseCase):
     """メンバーと保存マトリクスの照会。"""
 
     def test_members_match_cmds(self):
+        """getMembersはcmds.dagPoseのmembersと同じノードをNodesで返し、getMemberIndicesはmembersの論理番号と一致する。"""
         pose = self.save(self.root, self.mid, self.tip)
         members = pose.getMembers()
         self.assertIsInstance(members, mlib.Nodes)
@@ -114,6 +115,7 @@ class QueryTest(_PoseCase):
             self.assertEqual(pose.getMemberIndices(member.getName(full=True)), index)
 
     def test_indices_skip_disconnected_elements(self):
+        """membersの接続を外した要素は、getMemberIndicesとgetMembersの結果に含まれない。"""
         pose = self.save(self.root, self.mid, self.tip)
         index = pose.getMemberIndices(self.mid)
         source = cmds.listConnections(f"{pose.getName(full=True)}.members[{index}]", source=True, destination=False, plugs=True)[0]
@@ -122,6 +124,7 @@ class QueryTest(_PoseCase):
         self.assertEqual([m.getName(full=True) for m in pose.getMembers()], [self.root, self.tip])
 
     def test_get_matrix_matches_stored_values(self):
+        """getMatrixは保存済みのxformMatrix(worldSpace=TrueならworldMatrix)をMatrixで返し、戻り値を書き換えてもポーズは変わらない。"""
         cmds.setAttr(self.mid + ".rz", 25)
         pose = self.save(self.root, self.mid)
         cmds.setAttr(self.mid + ".rz", 70)
@@ -139,6 +142,7 @@ class QueryTest(_PoseCase):
         self.assertEqual(self.pose_state(pose), before)
 
     def test_bind_pose_and_skin_clusters(self):
+        """通常のポーズはisBindPoseがFalseでgetSkinClustersが空、skinClusterのバインドポーズはTrueでそのSkinClusterを返す。"""
         pose = self.save(self.root, self.mid)
         self.assertIs(pose.isBindPose(), False)
         self.assertEqual(pose.getSkinClusters(), [])
@@ -152,6 +156,7 @@ class QueryTest(_PoseCase):
         self.assertIsInstance(skins[0], mlib.SkinCluster)
 
     def test_query_errors(self):
+        """メンバーでないノードの照会はValueError、worldSpaceがbool以外や番号がfloatはTypeError、削除済みのポーズの照会はRuntimeErrorになる。"""
         pose = self.save(self.root, self.mid)
         with self.assertRaises(ValueError):
             pose.getMemberIndices(self.free)
@@ -172,6 +177,7 @@ class AtPoseTest(_PoseCase):
     """Maya の atPose 照会と同じ判定。"""
 
     def test_at_pose_follows_maya(self):
+        """getNotAtPoseはcmds.dagPoseのatPoseと同じノードをNodesで返し、restoreの後は空になる。"""
         pose = self.save(self.root, self.mid, self.tip)
         # ポーズどおりかは、getNotAtPose が空かどうかで確かめる(isAtPose は無い)。
         self.assertFalse(hasattr(type(pose), "isAtPose"))
@@ -212,6 +218,7 @@ class EditTest(_PoseCase):
         self.assertEqual(self.pose_state(pose), before)
 
     def test_add_members(self):
+        """addMembersは値を返さず現在の姿勢でメンバーを足して1回のUndoで戻り、既存のメンバーを渡しても保存した姿勢を変えない。"""
         pose = self.save(self.root, self.mid)
         result = self.assert_one_undo(pose, lambda: pose.addMembers(mlib.getNode(self.free), [mlib.getNode(self.xform)]))
         self.assertIsNone(result)
@@ -226,6 +233,7 @@ class EditTest(_PoseCase):
         self.assertEqual(self.pose_state(pose), before)
 
     def test_add_members_rejects(self):
+        """addMembersは、対象なし・空のlist・シェイプでValueError、intやPlugでTypeErrorになり、ポーズを変えない。"""
         pose = self.save(self.root, self.mid)
         shape = cmds.polyCube(name=self.ns + ":cube")[0]
         shape = cmds.listRelatives(shape, shapes=True, fullPath=True)[0]
@@ -236,6 +244,7 @@ class EditTest(_PoseCase):
         self.assert_rejected(pose, TypeError, lambda: pose.addMembers(mlib.getNode(self.free).getPlug("tx")))
 
     def test_remove_members(self):
+        """removeMembersは値を返さず指定したメンバーだけをポーズから外し、ノードは残り、1回のUndoで戻る。"""
         pose = self.save(self.root, self.mid, self.tip, self.free)
         result = self.assert_one_undo(pose, lambda: pose.removeMembers([self.free]))
         self.assertIsNone(result)
@@ -251,6 +260,7 @@ class EditTest(_PoseCase):
         self.assertFalse({self.root, self.free} & self.raw_members(pose))
 
     def test_remove_members_rejects(self):
+        """removeMembersは、対象なしとメンバーでないノードを含む指定でValueError、ノード以外でTypeErrorになり、何も外さない。"""
         pose = self.save(self.root, self.mid)
         self.assert_rejected(pose, ValueError, lambda: pose.removeMembers())
         # 未所属が 1 件でも含まれれば、所属している mid も外さない。
@@ -258,6 +268,7 @@ class EditTest(_PoseCase):
         self.assert_rejected(pose, TypeError, lambda: pose.removeMembers(self.mid, object()))
 
     def test_reset_subset(self):
+        """resetにメンバーを渡すと、そのメンバーの保存した姿勢だけを現在の値へ更新し、ほかのメンバーは変えず、1回のUndoで戻る。"""
         pose = self.save(self.root, self.mid, self.tip)
         tip_before = pose.getMatrix(self.tip, worldSpace=True)
         cmds.setAttr(self.mid + ".rz", 30)
@@ -271,6 +282,7 @@ class EditTest(_PoseCase):
         self.assertNotIn(self.mid, self.raw_not_at_pose(pose))
 
     def test_reset_all(self):
+        """引数なしのresetは、すべてのメンバーの保存した姿勢を現在のワールドのマトリクスへ更新し、1回のUndoで戻る。"""
         pose = self.save(self.root, self.mid, self.tip)
         cmds.setAttr(self.mid + ".rz", 30)
         cmds.setAttr(self.root + ".tx", 2)
@@ -280,6 +292,7 @@ class EditTest(_PoseCase):
             self.assert_matrix(pose.getMatrix(member, worldSpace=True), cmds.getAttr(member + ".worldMatrix[0]"))
 
     def test_reset_rejects(self):
+        """resetは、空のlistとメンバーでないノードを含む指定でValueError、ノード以外でTypeErrorになり、ポーズを変えない。"""
         pose = self.save(self.root, self.mid)
         cmds.setAttr(self.mid + ".rz", 30)
         self.assert_rejected(pose, ValueError, lambda: pose.reset([]))
@@ -292,6 +305,7 @@ class MergeTest(_PoseCase):
     """merge の統合・削除・競合・Undo。"""
 
     def test_merge_two_poses(self):
+        """mergeは統合元のメンバー・保存マトリクス・親子関係を引き継ぎ、deleteSourcesに従って統合元を消し、1回のUndoで戻る。"""
         other_root, other_child = self.chain("oRoot", "oChild", x=5.0)
         for deleteSources in (True, False):
             with self.subTest(deleteSources=deleteSources):
@@ -317,6 +331,7 @@ class MergeTest(_PoseCase):
                 self.assertEqual(cmds.objExists(source_name), not deleteSources)
 
     def test_merge_conflict_and_current_pose(self):
+        """同じメンバーの保存した姿勢が食い違うmergeはValueErrorで何も変えず、currentPose=Trueなら現在の姿勢で統合する。"""
         target = self.save(self.root, self.mid, name="target")
         cmds.setAttr(self.mid + ".rz", 40)
         source = self.save(self.mid, self.tip, name="source")
@@ -331,6 +346,7 @@ class MergeTest(_PoseCase):
         self.assertFalse(target.getNotAtPose())
 
     def test_merge_skin_bind_poses(self):
+        """2つのskinClusterのバインドポーズをmergeすると、統合元は消えて両方のskinClusterが統合先を指し、Undoで元に戻る。"""
         other_root, other_child = self.chain("oRoot", "oChild", x=5.0)
         mesh_a = cmds.polyCube(name=self.ns + ":meshA")[0]
         mesh_b = cmds.polyCube(name=self.ns + ":meshB")[0]
@@ -349,6 +365,7 @@ class MergeTest(_PoseCase):
         self.assertEqual(skin_b.getBindPose().getName(full=True), name_b)
 
     def test_merge_rejects(self):
+        """mergeは、bool以外のフラグやノード以外でTypeError、空のlist・DagPose以外・バインドポーズ・自身だけの指定でValueErrorになり、何も変えない。"""
         target = self.save(self.root, self.mid, name="target")
         source = self.save(self.free, name="source")
         bind = self.save(self.xform, name="bind", bindPose=True)
@@ -382,6 +399,7 @@ class SkinResetBindPoseTest(_PoseCase):
         return mlib.getNode(name)
 
     def test_reset_bind_pose(self):
+        """resetBindPoseは値を返さずバインドポーズを現在の姿勢へ更新し、bindPreMatrixとウェイトは変えず、UndoとRedoができる。"""
         skin = self.make_skin()
         pose = skin.getBindPose()
         name = skin.getName(full=True)
@@ -406,6 +424,7 @@ class SkinResetBindPoseTest(_PoseCase):
         self.assertEqual(self.pose_state(pose), after)
 
     def test_reset_bind_pose_errors(self):
+        """resetBindPoseは、インフルエンスがバインドポーズのメンバーでないとValueError、バインドポーズが未接続だとRuntimeErrorになる。"""
         skin = self.make_skin()
         pose = skin.getBindPose()
         cmds.dagPose(self.mid, remove=True, name=pose.getName(full=True))

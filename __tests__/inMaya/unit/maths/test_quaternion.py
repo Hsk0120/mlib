@@ -267,6 +267,7 @@ class QuaternionTest(_Case):
     """Quaternion の追加メソッド。"""
 
     def test_length_and_safe_log(self):
+        """lengthSqは4成分の2乗の和で、safeLogはwが負の回転でも短い側の角度(30度)の対数を返し、自身を変えない。"""
         q = Quaternion(1.0, 2.0, 2.0, 4.0)
         self.assertAlmostEqual(q.lengthSq(), 25.0)
         rotation = Quaternion.fromAxisAngle((0, 0, 1), math.radians(300))
@@ -277,6 +278,7 @@ class QuaternionTest(_Case):
         self.assertLess(rotation.w, 0.0)
 
     def test_roll_bend_single_axis(self):
+        """1軸だけの回転のasRollBendはその軸の成分だけに角度を返し、既定の単位はラジアン。"""
         rx = Quaternion.fromAxisAngle((1, 0, 0), 40, unit="deg")
         self.assertSequenceAlmostEqual(rx.asRollBend(unit="deg"), (40.0, 0.0, 0.0))
         ry = Quaternion.fromAxisAngle((0, 1, 0), 30, unit="deg")
@@ -290,6 +292,7 @@ class QuaternionTest(_Case):
         self.assertSequenceAlmostEqual(rx.asRollBend(aimAxis="y", upAxis="z", unit="deg"), (0.0, 0.0, 40.0))
 
     def test_roll_bend_round_trip(self):
+        """fromRollBendとasRollBendは軸の組ごとに往復で一致し、不正な軸・値・単位はValueErrorかTypeError。"""
         for aim, up in (("x", "y"), ("-y", "x"), ("z", "-x")):
             for angles in ((10.0, 20.0, -30.0), (-170.0, 60.0, 45.0), (0.0, -80.0, 10.0)):
                 with self.subTest(aim=aim, up=up, angles=angles):

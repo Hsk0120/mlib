@@ -171,6 +171,7 @@ class IkHandleLockedPreferredAngleTest(_SpecCase):
     """preferredAngleがロックされたjointは記録を飛ばし、作成とUndoはできる。"""
 
     def test_locked_preferred_angle(self):
+        """preferredAngleがロックされたジョイントがあってもcreateIkHandleは値を変えずに作成でき、Undoでハンドルが消える。"""
         start, middle, end = self.chain(("a", (0, 0, 0)), ("b", (1, 1, 0)), ("c", (2, 0, 0)))
         cmds.setAttr(middle + ".preferredAngle", lock=True)
         before = cmds.getAttr(middle + ".preferredAngle")

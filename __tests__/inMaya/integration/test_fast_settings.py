@@ -26,6 +26,7 @@ class FastSettingsTest(NamespaceCase):
         return name
 
     def test_rotate_order_fast_matches_normal(self):
+        """setRotateOrderのfastはUndoに残らず、rotateOrder・rotate・マトリクスが通常の経路と同じになる。"""
         cases = itertools.product(("transform", "joint"), range(6), range(6), (True, False))
         for kind, start, order, preserve in cases:
             with self.subTest(kind=kind, start=start, order=order, preserve=preserve):
@@ -42,6 +43,7 @@ class FastSettingsTest(NamespaceCase):
                 self.assertSequenceAlmostEqual(cmds.xform(fast, query=True, matrix=True), cmds.xform(normal, query=True, matrix=True), places=6)
 
     def test_rotate_order_check_rejects_before_writing(self):
+        """setRotateOrderのcheck=Trueは、ロックがあれば何も書き換えずRuntimeError。fast・checkがbool以外ならTypeError。"""
         for fast, locked in itertools.product((False, True), ("rotateOrder", "rotateY")):
             with self.subTest(fast=fast, locked=locked):
                 name = self.transform()
@@ -57,6 +59,7 @@ class FastSettingsTest(NamespaceCase):
                 mlib.getNode(self.transform()).setRotateOrder("zxy", preserve=True, **{flag: 1})
 
     def test_degrees_of_freedom(self):
+        """setDegreesOfFreedomは通常ならUndoで戻り、fastはUndoに残らず、check=Trueはロックがあれば何も変えずRuntimeError。"""
         for fast in (False, True):
             with self.subTest(fast=fast):
                 joint = mlib.getNode(self.transform("joint"))
@@ -76,6 +79,7 @@ class FastSettingsTest(NamespaceCase):
                 self.assertEqual(joint.getDegreesOfFreedom(), before)
 
     def test_influence_locked(self):
+        """setInfluenceLocked・setInfluencesLockedはfastでも同じ状態になり、check=Trueはロックがあれば何も変えずRuntimeError。"""
         cmds.select(clear=True)
         root = mlib.getNode(self.make("joint", "root#"))
         child = mlib.getNode(self.make("joint", "child#", parent=root.getName(full=True)))

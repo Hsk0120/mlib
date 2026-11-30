@@ -74,6 +74,7 @@ class LatticePointTest(_Case):
     """LatticePoint・LatticePoints。"""
 
     def test_index_names_positions(self):
+        """LatticePointのs・t・uの番号と通し番号・名前・位置がcmdsと一致し、範囲外はIndexError、成分の数の違いはValueError。"""
         shape = self.lattice((2, 3, 4))
         name = shape.getName(full=True)
         points = LatticePoints(shape)
@@ -99,6 +100,7 @@ class LatticePointTest(_Case):
                     LatticePoint(shape, index)
 
     def test_write_undo_fast(self):
+        """setPositionは1回のUndoで戻り、fastはUndoに残らず、ラティスを削除したあとのgetPositionはRuntimeError。"""
         shape = self.lattice((2, 2, 2))
         name = shape.getName(full=True)
         points = LatticePoints(shape, [(0, 0, 0), (1, 1, 1)])

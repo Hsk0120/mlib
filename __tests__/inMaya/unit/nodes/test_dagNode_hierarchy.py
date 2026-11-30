@@ -82,6 +82,7 @@ class GetRootTest(HierarchyFixture):
                 self.assertEqual(result.getName(full=True), "|" + self.root)
 
     def test_world_level_returns_self(self):
+        """ワールド直下のノードのgetRootは自身を返す。"""
         node = Node(self.root)
         self.assertIs(node.getRoot(), node)
 
@@ -119,6 +120,7 @@ class GetSiblingsTest(HierarchyFixture):
         self.assertEqual([node.getName(full=True) for node in Node(instance).getSiblings()], [])
 
     def test_invalid_node_returns_empty(self):
+        """削除したノードのgetSiblingsは空を返す。"""
         node = Node(self.leaf2)
         cmds.delete(self.leaf2)
         self.assertEqual(node.getSiblings(), [])
@@ -154,6 +156,7 @@ class GetBoundingBoxTest(HierarchyFixture):
                 self.assertBox(Node(name).getBoundingBox(worldSpace=True), expected)
 
     def test_flag_validation(self):
+        """getBoundingBoxのworldSpaceがbool以外(1・文字列)ならTypeError。"""
         node = Node(self.leaf)
         with self.assertRaises(TypeError):
             node.getBoundingBox(1)
@@ -161,6 +164,7 @@ class GetBoundingBoxTest(HierarchyFixture):
             node.getBoundingBox(worldSpace="yes")
 
     def test_invalid_node_raises(self):
+        """削除したノードのgetBoundingBoxはRuntimeError。"""
         node = Node(self.leaf2)
         cmds.delete(self.leaf2)
         with self.assertRaises(RuntimeError):
@@ -221,6 +225,7 @@ class ShowHideTest(HierarchyFixture):
                 self.assertTrue(cmds.undoInfo(query=True, undoQueueEmpty=True))
 
     def test_fast_validation(self):
+        """setVisibilityはfast・checkがbool以外、またはfastを位置で渡すとTypeErrorで、表示の状態を変えない。"""
         node = Node(self.leaf)
         for state in (True, False):
             with self.subTest(state=state):
@@ -235,23 +240,27 @@ class ShowHideTest(HierarchyFixture):
 
 class GetShapeContractTest(HierarchyFixture):
     def test_shape_returns_self_regardless_of_arguments(self):
+        """ShapeのgetShapeは、index・intermediatesの指定によらず自身を返す。"""
         shape = Node(self.leaf_shape)
         for flags in ({}, {"index": 5}, {"index": 3, "intermediates": True}):
             with self.subTest(flags=flags):
                 self.assertIs(shape.getShape(**flags), shape)
 
     def test_transform_out_of_range_is_none(self):
+        """TransformのgetShapeは、範囲外のindexならNone、index=0なら最初のシェイプを返す。"""
         self.assertIsNone(Node(self.leaf).getShape(index=5))
         self.assertEqual(Node(self.leaf).getShape(index=0).getName(full=True), self.leaf_shape)
 
 
 class RemovedNamesTest(HierarchyFixture):
     def test_removed_from_classes(self):
+        """削除したメソッド(dagFn・getParentPathなど)はDagNodeのクラスに無い。"""
         for name in REMOVED_DAG_METHODS:
             with self.subTest(name=name):
                 self.assertFalse(hasattr(DagNode, name))
 
     def test_removed_from_instances(self):
+        """削除したメソッド(dagFn・getParentPathなど)をノードから取り出すとAttributeError。"""
         node = Node(self.leaf)
         for name in REMOVED_DAG_METHODS:
             with self.subTest(name=name):

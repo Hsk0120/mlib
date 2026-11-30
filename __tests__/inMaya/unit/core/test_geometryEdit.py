@@ -79,6 +79,7 @@ class LockedControlPointsTest(NamespaceCase):
     PREFIX = "mlibGeometryEditLocked_"
 
     def test_locked_control_points_are_refused(self):
+        """controlPointsをロックしたNURBS曲面では、require_control_points_unlockedとCVのsetPositionがRuntimeErrorになり位置は変わらない。"""
         surface = cmds.nurbsPlane(name=self.name("plane"), constructionHistory=False)[0]
         shape = cmds.listRelatives(surface, shapes=True, fullPath=True)[0]
         before = cmds.pointPosition(surface + ".cv[0][0]", local=True)

@@ -47,9 +47,11 @@ class GeometryIndexTest(_Case):
     """2つ目の形状の頂点を、geometryIndexで読み書きできる。"""
 
     def test_index_of_second_shape(self):
+        """getGeometryIndicesは、後から足した2つ目の形状(平面)で1を返す。"""
         self.assertEqual(self.index, 1)
 
     def test_get_weights_matches_skin_percent(self):
+        """geometryIndexを指定したgetWeightsは、2つ目の形状の頂点のウェイトをcmds.skinPercentと同じ値で返す。"""
         rows = self.skin.getWeights(self.joints, rows=True, geometryIndex=self.index)
         self.assertEqual(len(rows), 4)
         for vertex, row in enumerate(rows):
@@ -58,6 +60,7 @@ class GeometryIndexTest(_Case):
         self.assertListAlmostEqual(list(values.values()), self.percent(self.plane, 2))
 
     def test_set_weights_on_second_shape(self):
+        """geometryIndexを指定したsetWeightsは、verticesでもvertexでも2つ目の形状の頂点へ書き込む。"""
         vertices = mlib.ls(f"{self.plane}.vtx[1:2]")
         self.skin.setWeights(self.joints, [0.25, 0.75], vertices=vertices, broadcast=True, geometryIndex=self.index)
         for vertex in (1, 2):
@@ -66,11 +69,13 @@ class GeometryIndexTest(_Case):
         self.assertListAlmostEqual(self.percent(self.plane, 3), [0.4, 0.6])
 
     def test_weight_list_is_shared(self):
+        """2つ目の形状の頂点へ書いたウェイトは、weightListを共有する1つ目の形状の同じ番号の頂点にも現れる。"""
         # Mayaのskinクラスタは形状どうしでweightListを共有するため、同じ番号の頂点は同じウェイトになる。
         self.skin.setWeights({self.joints[0]: 0.1, self.joints[1]: 0.9}, vertex=1, normalize=True, geometryIndex=self.index)
         self.assertListAlmostEqual(self.percent(self.cube, 1), [0.1, 0.9])
 
     def test_vertices_of_other_shape_are_rejected(self):
+        """getWeightsはgeometryIndexと違う形状の頂点でValueError、その形状の範囲外の頂点番号でIndexError。"""
         with self.assertRaises(ValueError):
             self.skin.getWeights(self.joints, vertices=mlib.ls(f"{self.cube}.vtx[0]"), geometryIndex=self.index)
         with self.assertRaises(ValueError):
@@ -79,10 +84,12 @@ class GeometryIndexTest(_Case):
             self.skin.getWeights(self.joints, vertices=[4], geometryIndex=self.index)
 
     def test_first_shape_index_is_same_as_default(self):
+        """1つ目の形状のgeometryIndexを指定したgetWeightsは、指定しない場合と同じ値を返す。"""
         first = self.skin.getGeometryIndices(self.cube)
         self.assertEqual(list(self.skin.getWeights(self.joints, geometryIndex=first)), list(self.skin.getWeights(self.joints)))
 
     def test_invalid_index(self):
+        """getWeights・setWeights・smoothWeightsは、geometryIndexがintでないとTypeError、範囲外ならIndexError。"""
         for value, error in ((True, TypeError), (1.0, TypeError), ("1", TypeError), (5, IndexError), (-1, IndexError)):
             with self.subTest(value=value):
                 with self.assertRaises(error):
@@ -93,6 +100,7 @@ class GeometryIndexTest(_Case):
                     self.skin.smoothWeights(vertices=[0], geometryIndex=value)
 
     def test_one_undo_and_fast(self):
+        """geometryIndexを指定したsetWeightsは1回のUndoで戻り、fast=Trueは同じ値を書いてUndoに残らない。"""
         before = [self.percent(self.plane, vertex) for vertex in range(4)]
         self.skin.setWeights(self.joints, [0.3, 0.7], vertices=[0, 3], broadcast=True, geometryIndex=self.index)
         self.assertListAlmostEqual(self.percent(self.plane, 3), [0.3, 0.7])
@@ -104,6 +112,7 @@ class GeometryIndexTest(_Case):
         self.assertFalse(cmds.undoInfo(query=True, undoName=True))
 
     def test_smooth_weights_on_second_shape(self):
+        """geometryIndexを指定したsmoothWeightsは2つ目の形状の頂点をならし、選択を保ち、1回のUndoで戻る。"""
         self.skin.setWeights({self.joints[0]: 1.0}, vertex=0, normalize=True, geometryIndex=self.index)
         self.skin.setWeights({self.joints[1]: 1.0}, vertex=1, normalize=True, geometryIndex=self.index)
         selection = cmds.ls(f"{self.cube}.vtx[5]")

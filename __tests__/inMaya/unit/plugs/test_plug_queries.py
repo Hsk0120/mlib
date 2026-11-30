@@ -27,6 +27,7 @@ class PlugQueriesTest(NamespaceCase):
             mlib.Plugs([plug]).getNames(full=True, removeNamespace=True)
 
     def test_descendants_preserve_order_and_sparse_elements(self):
+        """getDescendantsは番号の飛んだマルチアトリビュートの要素を番号順・子の定義順で返し、levelsがboolならTypeError、負ならValueError。"""
         node = mlib.Node(self.make())
         cmds.addAttr(str(node), longName="nested", attributeType="compound", numberOfChildren=2, multi=True)
         cmds.addAttr(str(node), longName="first", attributeType="double", parent="nested")
@@ -48,6 +49,7 @@ class PlugQueriesTest(NamespaceCase):
             parent.getDescendants(levels=-1)
 
     def test_timed_scalar_vector_matrix_and_context_restore(self):
+        """timeを指定したgetは数値・ベクトル・マトリクスをその時間の値で返し、現在の時間・評価コンテキスト・Undoを変えない。"""
         node = mlib.Node(self.make())
         old_time = cmds.currentTime(query=True)
         try:
@@ -81,6 +83,7 @@ class PlugQueriesTest(NamespaceCase):
             cmds.currentTime(old_time)
 
     def test_timed_compound_units_and_unsupported(self):
+        """timeを指定したコンパウンドアトリビュートのgetは子の値を返し、messageアトリビュートはNotImplementedError。"""
         node = mlib.Node(self.make())
         cmds.addAttr(str(node), longName="data", attributeType="compound", numberOfChildren=2)
         cmds.addAttr(str(node), longName="number", attributeType="double", parent="data")
@@ -95,6 +98,7 @@ class PlugQueriesTest(NamespaceCase):
         self.assertTrue(om2.MDGContext.current().isNormal())
 
     def test_timed_get_restores_outer_evaluation_context(self):
+        """外側の評価コンテキストの中でtimeを指定したgetを呼んでも、例外のときも含めて外側のコンテキストへ戻る。"""
         node = mlib.Node(self.make())
         cmds.setKeyframe(str(node), attribute="tx", time=1, value=2, inTangentType="linear", outTangentType="linear")
         cmds.setKeyframe(str(node), attribute="tx", time=11, value=12, inTangentType="linear", outTangentType="linear")
@@ -111,6 +115,7 @@ class PlugQueriesTest(NamespaceCase):
             previous.makeCurrent()
 
     def test_descendants_of_uncreated_multi_element_do_not_materialize_it(self):
+        """まだ無いマルチアトリビュートの要素のgetDescendantsは子を返すが、その要素を作らずUndoにも残さない。"""
         node = mlib.Node(self.make())
         cmds.addAttr(str(node), longName="items", attributeType="double3", multi=True)
         for name in ("itemX", "itemY", "itemZ"):
@@ -123,6 +128,7 @@ class PlugQueriesTest(NamespaceCase):
         self.assertUndoEmpty()
 
     def test_range_moves_past_old_limits_and_undo(self):
+        """setRangeは古い範囲の外へも移せて値を返さず、1回のUndo・Redoで戻り、最小と最大をNoneにすると範囲を外せる。"""
         node = mlib.Node(self.make())
         plug = node.addAttr("amount", attributeType="double")
         self.assertEqual(plug.getRange(), (None, None))
@@ -139,6 +145,7 @@ class PlugQueriesTest(NamespaceCase):
         self.assertEqual(plug.getRange(), (None, None))
 
     def test_soft_range_and_prevalidation(self):
+        """soft=Trueの範囲を読み書きでき、最小と最大の逆転・無限大はValueError、片側だけのsoftはNotImplementedErrorで、範囲は変わらない。"""
         node = mlib.Node(self.make())
         plug = node.addAttr("amount", attributeType="double")
         plug.setRange(1, 4, soft=True)
@@ -154,6 +161,7 @@ class PlugQueriesTest(NamespaceCase):
         self.assertUndoEmpty()
 
     def test_range_angle_and_time_units(self):
+        """角度アトリビュートの範囲は度が既定でunitにradも指定でき、時間アトリビュートの範囲はtimeUnitにsecを指定して読み書きできる。"""
         node = mlib.Node(self.make())
         angle = node.addAttr("angle", attributeType="doubleAngle")
         angle.setRange(-90, 180)
@@ -164,6 +172,7 @@ class PlugQueriesTest(NamespaceCase):
         self.assertSequenceAlmostEqual(clock.getRange(timeUnit="sec"), (1, 2))
 
     def test_dirty_and_evaluate(self):
+        """isDirtyはcmds.isDirtyと一致し、setDirtyのあとはTrueになり、evaluateのあとのgetは計算した値を返す。"""
         node = mlib.Node(self.make("multiplyDivide"))
         node.input1X.set(2)
         node.input2X.set(3)

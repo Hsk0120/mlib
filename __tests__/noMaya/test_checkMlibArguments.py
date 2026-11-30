@@ -176,31 +176,38 @@ class ArgumentCheckTest(unittest.TestCase):
         return [violation.code for violation in tool.check(tool.collect(self.root))]
 
     def test_keyword_name_received_by_position_is_reported(self):
+        """表でキーワード専用と決めた名前を既定値つきの位置引数で受けると、A001を報告する。"""
         tool.ARGUMENTS["kind"] = Argument("種類", kind="keyword", default=tool.VARIES, reason="種類ごと")
         self.assertEqual(self.codes(KEYWORD_AS_POSITIONAL), ["A001"])
 
     def test_kind_allowance_removes_the_report(self):
+        """kindAllowedに書いたメソッドでは、A001を報告しない。"""
         tool.ARGUMENTS["kind"] = Argument("種類", kind="keyword", kindAllowed={"Item.get": "主な値"})
         self.assertEqual(self.codes(KEYWORD_AS_POSITIONAL), [])
 
     def test_required_argument_may_be_positional(self):
+        """既定値の無い必須の引数は、キーワード専用と決めた名前でも位置で受けてよい。"""
         tool.ARGUMENTS["kind"] = Argument("種類", kind="keyword")
         self.assertEqual(self.codes(KEYWORD_AS_POSITIONAL.replace('kind="a"', "kind").replace(' 既定は ``"a"``。', "")), [])
 
     def test_default_that_differs_from_the_table_is_reported(self):
+        """既定値が表と違う引数は、A002を報告する。"""
         tool.ARGUMENTS["depth"] = Argument("深さ", kind="keyword", default="1")
         self.assertEqual(self.codes(TWO_DEFAULTS), ["A002"])
 
     def test_default_allowance_and_varies_remove_the_report(self):
+        """defaultAllowedに書いたメソッドと、既定値がVARIESの名前では、A002を報告しない。"""
         tool.ARGUMENTS["depth"] = Argument("深さ", kind="keyword", default="1", defaultAllowed={"Item.second": "理由"})
         self.assertEqual(self.codes(TWO_DEFAULTS), [])
         tool.ARGUMENTS["depth"] = Argument("深さ", kind="keyword", default=tool.VARIES, reason="理由")
         self.assertEqual(self.codes(), [])
 
     def test_bool_positional_argument_is_reported(self):
+        """boolの既定値を持つ位置引数は、A003を報告する。"""
         self.assertEqual(self.codes(BOOL_POSITIONAL), ["A003"])
 
     def test_bool_positional_is_allowed_by_the_tables(self):
+        """BOOL_POSITIONAL_ALLOWEDに書くか、表で位置引数と決めた名前なら、A003を報告しない。"""
         tool.BOOL_POSITIONAL_ALLOWED["Item.run"] = {"quiet": "理由"}
         self.assertEqual(self.codes(BOOL_POSITIONAL), [])
         tool.BOOL_POSITIONAL_ALLOWED.clear()
@@ -227,28 +234,34 @@ class ArgumentCheckTest(unittest.TestCase):
         self.assertEqual(self.codes(), [])
 
     def test_untabled_name_with_two_kinds_or_defaults_is_reported(self):
+        """表に無い名前を、2通りの受け方か2通りの既定値で使うと、A004を報告する。"""
         self.assertEqual(self.codes(TWO_KINDS), ["A004"])
         self.assertEqual(self.codes(TWO_DEFAULTS), ["A004"])
 
     def test_stale_table_entries_are_reported(self):
+        """どこでも使っていない表の名前と、もう無いメソッドへの許可は、A005を報告する。"""
         tool.ARGUMENTS["missing"] = Argument("無い名前")
         tool.ARGUMENTS["kind"] = Argument("種類", kind="keyword", kindAllowed={"Item.get": "主な値", "Other.get": "もう無い"})
         tool.BOOL_POSITIONAL_ALLOWED["Item.run"] = {"quiet": "もう無い"}
         self.assertEqual(self.codes(KEYWORD_AS_POSITIONAL), ["A005", "A005", "A005"])
 
     def test_docstring_problems_are_reported(self):
+        """崩れたdocstring(型のNone・既定値の記述・決まり文句・並び)は、A010・A011・A012・A014・A015を報告する。"""
         self.patch("ARGUMENTS", dict(FIX_TABLE))
         self.assertEqual(sorted(set(self.codes(FIXABLE))), ["A010", "A011", "A012", "A014", "A015"])
 
     def test_documented_default_that_differs_is_reported(self):
+        """docstringに書いた既定値が署名と違うと、A011を報告する。"""
         source = BOOL_POSITIONAL.replace("既定はFalse。", "既定はTrue。").replace("value, quiet=False", "value, *, quiet=False")
         self.assertEqual(self.codes(source), ["A011"])
 
     def test_documented_type_that_differs_from_the_table_is_reported(self):
+        """docstringの型が表の型と違うと、A013を報告する。"""
         tool.ARGUMENTS["value"] = Argument("値", type="float")
         self.assertEqual(self.codes(BOOL_POSITIONAL.replace("value, quiet=False", "value, *, quiet=False")), ["A013"])
 
     def test_sentinel_default_is_read_from_pick_alias(self):
+        """番兵が既定値の引数は_pick_aliasのdefaultから既定値を読み、短縮名と番兵のままの引数には既定値の記述を求めない。"""
         source = """
             def create(name=_UNSET, *, flag=_UNSET, n=_UNSET):
                 \"\"\"作る。
@@ -268,12 +281,14 @@ class ArgumentCheckTest(unittest.TestCase):
         self.assertEqual(self.codes(), ["A011"])
 
     def test_private_and_core_definitions_are_not_checked(self):
+        """名前が_で始まる関数と、coreフォルダーの定義は検査しない。"""
         self.write(BOOL_POSITIONAL.replace("def run", "def _run"))
         (self.root / "core").mkdir()
         self.write(BOOL_POSITIONAL, "core/module.py")
         self.assertEqual(self.codes(), [])
 
     def test_fix_rewrites_docstring_and_keyword_order(self):
+        """fixはdocstringの型・既定値・決まり文句・並びとキーワード専用の引数の順を直し、2回目は何も変えない。"""
         self.patch("ARGUMENTS", dict(FIX_TABLE))
         path = self.write(FIXABLE)
         self.assertEqual(tool.fix(tool.collect(self.root)), 1)
@@ -283,6 +298,7 @@ class ArgumentCheckTest(unittest.TestCase):
         self.assertEqual(tool.fix(tool.collect(self.root)), 0)
 
     def test_fix_keeps_line_endings(self):
+        """fixは改行がCRLFのファイルを、CRLFのまま書き直す。"""
         self.patch("ARGUMENTS", dict(FIX_TABLE))
         path = self.root / "module.py"
         path.write_bytes(textwrap.dedent(FIXABLE).lstrip("\n").replace("\n", "\r\n").encode("utf-8"))
@@ -304,6 +320,7 @@ class ArgumentCheckTest(unittest.TestCase):
         self.assertEqual(shape(before), shape(after))
 
     def test_rst_page_is_written_and_checked(self):
+        """write_rstが引数の一覧のページを書き、is_rst_currentは書く前がFalse、書いた後がTrueになる。"""
         self.patch("ARGUMENTS", dict(FIX_TABLE))
         self.write(FIXED)
         tool.RST_PATH.parent.mkdir(parents=True)
@@ -320,12 +337,14 @@ class HelperTest(unittest.TestCase):
     """署名と docstring を読む補助。"""
 
     def test_split_head(self):
+        """split_headはArgsの行を(前置き・名前・型・説明)に分け、引数の行でなければNoneを返す。"""
         self.assertEqual(tool.split_head("name (str | None): 名前。"), ("", "name", "str | None", "名前。"))
         self.assertEqual(tool.split_head("**kwargs: フラグ。"), ("**", "kwargs", None, "フラグ。"))
         self.assertEqual(tool.split_head("call (Callable[[int], (str)]): 関数。"), ("", "call", "Callable[[int], (str)]", "関数。"))
         self.assertIsNone(tool.split_head("ただの文。"))
 
     def test_type_problem(self):
+        """type_problemは既定値がdocstringの型に合わないときにその値の種類を返し、合えばNoneを返す。"""
         self.assertEqual(tool.type_problem("str", "None"), "None")
         self.assertIsNone(tool.type_problem("str | None", "None"))
         self.assertIsNone(tool.type_problem("object", "None"))
@@ -335,6 +354,7 @@ class HelperTest(unittest.TestCase):
         self.assertIsNone(tool.type_problem("dict[str, int | None]", "{}"))
 
     def test_noted_default(self):
+        """noted_defaultは説明に書いた既定値を取り出し、same_defaultは引用符や1と1.0の違いを同じとみなす。"""
         self.assertEqual(tool.noted_default("説明。既定False。"), "False")
         self.assertEqual(tool.noted_default('単位。既定は ``"deg"``。'), '"deg"')
         self.assertEqual(tool.noted_default("既定値は3。"), "3")
@@ -350,6 +370,7 @@ class HelperTest(unittest.TestCase):
         self.assertIsNone(tool.noted_default("既定は ``cmds.curve`` と同じ。"))
 
     def test_format_default(self):
+        """format_defaultはNoneと数をそのまま、文字列とタプルを二重のバッククォートで囲んで返す。"""
         self.assertEqual(tool.format_default("None"), "None")
         self.assertEqual(tool.format_default("1e-10"), "1e-10")
         self.assertEqual(tool.format_default("'deg'"), ' ``"deg"``')

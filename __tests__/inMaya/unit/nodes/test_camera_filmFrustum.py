@@ -12,6 +12,7 @@ import mlib
 
 class CameraFilmFrustumTest(NamespaceCase):
     def test_distance_units_and_offsets(self):
+        """getFilmFrustumは長さの単位に関係なく同じ値で、距離に比例する大きさとフィルムのオフセットを返し、applyPanZoom=TrueはMFnCameraと一致する。"""
         _, shape = cmds.camera(name=self.name("camera"))
         camera = mlib.getNode(shape)
         cmds.setAttr(shape + ".horizontalFilmOffset", 0.4)
@@ -36,6 +37,7 @@ class CameraFilmFrustumTest(NamespaceCase):
         self.assertUndoEmpty()
 
     def test_ortho_and_invalid_input(self):
+        """平行投影のgetFilmFrustumは距離で変わらず、0以下や有限でない距離はValueError、数値以外はTypeError、消したカメラはRuntimeErrorになる。"""
         _, shape = cmds.camera(name=self.name("camera"), orthographic=True)
         camera = mlib.getNode(shape)
         self.assertEqual(camera.getFilmFrustum(10), camera.getFilmFrustum(20))

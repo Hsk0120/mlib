@@ -81,6 +81,7 @@ class MeshSetNormalsUndoTest(_MeshCase):
     """setNormals(fast=True) は Undo に載らず、cmds の法線と一致する。"""
 
     def test_set_normals_fast_is_not_undone(self):
+        """setNormals(fast=True)はUndoに載らず、ほかの操作をUndoしても書いた法線は戻らない。"""
         name = self.mesh.getName(full=True)
         normals = self.mesh.getNormalData()[0]
         values = [(0.0, 1.0, 0.0)] * len(normals)

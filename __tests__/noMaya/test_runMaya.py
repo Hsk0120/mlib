@@ -48,6 +48,7 @@ class MatrixRunnerTest(unittest.TestCase):
             self.assertEqual(saved["failure_details"], [failure])
 
     def test_error_and_timeout_show_available_logs_without_reading_them(self):
+        """_print_failure_detailsは、statusがerror・timeoutのとき、ログのパスとエラーの文言または制限時間の秒数を表示する。"""
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             path = root / "console.log"
@@ -63,12 +64,14 @@ class MatrixRunnerTest(unittest.TestCase):
                     self.assertIn("12", terminal.getvalue())
 
     def test_passed_result_does_not_print_failure_details(self):
+        """_print_failure_detailsは、statusがpassedの結果では何も表示しない。"""
         terminal = io.StringIO()
         with contextlib.redirect_stdout(terminal):
             runner._print_failure_details({"status": "passed"}, Path.cwd())
         self.assertEqual(terminal.getvalue(), "")
 
     def test_gui_main_prints_failed_test_output_and_keeps_exit_code(self):
+        """runGuiのmainは、失敗したテストの名前・出力・詳細ログの場所を表示し、終了コード1を返す。"""
         import runGui as gui_runner
 
         with tempfile.TemporaryDirectory() as temporary:
@@ -94,6 +97,7 @@ class MatrixRunnerTest(unittest.TestCase):
             self.assertIn("details.log", terminal.getvalue())
 
     def test_relative_suite_resolves_before_worker_changes_directory(self):
+        """相対パスの--suite-fileは、mainが絶対パスへ直してからrun_versionへ渡す。"""
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             suite = root / "suite.py"
@@ -116,6 +120,7 @@ class MatrixRunnerTest(unittest.TestCase):
             self.assertEqual(run.call_args[0][4], suite.resolve())
 
     def test_missing_exit_codes_and_results(self):
+        """Mayaが無い版は、mainが終了コード2(--allow-missingなら0)を返し、result.jsonのstatusはmissingになる。"""
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             for extra, expected in (([], 2), (["--allow-missing"], 0)):
@@ -127,6 +132,7 @@ class MatrixRunnerTest(unittest.TestCase):
             self.assertTrue(all(json.loads(p.read_text())["status"] == "missing" for p in results))
 
     def test_environment_does_not_mutate_parent(self):
+        """isolated_environmentは親のos.environを変えず、MAYA_APP_DIRを差し替え、QT_PLUGIN_PATHを除き、MAYA_UI_LANGUAGEをen_USにする。"""
         with tempfile.TemporaryDirectory() as temp, mock.patch.dict(
             os.environ, {"MAYA_APP_DIR": "user-preferences", "PYTHONPATH": "external", "QT_PLUGIN_PATH": "old"}
         ):
@@ -150,6 +156,7 @@ class MatrixRunnerTest(unittest.TestCase):
                 self.assertEqual(os.environ["MAYA_PLUG_IN_PATH"], "user-path")
 
     def test_nonzero_exit_cannot_report_pass(self):
+        """result.jsonがpassedでも、プロセスの終了コードが0以外ならrun_versionはstatusをerrorにして終了コードを残す。"""
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             exe = root / "mayapy.exe"
@@ -168,6 +175,7 @@ class MatrixRunnerTest(unittest.TestCase):
             self.assertEqual(result["exit_code"], 9)
 
     def test_timeout_stops_spawned_process(self):
+        """制限時間を超えるとrun_versionは起動したプロセスをkillし、statusをtimeoutにする。"""
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             exe = root / "mayapy.exe"

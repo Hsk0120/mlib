@@ -11,6 +11,7 @@ import mlib
 
 class MembershipTest(NamespaceCase):
     def test_leaf_name_uniqueness(self):
+        """hasUniqueNameは、別の親に同じ短い名前のノードがある間だけFalseを返す。"""
         left = self.make(text="left")
         right = self.make(text="right")
         a = mlib.Node(self.make(text="ctrl", parent=left))
@@ -22,6 +23,7 @@ class MembershipTest(NamespaceCase):
         self.assertTrue(a.hasUniqueName())
 
     def test_animatable_matches_maya_and_retains_selection(self):
+        """getPlugs(animatable=True)はcmds.listAnimatableと同じPlugsを返して選択を変えず、ほかの引数との同時指定はTypeError。"""
         node = mlib.Node(self.make())
         node.tx.setLocked()
         cmds.select(str(node))
@@ -53,6 +55,7 @@ class MembershipTest(NamespaceCase):
             node.getPlugs(animatable=True)
 
     def test_nested_set_flatten(self):
+        """getMembers(flatten=True)は入れ子のセットを展開して中のコンポーネントを返し、既定ではセットのまま返す。"""
         cube = cmds.polyCube(name=self.name("cube"))[0]
         child = mlib.Node(cmds.sets(cube + ".vtx[0:3]", name=self.name("child")))
         parent = mlib.Node(cmds.sets(empty=True, name=self.name("parent")))
@@ -64,6 +67,7 @@ class MembershipTest(NamespaceCase):
         self.assertEqual(parent.getMembers(), [child])
 
     def test_path_set_components(self):
+        """getSetsAndMembersはShapeが属するセットとそのフェースの組を返し、renderableOnly=TrueではshadingEngineだけになる。"""
         cube = cmds.polyCube(name=self.name("cube"))[0]
         shape = mlib.Node(cube).getShape()
         group = mlib.Node(cmds.sets(cube + ".f[1:2]", name=self.name("faces")))
@@ -75,6 +79,7 @@ class MembershipTest(NamespaceCase):
             self.assertTrue(node.isType("shadingEngine"))
 
     def test_instanced_shape_keeps_each_path_membership(self):
+        """インスタンスのShapeのgetSetsAndMembersは、そのパスに割り当てたフェースだけを返し、Undoに積まない。"""
         cube = cmds.polyCube(name=self.name("original"))[0]
         instance = cmds.instance(cube, name=self.name("instance"))[0]
         first = mlib.Node(cube).getShape()

@@ -51,16 +51,19 @@ class RemovedApiTest(unittest.TestCase):
     """廃止した名前が残っていないこと。"""
 
     def test_removed_names_are_absent(self):
+        """廃止した名前(transformFn・reset・freezeなど)はTransformに無い。"""
         for name in REMOVED_NAMES:
             with self.subTest(name=name):
                 self.assertFalse(hasattr(Transform, name))
 
     def test_renamed_names_are_present(self):
+        """置き換え先のmfn・resetAttrs・getShear・setShear・getRotate・setParentがTransformにあって呼び出せる。"""
         for name in ("mfn", "resetAttrs", "getShear", "setShear", "getRotate", "setParent"):
             with self.subTest(name=name):
                 self.assertTrue(callable(getattr(Transform, name)))
 
     def test_setparent_signature_has_no_short_relative(self):
+        """setParentの引数はrelativeを持ち、短縮名のrは無く、fastはキーワード専用。"""
         parameters = inspect.signature(Transform.setParent).parameters
         self.assertIn("relative", parameters)
         self.assertNotIn("r", parameters)
@@ -71,6 +74,7 @@ class MfnTest(_SpecCase):
     """mfn() はそのノードで最も具体的な om2 function set を毎回新規に返す。"""
 
     def test_transform_mfn(self):
+        """transformのmfnはそのノードを指すMFnTransformを、呼ぶたびに新しく返す。"""
         name = self.make()
         node = Node(name)
         fn = node.mfn()
@@ -79,6 +83,7 @@ class MfnTest(_SpecCase):
         self.assertIsNot(fn, node.mfn())
 
     def test_shape_overrides(self):
+        """Mesh・NurbsCurve・Cameraのmfnは、それぞれMFnMesh・MFnNurbsCurve・MFnCameraを返す。"""
         mesh = cmds.listRelatives(cmds.polyCube(name=self.name("cube#"), constructionHistory=False)[0], shapes=True, fullPath=True)[0]
         curve = cmds.listRelatives(cmds.curve(name=self.name("curve#"), degree=1, point=[(0, 0, 0), (1, 0, 0)]), shapes=True, fullPath=True)[0]
         camera = cmds.listRelatives(cmds.camera(name=self.name("camera#"))[0], shapes=True, fullPath=True)[0]
@@ -96,6 +101,7 @@ class GetRotateOrderTest(_SpecCase):
     """getRotate(order=) の二段規則。"""
 
     def test_default_matches_channels_and_cmds(self):
+        """orderを省いたgetRotateは、ノードのrotateOrderを持つEulerRotateで、rotateのチャンネルの値(ラジアン)と一致する。"""
         for rotate_order in range(6):
             with self.subTest(rotateOrder=rotate_order):
                 node = self._rotated(rotate_order)
@@ -106,6 +112,7 @@ class GetRotateOrderTest(_SpecCase):
                 self.assertSequenceAlmostEqual(rotate, expected)
 
     def test_order_equal_to_node_order_matches_default(self):
+        """getRotateのorderにノードのrotateOrderと同じ番号・名前を渡すと、省いたときと同じ値になる。"""
         for rotate_order in range(6):
             with self.subTest(rotateOrder=rotate_order):
                 node = self._rotated(rotate_order)
@@ -119,6 +126,7 @@ class GetRotateOrderTest(_SpecCase):
                     self.assertEqual(by_name.order, rotate_order)
 
     def test_other_order_is_plain_decomposition(self):
+        """getRotateのorderがノードのrotateOrderと違うときは、マトリクスの回転をその順序へ分解した値を返す。"""
         node = self._rotated(3)
         for ws in (False, True):
             if ws:
@@ -146,12 +154,14 @@ class GetRotateOrderTest(_SpecCase):
                 self.assertSequenceAlmostEqual(node.getRotate(worldSpace=ws, order="XYZ"), rotate)
 
     def test_roundtrip_with_setrotate_keeps_channels(self):
+        """getRotateの戻り値をそのままsetRotateへ渡しても、rotateのチャンネルの値は変わらない。"""
         node = self._rotated(4)
         before = cmds.getAttr(str(node) + ".rotate")[0]
         node.setRotate(node.getRotate())
         self.assertSequenceAlmostEqual(cmds.getAttr(str(node) + ".rotate")[0], before, places=6)
 
     def test_invalid_order_and_flags(self):
+        """getRotateは範囲外の番号・知らない名前・bool・小数のorderでValueError、worldSpaceがbool以外ならTypeError。"""
         node = self._rotated(0)
         for order in (6, -1, "abc", True, 1.5):
             with self.subTest(order=order):
@@ -161,6 +171,7 @@ class GetRotateOrderTest(_SpecCase):
             node.getRotate("yes")
 
     def test_zero_scale_axis_raises_for_both_rules(self):
+        """スケールが0の軸を持つノードのgetRotateは、orderの指定によらずValueError。"""
         node = self._rotated(0)
         cmds.setAttr(str(node) + ".scaleY", 0.0)
         for order in (None, 0, 3):
@@ -181,6 +192,7 @@ class ShearTest(_SpecCase):
     """getShear/setShear は Maya のアトリビュート名に揃えた入口。"""
 
     def test_getshear_local_matches_cmds(self):
+        """getShearはShearを返し、ローカルの値はshearアトリビュートのgetAttrと一致する。"""
         name = self.make()
         cmds.setAttr(name + ".shear", 0.25, -0.5, 0.75)
         shear = Node(name).getShear()
@@ -189,6 +201,7 @@ class ShearTest(_SpecCase):
         self.assertSequenceAlmostEqual(Node(name).getShear(worldSpace=False), shear)
 
     def test_getshear_world_matches_om2(self):
+        """getShear(worldSpace=True)は、worldMatrixをMTransformationMatrixで分解したシアーと一致する。"""
         parent = self.make(text="parent#")
         cmds.setAttr(parent + ".shear", 0.1, 0.2, 0.3)
         cmds.setAttr(parent + ".rotate", 10.0, 20.0, 30.0)
@@ -199,6 +212,7 @@ class ShearTest(_SpecCase):
         self.assertSequenceAlmostEqual(Node(name).getShear(worldSpace=True), expected)
 
     def test_setshear_undo_fast_get(self):
+        """setShearは値を返さず1回のUndoで戻り、fast=TrueはUndoに残らず、get=Trueは書き込まずに値だけを返す。"""
         name = self.make()
         node = Node(name)
         values = (0.25, -0.5, 0.75)
@@ -224,6 +238,7 @@ class ShearTest(_SpecCase):
         unchanged()
 
     def test_setshear_world_writes_only_shear(self):
+        """setShear(worldSpace=True)はワールドのシアーを指定の値にし、rotate・scaleのチャンネルを変えない。"""
         parent = self.make(text="parent#")
         cmds.setAttr(parent + ".rotate", 10.0, 20.0, 30.0)
         cmds.setAttr(parent + ".scale", 2.0, 1.0, 1.0)
@@ -237,6 +252,7 @@ class ShearTest(_SpecCase):
         self.assertSequenceAlmostEqual(cmds.getAttr(name + ".scale")[0], before[1])
 
     def test_setshear_invalid_inputs(self):
+        """setShearはfastがbool以外・worldSpaceの二重指定でTypeError、ロックがあればRuntimeError、safe=Trueなら書ける軸だけ書く。"""
         node = Node(self.make())
         with self.assertRaises(TypeError):
             node.setShear((0.1, 0.2, 0.3), fast="yes")
@@ -256,6 +272,7 @@ class ResetAttrsTest(_SpecCase):
     KEYABLE = ("visibility", "translateX", "translateY", "translateZ", "rotateX", "rotateY", "rotateZ", "scaleX", "scaleY", "scaleZ")
 
     def test_default_resets_keyable_attributes(self):
+        """引数なしのresetAttrsはキー設定可能なアトリビュートだけを戻して(shearは残る)Plugsで返し、1回のUndoで戻る。"""
         name = self._dirty()
         node = Node(name)
         self.flushUndo()
@@ -271,6 +288,7 @@ class ResetAttrsTest(_SpecCase):
         )
 
     def test_plugs_mixed_with_names(self):
+        """resetAttrsはPlugと名前を混ぜた並びを受け付け、ほかのノードのPlugを渡すとValueError。"""
         name = self._dirty()
         node = Node(name)
         plugs = node.resetAttrs([node.getPlug("tx"), "scale", node.shear])
@@ -281,6 +299,7 @@ class ResetAttrsTest(_SpecCase):
             node.resetAttrs([other.getPlug("tx")])
 
     def test_explicit_attributes(self):
+        """resetAttrsのattributesはtuple・list・名前1つで指定でき、指定したアトリビュートだけを戻す。"""
         name = self._dirty()
         node = Node(name)
         for flags in ({"attributes": ("tx", "scale")}, {"attributes": ["tx", "scale"]}):
@@ -296,6 +315,7 @@ class ResetAttrsTest(_SpecCase):
         self.assertSequenceAlmostEqual(cmds.getAttr(name + ".rotate")[0], (0.0, 0.0, 0.0))
 
     def test_fast_has_no_undo(self):
+        """resetAttrs(fast=True)は通常と同じ値へ戻し、Undoに残らない。"""
         name = self._dirty()
         self.flushUndo()
         plugs = Node(name).resetAttrs(fast=True)
@@ -304,6 +324,7 @@ class ResetAttrsTest(_SpecCase):
         self.assertTrue(cmds.undoInfo(query=True, undoQueueEmpty=True))
 
     def test_invalid_inputs(self):
+        """resetAttrsはfastがbool以外・名前でもPlugでもない要素でTypeError、無い名前でAttributeError、ロックがあればRuntimeError。"""
         node = Node(self._dirty())
         with self.assertRaises(TypeError):
             node.resetAttrs(fast=1)
@@ -336,6 +357,7 @@ class SetParentTest(_SpecCase):
     """setParent の relative と Undo。"""
 
     def test_relative_keeps_local_values(self):
+        """setParent(relative=True)は値を返さず、ローカルのtranslateを変えずに親を付ける。"""
         for flags in ({"relative": True},):
             with self.subTest(flags=flags):
                 parent, child = self._pair()
@@ -345,6 +367,7 @@ class SetParentTest(_SpecCase):
                 self.assertSequenceAlmostEqual(cmds.getAttr(str(node) + ".translate")[0], (1.0, 2.0, 3.0))
 
     def test_default_keeps_world_matrix(self):
+        """既定のsetParentはworldMatrixを保ってローカルの値を変え、1回のUndoで親なしへ戻る。"""
         parent, child = self._pair()
         world = cmds.getAttr(child + ".worldMatrix[0]")
         node = Node(child)
@@ -358,6 +381,7 @@ class SetParentTest(_SpecCase):
         self.assertTrue(cmds.undoInfo(query=True, undoQueueEmpty=True))
 
     def test_world_and_noop(self):
+        """setParent(None)はワールド直下へ出し、すでにワールド直下なら何もせずUndoにも残らない。"""
         parent, child = self._pair()
         node = Node(child)
         node.setParent(parent, relative=True)
@@ -369,6 +393,7 @@ class SetParentTest(_SpecCase):
         self.assertTrue(cmds.undoInfo(query=True, undoQueueEmpty=True))
 
     def test_fast_relative_matches_cmds(self):
+        """setParent(relative=True, fast=True)はUndoに残らず、cmds.parent(relative=True)と同じローカルのマトリクスになる。"""
         parent, child = self._pair()
         reference_child = self.make(text="reference#")
         cmds.setAttr(reference_child + ".translate", 1.0, 2.0, 3.0)
@@ -380,6 +405,7 @@ class SetParentTest(_SpecCase):
         self.assertSequenceAlmostEqual(cmds.getAttr(str(node) + ".matrix"), cmds.getAttr(reference_child + ".matrix"))
 
     def test_invalid_inputs(self):
+        """setParentはrelativeを位置で渡す・fastがbool以外でTypeError、自身の子を親にするとRuntimeError。"""
         parent, child = self._pair()
         node = Node(child)
         with self.assertRaises(TypeError):
@@ -403,6 +429,7 @@ class ConstraintSupportTest(_SpecCase):
     """addConstraint の対応型は Constraint 派生の登録型から求め、抽象型 constraint は除く。"""
 
     def test_supported_and_unsupported_types(self):
+        """addConstraintのtypeが抽象型のconstraint・知らない名前・コンストレイントでない型ならValueError、parentならparentConstraintを作る。"""
         source = self.make(text="source#")
         target = Node(self.make(text="target#"))
         for type_name in ("constraint", "bogus", "transform"):
@@ -417,6 +444,7 @@ class ReplacementTest(_SpecCase):
     """廃止した入口の代替が同じ結果を返す。"""
 
     def test_offset_parent_matrix_via_plug(self):
+        """offsetParentMatrixはgetPlugのset・getでMatrixとして読み書きでき、cmds.getAttrの値と一致する。"""
         node = Node(self.make())
         value = Matrix(om2.MTransformationMatrix().setTranslation(om2.MVector(1.0, 2.0, 3.0), om2.MSpace.kTransform).asMatrix())
         node.getPlug("offsetParentMatrix").set(value)
@@ -424,6 +452,7 @@ class ReplacementTest(_SpecCase):
         self.assertTrue(node.getPlug("offsetParentMatrix").get().isEquivalent(value))
 
     def test_reset_pivot_via_setpivot(self):
+        """setPivot((0, 0, 0), worldSpace=True, kind="both")はrotatePivot・scalePivotをワールドの原点へ移し、worldMatrixを変えない。"""
         name = self.make()
         cmds.setAttr(name + ".translate", 1.0, 2.0, 3.0)
         cmds.setAttr(name + ".rotatePivot", 0.5, 0.5, 0.5)
@@ -436,6 +465,7 @@ class ReplacementTest(_SpecCase):
         self.assertSequenceAlmostEqual(cmds.getAttr(name + ".worldMatrix[0]"), world)
 
     def test_joint_orient_quaternion_via_getquaternion(self):
+        """ジョイントのgetQuaternion(rotate=False)は、jointOrientだけのクォータニオンを返す。"""
         joint = cmds.createNode("joint", name=self.name("joint#"), skipSelect=True)
         cmds.setAttr(joint + ".jointOrient", 10.0, 20.0, 30.0)
         cmds.setAttr(joint + ".rotate", 40.0, 50.0, 60.0)

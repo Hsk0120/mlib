@@ -54,13 +54,16 @@ class _Case(NamespaceCase):
 
 class CompoundPlugTest(_Case):
     def test_get_argument_errors(self):
+        """CompoundPlug.getは、uiUnitsとunitの型の誤りでTypeError、知らない単位とuiUnitsとunitの同時指定でValueErrorになる。"""
         self.assert_unit_argument_errors(self.node.getPlug("pair"))
 
     def test_get_at_time_rejects_message_child(self):
+        """messageの子を持つコンパウンドアトリビュートのget(time=1)はNotImplementedErrorになる。"""
         with self.assertRaises(NotImplementedError):
             self.node.getPlug("cmsgParent").get(time=1)
 
     def test_deleted_node_raises_runtime_error(self):
+        """削除したノードのコンパウンドアトリビュートのPlugは、getとgetChildrenがRuntimeErrorになる。"""
         plug = self.deleted_node_plug("translate")
         with self.assertRaises(RuntimeError):
             plug.get()
@@ -78,25 +81,30 @@ class CompoundPlugTest(_Case):
 
 class Double3PlugTest(_Case):
     def test_get_argument_errors(self):
+        """translateとrotateのgetは、uiUnitsとunitの型の誤りでTypeError、知らない単位とuiUnitsとunitの同時指定でValueErrorになる。"""
         for name in ("translate", "rotate"):
             with self.subTest(attribute=name):
                 self.assert_unit_argument_errors(self.node.getPlug(name))
 
     def test_get_at_time_matches_cmds(self):
+        """キーを打ったrotateのget(time=6, unit="deg")は、cmds.getAttrのtime=6の値と一致する。"""
         cmds.setKeyframe(self.path, attribute="rotateX", time=1, value=10)
         cmds.setKeyframe(self.path, attribute="rotateX", time=11, value=30)
         values = self.node.getPlug("rotate").get(time=6, unit="deg")
         self.assertAlmostEqual(values[0], cmds.getAttr(self.path + ".rotateX", time=6), places=6)
 
     def test_safe_set_on_deleted_node_counts_one_failure(self):
+        """削除したノードのtranslateへのset(safe=True)は、例外にせず失敗の数として1を返す。"""
         self.assertEqual(self.deleted_node_plug("translate").set((1, 2, 3), safe=True), 1)
 
 
 class MatrixPlugTest(_Case):
     def test_get_argument_errors(self):
+        """MatrixPlug.getは、uiUnitsとunitの型の誤りでTypeError、知らない単位とuiUnitsとunitの同時指定でValueErrorになる。"""
         self.assert_unit_argument_errors(self.node.getPlug("matrix"))
 
     def test_get_matches_cmds(self):
+        """matrixアトリビュートのgetは、cmds.getAttrと同じ16個の値を返す。"""
         cmds.setAttr(self.path + ".translate", 1, 2, 3)
         self.assertEqual(list(self.node.getPlug("matrix").get()), cmds.getAttr(self.path + ".matrix"))
 
@@ -108,10 +116,12 @@ class MultiPlugTest(_Case):
         cmds.addAttr(self.path, longName="matrices", dataType="matrix", multi=True)
 
     def test_get_argument_errors(self):
+        """マルチアトリビュートのgetは、uiUnitsとunitの型の誤りでTypeError、知らない単位とuiUnitsとunitの同時指定でValueErrorになる。"""
         cmds.setAttr(self.path + ".matrices[0]", list(om2.MMatrix()), type="matrix")
         self.assert_unit_argument_errors(self.node.getPlug("matrices"))
 
     def test_get_at_time_rejects_message_elements(self):
+        """messageのマルチアトリビュートのget(time=1)はNotImplementedErrorになる。"""
         cmds.connectAttr(self.path + ".message", self.path + ".messages[0]")
         with self.assertRaises(NotImplementedError):
             self.node.getPlug("messages").get(time=1)
@@ -137,6 +147,7 @@ class MultiPlugTest(_Case):
         self.assertIsNone(cmds.getAttr(self.path + ".matrices[0]"))
 
     def test_remove_element_shift_moves_values_and_undoes(self):
+        """removeElement(0, shift=True)は後ろの要素の値を1つ前の番号へ移し、Undoで要素の番号と値が戻る。"""
         moved = om2.MMatrix()
         moved[12] = 5.0
         cmds.setAttr(self.path + ".matrices[0]", list(om2.MMatrix()), type="matrix")
@@ -152,6 +163,7 @@ class MultiPlugTest(_Case):
 
 class BoolPlugTest(_Case):
     def test_toggle_refuses_locked_and_deleted(self):
+        """ロックしたvisibilityのtoggleはfastの有無に関係なくRuntimeErrorで値を変えず、削除したノードのPlugでもRuntimeErrorになる。"""
         cmds.setAttr(self.path + ".visibility", lock=True)
         for fast in (False, True):
             with self.subTest(fast=fast), self.assertRaises(RuntimeError):
@@ -161,6 +173,7 @@ class BoolPlugTest(_Case):
             self.deleted_node_plug("visibility").toggle()
 
     def test_toggle_undo_and_fast(self):
+        """toggleは1回のUndoで戻り、fast=Trueのtoggleは値を反転してUndoに残さない。"""
         plug = self.node.getPlug("visibility")
         self.flushUndo()
         plug.toggle()

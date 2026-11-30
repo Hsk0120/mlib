@@ -11,6 +11,7 @@ import mlib
 
 class PlugAnimCurveTypeTest(NamespaceCase):
     def test_unit_types_and_no_scene_edits(self):
+        """getAnimCurve(suitableType=True)は距離・角度・単位なし・時間のアトリビュートに合うanimCurveの型名を返し、シーンを変えない。"""
         node = mlib.getNode(cmds.createNode("transform", name=self.ns + ":node"))
         before = cmds.ls(long=True)
         for attr, suffix in (("tx", "L"), ("rx", "A"), ("sx", "U")):

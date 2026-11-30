@@ -48,6 +48,7 @@ class MeshReorderTest(unittest.TestCase):
         self.reference.mfn().setPoints(points)
 
     def test_position_preserves_different_uvs_and_undo(self):
+        """method="position"のreorderVerticesは、UVが基準と違っても位置で頂点を並べ替えてUVを保ち、UndoとRedoができる。"""
         self.set_matching_positions()
         fn = self.target.mfn()
         u, v = fn.getUVs()
@@ -63,6 +64,7 @@ class MeshReorderTest(unittest.TestCase):
         self.assertEqual(self.snapshot(), after)
 
     def test_position_world_space_and_alias(self):
+        """移動したメッシュはローカルの位置では合わずValueErrorになり、worldSpace=Trueなら並べ替えられ、fast=TrueはUndoに残さない。"""
         self.set_matching_positions(offset=-5)
         transform = cmds.listRelatives(self.target.getName(full=True), parent=True, fullPath=True)[0]
         cmds.setAttr(transform + ".translateX", 5)
@@ -77,6 +79,7 @@ class MeshReorderTest(unittest.TestCase):
         self.assertEqual(cmds.getAttr(transform + ".translateX"), 5)
 
     def test_position_tolerance_and_ambiguity(self):
+        """位置のずれがtoleranceを超えるとValueErrorで何も変えず、範囲内なら並べ替え、全頂点が同じ位置のメッシュもValueErrorになる。"""
         self.set_matching_positions(offset=0.125)
         before = self.snapshot()
         with self.assertRaises(ValueError):
@@ -92,6 +95,7 @@ class MeshReorderTest(unittest.TestCase):
         self.assertEqual(self.snapshot(), before)
 
     def test_match_flags_validation(self):
+        """reorderVerticesは、知らないmethod・bool以外のworldSpaceやws・worldSpaceとwsの同時指定を例外にし、メッシュを変えない。"""
         before = self.snapshot()
         for kwargs in ({"method": "nearest"}, {"method": True}, {"worldSpace": 1}, {"ws": 1}, {"worldSpace": True, "ws": True}):
             with self.assertRaises((ValueError, TypeError)):
@@ -99,6 +103,7 @@ class MeshReorderTest(unittest.TestCase):
         self.assertEqual(self.snapshot(), before)
 
     def test_reorder_preserves_geometry_uv_undo_redo(self):
+        """既定(UVで照らし合わせる)のreorderVerticesは値を返さず、頂点番号を基準に揃えて形状とUVを保ち、UndoとRedoができる。"""
         before = self.snapshot()
         expected = [before[0][i] for i in self.permutation]
         self.assertIsNone(self.target.reorderVertices(self.reference))
@@ -112,6 +117,7 @@ class MeshReorderTest(unittest.TestCase):
         self.assertEqual(self.snapshot(), after)
 
     def test_fast_and_idempotent(self):
+        """fast=TrueのreorderVerticesはcmdsのconnectAttrとcreateNodeを呼ばずUndoにも残さず、並べ替え済みのメッシュにもう一度呼んでも変わらない。"""
         previous = cmds.undoInfo(q=True, undoName=True)
         with mock.patch.object(cmds, "connectAttr", side_effect=AssertionError), mock.patch.object(cmds, "createNode", side_effect=AssertionError):
             self.target.reorderVertices(self.reference, fast=True)
@@ -121,6 +127,7 @@ class MeshReorderTest(unittest.TestCase):
         self.assertEqual(self.snapshot(), before)
 
     def test_failure_rolls_back_without_temporary_nodes(self):
+        """途中のconnectAttrが失敗すると、reorderVerticesはメッシュを元に戻し、一時的なノードを残さない。"""
         before = self.snapshot()
         nodes = set(cmds.ls(long=True))
         with mock.patch.object(cmds, "connectAttr", side_effect=RuntimeError("injected failure")):
@@ -130,12 +137,14 @@ class MeshReorderTest(unittest.TestCase):
         self.assertEqual(set(cmds.ls(long=True)), nodes)
 
     def test_named_uv_set(self):
+        """uvSetに名前を渡すとそのUVセットで照らし合わせ、並べ替えた後もUVセットの名前が残る。"""
         for mesh in (self.reference, self.target):
             cmds.polyUVSet(mesh.getName(full=True), rename=True, uvSet="map1", newUVSet="matchUV")
         self.target.reorderVertices(self.reference, uvSet="matchUV")
         self.assertEqual(self.target.mfn().getUVSetNames(), ("matchUV",))
 
     def test_validation_before_changes(self):
+        """負・bool・非有限のtolerance、無いuvSet、UVがすべて同じメッシュはValueErrorになり、メッシュを変えない。"""
         before = self.snapshot()
         for tolerance in (-1, True, float("nan"), float("inf")):
             with self.assertRaises(ValueError):
@@ -263,11 +272,13 @@ class MeshReorderTest(unittest.TestCase):
         self.assertEqual(self.snapshot(), before)
 
     def test_history_rejected(self):
+        """コンストラクションヒストリーのあるメッシュのreorderVerticesはValueErrorになる。"""
         source = mlib.getNode(cmds.polyCube(ch=True)[0]).getShape()
         with self.assertRaises(ValueError):
             source.reorderVertices(self.target)
 
     def test_tolerance_and_face_topology(self):
+        """UVがわずかにずれたメッシュはtolerance=0でValueErrorになり、ずれより大きいtoleranceなら並べ替えられる。"""
         fn = self.target.mfn()
         u, v = fn.getUVs()
         fn.setUVs([value + 0.00001 for value in u], v)
@@ -279,6 +290,7 @@ class MeshReorderTest(unittest.TestCase):
         self.assertEqual(self.snapshot()[0], [before[0][i] for i in self.permutation])
 
     def test_locked_and_instanced_rejected(self):
+        """outMeshをロックしたメッシュのreorderVerticesはRuntimeError、インスタンスのあるメッシュはValueErrorになる。"""
         before = self.snapshot()
         cmds.setAttr(self.target.getName(full=True) + ".outMesh", lock=True)
         with self.assertRaises(RuntimeError):
@@ -290,6 +302,7 @@ class MeshReorderTest(unittest.TestCase):
             self.target.reorderVertices(self.reference)
 
     def test_materials_normals_multiple_uvs(self):
+        """reorderVerticesはフェースごとのマテリアル・ロックした法線・2つめのUVセット・現在のUVセットを保ち、UndoとRedoでも保つ。"""
         name = self.target.getName(full=True)
         cmds.sets(name + ".f[0:2]", e=True, forceElement="initialShadingGroup")
         cmds.polyUVSet(name, copy=True, uvSet="map1", newUVSet="secondUV")
@@ -320,6 +333,7 @@ class MeshReorderTest(unittest.TestCase):
         self.assertEqual(self.target.mfn().currentUVSetName(), "secondUV")
 
     def test_fast_with_tweaks_materials_and_uvs(self):
+        """頂点を動かしたtweakのあるメッシュは通常の経路でNotImplementedErrorになり、fast=TrueならマテリアルとUVセットを保って並べ替える。"""
         name = self.target.getName(full=True)
         cmds.sets(name + ".f[0:2]", e=True, forceElement="initialShadingGroup")
         cmds.polyUVSet(name, copy=True, uvSet="map1", newUVSet="secondUV")
@@ -337,6 +351,7 @@ class MeshReorderTest(unittest.TestCase):
         self.assertEqual(self.target.mfn().currentUVSetName(), "secondUV")
 
     def test_ambiguous_uv_rejected(self):
+        """基準と対象の両方でUVがすべて同じ値だと対応を決められず、reorderVerticesはValueErrorでメッシュを変えない。"""
         for mesh in (self.reference, self.target):
             fn = mesh.mfn()
             u, v = fn.getUVs()
@@ -347,6 +362,7 @@ class MeshReorderTest(unittest.TestCase):
         self.assertEqual(self.snapshot(), before)
 
     def test_downstream_and_color_data_rejected(self):
+        """outMeshに出力の接続があるメッシュと、カラーセットを持つメッシュのreorderVerticesはValueErrorになる。"""
         destination = cmds.createNode("mesh")
         cmds.connectAttr(self.target.getName(full=True) + ".outMesh", destination + ".inMesh")
         before = self.snapshot()

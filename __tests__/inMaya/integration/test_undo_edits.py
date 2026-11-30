@@ -20,6 +20,7 @@ class EditUndoTest(unittest.TestCase):
             cmds.delete(self.node)
 
     def test_compound_set_is_one_step(self):
+        """コンパウンドアトリビュートへのsetは1回のUndoで元に戻り、Redoでやり直せる。"""
         cmds.addAttr(self.node, longName="pair", attributeType="compound", numberOfChildren=2)
         for name in ("first", "second"):
             cmds.addAttr(self.node, longName=name, attributeType="double", parent="pair")
@@ -32,6 +33,7 @@ class EditUndoTest(unittest.TestCase):
         self.assertEqual(plug.get(), (3, 7))
 
     def test_selection_restored_on_redo_and_exception(self):
+        """preservedSelectionは中で例外が出ても選択を戻し、UndoとRedoの後も同じ選択を保つ。"""
         cmds.select(self.node)
         with self.assertRaises(ValueError):
             with preservedSelection():
@@ -47,6 +49,7 @@ class EditUndoTest(unittest.TestCase):
         self.assertEqual(cmds.ls(selection=True), [self.node])
 
     def test_selection_skips_deleted_object(self):
+        """preservedSelectionの中で選択中のノードを削除すると選択は空になり、Undoでノードと選択が戻る。"""
         cmds.select(self.node)
         with preservedSelection():
             cmds.delete(self.node)
@@ -58,6 +61,7 @@ class EditUndoTest(unittest.TestCase):
         self.assertFalse(cmds.objExists(self.node))
 
     def test_component_selection_survives_redo(self):
+        """preservedSelectionは頂点の選択も戻し、UndoとRedoの後も同じ頂点が選択されている。"""
         mesh = cmds.polyCube()[0]
         try:
             cmds.select(mesh + ".vtx[0:3]", replace=True)

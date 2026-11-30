@@ -11,6 +11,7 @@ import mlib
 
 class CacheTest(NamespaceCase):
     def test_create_delete_and_undo(self):
+        """createCacheはinterpTypeを4にし、createCache・deleteCacheとも1回のUndoで戻り、開始が終了より後の範囲はValueError。"""
         source = self.make(text="source")
         target = self.make(text="target")
         source_b = self.make(text="sourceB")

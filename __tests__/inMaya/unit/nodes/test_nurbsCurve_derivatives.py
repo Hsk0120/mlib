@@ -12,6 +12,7 @@ import mlib
 
 class CurveDerivativesTest(NamespaceCase):
     def test_derivatives_and_space(self):
+        """getAtParamのderivativesはom2のgetDerivativesAtParamとローカル・ワールドの両方で一致し、範囲外のパラメーターはValueError。"""
         name = cmds.curve(name=self.name("curve"), degree=3, point=[(0, 0, 0), (1, 3, 0), (3, 2, 0), (4, 0, 1)])
         cmds.setAttr(name + ".scale", 2, 3, 4)
         curve = mlib.Node(name).getShape()
@@ -33,11 +34,13 @@ class CurveDerivativesTest(NamespaceCase):
             curve.getAtParam(0.4, secondOrder=1, what="derivatives")
 
     def test_degenerate_derivative_is_zero(self):
+        """2点が同じ位置のカーブでは、getAtParamのderivativesの1階微分の長さが0になる。"""
         name = cmds.curve(name=self.name("zero"), degree=1, point=[(1, 1, 1), (1, 1, 1)])
         curve = mlib.Node(name).getShape()
         self.assertAlmostEqual(curve.getAtParam(0.5, what="derivatives")[1].length(), 0)
 
     def test_periodic_endpoint_derivatives(self):
+        """周期カーブでは、パラメーター範囲の始点と終点でgetAtParamのderivativesが一致する。"""
         name = cmds.circle(name=self.name("periodic"), constructionHistory=False)[0]
         curve = mlib.Node(name).getShape()
         start, end = curve.getParamRange()

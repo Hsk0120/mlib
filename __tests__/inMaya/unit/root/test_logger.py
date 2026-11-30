@@ -29,12 +29,14 @@ class LoggerTest(unittest.TestCase):
     """getLogger/debug/warning/error/raiseWithNotify/MayaHandler を検証する。"""
 
     def test_info_supports_logging_format(self):
+        """infoはloggingの書式の引数を受け、INFOのレコードを出す。"""
         with self.assertLogs(LOGGER_NAME, level="INFO") as captured:
             output.info("count=%s", 3)
         self.assertEqual(captured.records[0].levelno, logging.INFO)
         self.assertEqual(captured.records[0].getMessage(), "count=3")
 
     def test_print_preserves_stream_separator_and_end(self):
+        """printはsep・end・fileを組み込みのprintと同じに扱い、sepが文字列以外ならTypeError。"""
         stream = io.StringIO()
         self.assertIsNone(output.print("腕", 3, sep=":", end="!", file=stream, flush=True))
         self.assertEqual(stream.getvalue(), "腕:3!")
@@ -45,12 +47,14 @@ class LoggerTest(unittest.TestCase):
             output.print("invalid", sep=1, file=stream)
 
     def test_old_warning_command_is_removed(self):
+        """cmdsフォルダーのwarning.pyとmlib.warningは無く、warningはmlib.loggerにある。"""
         self.assertFalse((Path(mlib.__file__).parent / "cmds" / "warning.py").exists())
         self.assertFalse(hasattr(mlib.cmds, "warning"))
         self.assertFalse(hasattr(mlib, "warning"))
         self.assertIs(mlib.logger.warning, output.warning)
 
     def test_old_handler_is_replaced_without_removing_external_handlers(self):
+        """getLoggerは同じモジュール名の古いMayaHandlerを外し、外部のハンドラは残して、MayaHandlerを1つだけにする。"""
         logger = getLogger()
         old_type = type("MayaHandler", (logging.Handler,), {"__module__": output.__name__})
         old_handler = old_type()
@@ -87,6 +91,7 @@ class LoggerTest(unittest.TestCase):
             external.close()
 
     def test_get_logger_is_idempotent_and_configured(self):
+        """getLoggerは名前・DEBUG・伝播なしで設定したロガーを返し、2回呼んでもMayaHandlerは1つ。"""
         logger = getLogger()
         self.assertEqual(logger.name, LOGGER_NAME)
         self.assertEqual(logger.level, logging.DEBUG)
@@ -99,6 +104,7 @@ class LoggerTest(unittest.TestCase):
         self.assertEqual(len(handlers_after), 1, "getLogger() should not add a duplicate MayaHandler")
 
     def test_debug_warning_error_emit_expected_log_records(self):
+        """debug・warning・errorは、それぞれDEBUG・WARNING・ERRORのレコードを渡した文で出す。"""
         with self.assertLogs(LOGGER_NAME, level="DEBUG") as captured:
             debug("mlib debug message")
             warning("mlib warning message")
@@ -112,11 +118,13 @@ class LoggerTest(unittest.TestCase):
         self.assertEqual(levels, ["DEBUG", "WARNING", "ERROR"])
 
     def test_debug_warning_error_support_format_args(self):
+        """debugはloggingの書式の引数を受ける。"""
         with self.assertLogs(LOGGER_NAME, level="DEBUG") as captured:
             debug("value=%s", 42)
         self.assertEqual(captured.records[0].getMessage(), "value=42")
 
     def test_maya_handler_emit_does_not_raise_for_each_level(self):
+        """MayaHandler.emitはDEBUG・WARNING・ERRORのどのレコードでも例外にしない。"""
         handler = MayaHandler()
         logger = logging.getLogger("mlibHandlerTest")
         for level, message in ((logging.DEBUG, "mlib handler debug"), (logging.WARNING, "mlib handler warning"), (logging.ERROR, "mlib handler error")):
@@ -124,18 +132,21 @@ class LoggerTest(unittest.TestCase):
             handler.emit(record)  # Maya へ表示するだけで例外を送出しないことを確認する
 
     def test_raise_with_notify_raises_specified_exception(self):
+        """raiseWithNotifyは指定した型の例外を、渡したメッセージで送出する。"""
         with self.assertLogs(LOGGER_NAME, level="ERROR"):
             with self.assertRaises(ValueError) as context:
                 raiseWithNotify(ValueError, "boom")
         self.assertEqual(str(context.exception), "boom")
 
     def test_raise_with_notify_passes_extra_constructor_args(self):
+        """raiseWithNotifyは追加の引数を例外のコンストラクターへ渡す。"""
         with self.assertLogs(LOGGER_NAME, level="ERROR"):
             with self.assertRaises(OSError) as context:
                 raiseWithNotify(OSError, "boom", 2)
         self.assertEqual(context.exception.args, ("boom", 2))
 
     def test_raise_with_notify_chains_from_exception(self):
+        """raiseWithNotifyのfromExceptionに渡した例外が__cause__になる。"""
         original = RuntimeError("original")
         with self.assertLogs(LOGGER_NAME, level="ERROR"):
             with self.assertRaises(ValueError) as context:
@@ -143,6 +154,7 @@ class LoggerTest(unittest.TestCase):
         self.assertIs(context.exception.__cause__, original)
 
     def test_raise_with_notify_suppresses_chain_when_from_exception_is_none(self):
+        """fromException=Noneなら__cause__はNoneで、__suppress_context__がTrueになる。"""
         with self.assertLogs(LOGGER_NAME, level="ERROR"):
             with self.assertRaises(ValueError) as context:
                 raiseWithNotify(ValueError, "boom", fromException=None)
@@ -150,6 +162,7 @@ class LoggerTest(unittest.TestCase):
         self.assertTrue(context.exception.__suppress_context__)
 
     def test_raise_with_notify_preserves_implicit_chain_when_omitted(self):
+        """fromExceptionを省くと、except節の中で起きた例外が__context__に残る。"""
         with self.assertLogs(LOGGER_NAME, level="ERROR"):
             try:
                 try:
@@ -279,6 +292,7 @@ class StaleHandlerTest(unittest.TestCase):
     """reloadする前のMayaHandler(同じ名前の古いクラス)は、getLoggerが今の型のものへ置き換える。"""
 
     def test_stale_handler_is_replaced(self):
+        """古いMayaHandlerだけが付いたロガーでもgetLoggerは同じロガーを返し、古いものを置き換えて外部のハンドラを残す。"""
         log = logging.getLogger(LOGGER_NAME)
         saved = list(log.handlers)
         stale_class = type("MayaHandler", (logging.Handler,), {"__module__": logger.__name__, "emit": lambda self, record: None})

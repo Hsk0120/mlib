@@ -29,6 +29,7 @@ class ValueTest(unittest.TestCase):
     """シーンに触れない値としての動き。"""
 
     def test_is_om2_type_and_defaults(self):
+        """Transformationはom2.MTransformationMatrixの派生で、引数なしは単位の変換になる。"""
         value = Transformation()
         self.assertIsInstance(value, om2.MTransformationMatrix)
         self.assertEqual(tuple(value.translate), (0.0, 0.0, 0.0))
@@ -39,6 +40,7 @@ class ValueTest(unittest.TestCase):
         self.assertIs(mlib.Transformation, Transformation)
 
     def test_property_types_and_copies(self):
+        """各プロパティは対応する数学型の複製を返し、書き換えても元の値は変わらない。"""
         value = Transformation(translate=(1, 2, 3), rotate=(0.1, 0.2, 0.3), scale=(2, 3, 4), shear=(0.1, 0.2, 0.3))
         types = {
             "translate": Translate,
@@ -64,6 +66,7 @@ class ValueTest(unittest.TestCase):
         self.assertEqual(tuple(value.translate), (1.0, 2.0, 3.0))
 
     def test_setters_round_trip(self):
+        """translate・scaleValue・shearValue・ピボット・inverseScaleは代入した値をそのまま読める。"""
         value = Transformation()
         cases = {
             "translate": (1.0, 2.0, 3.0),
@@ -81,6 +84,7 @@ class ValueTest(unittest.TestCase):
                 self.assertEqual(tuple(getattr(value, name)), expected)
 
     def test_rotation_and_order(self):
+        """rotateOrderを変えても回転は保たれ、rotateへの代入は回転順序も変え、quaternionへの代入は回転順序を保つ。"""
         value = Transformation(rotateOrder=2, rotate=(0.1, 0.2, 0.3))
         self.assertEqual(value.rotateOrder, 2)
         self.assertEqual((value.rotate.x, value.rotate.y, value.rotate.z, value.rotate.order), (0.1, 0.2, 0.3, 2))
@@ -96,6 +100,7 @@ class ValueTest(unittest.TestCase):
         self.assertTrue(same_rotation(value.quaternion, target))
 
     def test_copy_equality_and_matrix_input(self):
+        """copyは等しい別の値を返し、jointOrientが違えば等しくなく、ハッシュ不可で、MatrixとMTransformationMatrixから作れる。"""
         value = Transformation(translate=(1, 2, 3), rotate=(0.1, 0.2, 0.3), rotatePivot=(1, 0, 0), jointOrient=(0.2, 0, 0), inverseScale=(2, 2, 2))
         clone = value.copy()
         self.assertIsNot(clone, value)
@@ -113,6 +118,7 @@ class ValueTest(unittest.TestCase):
         self.assertTrue(from_om2.isEquivalent(from_matrix))
 
     def test_invalid_inputs(self):
+        """文字列のtranslateとboolのrotateOrderはTypeError、2成分のscaleと範囲外のrotateOrderはValueError、isEquivalentにMatrixはTypeError。"""
         with self.assertRaises(TypeError):
             Transformation(translate="abc")
         with self.assertRaises(ValueError):
@@ -131,6 +137,7 @@ class MayaParityTest(NamespaceCase):
     PREFIX = "mlibTransformation_"
 
     def test_transform_matrix_matches_maya(self):
+        """ピボット・shear・rotateAxis・回転順序を指定したTransformationのmatrixがtransformのmatrixアトリビュートと一致する。"""
         node = self.make()
         cmds.setAttr(node + ".rotateOrder", 3)
         values = {
@@ -161,6 +168,7 @@ class MayaParityTest(NamespaceCase):
         self.assertSequenceAlmostEqual(list(value.matrix), cmds.getAttr(node + ".matrix"))
 
     def test_joint_matrix_matches_maya(self):
+        """jointOrient・rotateAxis・inverseScaleを指定したTransformationのmatrixがjointのmatrixアトリビュートと一致する。"""
         cmds.select(clear=True)
         root = cmds.joint(name=self.name("root"))
         cmds.setAttr(root + ".s", 2, 3, 4)

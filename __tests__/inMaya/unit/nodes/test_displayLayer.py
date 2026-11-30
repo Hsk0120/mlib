@@ -42,17 +42,21 @@ class DisplayLayerTest(unittest.TestCase):
                 cmds.delete(node)
 
     def test_node_resolves_to_display_layer_wrapper(self):
+        """displayLayerのノードをNodeで取得するとDisplayLayerになる。"""
         self.assertIsInstance(self.layer, DisplayLayer)
 
     def test_members_empty_by_default(self):
+        """作ったばかりの空のレイヤーのgetMembersは空を返す。"""
         self.assertEqual(self.layer.getMembers(), [])
 
     def test_add_members_and_members(self):
+        """addMembersは値を返さず、渡した2つのノードがgetMembersに入る。"""
         result = self.layer.addMembers(self.a, self.b)
         self.assertIsNone(result)
         self.assertEqual({member.getName() for member in self.layer.getMembers()}, {self.a.getName(), self.b.getName()})
 
     def test_remove_members_moves_back_to_default_layer(self):
+        """removeMembersは値を返さず、外したノードはdefaultLayerへ戻る。"""
         self.layer.addMembers(self.a, self.b)
         result = self.layer.removeMembers(self.a)
         self.assertIsNone(result)
@@ -60,6 +64,7 @@ class DisplayLayerTest(unittest.TestCase):
         self.assertIn(self.a.getName(), cmds.editDisplayLayerMembers("defaultLayer", query=True) or [])
 
     def test_set_current(self):
+        """setCurrentでこのレイヤーがカレントの表示レイヤーになる。"""
         self.layer.setCurrent()
         self.assertEqual(cmds.editDisplayLayerGlobals(query=True, currentDisplayLayer=True), self.layer.getName())
 

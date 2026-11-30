@@ -36,6 +36,7 @@ class BlendShapeRegenerateTest(NamespaceCase):
             self.addCleanup(self.delete_if_exists, parent)
 
     def test_generate_keeps_selection_and_edit_mode_and_undo(self):
+        """regenerateTargetは消したターゲットのMeshをNodesで作り直して接続し、選択と編集中のターゲットを保ち、1回のUndoで戻る。"""
         blend, base, target = self.setup_blend()
         cmds.delete(target)
         blend.targetEdit(3)
@@ -62,6 +63,7 @@ class BlendShapeRegenerateTest(NamespaceCase):
         self.assertEqual(cmds.ls(selection=True, long=True), selected)
 
     def test_existing_shape_returns_same_mesh_without_undo(self):
+        """ターゲットの形状が残っていれば、regenerateTargetはそのMeshを返してUndoに積まない。"""
         blend, _base, target = self.setup_blend()
         existing = mlib.getNode(target).getShape()
         self.flushUndo()
@@ -69,6 +71,7 @@ class BlendShapeRegenerateTest(NamespaceCase):
         self.assertTrue(cmds.undoInfo(query=True, undoQueueEmpty=True))
 
     def test_inbetween_recreates_its_own_shape(self):
+        """fullWeight=0.5を渡すと、インビトウィーンの形状だけを作り直して接続し、Undoとredoで接続が戻る。"""
         blend, base, _target = self.setup_blend()
         between = self.make_target(base, "between", 0.75)
         blend.addTarget(between, inBetween=3, fullWeight=0.5)
@@ -84,6 +87,7 @@ class BlendShapeRegenerateTest(NamespaceCase):
         self.assertTrue(cmds.listConnections(self.input_path(blend, item=5500), source=True, destination=False))
 
     def test_multiple_bases_return_existing_and_generated_in_base_order(self):
+        """ベースが複数あると、ベースの順に既存のMeshと作り直したMeshを返し、Undoは作った分だけを戻す。"""
         blend, base, target = self.setup_blend()
         second = cmds.polyCube(name=self.name("second"), constructionHistory=False)[0]
         second_target = self.make_target(second, "secondTarget", 4)
@@ -105,6 +109,7 @@ class BlendShapeRegenerateTest(NamespaceCase):
         self.assertTrue(cmds.listConnections(self.input_path(blend, base=1), source=True, destination=False))
 
     def test_all_bases_are_checked_before_creation(self):
+        """どれかのベースの入力がロックされているとRuntimeError、インビトウィーンが無いベースがあるとValueErrorで、何も作らない。"""
         blend, base, target = self.setup_blend()
         second = cmds.polyCube(name=self.name("second"), constructionHistory=False)[0]
         second_target = self.make_target(second, "secondTarget", 4)
@@ -129,6 +134,7 @@ class BlendShapeRegenerateTest(NamespaceCase):
         self.assertFalse(cmds.listConnections(self.input_path(blend, item=5500), source=True, destination=False))
 
     def test_unsupported_full_weight_is_rejected_without_native_call(self):
+        """fullWeightが1でないターゲットのregenerateTargetはNotImplementedErrorでUndoに積まず、boolとstrはTypeError、nanはValueError。"""
         blend, _base, target = self.setup_blend(full_weight=2)
         cmds.delete(target)
         self.flushUndo()
@@ -143,6 +149,7 @@ class BlendShapeRegenerateTest(NamespaceCase):
             blend.regenerateTarget(3, fullWeight=float("nan"))
 
     def test_post_deformation_mode_is_rejected(self):
+        """postDeformersModeが既定でないターゲットのregenerateTargetはNotImplementedErrorで、何も接続しない。"""
         blend, _base, target = self.setup_blend()
         cmds.delete(target)
         cmds.setAttr(blend.getName(full=True) + ".inputTarget[0].inputTargetGroup[3].postDeformersMode", 1)
@@ -153,6 +160,7 @@ class BlendShapeRegenerateTest(NamespaceCase):
         self.assertTrue(cmds.undoInfo(query=True, undoQueueEmpty=True))
 
     def test_target_missing_from_one_base_is_rejected(self):
+        """ターゲットを持たないベースがあると、regenerateTargetはValueErrorで何も接続しない。"""
         blend, _base, target = self.setup_blend()
         second = cmds.polyCube(name=self.name("second"), constructionHistory=False)[0]
         blend.addBaseGeometry(second)

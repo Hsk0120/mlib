@@ -12,6 +12,7 @@ import mlib
 
 class FaceUvLocationsTest(NamespaceCase):
     def test_overlapping_uv_faces_and_world_space(self):
+        """UVが重なるフェースでもgetPointAtUVとgetUVAtPointがフェースごと・空間ごとにMItMeshPolygonと一致し、不正な引数は例外になる。"""
         first = cmds.polyPlane(name=self.ns + ":first", subdivisionsX=1, subdivisionsY=1, constructionHistory=False)[0]
         second = cmds.polyPlane(name=self.ns + ":second", subdivisionsX=1, subdivisionsY=1, constructionHistory=False)[0]
         cmds.move(0, 10, 0, second)

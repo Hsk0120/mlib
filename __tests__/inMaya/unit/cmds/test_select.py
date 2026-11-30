@@ -229,6 +229,7 @@ class SelectDeletedTest(_CommonCase):
     """削除済みの対象は選択を変えずにValueErrorにする。"""
 
     def test_deleted_node(self):
+        """削除済みのNodeをmlib.selectへ渡すとValueErrorになり、今の選択は変わらない。"""
         keep = self.make("transform", "keep")
         cmds.select(keep)
         name = self.make("transform", "gone")

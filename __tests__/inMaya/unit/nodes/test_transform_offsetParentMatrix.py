@@ -33,6 +33,7 @@ class OffsetParentMatrixTest(unittest.TestCase):
         cmds.delete(self.root.getName(full=True))
 
     def test_matrix_type_copy_undo_and_fast(self):
+        """offsetParentMatrixのPlugはMatrixを読み書きし、setは値を返さず1回のUndoで戻り、fast=Trueでも同じ値を書く。"""
         self.source.setTranslation((2, 3, 4), at=4)
         self.source.setRotate((0.2, 0.3, 0.4))
         self.source.setScale((2, 3, 4))
@@ -55,6 +56,7 @@ class OffsetParentMatrixTest(unittest.TestCase):
         self.assertTrue(plug.get().isEquivalent(value, 1e-9))
 
     def test_world_alignment_preserves_channels(self):
+        """offsetParentMatrixでワールドの位置を合わせても、ローカルのマトリクス(translate・rotateのチャンネル)は変わらない。"""
         self.root.setTranslation((10, 20, 30), at=4)
         self.root.setRotate((0.1, 0.2, 0.3))
         self.root.setScale((2, 3, 4))

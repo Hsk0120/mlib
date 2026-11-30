@@ -30,6 +30,7 @@ class _Case(NamespaceCase):
 
 class ComponentReprTest(_Case):
     def test_single_components(self):
+        """Vertex・Edge・Face・UVのreprは型名とコンポーネントの名前で、strはcmdsへ渡せる完全名になる。"""
         name = self.mesh_name
         for component, text in (
             (Vertex(self.mesh, 5), f"Vertex('{name}.vtx[5]')"),
@@ -43,6 +44,7 @@ class ComponentReprTest(_Case):
                 self.assertTrue(cmds.objExists(str(component)))
 
     def test_collections(self):
+        """Verticesのreprは連続した番号を範囲にまとめ、空ならcount=0、項目が多ければ省略と件数を付ける。"""
         name = self.mesh_name
         self.assertEqual(repr(Vertices(self.mesh)), f"Vertices('{name}.vtx[0:7]')")
         self.assertEqual(repr(Vertices(self.mesh, [0, 1, 2, 5])), f"Vertices('{name}.vtx[0:2]', '{name}.vtx[5]')")
@@ -51,6 +53,7 @@ class ComponentReprTest(_Case):
         self.assertEqual(repr(many), f"Vertices('{name}.vtx[0]', '{name}.vtx[2]', '{name}.vtx[4]', '{name}.vtx[6:7]', ..., count=6)")
 
     def test_curve_cvs(self):
+        """周期カーブのCV・CVsのreprは、末尾の重複したCVを先頭の独立したCVの番号で表す。"""
         curve = mlib.createCurve([(0, 0, 0), (1, 0, 0), (1, 0, 1), (0, 0, 1)], degree=3, closed=True, name=self.name("crv"))
         name = curve.getName()
         self.assertEqual(repr(CV(curve, 2)), f"CV('{name}.cv[2]')")
@@ -59,6 +62,7 @@ class ComponentReprTest(_Case):
         self.assertEqual(repr(CV(curve, 5)), f"CV('{name}.cv[1]')")
 
     def test_invalid(self):
+        """メッシュを削除したあとのVertex・Vertices・Selectionのreprは、例外にせずinvalidと表示する。"""
         vertex = Vertex(self.mesh, 5)
         vertices = Vertices(self.mesh, [0, 1])
         selection = Selection([vertex, self.mesh])

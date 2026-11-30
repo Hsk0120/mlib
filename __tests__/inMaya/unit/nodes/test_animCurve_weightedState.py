@@ -11,6 +11,7 @@ import mlib
 
 class AnimCurveWeightedStateTest(NamespaceCase):
     def test_empty_curve_and_keyed_curve(self):
+        """isWeightedはキーの無いカーブでもMFnAnimCurveで設定した状態を返し、キーを打ってウェイト付き接線にするとTrueを返す。"""
         import maya.api.OpenMayaAnim as oma2
 
         curve = mlib.getNode(cmds.createNode("animCurveTL", name=self.ns + ":curve"))

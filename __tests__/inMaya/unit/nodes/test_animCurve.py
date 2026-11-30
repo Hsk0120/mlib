@@ -32,6 +32,7 @@ class AnimationNodesTest(unittest.TestCase):
         return mlib.createNode(kind, name=self.ns + ":" + kind)
 
     def test_all_types(self):
+        """animCurveの8つの型が対応するクラスで返り、addKeyとKeyframeのdeleteがUndoとRedoで戻る。"""
         for suffix in ("TA", "TL", "TT", "TU", "UA", "UL", "UT", "UU"):
             with self.subTest(suffix=suffix):
                 curve = self.create("animCurve" + suffix)
@@ -55,6 +56,7 @@ class AnimationNodesTest(unittest.TestCase):
                 self.assertEqual(curve.getKeyCount(), 2)
 
     def test_tangents_infinity_and_invalid_input(self):
+        """setTangentとsetInfinityはUndoで戻り、nanのaddKeyはValueError、無い番号のgetKeyframesはIndexErrorになる。"""
         curve = self.create("animCurveUU")
         curve.addKey(0, 0, inTangentType="linear", outTangentType="linear")
         curve.addKey(1, 1, inTangentType="linear", outTangentType="linear")
@@ -139,6 +141,7 @@ class AnimationNodesTest(unittest.TestCase):
         self.assertEqual(cmds.undoInfo(query=True, undoName=True), before)
 
     def test_mirror_and_shift_ignore_other_selected_keys(self):
+        """scaleKeyとKeyframesのmoveは、ほかのカーブのキーが選択されていても自分のキーだけを変える。"""
         for kind in ("animCurveTL", "animCurveUU"):
             curve = self.create(kind)
             curve.addKey(-2, 3)

@@ -27,6 +27,7 @@ class PlugIsSettableSpecTest(NamespaceCase):
     """isSettable はロック・入力接続を親子とも反映し、定義の writable は見ない。"""
 
     def test_locks_connections_and_outputs(self):
+        """isSettableはロック・入力接続のあるプラグとその親でFalse、空いているプラグと出力でTrueを返す。"""
         node = self.make()
         driver = self.make()
         cmds.setAttr(node + ".tx", lock=True)
@@ -41,6 +42,7 @@ class PlugIsSettableSpecTest(NamespaceCase):
         self.assertFalse(plug(node + ".sx").isSettable())
 
     def test_invalid_plug_raises(self):
+        """ノードを消したあとのPlugでisSettableを呼ぶとRuntimeErrorになる。"""
         node = self.make()
         target = mlib.getPlug(node + ".tx")
         cmds.delete(node)
@@ -62,6 +64,7 @@ class NodeResetAttrsSpecTest(NamespaceCase):
         cmds.connectAttr(driver + ".ty", self.node + ".input1Y")
 
     def test_normal_and_fast_select_the_same_attributes(self):
+        """resetAttrsは通常とfast=Trueで同じアトリビュートを返し、input1Yとinput2Xは対象にしない。"""
         normal = [plug.getAttributeName() for plug in mlib.getNode(self.node).resetAttrs()]
         cmds.setAttr(self.node + ".input1X", 3)
         cmds.setAttr(self.node + ".input1Z", 4)
@@ -74,6 +77,7 @@ class NodeResetAttrsSpecTest(NamespaceCase):
         self.assertEqual(cmds.getAttr(self.node + ".input2X"), 5)
 
     def test_normal_undo_once_and_fast_without_undo(self):
+        """resetAttrsは通常なら1回のUndoで戻り、fast=TrueではUndoに残らない。"""
         cmds.flushUndo()
         mlib.getNode(self.node).resetAttrs()
         self.assertEqual(cmds.getAttr(self.node + ".input1X"), 0)
@@ -85,6 +89,7 @@ class NodeResetAttrsSpecTest(NamespaceCase):
         self.assertUndoEmpty()
 
     def test_multi_plugs_are_skipped(self):
+        """resetAttrsは通常でもfast=Trueでもマルチアトリビュートを対象にせず、要素の値を変えない。"""
         average = self.make("plusMinusAverage", "average#")
         cmds.setAttr(average + ".input1D[0]", 2)
         for fast in (False, True):
@@ -98,6 +103,7 @@ class NodeHistoryAndPlugsSpecTest(NamespaceCase):
     """getHistory の探索の起点と、getPlugs のフラグの振り分け。"""
 
     def test_transform_history_is_the_shape_history(self):
+        """transformのgetHistoryはシェイプとそのヒストリーを返してtypeで絞れ、future=Trueではcmds.listHistoryを呼ばない。"""
         cube = cmds.polyCube(name=self.name("cube"))[0]
         transform = mlib.getNode(cube)
         shape = transform.getShape()
@@ -109,12 +115,14 @@ class NodeHistoryAndPlugsSpecTest(NamespaceCase):
             self.assertTrue(transform.getHistory(future=True))
 
     def test_get_history_of_invalid_node_raises(self):
+        """消したノードでgetHistoryを呼ぶとRuntimeErrorになる。"""
         node = mlib.getNode(self.make())
         cmds.delete(node.getName(full=True))
         with self.assertRaises(RuntimeError):
             node.getHistory()
 
     def test_get_plugs_uses_om2_only_for_known_true_flags(self):
+        """getPlugsはフラグなし・keyable=True・scalar=Trueではcmds.listAttrを呼ばず、ほかのフラグはcmds.listAttrへそのまま渡す。"""
         node = mlib.getNode(self.make())
         cmds.addAttr(node.getName(full=True), longName="values", attributeType="double", multi=True, keyable=True)
         with patch.object(cmds, "listAttr", side_effect=AssertionError("listAttr")):
@@ -137,6 +145,7 @@ class IkHandleJointsSpecTest(NamespaceCase):
     """getJoints は start から末端の1つ前までの Joint を返し、includeTip で末端を足す。"""
 
     def test_joints_from_start_and_tip(self):
+        """IkHandle.getJointsはcmds.ikHandleを呼ばずに開始から先端の手前までのJointを返し、includeTip=Trueで先端も含める。"""
         cmds.select(clear=True)
         joints = [cmds.joint(position=(index, 0, 0), name=self.name(f"joint{index}")) for index in range(4)]
         cmds.select(clear=True)
@@ -172,6 +181,7 @@ class PlugSetMutedSpecTest(unittest.TestCase):
         return node
 
     def test_mute_node_and_unmute(self):
+        """setMuted(True)は決まった名前のmuteノードを入力へつなぎ、setMuted(False)で元のアニメーションカーブへ戻す。"""
         node = self.keyed()
         mlib.getPlug(node + ".tx").setMuted(True)
         mute = cmds.listConnections(node + ".tx", source=True, destination=False)[0]
@@ -183,6 +193,7 @@ class PlugSetMutedSpecTest(unittest.TestCase):
         self.assertEqual(cmds.nodeType(cmds.listConnections(node + ".tx", source=True, destination=False)[0]), "animCurveTL")
 
     def test_normal_undo_once(self):
+        """setMuted(True)は1回のUndoで戻り、muteノードも残らない。"""
         node = self.keyed()
         cmds.flushUndo()
         mlib.getPlug(node + ".tx").setMuted(True)
@@ -191,6 +202,7 @@ class PlugSetMutedSpecTest(unittest.TestCase):
         self.assertFalse(cmds.ls("mute_" + node + "*"))
 
     def test_compound_mutes_animated_children_and_static_is_noop(self):
+        """コンパウンドアトリビュートのsetMutedはキーのある子だけをミュートし、キーの無いプラグでは何もしない。"""
         node = self.keyed("sx")
         mlib.getPlug(node + ".scale").setMuted(True)
         self.assertTrue(mlib.getPlug(node + ".sx").isMuted())
@@ -199,6 +211,7 @@ class PlugSetMutedSpecTest(unittest.TestCase):
         self.assertFalse(mlib.getPlug(node + ".ty").isMuted())
 
     def test_argument_errors(self):
+        """setMutedはbool以外のstateとfastの指定をTypeErrorにし、ミュートの状態を変えない。"""
         node = self.keyed()
         for call in (lambda: mlib.getPlug(node + ".tx").setMuted(1), lambda: mlib.getPlug(node + ".tx").setMuted(True, fast=True)):
             with self.assertRaises(TypeError):

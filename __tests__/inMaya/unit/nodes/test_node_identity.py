@@ -218,6 +218,7 @@ class RemovedNamesTest(_SpecCase):
     """廃止した名前は Node・Nodes のどちらにも無い。"""
 
     def test_removed_from_node_class(self):
+        """REMOVED_NODE_METHODSの名前がNodeとNodesのどちらにも残っていない。"""
         for name in REMOVED_NODE_METHODS:
             with self.subTest(name=name):
                 self.assertFalse(hasattr(Node, name))

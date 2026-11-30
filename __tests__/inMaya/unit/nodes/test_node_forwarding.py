@@ -39,6 +39,7 @@ class NodesForwardingTest(_Case):
     """Nodes・Joints から単数のメソッドを呼ぶ。"""
 
     def test_query_and_write_return_lists(self):
+        """NodesからsetTranslationとgetTranslationを呼ぶと各要素へ転送され、結果を要素数ぶんのlistで返し、wsはworldSpaceと同じになる。"""
         nodes = self.nodes(self.a, self.b)
         result = nodes.setTranslation((1, 2, 3))
         self.assertIsInstance(result, list)
@@ -48,16 +49,19 @@ class NodesForwardingTest(_Case):
         self.assertEqual(nodes.getTranslation(ws=True), nodes.getTranslation(worldSpace=True))
 
     def test_joints_forward_joint_methods(self):
+        """JointsからJointのgetRadiusを呼ぶと、各ジョイントのradiusをlistで返す。"""
         joints = mlib.Joints([self.j1, self.j2])
         self.assertEqual(joints.getRadius(), [cmds.getAttr(self.j1 + ".radius"), cmds.getAttr(self.j2 + ".radius")])
         self.assertEqual(len(joints.getTranslation(worldSpace=True)), 2)
 
     def test_existing_collection_methods_keep_priority(self):
+        """Nodesが自分で持つsetColorは転送より優先され、listでなくNoneを返す。"""
         nodes = self.nodes(self.a, self.b)
         self.assertIsNone(nodes.setColor(13))
         self.assertEqual(nodes.getColor(), [13, 13])
 
     def test_undo_once(self):
+        """Nodesから転送したsetTranslationは、1回のUndoで全ノードの値が戻る。"""
         nodes = self.nodes(self.a, self.b)
         self.flushUndo()
         nodes.setTranslation((5, 0, 0))
@@ -66,6 +70,7 @@ class NodesForwardingTest(_Case):
         self.assertEqual(cmds.getAttr(self.b + ".tx"), 0)
 
     def test_missing_methods(self):
+        """無い名前と非公開の名前はAttributeError、メソッドを持たない要素が混ざるNodesへの書き込みはTypeErrorで何も書かない。"""
         nodes = self.nodes(self.a, self.b)
         with self.assertRaises(AttributeError):
             nodes.noSuchMethod
@@ -77,6 +82,7 @@ class NodesForwardingTest(_Case):
         self.assertEqual(cmds.getAttr(self.a + ".tx"), 0)
 
     def test_empty_collection(self):
+        """空のNodesのgetNameは空のlistを返し、空のJointsでも無い名前はAttributeErrorになる。"""
         self.assertEqual(mlib.Nodes().getName(), [])
         with self.assertRaises(AttributeError):
             mlib.Joints().noSuchMethod
@@ -86,6 +92,7 @@ class SelectNamesCallEachTest(_Case):
     """Node.select・Nodes.getNames/select/callEach。"""
 
     def test_node_select(self):
+        """Node.selectは選択を置き換え、add=Trueで追加し、deselect=Trueで選択から外す。"""
         node = mlib.getNode(self.a)
         node.select()
         self.assertEqual(cmds.ls(selection=True, long=True), cmds.ls(self.a, long=True))
@@ -95,6 +102,7 @@ class SelectNamesCallEachTest(_Case):
         self.assertEqual(cmds.ls(selection=True, long=True), cmds.ls(self.b, long=True))
 
     def test_nodes_select_and_names(self):
+        """Nodes.getNamesは各要素のgetNameと同じ名前を返し、Nodes.selectは全要素を選択し、空のNodesのselectは選択を空にする。"""
         nodes = self.nodes(self.a, self.b)
         self.assertEqual(nodes.getNames(), [node.getName() for node in nodes])
         nodes.select()
@@ -113,6 +121,7 @@ class SelectNamesCallEachTest(_Case):
                 nodes.getNames(**flags)
 
     def test_select_undo_and_invalid(self):
+        """NodeとNodesのselectは1回のUndoで選択が戻り、削除済みのノードはRuntimeError、長い名前と短縮名の同時指定はTypeErrorになる。"""
         cmds.select(self.a, replace=True)
         self.flushUndo()
         mlib.getNode(self.b).select()
@@ -130,6 +139,7 @@ class SelectNamesCallEachTest(_Case):
             mlib.getNode(self.a).select(add=True, af=True, addFirst=True)
 
     def test_call_each(self):
+        """Nodes.callEachは名前で各要素のメソッドを呼んで1回のUndoで戻り、str以外と無いメソッドはTypeError、空文字と非公開の名前はValueErrorになる。"""
         nodes = self.nodes(self.a, self.b)
         self.flushUndo()
         nodes.callEach("setTranslation", (0, 4, 0))

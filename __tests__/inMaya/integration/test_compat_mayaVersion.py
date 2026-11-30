@@ -13,6 +13,7 @@ mlib.reload()
 
 class VersionCompatibilityTest(unittest.TestCase):
     def test_same_parent_and_world_are_noops(self):
+        """同じ親・すでにワールドの下へのsetParentは何も変えず、Undoとredoで親が戻り、無い親と削除済みのノードはRuntimeError。"""
         prefix = "mlibCompat_" + uuid.uuid4().hex
         parent = cmds.createNode("transform", name=prefix)
         joint = cmds.createNode("joint", name=prefix + "Joint", parent=parent)

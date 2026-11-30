@@ -31,6 +31,7 @@ class GeometrySkinQueriesTest(unittest.TestCase):
         return mlib.getNode(cmds.polyCube(name=self.ns + ":mesh")[0])
 
     def test_mesh_curve_surface_and_no_undo_entry(self):
+        """メッシュ・カーブ・NURBS曲面のTransformとShapeで、getSkinClustersとgetBindPosesがバインドしたものを返し、Undoと選択を変えない。"""
         geometries = [
             self.cube(),
             mlib.getNode(cmds.curve(name=self.ns + ":curve", degree=1, point=[(0, 0, 0), (0, 1, 0), (1, 2, 0)])),
@@ -52,6 +53,7 @@ class GeometrySkinQueriesTest(unittest.TestCase):
                 self.assertEqual(cmds.ls(selection=True, long=True), selected)
 
     def test_multiple_shapes_shared_pose_and_missing_pose(self):
+        """シェイプが2つのTransformは両方のskinClusterを返し、共有するバインドポーズは1つだけ返し、接続を外すと空になる。"""
         first, second = self.cube(), self.cube()
         skin_a, skin_b = self.bind(first.getName(full=True)), self.bind(second.getName(full=True))
         shape_b = second.getShape()
@@ -67,6 +69,7 @@ class GeometrySkinQueriesTest(unittest.TestCase):
         self.assertEqual(second.getSkinClusters(), [])
 
     def test_excludes_blendshape_target_history(self):
+        """getSkinClustersとgetBindPosesは、ヒストリーに現れるblendShapeのターゲット側のskinClusterを含めない。"""
         base, target = self.cube(), self.cube()
         base_skin, target_skin = self.bind(base.getName(full=True)), self.bind(target.getName(full=True))
         cmds.blendShape(target.getName(full=True), base.getName(full=True), name=self.ns + ":blend", after=True)
@@ -75,6 +78,7 @@ class GeometrySkinQueriesTest(unittest.TestCase):
         self.assertEqual(base.getBindPoses(), [base_skin.getBindPose()])
 
     def test_non_geometry_and_direct_children_only(self):
+        """スキンした形状を子に持つだけのグループと、カメラでは、getSkinClustersとgetBindPosesが空になる。"""
         group = mlib.getNode(cmds.createNode("transform", name=self.ns + ":group"))
         geometry = self.cube()
         self.bind(geometry.getName(full=True))
@@ -86,6 +90,7 @@ class GeometrySkinQueriesTest(unittest.TestCase):
         self.assertEqual(camera.getShape().getBindPoses(), [])
 
     def test_multiple_skin_deformers_in_chain(self):
+        """skinClusterが2つ直列につながる形状では、getSkinClustersが形状に近い順に両方を返し、getBindPosesはバインドポーズを持つものだけ返す。"""
         geometry = self.cube()
         first = self.bind(geometry.getName(full=True))
         # バージョン固有の複数バインドフラグに依存せず、標準deformerで直列接続。
@@ -94,6 +99,7 @@ class GeometrySkinQueriesTest(unittest.TestCase):
         self.assertEqual(geometry.getBindPoses(), [first.getBindPose()])
 
     def test_intermediates_instances_and_joint_compatibility(self):
+        """中間オブジェクトは空、インスタンスは同じskinClusterを返し、influence=Trueはジョイント側から探し、bool以外のinfluenceはTypeErrorになる。"""
         geometry = self.cube()
         skin = self.bind(geometry.getName(full=True))
         original = next(s for s in geometry.getShape(intermediates=True, all=True) if cmds.getAttr(s.getName(full=True) + ".intermediateObject"))

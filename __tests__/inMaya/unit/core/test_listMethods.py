@@ -25,6 +25,7 @@ class ListMethodsTest(NamespaceCase):
         self.joint = mlib.getNode(self.make("joint", "joint#"))
 
     def test_nodes_append_extend_insert(self):
+        """Nodesのappend・extend・insert・+=は名前も解決し、すでにある要素は足さず、Undoに何も残さない。"""
         nodes = mlib.Nodes([self.a])
         self.flushUndo()
         self.assertIsNone(nodes.append(self.b))
@@ -43,6 +44,7 @@ class ListMethodsTest(NamespaceCase):
         self.assertUndoEmpty()
 
     def test_nodes_remove_pop_index_count_clear_reverse(self):
+        """Nodesのindex・count・remove・pop・reverse・clearとdelはlistと同じ結果・例外になり、シーンのノードは消えない。"""
         nodes = mlib.Nodes([self.a, self.b, self.c])
         self.assertEqual(nodes.index(self.b), 1)
         self.assertEqual(nodes.index(self.c.getName(full=True)), 2)
@@ -93,6 +95,7 @@ class ListMethodsTest(NamespaceCase):
             _ListMethods._resolve_item(mlib.Nodes([]), self.a)
 
     def test_item_type_is_checked(self):
+        """Jointsへジョイント以外を足すとTypeError、無いノードの名前はRuntimeErrorで、extendは途中まで足さない。"""
         joints = mlib.Joints([self.joint])
         for action in (lambda: joints.append(self.a), lambda: joints.extend([self.a]), lambda: joints.insert(0, self.a)):
             with self.assertRaises(TypeError):
@@ -107,6 +110,7 @@ class ListMethodsTest(NamespaceCase):
         self.assertEqual(nodes, [self.a])
 
     def test_plugs(self):
+        """Plugsのappend・index・remove・reverse・pop・clearはlistと同じに動き、重複は足さず、NodeはTypeError。"""
         tx, ty, tz = (self.a.getPlug(name) for name in ("tx", "ty", "tz"))
         plugs = mlib.Plugs([tx])
         plugs.append(ty)
@@ -125,6 +129,7 @@ class ListMethodsTest(NamespaceCase):
         self.assertEqual(len(plugs), 0)
 
     def test_components(self):
+        """Verticesのlistの操作は番号の並びを更新し、別のメッシュの頂点や別の種類のコンポーネントはTypeErrorで、メッシュもUndoも変えない。"""
         mesh = mlib.createPoly("cube", name=self.name("cube#"))
         other = mlib.createPoly("cube", name=self.name("cube#"))
         vertices = mesh.getVertices([0, 1])
@@ -164,6 +169,7 @@ class PluralReturnTest(NamespaceCase):
     PREFIX = "mlibPluralReturn_"
 
     def test_getters_return_plural_classes(self):
+        """一覧を返す取得系はNodes・Joints・SkinClusters・Plugsで返し、自動でJointsになった集まりはジョイント以外を足すとNodesへ戻る。"""
         cmds.select(clear=True)
         root = mlib.getNode(self.make("joint", "root#"))
         child = mlib.getNode(self.make("joint", "child#", parent=root.getName(full=True)))
@@ -237,6 +243,7 @@ class ForwardingTest(NamespaceCase):
     PREFIX = "mlibPluralForward_"
 
     def test_plugs_forward_to_each_plug(self):
+        """Plugsのset・get・isLockedは各Plugへ転送されてlistを返し、setは1回のUndoで戻り、fast=TrueはUndoに残らない。"""
         a = mlib.getNode(self.make("transform", "node#"))
         plugs = mlib.Plugs([a.getPlug("tx"), a.getPlug("ty")])
         self.flushUndo()
@@ -255,6 +262,7 @@ class ForwardingTest(NamespaceCase):
             plugs._private()
 
     def test_names(self):
+        """Nodes・PlugsのgetNamesは各要素のgetNameの一覧を返し、full=Trueなら完全な名前を返す。"""
         parent = mlib.getNode(self.make("transform", "parent#"))
         child = mlib.getNode(self.make("transform", "child#", parent=parent.getName(full=True)))
         nodes = mlib.Nodes([parent, child])

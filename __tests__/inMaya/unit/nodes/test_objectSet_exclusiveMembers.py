@@ -11,6 +11,7 @@ import mlib
 
 class ObjectSetExclusiveMembersTest(NamespaceCase):
     def test_members_move_only_within_partition_and_undo(self):
+        """addMembers(forceElement=True)は同じpartitionのセットからだけメンバーを移し、1回のUndoで元の所属へ戻る。"""
         node = cmds.createNode("transform", name=self.ns + ":node")
         first = cmds.sets(empty=True, name=self.ns + ":first")
         second = cmds.sets(empty=True, name=self.ns + ":second")

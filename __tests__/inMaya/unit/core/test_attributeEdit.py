@@ -285,6 +285,7 @@ class NodeApiTest(unittest.TestCase):
             self.assertAlmostEqual(actual, expected, places=places)
 
     def test_move_attribute_reorders_and_preserves_state_and_connections(self):
+        """moveAttrOrderは値を返さずアトリビュートの並びを変え、値・ロック・入力の接続を保つ。"""
         node = self.create_transform("mlibNodeApiMoveAttrNode")
         source = self.create_transform("mlibNodeApiMoveAttrSource")
         node.addAttr("attrA", attributeType="double", defaultValue=1.0, keyable=True)
@@ -310,6 +311,7 @@ class NodeApiTest(unittest.TestCase):
         self.assertEqual(reconnected_source.getName(full=True), source.getPlug("translateX").getName(full=True))
 
     def test_move_attribute_supports_enum_and_string_attributes(self):
+        """moveAttrOrderはenumとstringのアトリビュートも動かせて、値と列挙名を保つ。"""
         node = self.create_transform("mlibNodeApiMoveAttrEnumString")
         node.addAttr("attrA", attributeType="double", defaultValue=0.0)
         node.addAttr("attrMode", attributeType="enum", enumName="Off:On:Auto", defaultValue=1)
@@ -325,6 +327,7 @@ class NodeApiTest(unittest.TestCase):
         self.assertEqual(node.getPlug("attrLabel").get(), "hello world")
 
     def test_move_attribute_offset_clamps_and_is_a_noop_within_bounds(self):
+        """moveAttrOrderは移動量0なら並びを変えず、範囲を超える移動量は先頭・末尾で止める。"""
         node = self.create_transform("mlibNodeApiMoveAttrClamp")
         node.addAttr("attrA", attributeType="double", defaultValue=0.0)
         node.addAttr("attrB", attributeType="double", defaultValue=0.0)
@@ -340,6 +343,7 @@ class NodeApiTest(unittest.TestCase):
         self.assertEqual([p.getAttributeName() for p in node.getPlugs(userDefined=True, children=False)], ["attrA", "attrB"])
 
     def test_move_attribute_raises_for_unknown_name_and_unsupported_type(self):
+        """moveAttrOrderは無い名前でValueError、コンパウンドアトリビュートをまたぐ移動でTypeErrorになり、並びは変わらない。"""
         node = self.create_transform("mlibNodeApiMoveAttrErrors")
         node.addAttr("attrA", attributeType="double", defaultValue=0.0)
         cmds.addAttr(node.getName(full=True), longName="attrCompound", attributeType="double3")

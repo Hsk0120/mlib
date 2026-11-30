@@ -40,6 +40,7 @@ class AnimCurveAddKeysTest(NamespaceCase):
                 self.assertAlmostEqual(curve.getKeyframes(0).getTangent()["outWeight"], 2.5, places=5)
 
     def test_values_units_preserve_existing_and_undo_all_types(self):
+        """addKeysはanimCurveの8つの型で、timeUnit・unitの値で既存のキーを残して足し、値を返さず、1回のUndoで戻る。"""
         for suffix in ("TA", "TL", "TT", "TU", "UA", "UL", "UT", "UU"):
             with self.subTest(suffix=suffix):
                 curve = mlib.createNode("animCurve" + suffix, name=self.name("curve" + suffix))
@@ -55,6 +56,7 @@ class AnimCurveAddKeysTest(NamespaceCase):
                 self.assertEqual(curve.getKeyCount(), 3)
 
     def test_tangents_locks_and_collision(self):
+        """addKeysは接線の角度・ウェイト・ロック・種類を反映し、既存のキーと同じinputはValueError、replaceExisting=Trueなら置き換える。"""
         curve = mlib.createNode("animCurveTA", name=self.name("curve"))
         curve.addKey(0, 0)
         curve.addKey(10, 30)
@@ -86,6 +88,7 @@ class AnimCurveAddKeysTest(NamespaceCase):
         self.assertAlmostEqual(curve.getKeyValues()[1], 180)
 
     def test_all_records_are_validated_before_editing(self):
+        """addKeysは不正な項目が1つでもあればキーを足す前にValueError(lockがbool以外ならTypeError)にし、空の並びは何もしない。"""
         curve = mlib.createNode("animCurveUU", name=self.name("curve"))
         for bad in (
             {"input": 2},

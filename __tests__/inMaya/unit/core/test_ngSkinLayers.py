@@ -89,6 +89,7 @@ class NgSkinLayersTest(NamespaceCase):
         return {layer.name: layer for layer in self.layers.list()}
 
     def test_starting_composite(self):
+        """setUpで作ったbaseとtopのレイヤーを合成したskinClusterのウェイトが、root 0.25・mid 0.35・tip 0.35・other 0.05になる。"""
         self.assertSkin({self.root: 0.25, self.mid: 0.35, self.tip: 0.35, self.other: 0.05})
 
     def test_remove_moves_weight_in_every_layer(self):

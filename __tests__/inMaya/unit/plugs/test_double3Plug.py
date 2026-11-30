@@ -169,6 +169,7 @@ class Double3DirectWriteTest(_PlugSpecCase):
     """通常の書き込みは親への1回のsetAttrで行い、拒否されたときの結果はこれまでと同じ。"""
 
     def test_locked_or_connected_child_changes_nothing(self):
+        """子か親がロックされた・子が接続されたdouble3へのsetはRuntimeErrorで、値を変えずUndoにも残らない。"""
         source = self.make("transform").getName(full=True)
         for case in ("lockChild", "connectChild", "lockParent"):
             with self.subTest(case=case):
@@ -190,6 +191,7 @@ class Double3DirectWriteTest(_PlugSpecCase):
                 self.assertTrue(cmds.undoInfo(query=True, undoQueueEmpty=True))
 
     def test_output_only_attribute_is_rejected_with_check(self):
+        """出力専用のアトリビュートへのsetはcheck=TrueならRuntimeErrorで、既定では確かめずに書く。"""
         node = self.make("decomposeMatrix")
         cmds.flushUndo()
         with self.assertRaises(RuntimeError) as caught:
@@ -200,6 +202,7 @@ class Double3DirectWriteTest(_PlugSpecCase):
         node.getPlug("outputTranslate").set((1, 2, 3))
 
     def test_units_match_cmds_and_one_undo(self):
+        """UIの単位がm・radでもdouble3のsetはcm・度の値として書かれ、1回のUndoで戻る。"""
         cmds.currentUnit(linear="m", angle="rad")
         try:
             for attr, value in (("t", (100.0, 200.0, 300.0)), ("jointOrient", (10.0, 20.0, 30.0)), ("s", (2.0, 3.0, 4.0))):

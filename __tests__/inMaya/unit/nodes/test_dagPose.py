@@ -44,12 +44,14 @@ class DagPoseTest(unittest.TestCase):
         return set(cmds.ls(cmds.dagPose(pose.getName(full=True), query=True, members=True) or [], long=True))
 
     def test_discovery(self):
+        """createDagPoseで作ったポーズはgetNodeでDagPoseとして取得でき、bindPoseはオフで、子を含む2つのメンバーを持つ。"""
         pose = self.pose()
         self.assertIsInstance(mlib.getNode(pose.getName(full=True)), mlib.DagPose)
         self.assertFalse(cmds.getAttr(pose.getName(full=True) + ".bindPose"))
         self.assertEqual(len(self.members(pose)), 2)
 
     def test_restore_undo_redo(self):
+        """restoreは値を返さず保存した姿勢へ戻し、UndoとRedoができ、worldSpace=Trueでも戻せる。"""
         pose = self.pose()
         cmds.setAttr(self.child + ".ty", 4)
         self.assertIsNone(pose.restore())
@@ -63,6 +65,7 @@ class DagPoseTest(unittest.TestCase):
         self.assertAlmostEqual(cmds.getAttr(self.root + ".tx"), 10)
 
     def test_bind_pose_from_skin_cluster(self):
+        """DagPose.fromSkinClusterはskinClusterのバインドポーズを返し、接続が無ければNone、skinCluster以外はValueErrorになる。"""
         mesh = cmds.polyCube(name=self.ns + ":mesh")[0]
         skin = cmds.skinCluster([self.root, self.child], mesh, name=self.ns + ":skin")[0]
         pose_name = cmds.listConnections(skin + ".bindPose", source=True, destination=False)[0]
@@ -82,6 +85,7 @@ class DagPoseTest(unittest.TestCase):
         return skin
 
     def test_skin_restore(self):
+        """SkinCluster.restoreBindPoseは値を返さずバインドポーズへ戻し、worldSpace=Falseでも同じで、どちらもUndoできる。"""
         skin = self.make_skin()
         pose = skin.getBindPose()
         self.assertIsInstance(pose, mlib.DagPose)
@@ -99,6 +103,7 @@ class DagPoseTest(unittest.TestCase):
         self.assertAlmostEqual(cmds.getAttr(self.child + ".ty"), 7)
 
     def test_skin_missing_pose(self):
+        """バインドポーズの接続を外すと、getBindPoseはNoneを返し、restoreBindPoseはRuntimeErrorになる。"""
         skin = self.make_skin()
         pose = skin.getBindPose()
         cmds.disconnectAttr(pose.getName(full=True) + ".message", skin.getName(full=True) + ".bindPose")
@@ -107,6 +112,7 @@ class DagPoseTest(unittest.TestCase):
             skin.restoreBindPose()
 
     def test_explicit_targets_and_creation_undo(self):
+        """createDagPoseは渡した対象だけを保存して選択を変えず、bindPose=Trueを設定し、作成をUndoとRedoできる。"""
         other = cmds.createNode("transform", name=self.ns + ":other")
         cmds.select(other)
         pose = self.pose(bindPose=True)
@@ -120,6 +126,7 @@ class DagPoseTest(unittest.TestCase):
         self.assertTrue(cmds.objExists(name))
 
     def test_create_validation(self):
+        """createDagPoseは、対象が空のlistのときとnameが空文字のときにValueErrorになる。"""
         with self.assertRaises(ValueError):
             mlib.createDagPose([])
         with self.assertRaises(ValueError):

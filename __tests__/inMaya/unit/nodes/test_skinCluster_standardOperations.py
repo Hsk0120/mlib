@@ -24,6 +24,7 @@ class SkinClusterStandardOperationsTest(NamespaceCase):
         return skin, joints
 
     def test_influence_logical_index_survives_sparse_removal(self):
+        """途中のインフルエンスを外してもgetInfluenceIndexは元の論理番号を返し、外したものと複数指定はValueError、PlugはTypeError。"""
         skin, joints = self.makeSkin()
         skin.removeInfluences(joints[1], requireAncestor=False)
         self.assertEqual(skin.getInfluenceIndex(joints[0]), 0)
@@ -37,6 +38,7 @@ class SkinClusterStandardOperationsTest(NamespaceCase):
             skin.getInfluenceIndex(joints[0] + ".tx")
 
     def test_smooth_matches_cmds_and_is_undoable(self):
+        """smoothWeightsはcmds.skinClusterのsmoothWeightsと同じウェイトになり、値を返さず、Undo・Redoができる。"""
         skin, joints = self.makeSkin()
         reference, reference_joints = self.makeSkin()
         cmds.setAttr(joints[1] + ".liw", True)
@@ -54,6 +56,7 @@ class SkinClusterStandardOperationsTest(NamespaceCase):
         self.assertSequenceAlmostEqual(skin.getWeights(joints), expected)
 
     def test_smooth_validation_precedes_mutation(self):
+        """smoothWeightsはthreshold・iterationsの型違いでTypeError、範囲外でValueErrorになり、ウェイトもUndoも変えない。"""
         skin, joints = self.makeSkin()
         before = list(skin.getWeights(joints))
         undo_name = cmds.undoInfo(query=True, undoName=True)

@@ -150,6 +150,7 @@ class CreateCurveParentTest(_Case):
     """無効な親は、作る前にRuntimeErrorにする。"""
 
     def test_deleted_parent_is_refused(self):
+        """削除済みのノードをparentに渡すとRuntimeErrorになり、カーブは作られない。"""
         parent = mlib.getNode(self.make("transform", "parent"))
         cmds.delete(parent.getName(full=True))
         before = cmds.ls(type="nurbsCurve")

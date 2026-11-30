@@ -29,6 +29,7 @@ class ApiNamingTest(unittest.TestCase):
             cmds.select(clear=True)
 
     def test_subclasses_keep_node_connection_queries(self):
+        """AnimCurveとblendWeightedでもNode.getConnectionsのtype・skipConversionNodesの絞り込みが使える。"""
         driver = mlib.createNode("transform")
         cmds.addAttr(driver.getName(full=True), longName="driver", attributeType="double")
         source = driver.getPlug("driver")
@@ -48,6 +49,7 @@ class ApiNamingTest(unittest.TestCase):
         self.assertEqual(blend.getPlug("input").getElement(0).getNode(), blend)
 
     def test_live_queries_and_stored_properties(self):
+        """getName・isLocked・getNodeはメソッドで、rename後は新しい名前を返す。"""
         node = mlib.createNode("joint")
         plug = node.getPlug("translateX")
         self.assertTrue(callable(node.getName))
@@ -61,6 +63,7 @@ class ApiNamingTest(unittest.TestCase):
         self.assertEqual([joint.getUuid() for joint in mlib.Joints([node])], [node.getUuid()])
 
     def test_public_collection_has_no_deletion_workflow(self):
+        """SkinClustersはgather・apply・finalizeを持たず、ジョイントの親子はgetParent・getChildrenで取れる。"""
         for name in ("gather", "apply", "finalize"):
             self.assertFalse(hasattr(mlib.SkinClusters, name))
         joint = mlib.createNode("joint")
@@ -80,6 +83,7 @@ class ApiNamingTest(unittest.TestCase):
         self.assertEqual(tuple(EulerRotate(1, 2, 3)), (1, 2, 3))
 
     def test_matrix_has_no_compatibility_entries(self):
+        """Matrixは旧引数rotationをTypeErrorにし、旧名を持たず、decomposeは5つのキーを返す。"""
         from mlib.maths import Matrix
 
         with self.assertRaises(TypeError):
@@ -90,12 +94,14 @@ class ApiNamingTest(unittest.TestCase):
         self.assertEqual(set(matrix.decompose()), {"translate", "euler", "quaternion", "scale", "shear"})
 
     def test_module_paths(self):
+        """DrivenKey・EulerRotate・Translateを各モジュールからimportでき、mlib.getNode・getPlugを呼べる。"""
         for module, cls in (("common.drivenKey", "DrivenKey"), ("maths.eulerRotate", "EulerRotate"), ("maths.translate", "Translate")):
             self.assertTrue(inspect.isclass(getattr(importlib.import_module("mlib." + module), cls)))
         self.assertTrue(callable(mlib.getNode))
         self.assertTrue(callable(mlib.getPlug))
 
     def test_reload_removes_old_module_and_class_exports(self):
+        """mlib.reloadはmathsの旧モジュールと旧クラス名を取り除き、Translate・EulerRotateはそのまま使える。"""
         old_module = types.ModuleType("mlib.maths.eulerRotation")
         sys.modules[old_module.__name__] = old_module
         mlib.maths.eulerRotation = old_module

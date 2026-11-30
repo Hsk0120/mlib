@@ -396,6 +396,7 @@ class WritablePlugsTest(_KeyCase):
     """getPlugs(writable=True) は今書ける(ロック・animCurve 以外の入力が無い)ものに絞る。"""
 
     def test_writable_filter(self):
+        """getPlugs(writable=True)はロック・接続のあるアトリビュートを除いてキーのあるものは残し、boolでないwritableはTypeError。"""
         node = mlib.getNode(self.make("transform", "w"))
         name = node.getName(full=True)
         driver = mlib.getNode(self.make("transform", "driver"))

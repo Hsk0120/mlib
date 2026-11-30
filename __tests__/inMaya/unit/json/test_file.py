@@ -34,6 +34,7 @@ class FileTest(unittest.TestCase):
         shutil.rmtree(self.folder, ignore_errors=True)
 
     def test_dump_and_load(self):
+        """書き出したJSONはUTF-8でheaderを持ち、読み込むとHeaderと元の型の値が戻り、一時ファイルを残さない。"""
         written = _dump({"pivot": Translate(0, 12.5, 0), "name": "日本語"}, self.path, "mlib.test", 2)
         self.assertEqual(str(written), os.path.realpath(self.path))
         with open(self.path, encoding="utf-8") as stream:
@@ -51,6 +52,7 @@ class FileTest(unittest.TestCase):
         self.assertEqual(list(os.listdir(self.folder)), ["data.json"])
 
     def test_format_and_version_mismatch(self):
+        """形式名・バージョンの不一致と壊れたJSONの読み込みはValueError。"""
         _dump({}, self.path, "mlib.test", 1)
         with self.assertRaisesRegex(ValueError, "の形式は"):
             _load(self.path, "mlib.other", 1)
@@ -62,6 +64,7 @@ class FileTest(unittest.TestCase):
             _load(self.path, "mlib.test", 1)
 
     def test_failed_dump_keeps_existing_file(self):
+        """無限大を含む値の書き出しはValueErrorで、既存のファイルは元の内容のままで一時ファイルも残らない。"""
         _dump({"a": 1}, self.path, "mlib.test", 1)
         with self.assertRaises(ValueError):
             _dump({"a": float("inf")}, self.path, "mlib.test", 1)

@@ -39,6 +39,7 @@ class NodeApiTest(unittest.TestCase):
         return node
 
     def test_plug_keyable_flag_and_parent(self):
+        """getFlagsのkeyableはcmds.setAttrでの変更を反映し、getParentはtranslateXでtranslateを、translateでNoneを返す。"""
         transform = self.create_transform("mlibNodeApiPlugMeta")
         translate = transform.getPlug("translate")
         translate_x = transform.getPlug("translateX")
@@ -51,6 +52,7 @@ class NodeApiTest(unittest.TestCase):
         self.assertFalse(translate_x.getFlags()["keyable"])
 
     def test_plug_hidden_limits_default_and_enum(self):
+        """追加アトリビュートのhidden・getRange・getDefault・getEnumNames(current=True)が定義どおりの値を返し、enum以外のgetEnumNamesはTypeError。"""
         transform = self.create_transform("mlibNodeApiPlugAttrMeta")
         cmds.addAttr(transform.getName(), longName="mlibTestNum", attributeType="double", min=0, max=10, defaultValue=5, hidden=True)
         cmds.addAttr(transform.getName(), longName="mlibTestNoLimit", attributeType="double", defaultValue=1.5)
@@ -76,6 +78,7 @@ class NodeApiTest(unittest.TestCase):
             transform.getPlug("translateX").getEnumNames(current=True)
 
     def test_plug_soft_limits(self):
+        """getRange(soft=True)はソフトの範囲を返し、設定の無い側や通常の範囲は(None, None)になる。"""
         transform = self.create_transform("mlibNodeApiPlugFlags")
         cmds.addAttr(transform.getName(), longName="mlibSoftAttr", attributeType="double", softMinValue=0, softMaxValue=10, defaultValue=2)
         plug = transform.getPlug("mlibSoftAttr")
@@ -87,6 +90,7 @@ class NodeApiTest(unittest.TestCase):
         self.assertEqual(translate_x.getRange(soft=True), (None, None))
 
     def test_plug_anim_curve_and_mute(self):
+        """getAnimCurveはキーがあればanimCurveを、無い場合やほかのノードからの接続ではNoneを返し、setMutedは値を返さずisMutedを切り替える。"""
         transform = self.create_transform("mlibNodeApiAnimCurve")
         plug = transform.getPlug("translateX")
 
@@ -112,6 +116,7 @@ class NodeApiTest(unittest.TestCase):
         self.assertIsNone(transform.getPlug("translateY").getAnimCurve())
 
     def test_plug_delete_attr(self):
+        """Plug.deleteは追加アトリビュートを削除し、translateXのような標準のアトリビュートではRuntimeError。"""
         transform = self.create_transform("mlibNodeApiDeleteAttr")
         cmds.addAttr(transform.getName(), longName="mlibDeleteMe", attributeType="double", defaultValue=1.0)
         plug = transform.getPlug("mlibDeleteMe")
@@ -124,6 +129,7 @@ class NodeApiTest(unittest.TestCase):
             transform.getPlug("translateX").delete()
 
     def test_plug_delete_attr_force_unlocks_before_deleting(self):
+        """ロックしたアトリビュートのdeleteはRuntimeErrorで残り、unlock=Trueならロックを外して削除する。"""
         transform = self.create_transform("mlibNodeApiDeleteAttrForce")
         cmds.addAttr(transform.getName(), longName="mlibLockedDelete", attributeType="double", defaultValue=1.0)
         plug = transform.getPlug("mlibLockedDelete")
@@ -137,6 +143,7 @@ class NodeApiTest(unittest.TestCase):
         self.assertFalse(cmds.attributeQuery("mlibLockedDelete", node=transform.getName(), exists=True))
 
     def test_plug_set_flags_keyable_and_channel_box(self):
+        """setFlagsは値を返さず、keyableとchannelBoxをそれぞれ切り替える。"""
         transform = self.create_transform("mlibNodeApiKeyableCB")
         plug = transform.getPlug("translateX")
 
@@ -152,6 +159,7 @@ class NodeApiTest(unittest.TestCase):
         self.assertTrue(plug.getFlags()["keyable"])
 
     def test_plug_nice_name_and_is_connected_with_other(self):
+        """getAttributeName(kind="nice")は表示名を返し、isConnectedへ相手のPlugを渡すとその相手との接続の有無を返す。"""
         source = self.create_transform("mlibNodeApiNiceNameSource")
         target = self.create_transform("mlibNodeApiNiceNameTarget")
 
@@ -167,6 +175,7 @@ class NodeApiTest(unittest.TestCase):
         self.assertFalse(source_plug.isConnected(source.getPlug("translateY")))
 
     def test_plug_enum_names_name_reverses_current(self):
+        """getEnumNames(name=)は列挙名から値を返し、無い名前はValueError、enum以外のアトリビュートはTypeError。"""
         transform = self.create_transform("mlibNodeApiEnumValue")
         cmds.addAttr(transform.getName(), longName="mlibEnumValueAttr", attributeType="enum", enumName="A:B:C", defaultValue=0)
         plug = transform.getPlug("mlibEnumValueAttr")
@@ -179,6 +188,7 @@ class NodeApiTest(unittest.TestCase):
             transform.getPlug("translateX").getEnumNames(name="A")
 
     def test_plug_get_dispatches_by_attribute_type_via_om2(self):
+        """Plug.getはbool・整数・小数・文字列・enum・角度・距離・時間のアトリビュートでcmds.getAttrと一致し、UIの単位を変えても一致する。"""
         # Plug.get() は bool/int/float/角度・距離・時間/enum/文字列を
         # MPlug 経由で直接読み取る。cmds.getAttr の結果と一致することを
         # 各アトリビュート型ごとに確認する(角度は度、距離・時間は現在のUI単位)。
@@ -244,6 +254,7 @@ class NodeApiTest(unittest.TestCase):
             cmds.currentUnit(linear=previous[0], time=previous[1])
 
     def test_plug_get_falls_back_to_cmds_for_unsupported_typed_data(self):
+        """stringArrayのアトリビュートのPlug.getは、cmds.getAttrと同じ値を返す。"""
         # stringArray は MFnTypedAttribute だが kString ではないため、
         # om2 の直接読み取りは対象外となり cmds.getAttr にフォールバックする。
         transform = self.create_transform("mlibNodeApiPlugGetFallback")
@@ -260,6 +271,7 @@ class NodeApiTest(unittest.TestCase):
             self.assertAlmostEqual(actual, expected, places=places)
 
     def test_plug_structural_introspection_properties(self):
+        """isCompound・isMultiとそのchild・elementの指定が、translate・translateX・worldMatrixとその要素で正しい真偽を返す。"""
         transform = self.create_transform("mlibNodeApiPlugStructure")
         translatePlug = transform.getPlug("translate")
         translate_x_plug = transform.getPlug("translateX")
@@ -281,6 +293,7 @@ class NodeApiTest(unittest.TestCase):
         self.assertTrue(element.isMulti(element=True))
 
     def test_plug_connection_introspection_and_disconnect(self):
+        """isConnectedはsource・destinationで向きを絞れて、getConnections(output=True)は接続先を返し、disconnectAllは値を返さず接続を外す。"""
         source = self.create_transform("mlibNodeApiPlugConnSource")
         target = self.create_transform("mlibNodeApiPlugConnTarget")
         source_plug = source.getPlug("translateX")
@@ -308,6 +321,7 @@ class NodeApiTest(unittest.TestCase):
         self.assertEqual(source_plug.getConnections(output=True), [])
 
     def test_plug_paths_reject_indices_beyond_logical_index_range(self):
+        """2147483647を超える要素番号はgetPlugでAttributeError、getElementと添字でIndexErrorになり、別の要素へ読み替えず要素も作らない。"""
         # MPlug.elementByLogicalIndex() は範囲外の番号を別の番号へ変換する(4294967296 は 0)。
         # アトリビュートパス・要素番号では別の要素へ読み替えず、例外にする。
         average = mlib.createNode(type="plusMinusAverage", name="mlibNodeApiIndexRange")
@@ -336,6 +350,7 @@ class NodeApiTest(unittest.TestCase):
         self.assertEqual(list(multi_plug.mplug().getExistingArrayAttributeIndices()), [maximum])
 
     def test_plug_rejects_mplug_of_another_node(self):
+        """Plug(node, mplug)は、MPlugの持ち主でないノードを渡すとRuntimeError。"""
         from mlib.plugs import Plug
 
         first = self.create_transform("mlibNodeApiPlugOwnerA")

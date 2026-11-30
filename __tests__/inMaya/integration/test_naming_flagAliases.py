@@ -28,6 +28,7 @@ class FlagAliasesTest(unittest.TestCase):
             cmds.select(clear=True)
 
     def test_ls_collections_and_reload(self):
+        """lsは短縮フラグsl・typでも長い名前でも同じ結果を返し、ジョイントだけならJoints、skinClusterならSkinClustersで、reloadの後も同じ。"""
         joint = mlib.createNode("joint", n="joint")
         mlib.select(joint, r=True)
         for function in (mlib.ls, mlib.cmds.ls):
@@ -38,6 +39,7 @@ class FlagAliasesTest(unittest.TestCase):
         self.assertIsInstance(mlib.ls(sl=True, typ="joint"), mlib.Joints)
 
     def test_duplicate_flags_fail_before_edit(self):
+        """長い名前と短縮名を同時に渡したcreateNode・lsはTypeErrorになり、ノードは作られない。"""
         count = len(cmds.ls())
         with self.assertRaises(TypeError):
             mlib.createNode("transform", name="same", n="same")
@@ -46,6 +48,7 @@ class FlagAliasesTest(unittest.TestCase):
             mlib.ls(selection=True, sl=True)
 
     def test_attribute_names_are_maya_names(self):
+        """アトリビュートはMayaのロング名でもショート名でも同じPlugになり、追加したアトリビュートのショート名でも読み書きできる。"""
         node = mlib.createNode("transform")
         node.tx.set(3.5)
         self.assertEqual(node.translateX.get(), 3.5)
@@ -56,6 +59,7 @@ class FlagAliasesTest(unittest.TestCase):
         self.assertEqual(node.customAmount.get(), 2)
 
     def test_constraint_aliases(self):
+        """addConstraintは短縮フラグtyp・moを受けてpointConstraintを作り、typeとtypの同時指定はTypeError。"""
         source = mlib.createNode("transform")
         joint = mlib.createNode("joint")
         result = mlib.getNode(joint).addConstraint(source, typ="point", mo=True)
@@ -67,6 +71,7 @@ class FlagAliasesTest(unittest.TestCase):
             joint.addConstraint(source, type="point", typ="point")
 
     def test_native_command_specific_flags(self):
+        """createNodeのn・p、duplicateのn、selectのcl、lsのslはコマンドごとのMayaの短縮フラグとして働き、mlibのノードはcmds.setKeyframeへそのまま渡せる。"""
         parent = mlib.getNode(cmds.group(em=True, n="parent"))
         node = mlib.createNode("transform", n="child", p=parent.getName(full=True))
         copy = mlib.duplicate(node, n="copy")

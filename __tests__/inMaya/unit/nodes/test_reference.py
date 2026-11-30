@@ -57,14 +57,17 @@ class ReferenceTest(unittest.TestCase):
             os.rmdir(self.tmp_dir)
 
     def test_node_resolves_to_reference_wrapper(self):
+        """referenceノードをNodeで取得するとReferenceになる。"""
         reference = Node(self.ref_node_name)
         self.assertIsInstance(reference, Reference)
 
     def test_filename_matches_referenceQuery(self):
+        """getFilenameはcmds.referenceQueryのfilenameと同じパスを返す。"""
         reference = Node(self.ref_node_name)
         self.assertEqual(reference.getFilename(), cmds.referenceQuery(self.ref_node_name, filename=True))
 
     def test_namespace_returns_namespace_instance(self):
+        """getAssociatedNamespaceはリファレンスの名前空間をNamespaceで返す。"""
         reference = Node(self.ref_node_name)
         namespace = reference.getAssociatedNamespace()
         self.assertIsInstance(namespace, Namespace)
@@ -78,6 +81,7 @@ class ReferenceTest(unittest.TestCase):
         self.assertTrue(reference.isTopLevel())
 
     def test_is_loaded_and_nodes(self):
+        """読み込み済みのリファレンスはisLoadedがTrueで、getNodesが名前空間の中のノードを1つ返す。"""
         reference = Node(self.ref_node_name)
         self.assertTrue(reference.isLoaded())
         nodes = reference.getNodes()
@@ -85,16 +89,19 @@ class ReferenceTest(unittest.TestCase):
         self.assertTrue(nodes[0].getName().startswith(self.namespace_name + ":"))
 
     def test_parent_reference_is_none_for_top_level(self):
+        """トップレベルのリファレンスのgetParentReferenceはNoneを返す。"""
         reference = Node(self.ref_node_name)
         self.assertIsNone(reference.getParentReference())
 
     def test_is_root_root_and_children_for_top_level_reference(self):
+        """トップレベルのリファレンスはisTopLevelがTrueで、getParentReference(root=True)は自身、getChildrenは空を返す。"""
         reference = Node(self.ref_node_name)
         self.assertTrue(reference.isTopLevel())
         self.assertEqual(reference.getParentReference(root=True).getName(), reference.getName())
         self.assertEqual(reference.getChildren(), [])
 
     def test_edit_strings_nodes_attrs_reflect_applied_edit(self):
+        """getEditsは編集が無ければ空で、setAttrの後は文字列・ノード名・アトリビュート名にその編集が現れる。"""
         reference = Node(self.ref_node_name)
         self.assertEqual(reference.getEdits(), [])
         self.assertEqual(reference.getEdits(what="node"), [])
@@ -109,6 +116,7 @@ class ReferenceTest(unittest.TestCase):
         self.assertIn("translate", reference.getEdits(what="attr"))
 
     def test_unload_load_round_trip(self):
+        """setLoadedは値を返さずに読み込みと解除を切り替え、同じ状態でも例外にせず、bool以外はTypeErrorになる。"""
         reference = Node(self.ref_node_name)
         result = reference.setLoaded(False)
         self.assertIsNone(result)
@@ -133,21 +141,25 @@ class ReferenceTest(unittest.TestCase):
                 self.assertFalse(reference.isLoaded())
 
     def test_nodes_raises_when_unloaded(self):
+        """読み込みを解除したリファレンスのgetNodesはRuntimeErrorになる。"""
         reference = Node(self.ref_node_name)
         reference.setLoaded(False)
         with self.assertRaises(RuntimeError):
             reference.getNodes()
 
     def test_remove_deletes_reference_node(self):
+        """removeReferenceでreferenceノードがシーンから無くなる。"""
         reference = Node(self.ref_node_name)
         reference.removeReference()
         self.assertFalse(cmds.objExists(self.ref_node_name))
 
     def test_list_references_includes_created_reference(self):
+        """listReferencesの結果に、作ったリファレンスが入る。"""
         references = listReferences()
         self.assertIn(self.ref_node_name, [reference.getName() for reference in references])
 
     def test_list_references_top_level_only_excludes_none_here(self):
+        """入れ子のリファレンスが無いとき、listReferences(topLevelOnly=True)は通常の一覧と同じ結果になる。"""
         # このテストではネストした参照を作らないため、topLevelOnly=True でも
         # 通常の一覧と同じ結果になることだけを確認する。
         all_refs = {reference.getName() for reference in listReferences()}
@@ -187,12 +199,14 @@ class NestedReferenceTest(unittest.TestCase):
             os.rmdir(self.tmp_dir)
 
     def test_top_level_reference_reports_nested_child(self):
+        """トップレベルのリファレンスのgetChildrenは、入れ子のリファレンスを1つ返す。"""
         self.assertTrue(self.top.isTopLevel())
         self.assertEqual(self.top.getParentReference(root=True).getName(), self.top.getName())
         child_names = [child.getName() for child in self.top.getChildren()]
         self.assertEqual(child_names, [self.nested_name])
 
     def test_nested_reference_resolves_parent_and_root(self):
+        """入れ子のリファレンスのgetParentReferenceは親を、root=Trueはトップレベルを返し、rootにbool以外を渡すか位置で渡すとTypeErrorになる。"""
         nested = Node(self.nested_name)
         self.assertFalse(nested.isTopLevel())
         self.assertEqual(nested.getParentReference().getName(), self.top.getName())

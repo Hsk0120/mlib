@@ -12,6 +12,7 @@ import mlib
 
 class PlugInternalStatesTest(NamespaceCase):
     def test_native_states_do_not_mean_connected(self):
+        """getAttributeClass・isNewAttributeがMFnDependencyNodeの値と一致し、addAttrで足したアトリビュートは動的と判定され、ノードの削除後はRuntimeError。"""
         node = mlib.getNode(cmds.createNode("transform", name=self.ns + ":node"))
         plug = node.getPlug("tx")
         native = plug.mplug()

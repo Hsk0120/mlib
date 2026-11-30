@@ -113,6 +113,7 @@ class ShapeMirrorTest(_Case):
     """Mesh.mirror・NurbsCurve.mirror・Transform.mirrorGeometry。"""
 
     def test_mesh_mirror_spaces_indices_and_pivot(self):
+        """Mesh.mirrorはworldSpace・pivot・indicesに従って指定した頂点だけを反転し、値を返さない。"""
         for worldSpace in (False, True):
             for indices in (None, [1, 3, 3, 5]):
                 with self.subTest(worldSpace=worldSpace, indices=indices):
@@ -124,6 +125,7 @@ class ShapeMirrorTest(_Case):
                     self.assertPointsAlmostEqual(_points(name, worldSpace), _mirrored(before, targets, 0, (0.5, 0, 0)))
 
     def test_axis_spellings_are_equivalent(self):
+        """mirrorの軸はz・XY・yx・2のどの書き方でも同じ結果になる。"""
         results = []
         for axis in ("z", "XY", "yx", 2):
             shape = self.cube("cube#")
@@ -133,6 +135,7 @@ class ShapeMirrorTest(_Case):
             self.assertPointsAlmostEqual(result, results[0])
 
     def test_curve_mirror_open_and_periodic(self):
+        """NurbsCurve.mirrorは開いたカーブと周期カーブのCVをworldSpace・pivot・indicesに従って反転する。"""
         for periodic in (False, True):
             for worldSpace in (False, True):
                 with self.subTest(periodic=periodic, worldSpace=worldSpace):
@@ -147,6 +150,7 @@ class ShapeMirrorTest(_Case):
         self.assertPointsAlmostEqual(_points(shape.getName(full=True)), _mirrored(before, [0, 4], 2, (0, 0, 0)))
 
     def test_mirror_twice_restores(self):
+        """同じ軸とpivotでmirrorを2回呼ぶと元の位置へ戻る。"""
         shape = self.curve(periodic=True)
         before = _points(shape.getName(full=True))
         shape.mirror("x", worldSpace=True, pivot=(3, 0, 0))
@@ -154,6 +158,7 @@ class ShapeMirrorTest(_Case):
         self.assertPointsAlmostEqual(_points(shape.getName(full=True)), before)
 
     def test_transform_mirror_geometry_applies_to_every_shape(self):
+        """Transform.mirrorGeometryは下にあるすべてのシェイプの指定した番号を反転し、値を返さない。"""
         mesh = self.cube()
         transform = mesh.getTransform()
         curve = self.curve()
@@ -168,6 +173,7 @@ class ShapeMirrorTest(_Case):
                     self.assertPointsAlmostEqual(_points(name, worldSpace), _mirrored(points, [0, 2], 0, (1, 0, 0)))
 
     def test_transform_mirror_geometry_uses_iterators_for_every_shape(self):
+        """mirrorGeometryへイテレーターで渡したpivotとindicesは、すべてのシェイプに同じ値で使われる。"""
         mesh = self.cube()
         transform = mesh.getTransform()
         curve = self.curve()
@@ -179,6 +185,7 @@ class ShapeMirrorTest(_Case):
             self.assertPointsAlmostEqual(_points(name), _mirrored(points, [1], 1, (0, 1, 0)))
 
     def test_undo_once(self):
+        """mirrorとmirrorGeometryは1回のUndoで戻り、シェイプが2つあってもまとめて戻る。"""
         mesh = self.cube()
         self.check_undo(mesh.getName(full=True), lambda: mesh.mirror("y", worldSpace=True))
         curve = self.curve(periodic=True)
@@ -197,6 +204,7 @@ class ShapeMirrorTest(_Case):
             self.assertPointsAlmostEqual(_points(name), points, places=6)
 
     def test_fast_matches_normal_without_undo(self):
+        """mirror・mirrorGeometryのfast=Trueは通常と同じ結果で、Undoに残らない。"""
         for worldSpace in (False, True):
             with self.subTest(worldSpace=worldSpace):
                 self.check_fast(
@@ -210,6 +218,7 @@ class ShapeMirrorTest(_Case):
                 )
 
     def test_invalid_inputs_do_not_change_the_shape(self):
+        """範囲外や型の違うindices・不正な軸・pivot・worldSpace・fastは例外になり、形状を変えない。"""
         mesh = self.cube()
         transform = mesh.getTransform()
         curve = self.curve()
@@ -238,6 +247,7 @@ class ShapeMirrorTest(_Case):
         )
 
     def test_transform_validates_every_shape_before_writing(self):
+        """mirrorGeometryは一部のシェイプだけで不正な入力や対応しないシェイプがあると、どのシェイプも変えずに例外にする。"""
         # 2つ目のShape(CV 5個)で範囲外の番号は、1つ目のMesh(頂点8個)も変更せずに拒否する。
         mesh = self.cube()
         transform = mesh.getTransform()
@@ -258,6 +268,7 @@ class ShapeMirrorTest(_Case):
         self.check_rejects(other.getName(full=True), ((ValueError, lambda: other.getTransform().mirrorGeometry()),))
 
     def test_fast_rejects_input_history_before_writing(self):
+        """入力ヒストリのあるシェイプへのfast=TrueはNotImplementedErrorで、ほかのシェイプも変えない。"""
         mesh = self.cube(history=True)
         self.check_rejects(
             mesh.getName(full=True),
@@ -272,6 +283,7 @@ class ShapeMirrorTest(_Case):
         self.check_rejects(clean.getName(full=True), ((NotImplementedError, lambda: transform.mirrorGeometry(fast=True)),))
 
     def test_transform_without_shapes_does_nothing(self):
+        """シェイプの無いtransformのmirrorGeometryは何もせず、Undoにも残らない。"""
         transform = mlib.getNode(self.make("transform", "empty"))
         self.flushUndo()
         self.assertIsNone(transform.mirrorGeometry())

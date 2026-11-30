@@ -70,6 +70,7 @@ class ShapesConstraintsTest(unittest.TestCase):
                 self.assertAlmostEqual(component, value, delta=max(1e-5, abs(value) * 1e-6))
 
     def test_nurbs_curve_get_collocated_cv_groups(self):
+        """getCollocatedCVGroupsは同じ位置に重なるCVの番号の組を返し、toleranceが0だとValueErrorになる。"""
         curve = mlib.Node(cmds.curve(degree=1, point=[(0, 0, 0), (1, 0, 0), (2, 0, 0), (3, 0, 0)]))
         shape = curve.getShape()
         self.assertEqual(shape.getCollocatedCVGroups(), [])
@@ -138,6 +139,7 @@ class SetPointsTest(_Case):
                     shape.getCVs(index)
 
     def test_object_and_world_space_match_cmds(self):
+        """setPointsは値を返さず、ローカルとworldSpace=Trueで書いたCVの位置がcmdsで読んだ値と一致する。"""
         shape = self.curve(degree=3)
         transform = shape.getTransform().getName(full=True)
         cmds.setAttr(transform + ".translate", 1, 2, 3)
@@ -151,6 +153,7 @@ class SetPointsTest(_Case):
         self.assertPointsAlmostEqual(shape.getPoints(worldSpace=True), world)
 
     def test_round_trip_with_get_and_mm_units(self):
+        """単位がmmのときgetPointsで読んでsetPointsへ書き戻すと、cmでの位置が指定した分だけ動く。"""
         shape = self.curve()
         cmds.currentUnit(linear="mm")
         moved = [om2.MPoint(point.x + 1, point.y, point.z) for point in shape.getPoints()]
@@ -159,6 +162,7 @@ class SetPointsTest(_Case):
         self.assertPointsAlmostEqual(_cvs(shape.getName(full=True)), [(x + 1, y, z) for x, y, z in SQUARE])
 
     def test_periodic_curve_accepts_both_counts(self):
+        """周期カーブのsetPointsは独立したCVの数と重なりを含む数の両方を受け、重なりが合わない・数が足りないとValueErrorになる。"""
         shape = self.curve(degree=3, closed=True)
         independent = [(x * 2, y, z * 2) for x, y, z in SQUARE]
         shape.setPoints(independent)
@@ -171,6 +175,7 @@ class SetPointsTest(_Case):
             shape.setPoints(independent[:3])
 
     def test_undo_once(self):
+        """setPointsは1回のUndoで元のCV位置へ戻り、Redoで書いた位置になる。"""
         shape = self.curve()
         self.flushUndo()
         shape.setPoints([(0, 5, 0)] * 4)
@@ -180,6 +185,7 @@ class SetPointsTest(_Case):
         )
 
     def test_invalid_inputs(self):
+        """setPointsとCVのsetPositionは数の違い・数値以外・無限・boolでないworldSpaceを例外にし、形状を変えない。"""
         shape = self.curve()
         for error, args, kwargs in (
             (ValueError, ([(0, 0, 0)] * 3,), {}),

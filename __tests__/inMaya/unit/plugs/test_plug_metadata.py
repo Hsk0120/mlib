@@ -20,6 +20,7 @@ class PlugMetadataTest(NamespaceCase):
         return mlib.getPlug(name + ".extraValue")
 
     def test_nice_name_undo_reset_and_connections(self):
+        """setNiceNameは値を返さず名前・値・接続を保ち、Undo・Redoでき、空文字列で既定の表示名へ戻る。"""
         source, destination = self.make_extra(), self.make_extra()
         source.set(4)
         destination.connect(source)
@@ -42,6 +43,7 @@ class PlugMetadataTest(NamespaceCase):
         self.assertEqual(destination.getAttributeName(kind="nice"), "Weight Display")
 
     def test_categories_and_uncreated_elements(self):
+        """getCategoriesは要素でも同じ値を返して要素を作らず、要素へのsetNiceNameはTypeError。"""
         plug = self.make_extra(category=["rig", "export"], multi=True)
         element = plug[9]
         standard = mlib.getPlug(self.make() + ".tx")
@@ -57,6 +59,7 @@ class PlugMetadataTest(NamespaceCase):
             element.setNiceName("One Sample")
 
     def test_rejections_are_before_changes(self):
+        """setNiceNameは文字列以外がTypeError、ヌル文字がValueError、ロック中がRuntimeError、標準のアトリビュートがTypeErrorで、表示名を変えない。"""
         plug = self.make_extra()
         before = plug.getAttributeName(kind="nice")
         for value in (None, 1, False):
@@ -81,6 +84,7 @@ class PlugMetadataTest(NamespaceCase):
             plug.getCategories()
 
     def test_compound_definition_children_and_proxy(self):
+        """コンパウンドアトリビュートとその子にsetNiceNameでき、マルチの要素の子とプロキシのアトリビュートはTypeError。"""
         node = self.make()
         cmds.addAttr(node, longName="group", attributeType="compound", numberOfChildren=1)
         cmds.addAttr(node, longName="childValue", attributeType="double", parent="group", category="nested")
@@ -99,6 +103,7 @@ class PlugMetadataTest(NamespaceCase):
             mlib.getPlug(node + ".proxyValue").setNiceName("Proxy")
 
     def test_file_roundtrip_reference_and_plural(self):
+        """複数形で設定した表示名とカテゴリはma・mbの保存と読み込みで保たれ、リファレンスのアトリビュートへのsetNiceNameはRuntimeError。"""
         plug = self.make_extra(category="rig")
         other = self.make_extra()
         mlib.ls(plug.getName(full=True), other.getName(full=True)).setNiceName("Display")

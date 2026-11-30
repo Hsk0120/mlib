@@ -57,6 +57,7 @@ class CreateMotionTrailTest(NamespaceCase):
         self.assertEqual(set(cmds.ls(type="motionTrail")), before)
 
     def test_without_name_uses_maya_default(self):
+        """nameを省いてもMayaの既定の名前でmotionTrailを1つ作り、ハンドルを返す。"""
         node = self.animated()
         before = set(cmds.ls(type="motionTrail"))
         cmds.namespace(set=self.ns)
@@ -80,6 +81,7 @@ class CreateMotionTrailTest(NamespaceCase):
         self.assertEqual((cmds.getAttr(trails[0] + ".startTime"), cmds.getAttr(trails[0] + ".endTime")), (3.0, 8.0))
 
     def test_deleted_node_is_refused(self):
+        """削除済みのノードをcreateMotionTrailへ渡すとRuntimeError。"""
         node = self.animated()
         cmds.delete(node.getName(full=True))
         with self.assertRaises(RuntimeError):

@@ -11,6 +11,7 @@ import mlib
 
 class MultiPhysicalIndicesTest(NamespaceCase):
     def test_sparse_array_and_uncreated_reference(self):
+        """番号が飛んだマルチアトリビュートで、参照しただけの要素は数えず、getElement(physical=True)はMPlugの物理番号と同じ要素を返す。"""
         node = mlib.getNode(cmds.createNode("network", name=self.ns + ":node"))
         cmds.addAttr(node.getName(), longName="values", attributeType="double", multi=True)
         plug = node.getPlug("values")

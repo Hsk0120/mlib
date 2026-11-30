@@ -46,6 +46,7 @@ class DiscoveryTest(unittest.TestCase):
             self.assertIn("passed output only in log", result["log_path"].read_text(encoding="utf-8"))
 
     def test_unit_and_integration_can_run_separately(self):
+        """discover_test_filesはsuiteでunitとintegrationを分けて返し、重なりが無く、noMayaのファイルを含めない。"""
         files = runAll.discover_test_files(suite="unit")
         self.assertTrue(files)
         root = Path(runAll.__file__).parent / "inMaya/unit"
@@ -59,6 +60,7 @@ class DiscoveryTest(unittest.TestCase):
         self.assertFalse([path for path in files + integration if no_maya in path.parents])
 
     def test_selects_known_file_and_rejects_a_typo(self):
+        """discover_test_filesはnamesでファイルを選べ、同じ名前はフォルダー付きで1つに絞れ、無い名前はValueErrorになる。"""
         files = runAll.discover_test_files(names=["test_dagNode_order.py"])
         self.assertEqual([path.name for path in files], ["test_dagNode_order.py"])
         # 同じ名前のファイルはフォルダー付きの相対パスで1つに絞れる。
@@ -101,6 +103,7 @@ class FileNamingTest(unittest.TestCase):
         self.assertIn(match.group(1), targets, relative + ": 対象がソースに無い")
 
     def test_unit_files_name_a_source_module(self):
+        """inMaya/unitのファイルはパッケージのフォルダーの中にあり、名前の対象がソースのモジュールになっている。"""
         unit = self.tests / "inMaya/unit"
         folders = sorted(path.name for path in unit.iterdir() if path.is_dir() and not path.name.startswith("__"))
         self.assertEqual(set(folders) - set(_PACKAGES), set())
@@ -112,6 +115,7 @@ class FileNamingTest(unittest.TestCase):
                     self._check(path, targets)
 
     def test_integration_files_start_with_a_view(self):
+        """inMaya/integrationにはフォルダーが無く、ファイル名の対象が決められた観点になっている。"""
         integration = self.tests / "inMaya/integration"
         self.assertFalse(
             [path for path in integration.iterdir() if path.is_dir() and not path.name.startswith("__")], "inMaya/integration/ にはフォルダーを作らない"
@@ -121,6 +125,7 @@ class FileNamingTest(unittest.TestCase):
                 self._check(path, _VIEWS)
 
     def test_noMaya_files_follow_the_same_form(self):
+        """noMayaのファイル名も同じ形で、禁止した語で始まる部分を持たない。"""
         for path in sorted((self.tests / "noMaya").glob("*.py")):
             with self.subTest(path=path.name):
                 match = _NAME.match(path.name)
@@ -140,6 +145,23 @@ class FileNamingTest(unittest.TestCase):
                 if any(isinstance(member, ast.FunctionDef) and member.name.startswith("test") for member in node.body):
                     with self.subTest(path=path.name, name=node.name):
                         self.assertTrue(node.name.endswith("Test"), f"{path.name}: {node.name}")
+
+    def test_test_methods_have_docstrings(self):
+        """テストのメソッドは、確かめる内容を書いた日本語の1行のdocstringを持つ。"""
+        missing = []
+        for path in sorted(self.tests.rglob("*.py")):
+            if "_output" in path.parts:
+                continue
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.ClassDef):
+                    continue
+                missing.extend(
+                    f"{path.name}:{member.lineno} {node.name}.{member.name}"
+                    for member in node.body
+                    if isinstance(member, ast.FunctionDef) and member.name.startswith("test") and not ast.get_docstring(member)
+                )
+        self.assertEqual(missing, [])
 
 
 if __name__ == "__main__":

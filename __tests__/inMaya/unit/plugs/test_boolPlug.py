@@ -43,6 +43,7 @@ class NodeApiTest(unittest.TestCase):
             self.assertAlmostEqual(actual, expected, places=places)
 
     def test_bool_plug_toggle(self):
+        """BoolPlugのtoggleは値を返さず、呼ぶたびに値を反転する。"""
         transform = self.create_transform("mlibNodeApiBoolToggle")
         plug = transform.getPlug("visibility")
         plug.set(True)

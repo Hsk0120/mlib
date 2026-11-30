@@ -99,6 +99,7 @@ class CreateJointChainTest(NamespaceCase):
         self.assertSequenceAlmostEqual(cmds.xform(joints[1].getName(full=True), query=True, translation=True, worldSpace=True), (0, 0, 0), places=6)
 
     def test_errors(self):
+        """createJointChainは点の数・重なる点・軸・up・names・parentが不正ならValueError・TypeErrorで、ジョイントを作らない。"""
         transform = cmds.createNode("joint", name=self.name("j"), skipSelect=True)
         cases = (
             (ValueError, lambda: createJointChain([(0, 0, 0)])),

@@ -106,6 +106,7 @@ class GetNodeDeletedAttributeTest(_CmdsCase):
     """アトリビュートが削除されたPlugからは、持ち主のノードを解決しない。"""
 
     def test_deleted_attribute_plug(self):
+        """削除したアトリビュートのPlugをmlib.getNodeへ渡すとDeletedAttributeError(ValueError)で、ノードは残る。"""
         # このテストだけで使う例外の型。
         from mlib.plugs.plug import DeletedAttributeError
 

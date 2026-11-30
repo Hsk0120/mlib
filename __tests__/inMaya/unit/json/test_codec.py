@@ -19,6 +19,7 @@ class CodecTest(unittest.TestCase):
     """数学型の変換と往復。"""
 
     def test_round_trip_keeps_types(self):
+        """_encodeと_decodeの往復で数学型の型・回転順序・値が保たれ、JSONにできる。"""
         values = {
             "t": Translate(1.0, 2.5, -3.0),
             "s": Scale(1.0, 2.0, 3.0),
@@ -77,12 +78,14 @@ class CodecTest(unittest.TestCase):
             _decode({"type": "Transformation", "value": {"unknown": [1, 2, 3]}})
 
     def test_plain_dicts_with_type_key_stay_dicts(self):
+        """typeキーを持つ普通のdictはそのまま返し、数学型の形で値が合わないものはValueErrorになる。"""
         data = {"node": {"name": "a", "path": None, "type": "joint"}, "x": {"type": "Vector", "value": [1, 2]}}
         with self.assertRaises(ValueError):
             _decode(data)
         self.assertEqual(_decode(data["node"]), data["node"])
 
     def test_rejects_unsupported_values(self):
+        """_encodeはstr以外のキー・未対応のオブジェクト・nanをTypeErrorかValueErrorにする。"""
         for value in ({1: 2}, object(), float("nan")):
             with self.subTest(value=value), self.assertRaises((TypeError, ValueError)):
                 _encode(value)

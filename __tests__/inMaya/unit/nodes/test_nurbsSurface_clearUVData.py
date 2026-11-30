@@ -32,6 +32,7 @@ class SurfaceClearUVDataTest(NamespaceCase):
         )
 
     def test_clear_preserves_geometry_connection_and_undo_redo(self):
+        """clearUVDataは値を返さず、形状と出力の接続を保ったままUVだけを消し、Undo・Redoができる。"""
         for sphere in (False, True):
             with self.subTest(sphere=sphere):
                 shape = self.make_surface(sphere)
@@ -61,6 +62,7 @@ class SurfaceClearUVDataTest(NamespaceCase):
                 self.assertEqual(self.geometry(shape), before)
 
     def test_no_uv_is_noop_and_can_set_new_smaller_uv_table(self):
+        """UVが無いときのclearUVDataは何もせずUndoにも残らず、そのあとsetUVDataで小さいUVの表を設定できる。"""
         shape = self.make_surface()
         shape.clearUVData()
         self.flushUndo()
@@ -70,6 +72,7 @@ class SurfaceClearUVDataTest(NamespaceCase):
         self.assertEqual(shape.getUVData(), ([(0.25, 0.75)], [4], [0, 0, 0, 0]))
 
     def test_locked_and_connected_data_rejected_before_change(self):
+        """ロックまたは入力の接続があるアトリビュートを持つサーフェスのclearUVDataは、何も変えずRuntimeError。"""
         shape = self.make_surface()
         before = (self.geometry(shape), shape.getUVData())
         for attr in ("create", "controlPoints[0].xValue", "uvSet[0].uvSetPoints[0].uvSetPointsU"):
@@ -86,6 +89,7 @@ class SurfaceClearUVDataTest(NamespaceCase):
         self.assertEqual(shape.getUVData(), before[1])
 
     def test_instance_tags_multiple_sets_and_history_rejected(self):
+        """インスタンス・componentTags・複数のuvSet・ヒストリを持つサーフェスのclearUVDataはNotImplementedError。"""
         shape = self.make_surface()
         cmds.instance(shape.getName(full=True), name=self.name("instance"))
         with self.assertRaises(NotImplementedError):
@@ -103,6 +107,7 @@ class SurfaceClearUVDataTest(NamespaceCase):
             history.clearUVData()
 
     def test_trim_rejected_without_losing_boundary(self):
+        """トリムされたサーフェスのclearUVDataはNotImplementedErrorで、トリムの境界を変えない。"""
         shape = self.make_surface()
         boundary = cmds.curveOnSurface(shape.getName(full=True), degree=1, positionUV=[(0.2, 0.2), (0.8, 0.2), (0.8, 0.8), (0.2, 0.8), (0.2, 0.2)])
         cmds.trim(shape.getName(full=True), boundary, ch=False, replaceOriginal=True, locatorU=0.05, locatorV=0.05, selected=0)
@@ -113,6 +118,7 @@ class SurfaceClearUVDataTest(NamespaceCase):
         self.assertEqual(shape.getTrimBoundaryInfo(), before)
 
     def test_saved_clear_and_reference_rejection(self):
+        """リファレンスのサーフェスのclearUVDataはNotImplementedErrorで、UVを消して保存したファイルは.ma・.mbともUVなしで形状を保つ。"""
         for file_type, suffix in (("mayaAscii", ".ma"), ("mayaBinary", ".mb")):
             with self.subTest(file_type=file_type), tempfile.TemporaryDirectory() as directory:
                 shape = self.make_surface()

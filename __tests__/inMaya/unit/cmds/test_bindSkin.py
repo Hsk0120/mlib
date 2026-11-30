@@ -126,6 +126,7 @@ class BindSkinTest(NamespaceCase):
         self.assertFalse(cmds.ls(cmds.listHistory(target), type="skinCluster"))
 
     def test_missing_file_and_nodes(self):
+        """無いweightsのファイルはOSError、無いジョイント・無いジオメトリはRuntimeErrorで、skinClusterを作らない。"""
         mesh = self.cube("target")
         with self.assertRaises(OSError):
             mlib.bindSkin(None, mesh, weights=str(_TEMP / f"mlibBindSkin_missing_{uuid.uuid4().hex}.json"))

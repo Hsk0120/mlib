@@ -271,6 +271,7 @@ class MatrixTest(_Case):
         return Matrix.compose(translate=(1, 2, 3), rotate=(0.3, -0.4, 1.1), scale=(2, 3, 4), shear=(0.2, 0, 0.1))
 
     def test_axes(self):
+        """getAxisは軸の名前・番号・マイナスつきの名前で行の3成分を返し、範囲外の値はValueError、boolとfloatはTypeErrorになる。"""
         m = self.matrix()
         rows = m.rows
         for index, name in enumerate("xyz"):
@@ -285,6 +286,7 @@ class MatrixTest(_Case):
                     m.getAxis(axis)
 
     def test_split_matrices(self):
+        """extractのtranslate・rotate・scaleを掛け直すと元のマトリクスに戻り、ゼロスケールではrotateとscaleがValueErrorになる。"""
         m = self.matrix()
         t, r, s = m.extract("translate"), m.extract("rotate"), m.extract("scale")
         for value in (t, r, s):
@@ -319,6 +321,7 @@ class MatrixTest(_Case):
         self.assertEqual(tuple(m), before)
 
     def test_predicates(self):
+        """isIdentityとhasNonUniformScaleはtoleranceに従って判定し、負のtoleranceとゼロスケールはValueError、文字列のtoleranceはTypeErrorになる。"""
         self.assertTrue(Matrix().isIdentity())
         almost = Matrix()
         almost[1, 2] = 1e-12
@@ -340,6 +343,7 @@ class MatrixTest(_Case):
                     call()
 
     def test_transpose_and_cofactor(self):
+        """transposeは新しいMatrixを返し、cofactorはadjointの要素・det4x4と合い、範囲外の番号はIndexError、文字列はTypeErrorになる。"""
         source = self.matrix()
         m = source.transpose()
         self.assertIsNot(m, source)

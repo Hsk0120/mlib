@@ -39,6 +39,7 @@ class ComponentForwardingTest(_Case):
     """コンポーネントの複数形から単数のメソッドを呼ぶ。"""
 
     def test_vertices_forward(self):
+        """VerticesのgetNameは各頂点のgetNameの結果をlistで返し、無い名前はAttributeError。"""
         mesh = mlib.getNode(self.cube).getShape()
         vertices = mesh.getVertices([0, 1])
         names = vertices.getName(full=True)
@@ -47,6 +48,7 @@ class ComponentForwardingTest(_Case):
             vertices.noSuchMethod
 
     def test_component_write_undo_once(self):
+        """VerticesのsetPosition(axis="y")は全頂点へ書き込み、1回のUndoで元の座標へ戻る。"""
         mesh = mlib.getNode(self.cube).getShape()
         vertices = mesh.getVertices([0, 1])
         before = vertices.getPosition()

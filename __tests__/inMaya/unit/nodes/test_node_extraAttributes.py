@@ -21,6 +21,7 @@ class ExtraAttributesTest(unittest.TestCase):
         cmds.delete(self.node.getName(full=True))
 
     def test_types_values_and_list(self):
+        """addAttrは型ごとに対応するPlugのクラスを返して値を読み書きでき、getPlugs(userDefined=True)は足したものだけを返す。"""
         cases = [
             ("double", "DoublePlug", 1.5),
             ("float", "FloatPlug", 2.5),
@@ -52,6 +53,7 @@ class ExtraAttributesTest(unittest.TestCase):
         self.assertNotIn(self.node.getPlug("translate"), self.node.getPlugs(userDefined=True, children=False))
 
     def test_compound_multi_and_undo(self):
+        """double3は子を含めて4つ、multi=TrueはMultiPlugで返り、addAttrはUndoで消え、atとattributeTypeの同時指定はTypeError。"""
         compound = self.node.addAttr("vectorValue", attributeType="double3")
         self.assertIsInstance(compound, mlib.Double3Plug)
         self.assertEqual(len(self.node.getPlugs(userDefined=True, children=False)), 1)
@@ -144,6 +146,7 @@ class AddAttrUndoTest(unittest.TestCase):
             cmds.delete(self.name)
 
     def test_each_form_undoes_in_one_step(self):
+        """addAttrは既定値・channelBox・string・double3・getPlug=Falseのどの形でも、1回のUndoで消える。"""
         cases = {
             "plain": {"type": "double"},
             "withDefault": {"type": "double", "defaultValue": 2.5, "minValue": 0.0},
@@ -167,6 +170,7 @@ class AddAttrUndoTest(unittest.TestCase):
                 cmds.undo()
 
     def test_fast_leaves_no_undo(self):
+        """fast=TrueのaddAttrはアトリビュートを作り、Undoに積まない。"""
         cmds.flushUndo()
         self.node.addAttr("undo_fast", type="double", fast=True)
         self.assertTrue(cmds.attributeQuery("undo_fast", node=self.name, exists=True))

@@ -41,6 +41,7 @@ class SelectionTest(unittest.TestCase):
         cmds.namespace(removeNamespace=self.ns, deleteNamespaceContent=True)
 
     def test_capture_mixed_and_snapshot(self):
+        """captureはノードと頂点の混ざった選択を保持し、selectで選び直せて、Undo・Redoで選択が戻る。"""
         cmds.select([self.joint, self.mesh + ".vtx[1:3]"], replace=True)
         selection = mlib.Selection.capture()
         cmds.select(clear=True)
@@ -57,6 +58,7 @@ class SelectionTest(unittest.TestCase):
         self.assertEqual(len(cmds.ls(selection=True, flatten=True)), 4)
 
     def test_rename_and_missing_validation(self):
+        """selectは名前の変更に追従し、削除された対象は既定で飛ばし、missing="error"ならRuntimeError、不正なmissingはValueError。"""
         selection = Selection([self.joint, self.mesh + ".f[0]"])
         renamed = cmds.rename(self.joint, self.ns + ":renamed")
         selection.select()
@@ -72,6 +74,7 @@ class SelectionTest(unittest.TestCase):
             selection.select(missing="invalid")
 
     def test_plug_reference_and_delete(self):
+        """getPlugsはアトリビュートの名前の変更に追従し、削除後は空になり、select(missing="error")はRuntimeError。"""
         cmds.addAttr(self.joint, longName="amount", attributeType="double")
         selection = Selection([self.joint + ".amount"])
         self.assertEqual(len(selection.getPlugs()), 1)
@@ -84,6 +87,7 @@ class SelectionTest(unittest.TestCase):
             selection.select(missing="error")
 
     def test_add_remove_and_empty(self):
+        """selectのadd・deselectは今の選択へ足す・外すで、どちらもUndoで戻り、空のSelectionのselectは選択を空にする。"""
         selection = Selection(self.joint)
         cmds.select(self.mesh)
         selection.select(add=True)
@@ -99,6 +103,7 @@ class SelectionTest(unittest.TestCase):
         self.assertEqual(cmds.ls(selection=True), [])
 
     def test_component_kinds_and_objectset(self):
+        """Selectionはエッジ・フェース・UV・CVの範囲名を要素ごとに展開し、objectSetは名前のまま選択できる。"""
         curve = cmds.curve(name=self.ns + ":curve", degree=1, point=[(0, 0, 0), (1, 0, 0)])
         for suffix in ("e[0:1]", "f[0:1]", "map[0:1]"):
             selection = Selection(self.mesh + "." + suffix)
@@ -110,6 +115,7 @@ class SelectionTest(unittest.TestCase):
         self.assertEqual(cmds.ls(selection=True), [name])
 
     def test_instanced_path_preserved(self):
+        """インスタンスのパスで作った頂点のSelectionは、selectでそのインスタンスのパスを選ぶ。"""
         instance = cmds.instance(self.mesh, name=self.ns + ":instance")[0]
         selection = Selection(instance + ".vtx[0]")
         selection.select()
@@ -282,6 +288,7 @@ class _Case(NamespaceCase):
 
 class SelectionReadableReprTest(_Case):
     def test_repr_and_get_items(self):
+        """Selectionのreprは要素のreprを並べて多いときは省略と件数を付け、getItemsは独立したlistを返す。"""
         transform = self.mesh.getParent()
         plug = transform.getPlug("translateX")
         selection = Selection([transform, Vertex(self.mesh, 1), plug])
@@ -301,6 +308,7 @@ class SelectionReadableReprTest(_Case):
 
     @unittest.skipUnless(cmds.about(batch=True), "Batch-only empty result")
     def test_channel_box_plugs_are_empty_in_batch(self):
+        """バッチモードではSelection.getChannelBoxPlugsは空を返す。"""
         self.assertEqual(Selection.getChannelBoxPlugs(), [])
 
     @unittest.skipIf(cmds.about(batch=True), "Requires the Maya GUI channel box")

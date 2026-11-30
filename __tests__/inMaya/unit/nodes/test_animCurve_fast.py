@@ -235,6 +235,7 @@ class DeletedAnimCurveTest(_ContractCase):
     """削除済みの animCurve に触れても異常終了せず、通常経路と同じ RuntimeError になることを確かめる。"""
 
     def test_fast_methods_raise_like_normal(self):
+        """削除済みのanimCurveでは、fastのaddKey・setInfinityと読み取りのメソッドが通常のaddKeyと同じRuntimeErrorになる。"""
         locator = cmds.spaceLocator(name=self.name("loc"))[0]
         cmds.setKeyframe(locator, attribute="tx", time=1, value=1)
         cmds.setKeyframe(locator, attribute="tx", time=5, value=3)

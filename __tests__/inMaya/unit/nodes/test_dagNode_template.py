@@ -11,6 +11,7 @@ import mlib
 
 class DagNodeTemplateTest(NamespaceCase):
     def test_parent_template_is_path_specific(self):
+        """isTemplatedは、インスタンスのうちtemplateにした親を通るパスだけTrueを返し、Undoに何も残さない。"""
         parent_a, parent_b = self.make(text="parentA"), self.make(text="parentB")
         child = self.make(parent=parent_a, text="child")
         cmds.parent(child, parent_b, add=True)
@@ -26,6 +27,7 @@ class DagNodeTemplateTest(NamespaceCase):
         self.assertTrue(second.isTemplated())
 
     def test_override_is_distinct_and_deleted_path_fails(self):
+        """isTemplatedはoverrideDisplayTypeが1のときだけTrueでMDagPathと一致し、削除したノードではRuntimeError。"""
         node = mlib.getNode(self.make())
         cmds.setAttr(str(node) + ".overrideEnabled", True)
         cmds.setAttr(str(node) + ".overrideDisplayType", 1)

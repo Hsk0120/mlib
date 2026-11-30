@@ -50,6 +50,7 @@ class ReplaceShapesTest(_Case):
     """Shapeの差し替え。"""
 
     def test_moves_shapes_and_deletes_old_ones(self):
+        """replaceShapesは値を返さず、元のShapeと相手のTransformを消して相手のShapeを移し、名前を付け直し、移動値は変えない。"""
         control = self.curve(name=self.name("ctl")).getTransform()
         cmds.setAttr(control.getName(full=True) + ".translate", 1, 2, 3)
         old = control.getShape()
@@ -65,6 +66,7 @@ class ReplaceShapesTest(_Case):
         self.assertSequenceAlmostEqual(cmds.getAttr(control.getName(full=True) + ".translate")[0], (1, 2, 3))
 
     def test_keep_source_and_world_space(self):
+        """keepSource=Trueは相手とそのShapeを残し、worldSpace=TrueはCVのワールド位置を相手と同じにして自身のスケールを変えない。"""
         control = self.curve(name=self.name("ctl")).getTransform()
         cmds.setAttr(control.getName(full=True) + ".translate", 1, 0, 0)
         cmds.setAttr(control.getName(full=True) + ".scale", 2, 2, 2)
@@ -78,6 +80,7 @@ class ReplaceShapesTest(_Case):
         self.assertSequenceAlmostEqual(cmds.getAttr(control.getName(full=True) + ".scale")[0], (2, 2, 2))
 
     def test_source_shape_keeps_other_shapes_of_its_transform(self):
+        """replaceShapesへShapeを渡すと、そのShapeだけを移し、同じTransformのほかのShapeとTransformは残す。"""
         control = self.make("transform", "grp")
         first = self.curve(name=self.name("src"))
         holder = first.getTransform()
@@ -92,6 +95,7 @@ class ReplaceShapesTest(_Case):
         self.assertEqual(target.getShape().getNumCVs(), 4)
 
     def test_undo_once(self):
+        """worldSpace=TrueのreplaceShapesは、1回のUndoで元のShapeと相手のTransformが戻る。"""
         control = self.curve(name=self.name("ctl")).getTransform()
         old = control.getShape().getName(full=True)
         source = self.curve([(0, 0, 0), (0, 3, 0)], name=self.name("src")).getTransform()
@@ -107,6 +111,7 @@ class ReplaceShapesTest(_Case):
         self.assertUndoesInOneStep(before, lambda: self.assertFalse(cmds.objExists(source_name)))
 
     def test_invalid_inputs(self):
+        """replaceShapesは、自身・自身のShape・Shapeの無いTransformでValueError、DAGでないノードとbool以外のフラグでTypeErrorになり、Shapeを変えない。"""
         control = self.curve(name=self.name("ctl")).getTransform()
         empty = mlib.getNode(self.make("transform", "empty"))
         network = self.make("network", "net")

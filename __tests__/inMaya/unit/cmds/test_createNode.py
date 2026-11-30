@@ -700,6 +700,7 @@ class ShadingNodeKindTest(_CreateCase):
     """asLight・asPostProcess・asRenderingは、cmds.shadingNodeと同じ種類で作る。"""
 
     def test_kinds(self):
+        """createNodeのasPostProcess・asRendering・asLightは、指定した型のノードを作る。"""
         for flag, kind in (("asPostProcess", "opticalFX"), ("asRendering", "renderLayer")):
             with self.subTest(flag=flag):
                 node = mlib.createNode(kind, name=self.name(flag), **{flag: True})
@@ -709,6 +710,7 @@ class ShadingNodeKindTest(_CreateCase):
         self.assertEqual(cmds.nodeType(shapes[0]), "pointLight")
 
     def test_as_light_returns_requested_type(self):
+        """asLight=TrueのcreateNodeはライトのシェイプを返し、parentを指定でき、1回のUndoで消える。"""
         light = mlib.createNode("pointLight", name=self.name("light"), asLight=True)
         self.assertEqual(light.getType(), "pointLight")
         self.assertEqual(light.getTransform().getType(), "transform")

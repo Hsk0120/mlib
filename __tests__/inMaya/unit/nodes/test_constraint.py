@@ -43,6 +43,7 @@ class UnifiedConstraintTest(unittest.TestCase):
         cmds.select(self.selection, replace=True) if self.selection else cmds.select(clear=True)
 
     def test_aim_flags_queries_edit_and_undo(self):
+        """addConstraintは短縮フラグ(typ・aim・u・wut・wuo)でaimConstraintを作り、setWeightと作成はそれぞれ1回のUndoで戻る。"""
         result = mlib.getNode(self.target).addConstraint(self.source, typ="aim", aim=(0, 0, 1), u=(0, 1, 0), wut="object", wuo=self.up)
         self.assertEqual(result.getType(), "aimConstraint")
         self.assertEqual(result.getPlug("worldUpMatrix").getConnections(input=True).getNode().getUuid(), self.up.getUuid())
@@ -59,6 +60,7 @@ class UnifiedConstraintTest(unittest.TestCase):
         self.assertTrue(cmds.objExists(name))
 
     def test_parent_orient_and_transform_creation(self):
+        """type="parent"と"orient"で対応するコンストレイントを作り、weightがgetWeightsに反映される。"""
         for kind in ("parent", "orient"):
             with self.subTest(kind=kind):
                 result = self.target.addConstraint(self.source, type=kind, weight=0.3)
@@ -67,6 +69,7 @@ class UnifiedConstraintTest(unittest.TestCase):
                 cmds.delete(result.getName(full=True))
 
     def test_conflicting_flags_and_modes_do_not_create_nodes(self):
+        """長い名前と短縮名の同時指定はTypeError、queryやeditの指定はValueErrorで、ノードを作らない。"""
         before = set(cmds.ls())
         with self.assertRaises(TypeError):
             mlib.getNode(self.target).addConstraint(self.source, type="aim", wuo=self.up, worldUpObject=self.up)
@@ -77,6 +80,7 @@ class UnifiedConstraintTest(unittest.TestCase):
         self.assertEqual(set(cmds.ls()), before)
 
     def test_individual_command_exports_and_files_are_removed(self):
+        """aimConstraintなど個別のコマンドは、mlib・mlib.cmdsの名前にもcmdsフォルダーのファイルにも無い。"""
         for name in ("aimConstraint", "parentConstraint", "orientConstraint", "poleVectorConstraint"):
             self.assertFalse(hasattr(mlib, name))
             self.assertFalse(hasattr(mlib.cmds, name))
@@ -108,6 +112,7 @@ class ShapesConstraintsTest(unittest.TestCase):
         return mlib_cmds.createNode("transform")
 
     def test_delete_constraints_direct_and_undo(self):
+        """deleteConstraintsは自身を動かすコンストレイントだけを消してその名前を返し、Undoとredoで戻せる。"""
         source, driven, other = self.getTransform(), self.getTransform(), self.getTransform()
         constraint = driven.addConstraint(source)
         untouched = other.addConstraint(driven)
@@ -123,6 +128,7 @@ class ShapesConstraintsTest(unittest.TestCase):
         self.assertEqual(driven.deleteConstraints(), [])
 
     def test_delete_constraints_pair_blend_preserves_animation(self):
+        """deleteConstraintsはコンストレイントと一緒にpairBlendも消し、アニメーションカーブは残す。"""
         source, driven = self.getTransform(), self.getTransform()
         cmds.setKeyframe(driven.getName(full=True), attribute="translateX", time=1, value=2)
         animation = cmds.listConnections(driven.getName(full=True), source=True, destination=False, type="animCurve")[0]
@@ -141,6 +147,7 @@ class ShapesConstraintsTest(unittest.TestCase):
         self.assertTrue(cmds.objExists(blends[0]))
 
     def test_delete_constraints_shared_output_rejected(self):
+        """コンストレイントの出力がほかのノードにも接続されていると、deleteConstraintsはRuntimeErrorで消さない。"""
         source, driven, other = self.getTransform(), self.getTransform(), self.getTransform()
         constraint = driven.addConstraint(source, type="point")
         cmds.connectAttr(constraint.getName(full=True) + ".constraintTranslateX", other.getName(full=True) + ".translateX")
@@ -149,6 +156,7 @@ class ShapesConstraintsTest(unittest.TestCase):
         self.assertTrue(constraint.isValid())
 
     def test_delete_constraints_keeps_unrelated_pair_blend(self):
+        """コンストレイントと関係のないpairBlendは、deleteConstraintsで消さない。"""
         driven = self.getTransform()
         blend = cmds.createNode("pairBlend")
         cmds.connectAttr(blend + ".outTranslate", driven.getName(full=True) + ".translate")
@@ -156,6 +164,7 @@ class ShapesConstraintsTest(unittest.TestCase):
         self.assertTrue(cmds.objExists(blend))
 
     def test_basic_constraints_targets_weights_and_registration(self):
+        """parent・point・orient・scale・aimは対応するクラスで返り、getTargetsは渡した順、getWeightsはウェイトのPlugの値を返す。"""
         for kind in ("parent", "point", "orient", "scale", "aim"):
             with self.subTest(kind=kind):
                 source, second, driven = self.getTransform(), self.getTransform(), self.getTransform()
@@ -171,6 +180,7 @@ class ShapesConstraintsTest(unittest.TestCase):
                 self.assertEqual(result.getWeights(), [0.25, 1.0])
 
     def test_constraint_set_weight(self):
+        """setWeightは値を返さず、ターゲットを省くと全部、渡すとそのターゲットだけを書き、ターゲットでないノードはValueError。"""
         source, second, driven = self.getTransform(), self.getTransform(), self.getTransform()
         result = driven.addConstraint([source, second], type="point", maintainOffset=True)
         self.assertEqual(result.getWeights(), [1.0, 1.0])
@@ -190,6 +200,7 @@ class ShapesConstraintsTest(unittest.TestCase):
             result.setWeight(1.0, unrelated)
 
     def test_specialized_constraints(self):
+        """geometry・normal・pointOnPoly・tangent・poleVectorは、それぞれ専用のコンストレイントのクラスで返る。"""
         mesh = mlib.Node(cmds.polyPlane(constructionHistory=False)[0])
         for kind, expected in [("geometry", mlib.GeometryConstraint), ("normal", mlib.NormalConstraint), ("pointOnPoly", mlib.PointOnPolyConstraint)]:
             with self.subTest(kind=kind):
@@ -215,6 +226,7 @@ class ShapesConstraintsTest(unittest.TestCase):
         self.assertEqual(result.getWeights(), [1.0])
 
     def test_creation_undo_and_redo(self):
+        """type="pointConstraint"で作ったコンストレイントは、Undoで消えてredoでPointConstraintとして戻る。"""
         if not cmds.undoInfo(query=True, state=True):
             self.skipTest("Undo is disabled in this Maya session")
         source, driven = self.getTransform(), self.getTransform()
@@ -226,6 +238,7 @@ class ShapesConstraintsTest(unittest.TestCase):
         self.assertIsInstance(mlib.Node(name), mlib.PointConstraint)
 
     def test_point_evaluation_and_parent_offset(self):
+        """type="point"はターゲットの位置へ追従し、maintainOffset=Trueは作成時の位置の差を保つ。"""
         source, driven = self.getTransform(), self.getTransform()
         cmds.setAttr(source.getName(full=True) + ".translateX", 4)
         driven.addConstraint(source.getName(full=True), type="point")
@@ -241,6 +254,7 @@ class ShapesConstraintsTest(unittest.TestCase):
         self.assertAlmostEqual(cmds.getAttr(offset_driven.getName(full=True) + ".translateX"), 12)
 
     def test_invalid_requests_do_not_create_nodes(self):
+        """空のターゲットと知らないtypeはValueError、ノードでないターゲットはTypeErrorで、ノードを作らない。"""
         source, driven = self.getTransform(), self.getTransform()
         before = set(cmds.ls(long=True))
         invalid_requests = [([], "point", ValueError), (source, "unknown", ValueError), ([object()], "point", TypeError)]

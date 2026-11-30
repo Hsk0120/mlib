@@ -12,6 +12,7 @@ from mlib.common.namespace import Namespace
 
 class NamespaceClearTest(NamespaceCase):
     def test_preserves_foreign_children(self):
+        """deleteNodesは別の名前空間の子をワールドのマトリクスを保ったまま親から外して残し、UndoとRedoで親子が切り替わる。"""
         own = Namespace.create("own", parent=self.ns)
         other = Namespace.create("other", parent=self.ns)
         parent = cmds.createNode("transform", name=own.name + ":parent")
@@ -70,6 +71,7 @@ class NamespaceClearTest(NamespaceCase):
             Namespace(self.ns).deleteNodes(preserveChildren=1)
 
     def test_rejects_foreign_shape_before_delete(self):
+        """別の名前空間のシェイプが下にあるとdeleteNodesはNotImplementedErrorになり、何も消さずUndoにも残さない。"""
         own = Namespace.create("own", parent=self.ns)
         parent = cmds.createNode("transform", name=own.name + ":parent")
         shape = cmds.createNode("mesh", name=self.name("foreign"), parent=parent)

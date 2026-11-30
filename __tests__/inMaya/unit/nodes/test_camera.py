@@ -47,6 +47,7 @@ class ShapesConstraintsTest(unittest.TestCase):
         return mlib_cmds.createNode("transform")
 
     def test_camera_shape_wrapper_and_focal_length(self):
+        """cameraのShapeはCameraで取得でき、focalLengthをPlugで読めて、mfnはMFnCameraを返す。"""
         _camera_transform, camera_shape_name = cmds.camera()
         camera = mlib.Node(camera_shape_name)
         self.assertIsInstance(camera, mlib.Camera)

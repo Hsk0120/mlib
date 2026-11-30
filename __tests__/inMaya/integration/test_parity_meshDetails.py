@@ -12,6 +12,7 @@ import mlib
 
 class MeshDetailTest(NamespaceCase):
     def test_tangent_arrays_and_ids(self):
+        """getTangentDataの接線と番号が現在のUVセットごとにom2のgetFaceVertexTangent・getTangentIdと一致し、UVの無いフェースがあるとRuntimeErrorになる。"""
         shape = mlib.getNode(cmds.polyCube(name=self.ns + ":mesh", constructionHistory=False)[0]).getShape()
         for name in ["map1", "second"]:
             if name == "second":
@@ -39,6 +40,7 @@ class MeshDetailTest(NamespaceCase):
             shape.getTangentData()
 
     def test_average_color(self):
+        """Face.getColorは頂点カラーが無ければNone、あればMItMeshPolygon.getColorと同じ値を返す。"""
         shape = mlib.getNode(cmds.polyPlane(name=self.ns + ":plane", sx=1, sy=1, constructionHistory=False)[0]).getShape()
         face = shape.getFaces(0)
         self.assertIsNone(face.getColor())

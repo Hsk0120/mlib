@@ -182,6 +182,7 @@ class UVTest(_Case):
     """UVの書込み。"""
 
     def test_set_position_u_v(self):
+        """UV.setPositionは値を返さず、axisでuかvの片方だけを書き、relative=Trueは今の位置へ足し、boolでないrelativeはTypeError。"""
         shape = self.cube()
         name = shape.getName(full=True)
         uv = shape.getUVs(3)
@@ -210,6 +211,7 @@ class UVTest(_Case):
             uv.setPosition((0.0, 0.0), relative=1)
 
     def test_collection_setters(self):
+        """UVs.setPositionは1つの値を全要素へ、each=Trueは要素ごとの値を保持順に書き、空の集まりは何もせずUndoに残さず、無いaxisはValueError。"""
         shape = self.cube()
         name = shape.getName(full=True)
         uvs = shape.getUVs([0, 5, 2])
@@ -235,6 +237,7 @@ class UVTest(_Case):
             empty.setPosition(0.5, axis="x")
 
     def test_writes_the_current_uv_set(self):
+        """setPositionは通常でもfastでも現在のUVセットだけへ書き、ほかのUVセットは変えない。"""
         shape = self.cube()
         name = shape.getName(full=True)
         cmds.polyUVSet(name, copy=True, uvSet="map1", newUVSet="uv2")
@@ -248,6 +251,7 @@ class UVTest(_Case):
                 self.assertEqual(_uvs(name, "map1"), map1)
 
     def test_undo_once(self):
+        """UV・UVsのsetPositionは、axis・eachのどの組み合わせでも1回のUndoで戻る。"""
         shape = self.cube()
         name = shape.getName(full=True)
         self.check_undo(name, lambda: shape.getUVs(0).setPosition((0.9, 0.9)), uv=True)
@@ -260,6 +264,7 @@ class UVTest(_Case):
         self.check_undo(name, lambda: uvs.setPosition(0.6, axis="v"), uv=True)
 
     def test_fast_matches_normal_without_undo(self):
+        """UV・UVsのsetPositionのfast=Trueは通常と同じUVになり、Undoに残らない。"""
         actions = (
             ("UV.setPosition", lambda shape, fast: shape.getUVs(4).setPosition((0.3, 0.7), fast=fast)),
             ("UV axis=u", lambda shape, fast: shape.getUVs(4).setPosition(0.3, fast=fast, axis="u")),
@@ -274,6 +279,7 @@ class UVTest(_Case):
                 self.check_fast(lambda text: self.cube(text + "#"), action, uv=True)
 
     def test_invalid_inputs_do_not_change_the_uvs(self):
+        """setPositionの成分の数・型・有限でない値・axis・eachと値の形の食い違いはTypeErrorかValueErrorになり、UVは変わらない。"""
         shape = self.cube()
         uv = shape.getUVs(0)
         uvs = shape.getUVs([0, 1])

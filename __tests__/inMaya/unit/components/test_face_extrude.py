@@ -27,6 +27,7 @@ class ExtrudeTest(NamespaceCase):
         return cmds.polyEvaluate(self.cube, face=True)
 
     def test_matches_cmds(self):
+        """curve・divisionsを指定したextrudeは、polyExtrudeFacetと同じフェースの数・頂点の位置になり、polyExtrudeFaceのNodeを返す。"""
         other = cmds.polyCube(name=f"{self.ns}:other", constructionHistory=False)[0]
         node = mlib.ls(f"{self.cube}.f[1]").extrude(curve=self.curve, divisions=3)
         cmds.polyExtrudeFacet(f"{other}.f[1]", inputCurve=self.curve, divisions=3, keepFacesTogether=True, constructionHistory=True)
@@ -41,6 +42,7 @@ class ExtrudeTest(NamespaceCase):
             self.assertAlmostEqual(value, wanted, places=5)
 
     def test_curve_shape_and_without_curve(self):
+        """extrudeのcurveはカーブのシェイプでも受け、curveを省いても押し出せる。"""
         shape = mlib.getNode(self.curve).getShape()
         mlib.ls(f"{self.cube}.f[1]").extrude(curve=shape)
         self.assertEqual(self.faces(), 10)
@@ -48,16 +50,19 @@ class ExtrudeTest(NamespaceCase):
         self.assertEqual(self.faces(), 14)
 
     def test_keep_faces_together(self):
+        """keepFacesTogether=Falseなら2つのフェースを別々に押し出し、フェースは14個になる。"""
         mlib.ls(f"{self.cube}.f[0:1]").extrude(keepFacesTogether=False)
         self.assertEqual(self.faces(), 14)
 
     def test_one_undo(self):
+        """extrudeは1回のUndoでフェースの数が戻り、polyExtrudeFaceも残らない。"""
         mlib.ls(f"{self.cube}.f[1]").extrude(curve=self.curve, divisions=2)
         cmds.undo()
         self.assertEqual(self.faces(), 6)
         self.assertFalse(cmds.ls(f"{self.ns}:*", type="polyExtrudeFace"))
 
     def test_invalid(self):
+        """extrudeはdivisionsが0ならValueError、型の違うdivisions・keepFacesTogether・カーブでないcurveならTypeErrorで、メッシュを変えない。"""
         faces = mlib.ls(f"{self.cube}.f[1]")
         for kwargs, error in (
             ({"divisions": 0}, ValueError),

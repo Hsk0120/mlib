@@ -31,6 +31,8 @@ class UndoDecoratorsTest(unittest.TestCase):
                 cmds.delete(name)
 
     def test_decorator_repeated_calls_and_nested_chunks(self):
+        """デコレーターのundoChunkはdocstringを保ち、内側のチャンクを含めて呼び出しごとに1回のUndoへまとめる。"""
+
         @undoChunk("outer")
         def create_and_move():
             """Nested chunk example."""
@@ -50,6 +52,7 @@ class UndoDecoratorsTest(unittest.TestCase):
             cmds.undo()
 
     def test_undo_chunk_groups_multiple_operations(self):
+        """undoChunkのブロックの中の複数の操作が1回のUndoで取り消される。"""
         with undoChunk("mlibTestChunk"):
             cmds.createNode("transform", name="mlibUndoChunkNode")
             cmds.setAttr("mlibUndoChunkNode.translateX", 5.0)
@@ -59,6 +62,7 @@ class UndoDecoratorsTest(unittest.TestCase):
         self.assertFalse(cmds.objExists("mlibUndoChunkNode"))
 
     def test_public_operations_have_separate_undo_steps(self):
+        """undoChunkを使わない公開の操作は、それぞれ別のUndoとして1つずつ戻る。"""
         node = mlib.createNode("transform", name="mlibUndoChunkNode")
         node.getPlug("visibility").set(False)
         cmds.undo()
@@ -71,6 +75,8 @@ class UndoDecoratorsTest(unittest.TestCase):
         self.assertFalse(cmds.getAttr("mlibUndoChunkNode.visibility"))
 
     def test_tool_groups_public_operations_and_queries_add_no_step(self):
+        """undoChunkで装飾した関数の公開の操作は1回のUndoにまとまり、lsやgetNodeの照会はUndoを増やさない。"""
+
         @undoChunk("createControlTool")
         def create_control():
             node = mlib.createNode("transform", name="mlibUndoChunkNode")
@@ -87,6 +93,8 @@ class UndoDecoratorsTest(unittest.TestCase):
         self.assertFalse(cmds.getAttr("mlibUndoChunkNode.visibility"))
 
     def test_undo_chunk_wraps_function_in_single_chunk(self):
+        """undoChunkで装飾した関数の操作が1回のUndoで取り消される。"""
+
         @undoChunk("mlibTestUndoable")
         def create_and_move():
             cmds.createNode("transform", name="mlibUndoableNode")
@@ -98,6 +106,7 @@ class UndoDecoratorsTest(unittest.TestCase):
         self.assertFalse(cmds.objExists("mlibUndoableNode"))
 
     def test_undo_chunk_propagates_exception_and_still_closes_chunk(self):
+        """undoChunkのブロックで例外が出ても操作は残り、チャンクが閉じて次のチャンクを開ける。"""
         with self.assertRaises(RuntimeError):
             with undoChunk("mlibTestChunkError"):
                 cmds.createNode("transform", name="mlibUndoChunkNode")
@@ -112,6 +121,8 @@ class UndoDecoratorsTest(unittest.TestCase):
         self.assertEqual(cmds.getAttr("mlibUndoChunkNode.translateX"), 9.0)
 
     def test_undo_chunk_propagates_exception_without_rollback(self):
+        """undoChunkで装飾した関数の例外はそのまま伝わり、済んだ操作は取り消されない。"""
+
         @undoChunk("mlibTestUndoableError")
         def create_then_fail():
             cmds.createNode("transform", name="mlibUndoableNode")
@@ -123,6 +134,8 @@ class UndoDecoratorsTest(unittest.TestCase):
         self.assertTrue(cmds.objExists("mlibUndoableNode"))
 
     def test_undo_chunk_preserves_function_metadata_and_return_value(self):
+        """undoChunkで装飾しても関数の名前と戻り値が変わらない。"""
+
         @undoChunk()
         def sample_function():
             """docstring for sample_function."""
@@ -141,6 +154,7 @@ class UndoTransactionTest(unittest.TestCase):
                 cmds.delete(name)
 
     def test_commits_normally_when_no_exception(self):
+        """undoTransactionは例外が無ければ操作を残し、1回のUndoにまとめる。"""
         with undoTransaction("mlibUndoTxnCommit"):
             cmds.createNode("transform", name="mlibUndoTxnNode")
             cmds.setAttr("mlibUndoTxnNode.translateX", 5.0)
@@ -151,6 +165,7 @@ class UndoTransactionTest(unittest.TestCase):
         self.assertFalse(cmds.objExists("mlibUndoTxnNode"))
 
     def test_rolls_back_all_operations_on_exception(self):
+        """undoTransactionのブロックで例外が出ると、それまでの操作をすべて取り消す。"""
         with self.assertRaises(RuntimeError):
             with undoTransaction("mlibUndoTxnRollback"):
                 cmds.createNode("transform", name="mlibUndoTxnA")
@@ -161,6 +176,7 @@ class UndoTransactionTest(unittest.TestCase):
         self.assertFalse(cmds.objExists("mlibUndoTxnB"))
 
     def test_exception_type_and_message_are_preserved(self):
+        """undoTransactionは操作を取り消したうえで、例外の型と文言をそのまま伝える。"""
         with self.assertRaises(ValueError) as context:
             with undoTransaction("mlibUndoTxnMessage"):
                 cmds.createNode("transform", name="mlibUndoTxnNode")
@@ -169,6 +185,7 @@ class UndoTransactionTest(unittest.TestCase):
         self.assertFalse(cmds.objExists("mlibUndoTxnNode"))
 
     def test_empty_body_exception_does_not_undo_unrelated_prior_operation(self):
+        """操作の無いundoTransactionで例外が出ても、直前の無関係な操作を取り消さない。"""
         # チャンク内で実際の変更が無いまま例外になっても、直前の無関係な
         # 操作を巻き込んでUndoしてはならない(空チャンクの既定挙動への対策)。
         cmds.createNode("transform", name="mlibUndoTxnBefore")
@@ -181,6 +198,8 @@ class UndoTransactionTest(unittest.TestCase):
         self.assertTrue(cmds.objExists("mlibUndoTxnBefore"))
 
     def test_decorator_usage_rolls_back_on_exception(self):
+        """デコレーターのundoTransactionは、関数が例外を出すと作ったノードを取り消す。"""
+
         @undoTransaction("mlibUndoTxnDecorator")
         def create_then_fail():
             cmds.createNode("transform", name="mlibUndoTxnNode")
@@ -191,6 +210,8 @@ class UndoTransactionTest(unittest.TestCase):
         self.assertFalse(cmds.objExists("mlibUndoTxnNode"))
 
     def test_decorator_usage_commits_on_success(self):
+        """デコレーターのundoTransactionは、成功した関数の戻り値とノードを残す。"""
+
         @undoTransaction("mlibUndoTxnDecoratorOk")
         def create():
             cmds.createNode("transform", name="mlibUndoTxnNode")
@@ -217,6 +238,7 @@ class PreservedSelectionTest(unittest.TestCase):
         cmds.select(clear=True)
 
     def test_restores_original_selection_after_block(self):
+        """preservedSelectionはブロックの中で変えた選択を、抜けたときに元へ戻す。"""
         cmds.select(self.nodes[0], replace=True)
 
         with preservedSelection():
@@ -226,6 +248,7 @@ class PreservedSelectionTest(unittest.TestCase):
         self.assertEqual(cmds.ls(sl=True, long=True), cmds.ls(self.nodes[0], long=True))
 
     def test_restores_empty_selection_when_nothing_was_selected(self):
+        """何も選択していない状態で入ったpreservedSelectionは、抜けたときに選択を空へ戻す。"""
         cmds.select(clear=True)
 
         with preservedSelection():
@@ -234,6 +257,7 @@ class PreservedSelectionTest(unittest.TestCase):
         self.assertEqual(cmds.ls(sl=True), [])
 
     def test_restores_selection_even_when_block_raises(self):
+        """preservedSelectionはブロックで例外が出ても元の選択へ戻す。"""
         cmds.select(self.nodes[0], replace=True)
 
         with self.assertRaises(RuntimeError):
@@ -265,6 +289,7 @@ class PreservedSkinShapeTest(unittest.TestCase):
         return cmds.xform(self.mesh_transform + ".vtx[*]", query=True, worldSpace=True, translation=True)
 
     def test_reorienting_joint_does_not_move_the_mesh(self):
+        """preservedSkinShapeの中でjointOrientを変えると、ジョイントのマトリクスは変わるが頂点の位置は変わらない。"""
         before = self._vertex_positions()
         before_world_matrix = cmds.xform(self.joint, query=True, worldSpace=True, matrix=True)
 
@@ -279,6 +304,7 @@ class PreservedSkinShapeTest(unittest.TestCase):
             self.assertAlmostEqual(a, b, places=6)
 
     def test_normal_deformation_resumes_after_the_block(self):
+        """preservedSkinShapeを抜けたあとは、ジョイントの回転がメッシュへ反映される。"""
         # cmds.skinCluster(query=True, moveJointsMode=True) は常にNoneを返す既知のMaya挙動
         # のため、フラグ値ではなく「ブロックを抜けた後は通常通りjointの回転がメッシュへ
         # 反映される(=moveJointsModeが元に戻っている)」という観測可能な挙動で検証する。
@@ -291,6 +317,7 @@ class PreservedSkinShapeTest(unittest.TestCase):
         self.assertNotEqual(after, before)
 
     def test_normal_deformation_resumes_even_when_block_raises(self):
+        """preservedSkinShapeのブロックで例外が出ても、抜けたあとはジョイントの回転がメッシュへ反映される。"""
         with self.assertRaises(RuntimeError):
             with preservedSkinShape([Joint(self.joint)]):
                 raise RuntimeError("boom")
@@ -301,6 +328,7 @@ class PreservedSkinShapeTest(unittest.TestCase):
         self.assertNotEqual(after, before)
 
     def test_is_undoable_as_a_single_step(self):
+        """preservedSkinShapeの中の変更は1回のUndoでjointOrientと頂点の位置が元へ戻る。"""
         before = self._vertex_positions()
         original_orient = cmds.getAttr(self.joint + ".jointOrientZ")
 
@@ -315,6 +343,7 @@ class PreservedSkinShapeTest(unittest.TestCase):
             self.assertAlmostEqual(a, b, places=6)
 
     def test_ignores_joints_without_a_skin_cluster(self):
+        """skinClusterの無いジョイントを渡したpreservedSkinShapeは空を返し、中の変更をそのまま残す。"""
         lone_joint = cmds.createNode("joint", name="mlibPreservedSkinShapeLoneJoint")
         try:
             with preservedSkinShape([Joint(lone_joint)]) as skins:

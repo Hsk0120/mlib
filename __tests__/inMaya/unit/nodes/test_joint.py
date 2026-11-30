@@ -75,6 +75,7 @@ class JointTest(unittest.TestCase):
         return Joint(joint_name)
 
     def test_segment_scale_compensate_and_undo(self):
+        """setSegmentScaleCompensateは値を返さず、1回の呼び出しが1回のUndoで戻り、fast=Trueでも書け、boolでない値はTypeError。"""
         parent = self.create_joint("sscParent")
         child = self.create_joint("sscChild", parent)
         joints = [parent, child]
@@ -99,6 +100,7 @@ class JointTest(unittest.TestCase):
             child.setSegmentScaleCompensate(1)
 
     def test_inverse_scale_connect_disconnect(self):
+        """connectInverseScaleは親のscaleをinverseScaleへつないでUndoで戻り、disconnectInverseScaleは入力の接続だけを外し、自身を親に指定するとValueError。"""
         parent = self.create_joint("connectParent")
         child = self.create_joint("connectChild", parent)
         for joint in (parent, child):
@@ -123,6 +125,7 @@ class JointTest(unittest.TestCase):
             child.connectInverseScale(child)
 
     def test_joint_radius_and_undo(self):
+        """setRadiusは値を返さずUndoとredoで戻り、fast=Trueでも書け、負・nan・infの半径はValueError。"""
         joints = [self.create_joint("radiusA"), self.create_joint("radiusB")]
 
         def radii():
@@ -145,11 +148,13 @@ class JointTest(unittest.TestCase):
                 joints[0].setRadius(value)
 
     def test_node_create_resolves_to_joint_wrapper(self):
+        """ジョイントの名前からNodeを作ると、Jointのインスタンスになる。"""
         joint = self.create_joint("mlibJointBasic")
         self.assertIsInstance(joint, Joint)
         self.assertIsInstance(Node(joint.getName(full=True)), Joint)
 
     def test_joint_orient_returns_degrees_converted_to_radians(self):
+        """getJointOrientは、度で設定したjointOrientをラジアンのEulerRotateで返す。"""
         joint = self.create_joint("mlibJointOrient")
         cmds.setAttr(joint.getName(full=True) + ".jointOrientX", 90.0)
         cmds.setAttr(joint.getName(full=True) + ".jointOrientY", -45.0)
@@ -161,11 +166,13 @@ class JointTest(unittest.TestCase):
         self.assertAlmostEqual(orient.z, 0.0, places=9)
 
     def test_joint_orient_z_returns_radians(self):
+        """jointOrientZへ30度を設定すると、getJointOrientのzは30度をラジアンに直した値になる。"""
         joint = self.create_joint("mlibJointOrientation")
         cmds.setAttr(joint.getName(full=True) + ".jointOrientZ", 30.0)
         self.assertAlmostEqual(joint.getJointOrient().z, math.radians(30.0))
 
     def test_inverse_scale_is_not_angle_converted(self):
+        """getInverseScaleは、角度の変換をせずにinverseScaleの値をそのままScaleで返す。"""
         joint = self.create_joint("mlibJointInverseScale")
         cmds.setAttr(joint.getName(full=True) + ".inverseScale", 2.0, 3.0, 4.0)
 
@@ -174,6 +181,7 @@ class JointTest(unittest.TestCase):
         self.assertEqual(tuple(inverse_scale), (2.0, 3.0, 4.0))
 
     def test_set_rotate_preserves_joint_orient_and_rotate_axis(self):
+        """setRotateはjointOrientとrotateAxisを変えず、getRotateで書いた回転を読み戻せる。"""
         # jointOrient/rotateAxis は度数法のアトリビュートなので、内部で角度単位を取り違えると
         # ここで大きくズレる(asDouble() はラジアンを返すため)。setRotate は
         # rotateAxis/jointOrient を補正した上で .rotate チャンネルへ書き込むため、
@@ -193,6 +201,7 @@ class JointTest(unittest.TestCase):
         self.assertAlmostEqual(rotate.z, 0.0, places=6)
 
     def test_negative_scale_joint_set_matrix_round_trip_keeps_world_matrix(self):
+        """負のスケールを持つジョイントでも、getMatrixの結果をsetMatrixへ戻すとワールドのマトリクスとjointOrientが変わらない。"""
         # 回転・スケール・シアーを同じ MTransformationMatrix の分解から取るため、
         # 行列式が負(負スケール)の joint でも setMatrix(getMatrix()) で姿勢が変わらない。
         root = self.create_joint("mlibJointNegativeRoot")
@@ -212,6 +221,7 @@ class JointTest(unittest.TestCase):
         self.assertAlmostEqual(cmds.getAttr(name + ".jointOrientZ"), 30.0, places=6)
 
     def test_segment_scale_compensate_round_trip_under_scaled_parent(self):
+        """segmentScaleCompensateが有効で親が不均等なスケールのジョイントでも、setMatrix・setTranslation・setScaleへ今の値を戻すと姿勢とチャンネルの値が変わらない。"""
         # ssc が有効な joint の行列は S·RA·R·JO·IS·T(IS は inverseScale の逆数)。
         # IS を正しく打ち消すため、非一様スケールの親の下でも姿勢とチャンネル値が変わらない。
         root = self.create_joint("mlibJointSscRoot")
@@ -241,6 +251,7 @@ class JointTest(unittest.TestCase):
                 self.assertAlmostEqual(actual, expected, places=9)
 
     def test_set_matrix_round_trip_for_every_rotate_order_with_orient_and_axis(self):
+        """jointOrientとrotateAxisを持つジョイントは、6つの回転順序のどれでもsetMatrix(getMatrix())でローカルのマトリクスとrotateAxisが変わらない。"""
         for order in range(6):
             joint = self.create_joint(f"mlibJointOrder{order:d}")
             name = joint.getName(full=True)
@@ -254,6 +265,7 @@ class JointTest(unittest.TestCase):
             self.assertAlmostEqual(cmds.getAttr(name + ".rotateAxisY"), -15.0, places=6)
 
     def test_parent_children_depth_and_is_joint(self):
+        """3段のジョイントで、getParent・getChildren(type="joint")・getDepthが階層どおりの値を返し、transformはJointのインスタンスにならない。"""
         root = self.create_joint("mlibJointHierarchyRoot")
         mid = self.create_joint("mlibJointHierarchyMid", parent=root)
         leaf = self.create_joint("mlibJointHierarchyLeaf", parent=mid)
@@ -279,6 +291,7 @@ class JointTest(unittest.TestCase):
         self.assertNotIsInstance(non_joint, Joint)
 
     def test_parent_returns_none_when_parent_is_not_a_joint(self):
+        """親がtransformのジョイントは、getParentがJointでないノードを返し、getDepthは0になる。"""
         transform_parent = mlib.createNode(type="transform", name="mlibJointTransformParent")
         self.created.append(transform_parent.getName())
         joint = self.create_joint("mlibJointUnderTransform")
@@ -288,6 +301,7 @@ class JointTest(unittest.TestCase):
         self.assertEqual(joint.getDepth(), 0)
 
     def test_reparent_children(self):
+        """reparentChildrenは自身を動かさず、直下の子のジョイントだけを指定した親の下へ移す。"""
         root = self.create_joint("mlibJointReparentRoot")
         mid = self.create_joint("mlibJointReparentMid", parent=root)
         leaf1 = self.create_joint("mlibJointReparentLeaf1", parent=mid)
@@ -301,6 +315,7 @@ class JointTest(unittest.TestCase):
         self.assertEqual(mid.getChildren(type="joint"), [])
 
     def test_chain_from_here_and_ik_handles_dedupe_multiple_plugs(self):
+        """getChainFromHereは自身から先端までを順に返し、getConnections(type="ikHandle", asNode=True)は同じikHandleへの複数の接続を1件にまとめる。"""
         root = self.create_joint("mlibJointIkRoot")
         mid = self.create_joint("mlibJointIkMid", parent=root)
         tip = self.create_joint("mlibJointIkTip", parent=mid)
@@ -319,6 +334,7 @@ class JointTest(unittest.TestCase):
         self.assertEqual(found[0].getName(), handle_name)
 
     def test_skin_clusters_dedupes_multiple_plugs_to_same_node(self):
+        """getSkinClusters(influence=True)は、同じskinClusterへ複数のPlugでつながっていても1件だけ返す。"""
         # skinCluster は joint の matrix と bindPreMatrix の両方に接続するため、
         # ノード単位の重複排除(uuidベース)を検証できる。
         joint = self.create_joint("mlibJointSkinCluster")
@@ -397,6 +413,7 @@ class SetJointOrientTest(_SpecCase):
             self.assertAlmostEqual(actual, value, places=6)
 
     def test_values_and_units(self):
+        """setJointOrientは値を返さず、度・unit="rad"のラジアン・EulerRotateを受けてjointOrientだけを書き、rotateは変えない。"""
         name, joint = self.make_joint()
         self.assertIsNone(joint.setJointOrient((10, 20, 30)))
         self.assertOrient(name, (10, 20, 30))
@@ -408,6 +425,7 @@ class SetJointOrientTest(_SpecCase):
         self.assertOrient(name, [math.degrees(value) for value in joint.getJointOrient()])
 
     def test_euler_of_other_order_keeps_rotation(self):
+        """setJointOrientへ別の回転順序のMEulerRotationを渡しても、書かれたjointOrientは同じ回転を表す。"""
         name, joint = self.make_joint()
         source = om2.MEulerRotation(math.radians(40), math.radians(-20), math.radians(70), om2.MEulerRotation.kZXY)
         joint.setJointOrient(source)
@@ -415,6 +433,7 @@ class SetJointOrientTest(_SpecCase):
         self.assertTrue(written.asQuaternion().isEquivalent(source.asQuaternion(), 1e-9) or written.asQuaternion().isEquivalent(-source.asQuaternion(), 1e-9))
 
     def test_undo_and_fast(self):
+        """setJointOrientは1回のUndoで戻り、fast=Trueは同じ値を書いてUndoに残さない。"""
         name, joint = self.make_joint()
         self.flushUndo()
         joint.setJointOrient((10, 20, 30))
@@ -425,6 +444,7 @@ class SetJointOrientTest(_SpecCase):
         self.assertUndoEmpty()
 
     def test_invalid_input(self):
+        """setJointOrientは成分が2つ・無いunit・check=TrueのnanではValueError、数値1つではTypeError、ロックされた成分ではRuntimeError(check=Trueなら何も書かない)。"""
         name, joint = self.make_joint()
         with self.assertRaises(ValueError):
             joint.setJointOrient((1, 2))
@@ -450,6 +470,7 @@ class SetJointOrientTest(_SpecCase):
                     joint.setJointOrient((1, 2, 3), fast=fast)
 
     def test_plural_forwards(self):
+        """Joints.setJointOrientは、各要素のjointOrientへ同じ値を書く。"""
         first, _ = self.make_joint()
         second, _ = self.make_joint()
         Joints([first, second]).setJointOrient((1, 2, 3))
@@ -471,11 +492,13 @@ class RemovedApiTest(unittest.TestCase):
     """isJoint は単数・複数形のどこにも残さない。複数形は単数への一括転送を持たない。"""
 
     def test_isjoint_is_absent(self):
+        """Joint・Joints・TransformのどれもisJointを持たない。"""
         for owner in (Joint, Joints, Transform):
             with self.subTest(owner=owner.__name__):
                 self.assertFalse(hasattr(owner, "isJoint"))
 
     def test_joints_has_no_forwarders(self):
+        """Jointsは、mfn・getShear・setShear・getRotate・freezeRotateなどの単数への転送をクラスの属性として持たない。"""
         # resetAttrs・setParent は一括の書込みとして Nodes が持つ(test_spec_bulk_and_nodes)。
         for name in ("mfn", "getShear", "setShear", "getRotate", "freezeRotate", "_bulk_entries", "_bulk_methods"):
             with self.subTest(name=name):
@@ -486,6 +509,7 @@ class TypeQueryTest(_SpecCaseJoint):
     """isJoint の代替。"""
 
     def test_isinstance_and_istype(self):
+        """ジョイントかどうかはisinstance・isType("joint")・getType・hasFn(MFn.kJoint)で判定でき、transformではどれも当てはまらない。"""
         joint = Node(self.make())
         transform = Node(self.make("transform", "transform#"))
         self.assertIsInstance(joint, Joint)
@@ -497,6 +521,7 @@ class TypeQueryTest(_SpecCaseJoint):
         self.assertFalse(transform.hasFn(om2.MFn.kJoint))
 
     def test_joints_rejects_non_joints(self):
+        """Jointsへジョイントでないtransformを混ぜて渡すとTypeError。"""
         transform = self.make("transform", "transform#")
         with self.assertRaises(TypeError):
             Joints([self.make(), transform])
@@ -506,6 +531,7 @@ class MfnTest(_SpecCaseJoint):
     """Joint の mfn() は MFnTransform(joint 専用の function set は om2 に無い)。"""
 
     def test_mfn(self):
+        """Joint.mfnは、自身のDAGパスを指すMFnTransformを呼ぶたびに新しく作って返す。"""
         joint = Node(self.make())
         fn = joint.mfn()
         self.assertIs(type(fn), om2.MFnTransform)
@@ -517,6 +543,7 @@ class GetRotateTest(_SpecCaseJoint):
     """Joint の getRotate は jointOrient と rotateAxis を含み、ゼロ回転に最も近い解を選ぶ。"""
 
     def test_default_includes_orient_and_matches_matrix(self):
+        """getRotateは6つの回転順序のどれでも、jointOrientとrotateAxisを含むローカルのマトリクスの回転と一致し、rotateチャンネルの値とは違う。"""
         for rotate_order in range(6):
             with self.subTest(rotateOrder=rotate_order):
                 joint = self._joint(rotate_order)
@@ -542,6 +569,7 @@ class GetRotateTest(_SpecCaseJoint):
                 self.assertLessEqual(distance, candidate.x**2 + candidate.y**2 + candidate.z**2 + 1e-9)
 
     def test_order_rules(self):
+        """getRotateのorderは番号でも名前でも受け、別の回転順序ではマトリクスの回転をその順序へ直した値を返し、無い番号はValueError。"""
         joint = self._joint(2)
         for ws in (False, True):
             default = joint.getRotate(worldSpace=ws)
@@ -576,6 +604,7 @@ class SetParentTest(_SpecCaseJoint):
     """Joint の setParent は cmds.parent に従う(inverseScale の接続は relative=False のときだけ)。fast は未対応。"""
 
     def test_relative_keeps_channels_without_inverse_scale(self):
+        """setParent(relative=True)は値を返さず、translateの値を保ち、inverseScaleを接続しない。"""
         for flags in ({"relative": True},):
             with self.subTest(flags=flags):
                 parent = self.make(text="parent#")
@@ -589,6 +618,7 @@ class SetParentTest(_SpecCaseJoint):
                 self.assertIsNone(cmds.listConnections(str(joint) + ".inverseScale", plugs=True, source=True, destination=False))
 
     def test_default_keeps_world_and_undo(self):
+        """既定のsetParentはワールドのマトリクスを保ち、親のscaleをinverseScaleへ接続し、1回のUndoで親が戻る。"""
         parent = self.make(text="parent#")
         cmds.setAttr(parent + ".translate", 3.0, 0.0, 0.0)
         cmds.setAttr(parent + ".rotate", 0.0, 0.0, 90.0)
@@ -611,6 +641,7 @@ class SetParentTest(_SpecCaseJoint):
         self.assertTrue(cmds.undoInfo(query=True, undoQueueEmpty=True))
 
     def test_fast_is_not_implemented_for_joints(self):
+        """JointのsetParentはfast=TrueでNotImplementedErrorになって親を変えず、relativeを位置で渡すとTypeError。"""
         parent = self.make(text="parent#")
         joint = Node(self.make(text="child#"))
         with self.assertRaises(NotImplementedError):
@@ -635,6 +666,7 @@ class ResetAttrsTest(_SpecCaseJoint):
         return name
 
     def test_default_resets_joint_orient(self):
+        """引数なしのresetAttrsはキー設定可能なアトリビュートとjointOrientを既定値へ戻し、通常は1回のUndoで戻り、fast=TrueはUndoに残らない。"""
         for fast in (False, True):
             with self.subTest(fast=fast):
                 name = self.build()
@@ -651,6 +683,7 @@ class ResetAttrsTest(_SpecCaseJoint):
                     self.assertSequenceAlmostEqual(cmds.getAttr(name + ".jointOrient")[0], (5.0, 6.0, 7.0))
 
     def test_locked_or_connected_joint_orient_is_skipped(self):
+        """引数なしのresetAttrsは、ロックされた成分・接続された成分のjointOrientを飛ばして残りだけを戻す。"""
         for fast in (False, True):
             with self.subTest(fast=fast):
                 name = self.build()
@@ -662,6 +695,7 @@ class ResetAttrsTest(_SpecCaseJoint):
                 self.assertSequenceAlmostEqual(cmds.getAttr(name + ".jointOrient")[0], (5.0, 0.0, 0.0))
 
     def test_explicit_attributes_keep_joint_orient(self):
+        """アトリビュートを指定したresetAttrsは指定したものだけを戻し、rotateの指定ではjointOrientを変えない。"""
         name = self.build()
         joint = Node(name)
         plugs = joint.resetAttrs(["rotate"])
@@ -672,6 +706,7 @@ class ResetAttrsTest(_SpecCaseJoint):
         self.assertSequenceAlmostEqual(cmds.getAttr(name + ".jointOrient")[0], (0.0, 0.0, 0.0))
 
     def test_plural(self):
+        """Joints.resetAttrsは、各要素のjointOrientを0へ戻す。"""
         first, second = self.build(), self.build()
         Joints([first, second]).resetAttrs()
         for name in (first, second):
@@ -682,6 +717,7 @@ class InvalidJointTest(_SpecCaseJoint):
     """削除済み joint への操作は isValid() の判定で RuntimeError。"""
 
     def test_operations_on_deleted_joint(self):
+        """削除済みのジョイントはisValidがFalseで、freezeRotateはtoRotateの有無によらずRuntimeError。"""
         joint = Node(self.make())
         cmds.delete(str(joint))
         self.assertFalse(joint.isValid())
@@ -719,6 +755,7 @@ class JointDagAdditionsTest(_Case):
     """assumePreferredAngles・DegreesOfFreedom。"""
 
     def test_assume_preferred_angles(self):
+        """assumePreferredAnglesはpreferredAngleをrotateへ書き(children=Falseは自身だけ)、1回のUndoで戻り、boolでないchildrenはTypeError、削除済みはRuntimeError。"""
         j0, j1, _ = self.chain()
         cmds.setAttr(j0 + ".preferredAngle", 5, 0, 0)
         cmds.setAttr(j1 + ".preferredAngle", 10, 20, 30)
@@ -741,6 +778,7 @@ class JointDagAdditionsTest(_Case):
             node.assumePreferredAngles()
 
     def test_degrees_of_freedom(self):
+        """setDegreesOfFreedomは軸の文字を受けてcmds.jointのdegreeOfFreedomと一致し、1回のUndoで戻り、str以外はTypeError、無い軸・重複はValueError、ロック・削除済みはRuntimeError。"""
         j0, j1, _ = self.chain()
         node = mlib.getNode(j1)
         self.assertEqual(node.getDegreesOfFreedom(), "xyz")
@@ -899,6 +937,7 @@ class InsertJointsTest(_RigCase):
         self.assertUndoEmpty()
 
     def test_errors(self):
+        """insertJointsは、intでない数はTypeError、0・子のジョイントが無い・子のジョイントが2つ以上あるときはValueError。"""
         self.chain()
         root, tip = Joint(self.root), Joint(self.tip)
         cmds.select(clear=True)
@@ -925,6 +964,7 @@ class PolePositionTest(_RigCase):
         self.assertEqual(cmds.xform(b, query=True, translation=True, worldSpace=True), [3, 0, -1])
 
     def test_errors(self):
+        """getPolePositionは、まっすぐなチェーン・孫のジョイントが無い・負やinfのdistanceではValueError、数値でないdistanceはTypeError。"""
         self.chain()
         root = Joint(self.root)
         self.assertRaises(ValueError, root.getPolePosition)

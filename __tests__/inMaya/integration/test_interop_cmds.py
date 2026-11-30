@@ -70,6 +70,7 @@ class DuplicateShortNameTest(_InteropCase):
     """短い名前が重複するノードの Plug を一意に扱えることを検証する。"""
 
     def test_plugs_resolve_with_unique_names(self):
+        """短い名前が重なるノードのPlugは型が正しく、strが一意なパス付きの名前でcmds.lsに1件だけ一致する。"""
         dup1, dup2 = self.duplicates()
         self.assertEqual(dup1.getName(short=True), dup2.getName(short=True))
         expected = {"tx": ("DoubleLinearPlug", "translateX"), "t": ("Double3Plug", "translate"), "v": ("BoolPlug", "visibility")}
@@ -88,6 +89,7 @@ class DuplicateShortNameTest(_InteropCase):
         self.assertEqual(world[0].getName(full=True), element.getName(full=True))
 
     def test_cmds_get_and_set_single_values(self):
+        """短い名前が重なるノードのPlugをcmds.setAttr・getAttrへ渡すと、そのノードだけの値を読み書きする。"""
         dup1, dup2 = self.duplicates()
         cmds.setAttr(dup1.getPlug("tx"), 3.0)
         # 一意な名前のため、単一の値が返る(複数一致のリストやエラーにならない)。
@@ -105,6 +107,7 @@ class DuplicateShortNameTest(_InteropCase):
         self.assertAlmostEqual(cmds.getAttr(dup2.getPlug("worldMatrix")[0])[13], 2.0)
 
     def test_connections_between_duplicates(self):
+        """短い名前が重なるノードへのconnectTo・getConnections・disconnectAllは対象のノードだけに働き、接続先にMPlugと完全な名前も渡せる。"""
         dup1, dup2 = self.duplicates()
         source = self.create("transform", "source")
         source.getPlug("tx").connectTo(dup1.getPlug("tx"))
@@ -126,6 +129,7 @@ class DuplicateShortNameTest(_InteropCase):
         self.assertTrue(cmds.isConnected(source.getPlug("tz"), dup2.getPlug("tz")))
 
     def test_selection_with_duplicate_short_names(self):
+        """短い名前が重なるノードのPlug・名前・MPlugをSelectionへ入れると4件を区別し、selectで選んだ結果を取り直せる。"""
         dup1, dup2 = self.duplicates()
         selection = Selection([dup1.getPlug("tx"), dup2.getPlug("tx"), dup1.getName() + ".ty", dup2.getPlug("tz").mplug()])
         self.assertEqual(len(selection.getPlugs()), 4)
@@ -136,6 +140,7 @@ class DuplicateShortNameTest(_InteropCase):
         self.assertEqual({plug.getName(full=True) for plug in captured.getPlugs()}, {plug.getName(full=True) for plug in selection.getPlugs()})
 
     def test_unresolved_index_plug_is_still_rejected(self):
+        """要素番号を省いたマルチのコンパウンドアトリビュートの子はgetPlugがRuntimeErrorで、getPlugsにも含まれない。"""
         from mlib.plugs.plug import Plug
 
         _, mesh = self.cube()
@@ -159,6 +164,7 @@ class DuplicateShortNameTest(_InteropCase):
         self.assertFalse(any("[-1]" in plug.mplug().name() for plug in plugs))
 
     def test_display_layer_members_with_duplicate_names(self):
+        """短い名前が重なる2つのノードをdisplayLayerへ加えると、getMembersが両方を完全パスで返す。"""
         dup1, dup2 = self.duplicates()
         layer = mlib.getNode(cmds.createDisplayLayer(name="lay", empty=True))
         layer.addMembers(dup1, dup2)
@@ -171,6 +177,7 @@ class NamingSpecTest(_InteropCase):
     """名前の追従・ネームスペース・入れ子のマルチアトリビュート・インスタンスを検証する。"""
 
     def test_names_follow_rename_and_reparent(self):
+        """名前の変更と親の変更のあともNode・Plugのstrが今の最短の一意な名前を返す。"""
         group = self.create("transform", "grp")
         node = self.create("transform", "item")
         plug = node.getPlug("tx")
@@ -187,6 +194,7 @@ class NamingSpecTest(_InteropCase):
         self.assertEqual(other.getPlug("tx").get(), 0.0)
 
     def test_namespace_and_dg_node_names(self):
+        """名前空間つきのノードとマルチアトリビュートの要素のstrは名前空間を含み、cmds.setAttrへ渡せる。"""
         node = self.create("transform", "nsNode")
         self.assertEqual(str(node), self.ns("nsNode"))
         self.assertEqual(str(node.getPlug("tx")), self.ns("nsNode.translateX"))
@@ -199,6 +207,7 @@ class NamingSpecTest(_InteropCase):
         self.assertEqual(network.getPlug("values").get(), {3: 1.5})
 
     def test_nested_multi_compound_child(self):
+        """マルチのコンパウンドアトリビュートの要素の子(pnts[2].pntx)のstrをcmds.setAttr・getAttrへ渡せる。"""
         _, mesh = self.cube()
         element = mesh.getPlug("pnts")[2]
         self.assertIsInstance(element, CompoundPlug)
@@ -210,6 +219,7 @@ class NamingSpecTest(_InteropCase):
         self.assertAlmostEqual(cmds.getAttr(str(element))[0][0], 0.25)
 
     def test_instanced_shape(self):
+        """インスタンスのシェイプのworldMatrixの要素とVertexは、パス付きの名前でそのインスタンスの値を返す。"""
         transform, _ = self.cube()
         instance = cmds.instance(transform, name="cubeInstance")[0]
         shape = Node(cmds.listRelatives(instance, shapes=True, fullPath=True)[0])
@@ -226,6 +236,7 @@ class NamingSpecTest(_InteropCase):
         self.assertAlmostEqual(cmds.xform(vertex, query=True, worldSpace=True, translation=True)[0], 4.5)
 
     def test_invalid_node_names_are_empty(self):
+        """削除したノードとそのPlugのstr・getNameは空文字列で、reprはinvalidと表示する。"""
         node = self.create("transform", "doomed")
         plug = node.getPlug("tx")
         cmds.delete(node)
@@ -235,6 +246,7 @@ class NamingSpecTest(_InteropCase):
         self.assertEqual(repr(plug), "<DoubleLinearPlug invalid>")
 
     def test_plug_names_equal_node_name_and_attribute_path(self):
+        """Plugの完全な名前はどのノード・アトリビュートでもノードの名前とアトリビュートパスをつないだものになる。"""
         # fullName() は短い名前が一意なノードで MPlug.name() をそのまま返す(高速経路)。
         # どのノード・アトリビュートでも「Node.name() + '.' + アトリビュートパス」と同じ名前になること。
         from mlib.plugs.plug import Plug
@@ -297,6 +309,7 @@ class PassToMayaCmdsTest(_InteropCase):
             self.assertEqual(value.asString(), str(value))
 
     def test_nodes_plugs_and_components(self):
+        """Node・Plug・Vertex・Vertices・Selection・Jointsをcmdsのparent・xform・connectAttr・selectへそのまま渡せる。"""
         parent = self.create("transform", "parent")
         child = self.create("transform", "child")
         cmds.parent(child, parent)
@@ -328,6 +341,7 @@ class PassToMayaCmdsTest(_InteropCase):
         self.assertEqual(len(cmds.ls(selection=True)), 2)
 
     def test_objects_that_cannot_be_passed_directly(self):
+        """MultiPlugとom2.MObjectはcmdsへ直接渡すと例外になり、strにした名前とmlib.selectは受け付ける。"""
         network = self.create("network", "net")
         network.addAttr("values", attributeType="double", multi=True)
         multi_plug = network.getPlug("values")
@@ -347,6 +361,7 @@ class PassToMayaCmdsTest(_InteropCase):
         self.assertEqual(cmds.ls(selection=True), [network.getName()])
 
     def test_maths_values(self):
+        """EulerRotateはasDegreesで、Translateは*で展開してcmds.xform・setAttrへ渡せる。"""
         node = self.create("transform", "node")
         rotation = EulerRotate(10.0, 20.0, 30.0, unit="deg")
         # 回転成分はラジアン。度を受け取る maya.cmds のフラグには asDegrees() を使う。
@@ -362,6 +377,7 @@ class MlibCommandInputTest(_InteropCase):
     """mlib のコマンドが Plug・コンポーネント・om2 オブジェクトを受け付けることを検証する。"""
 
     def test_select(self):
+        """mlib.selectはPlug・MPlug・MObject・MDagPath・コンポーネント・Selection・入れ子の列を受け、対応しない値はTypeError。"""
         dup1, dup2 = self.duplicates()
         _, mesh = self.cube()
         vertex = Vertex(mesh, 0)
@@ -392,6 +408,7 @@ class MlibCommandInputTest(_InteropCase):
             mlib.select(dup1.getPlug("tx").mplug().attribute())
 
     def test_delete(self):
+        """mlib.deleteはFaces・MObject・MDagPathを受け、空の列はValueError、Plugを含む入力はTypeErrorで何も消さない。"""
         _, mesh = self.cube()
         mlib.delete(Faces(mesh, [0, 1]))
         self.assertEqual(mesh.getNumPolygons(), 4)
@@ -416,6 +433,7 @@ class MlibCommandInputTest(_InteropCase):
         self.assertFalse(d.isValid())
 
     def test_ls_duplicate_and_createNode(self):
+        """mlib.ls・createNodeのparent・duplicateはMObjectとMDagPathを受け付ける。"""
         a = self.create("transform", "a")
         b = self.create("transform", "b")
         result = mlib.ls(a.mnode(), [b.mpath()])
@@ -433,6 +451,7 @@ class MlibCommandInputTest(_InteropCase):
         self.assertNotEqual(copy.getName(full=True), b.getName(full=True))
 
     def test_setKeyframe_and_drivenKey(self):
+        """Plugをcmds.setKeyframeへ渡せ、DrivenKeyはドライバーにMPlugを受けてキーどおりに駆動する。"""
         node = self.create("transform", "keyed")
         cmds.setKeyframe(node.getPlug("tx"), time=1, value=2.0)
         self.assertEqual(cmds.keyframe(node.getPlug("tx"), query=True, valueChange=True), [2.0])
@@ -450,6 +469,7 @@ class MlibCommandInputTest(_InteropCase):
         self.assertAlmostEqual(driven.getPlug("ty").get(), 2.0)
 
     def test_constraint_resolves_owner_nodes(self):
+        """addConstraintはPlugやMDagPathの列を所有ノードへ解決してターゲットにする。"""
         source = self.create("transform", "source")
         target = self.create("transform", "target")
         constraint = mlib.getNode(target.mnode()).addConstraint(source.getPlug("tx"), type="point")
@@ -459,6 +479,7 @@ class MlibCommandInputTest(_InteropCase):
         self.assertTrue(target.getPlug("rx").isConnected(destination=False))
 
     def test_node_constructor_accepts_wrappers(self):
+        """NodeはNode・Plug・MPlug・アトリビュート名・Vertexから所有ノードを作り、削除済みはRuntimeError、数値はTypeError。"""
         joint = Node(cmds.createNode("joint", name="jnt"))
         copy = Node(joint)
         self.assertIsNot(copy, joint)
@@ -485,6 +506,7 @@ class NodeArgumentRulesTest(_InteropCase):
     """ノードが必要な引数(parent・constraint の target・Node(...))の規則を検証する。"""
 
     def test_createNode_parent_resolves_owner_node(self):
+        """createNodeのparentはPlug・MPlug・名前・Componentを所有ノードへ解決し、削除済みのPlugはValueError、複数のコンポーネントはTypeError。"""
         group = mlib.createNode("transform", name="g")
         expected_parent = group.getName(full=True)
         # maya.cmds.createNode はプラグ名の parent を黙って無視してワールド直下に作るが、
@@ -512,6 +534,7 @@ class NodeArgumentRulesTest(_InteropCase):
             mlib.createNode("transform", name="many", parent=Vertices(mesh, [0, 1]))
 
     def test_constraint_sources_must_be_transforms_for_transform_types(self):
+        """parent・point等のaddConstraintはtransform以外のターゲットをTypeErrorにしてコンストレイントを作らず、geometry等はシェイプを受ける。"""
         transform, mesh = self.cube()
         transform.getPlug("tx").set(5.0)
         network = self.create("network", "net")
@@ -548,6 +571,7 @@ class NodeArgumentRulesTest(_InteropCase):
                     self.assertEqual([node.getName(full=True) for node in result.getTargets()], [transform.getName(full=True)])
 
     def test_constraint_string_sources_resolve_owner_nodes(self):
+        """addConstraintはアトリビュート名・頂点名の文字列を所有ノードへ解決し、一意でない名前・無い名前はRuntimeError、空文字列とNoneはTypeError。"""
         dup1, dup2 = self.duplicates()
         dup2.getPlug("tx").set(5.0)
         target = self.create("transform", "target")
@@ -576,6 +600,7 @@ class NodeArgumentRulesTest(_InteropCase):
         return groups
 
     def test_node_resolution_errors(self):
+        """Nodeとmlib.getNodeは一意でない名前・無い名前・空や削除済みのAPIオブジェクトをRuntimeError、アトリビュートのMObjectをTypeErrorにする。"""
         dup1, _ = self.duplicates()
         _, mesh = self.cube()
         self.duplicate_cubes()
@@ -608,6 +633,7 @@ class NodeArgumentRulesTest(_InteropCase):
                     mlib.getNode(value)
 
     def test_patterns_matching_multiple_nodes_are_not_resolved_to_the_first(self):
+        """複数のノードに一致するパターンはNode・mlib.getNodeでRuntimeErrorになり、1件だけ一致するパターンはそのノードを返す。"""
         # 以前の Node(...)/mlib.getNode はパターンの最初の一致を返していた。現在は RuntimeError で、
         # パターンは mlib.ls で扱う(一致が1つだけのパターンはそのノードを返す)。
         bulk = [self.create("transform", f"bulk{index:d}") for index in range(3)]
@@ -649,6 +675,7 @@ class InstanceSpecificWrapperTest(_InteropCase):
         self.assertTrue(first.isValid())
 
     def test_names_keep_the_instance(self):
+        """インスタンスのシェイプのPlug・Vertexの名前から解決したノードは、同じインスタンスのパスを保つ。"""
         from mlib.plugs.plug import Plug
 
         first, second, _ = self.instanced_box()
@@ -668,6 +695,7 @@ class InstanceSpecificWrapperTest(_InteropCase):
         self.assertEqual([item.getName(full=True) for item in captured.getPlugs()], [world.getName(full=True)])
 
     def test_transform_name_keeps_the_instance_of_shape_attributes(self):
+        """transformの名前でシェイプのアトリビュートを指すと、その名前が指すインスタンスのシェイプへ解決する。"""
         from mlib.plugs.plug import Plug
 
         box, _ = self.cube("box")
@@ -684,6 +712,7 @@ class InstanceSpecificWrapperTest(_InteropCase):
         )
 
     def test_world_space_attributes_follow_indirect_instances(self):
+        """祖先がインスタンスのノードはworldMatrixの要素とgetMatrix・getTranslationのworldSpaceが自分のインスタンスの値になる。"""
         group = self.create("transform", "g")
         child = self.create("transform", "child", group)
         first = self.create("transform", "grandchild", child)
@@ -707,6 +736,7 @@ class ComponentNamedAttributeTest(_InteropCase):
     """コンポーネント名としても解釈されるアトリビュート(pnts・controlPoints)の名前を検証する。"""
 
     def test_str_plug_round_trips(self):
+        """pnts[3]やcontrolPoints[1]のstrはPlugへ解決し直せて接続にも使え、コンポーネントの名前と範囲指定はTypeError。"""
         from mlib.plugs.plug import Plug
 
         transform, mesh = self.cube("pc")
@@ -732,6 +762,7 @@ class ComponentNamedAttributeTest(_InteropCase):
                     Plug._resolve_input(text)
 
     def test_resolving_does_not_create_tweaks(self):
+        """controlPoints・pnts・worldMatrixの名前をPlugへ解決しても、マルチアトリビュートの要素は作られない。"""
         from mlib.plugs.plug import Plug
 
         transform, mesh = self.cube("pc")
@@ -757,6 +788,7 @@ class PlugCreationSideEffectTest(_InteropCase):
         return list(plug.mplug().getExistingArrayAttributeIndices())
 
     def test_plug_creation_never_creates_elements(self):
+        """存在しない要素のPlugを作ってもマルチアトリビュートの要素は増えず、setで書き込んだときに初めてできる。"""
         from mlib.plugs.plug import Plug
 
         averages = [self.create("plusMinusAverage", f"pma{index:d}") for index in range(3)]
@@ -792,6 +824,7 @@ class PlugCreationSideEffectTest(_InteropCase):
         self.assertEqual(created.getName(full=True), averages[1].getName() + ".input1D[5]")
 
     def test_blend_shape_weight_plugs_do_not_create_target_elements(self):
+        """blendShapeのweightの要素のPlugを作っても、parentDirectory等のマルチアトリビュートの要素は増えない。"""
         from mlib.plugs.plug import Plug
 
         base = cmds.polyCube(name="base")[0]
@@ -808,6 +841,7 @@ class PlugCreationSideEffectTest(_InteropCase):
         self.assertEqual({name: self.existing(blend.getPlug(name)) for name in arrays}, before)
 
     def test_internal_attributes_resolve_without_errors_or_changes(self):
+        """meshの内部アトリビュートとpatchUVIdsの無い要素は、要素を作らずにPlugにでき、未作成の内部データのgetはRuntimeError。"""
         from mlib.plugs.plug import Plug
 
         _, mesh = self.cube()
@@ -840,6 +874,7 @@ class PlugCreationSideEffectTest(_InteropCase):
             self.assertFalse(is_internal_data_type(plug.mplug()))
 
     def test_generic_attributes_read_matrices_without_changing_reference_type(self):
+        """genericアトリビュートのPlugは基底のPlugのままで、getは接続元に応じてMatrix・tuple・floatを返す。"""
         from mlib.plugs.plug import Plug
 
         source = self.create("transform", "src")
@@ -868,6 +903,7 @@ class PlugCreationSideEffectTest(_InteropCase):
         self.assertEqual(self.existing(choices["matrix"].getPlug("input")), [0])
 
     def test_value_dependent_attributes_avoid_evaluation(self):
+        """genericアトリビュートのPlugの作成と接続の取得は上流のexpressionを評価せず、dragFieldのgeometryも要素を作らない。"""
         # 入力接続のある要素は接続元のアトリビュートの型を使い、上流を評価しない。
         from mlib.plugs.plug import Plug
 
@@ -912,6 +948,7 @@ class PlugCreationSideEffectTest(_InteropCase):
         self.assertEqual({name: self.existing(field.getPlug(name)) for name in arrays}, before)
 
     def test_chained_value_dependent_sources_evaluate_only_when_read(self):
+        """genericアトリビュートが連なる接続では、Plugの作成では上流を評価せず、getで初めて評価する。"""
         # genericの参照作成では接続元を評価せず、getで現在の値を読む。
         counter = "mlibInteropChain_" + uuid.uuid4().hex[:8]
         source = self.create("transform", "src")
@@ -949,6 +986,7 @@ class PlugCreationSideEffectTest(_InteropCase):
                     self.assertIsInstance(value, mlib.Matrix)
 
     def test_reference_creation_does_not_have_value_evaluation_side_effects(self):
+        """constraintGeometryのPlugを作ってもworldMeshの要素は増えない(cmds.getAttrの型の問い合わせでは増える)。"""
         # generic参照の構築は値を読まない。cmds型照会による評価副作用とは区別する。
         from mlib.plugs.plug import Plug
 
@@ -969,6 +1007,7 @@ class PlugCreationSideEffectTest(_InteropCase):
         self.assertEqual(cmds_result, ([1], [0, 1]))
 
     def test_plugs_of_deleted_nodes_do_not_touch_nodes_with_the_same_name(self):
+        """削除したノードのMultiPlugの操作はRuntimeErrorで、同じ名前で作り直したノードに要素を作らない。"""
         network = self.create("network", "net")
         network.addAttr("values", attributeType="double", multi=True)
         network.getPlug("values")[2].set(1.0)
@@ -997,6 +1036,7 @@ class PlugCreationSideEffectTest(_InteropCase):
         self.assertEqual(self.existing(replacement.getPlug("values")), [])
 
     def test_message_multi_elements_exist_once_connected(self):
+        """message型のマルチアトリビュートのgetNextAvailableは、接続するまで同じ番号を返し、接続後は次の番号を返す。"""
         network = self.create("network", "net")
         network.addAttr("links", attributeType="message", multi=True)
         multi_plug = network.getPlug("links")
@@ -1014,6 +1054,7 @@ class PlugValidityTest(_InteropCase):
     """所有ノード・動的アトリビュートが削除された Plug を安全に扱えることを検証する。"""
 
     def test_deleted_dynamic_attribute(self):
+        """削除した動的アトリビュートのPlugは無効でstrが空文字列、get・set等はRuntimeError、同じ名前で追加し直しても無効のまま。"""
         node = self.create("transform", "t")
         plug = node.addAttr("foo", attributeType="double")
         multi_plug = node.addAttr("arr", attributeType="double", multi=True)
@@ -1059,6 +1100,7 @@ class PlugValidityTest(_InteropCase):
         self.assertEqual(node.getPlug("foo").get(), 0.0)
 
     def test_raw_mplug_of_deleted_dynamic_attribute(self):
+        """削除したアトリビュートの生のMPlugは、名前への変換とmlib.selectがValueError、Plugへの解決がRuntimeError。"""
         # 生の MPlug も、削除済みのアトリビュートなら名前へ変換せず ValueError にする(以前は "t." や
         # "t.foo" を返し、mlib.select がノードを黙って選択していた)。
         from mlib.core.object import Object
@@ -1094,6 +1136,7 @@ class PlugValidityTest(_InteropCase):
             cmds.undoInfo(state=state)
 
     def test_node_arguments_reject_deleted_attributes(self):
+        """アトリビュートだけ削除されたPlug・MPlugをノードの引数へ渡すとDeletedAttributeError(ValueError)で、Undoで戻れば解決できる。"""
         # 所有ノードは有効なままアトリビュートだけが削除された Plug・MPlug は、ノードが必要な引数でも
         # 所有ノードへ解決せず、mlib のコマンド(mlib.select など)と同じく ValueError にする。
         # クラスの親は1つにする決まりのため、RuntimeError の派生ではない。
@@ -1148,6 +1191,7 @@ class PlugValidityTest(_InteropCase):
                 self.assertFalse(parent.isAncestorOf(value))
 
     def test_parent_queries_return_false_for_deleted_api_objects(self):
+        """isAncestorOfは削除したノードを指すPlug・MObject・MDagPath・MPlugにFalseを返し、空のMObjectと無い名前はRuntimeError。"""
         parent = self.create("transform", "parent")
         child = self.create("transform", "child", parent)
         values = (child, child.getPlug("tx"), child.mnode(), child.mpath(), om2.MPlug(child.getPlug("tx").mplug()))
@@ -1168,6 +1212,7 @@ class PlugValidityTest(_InteropCase):
                     parent.isAncestorOf(value, direct=True)
 
     def test_renamed_attribute_and_undo(self):
+        """名前を変えたアトリビュートのPlugは有効なままで、削除をUndoで取り消すと同じPlugで再び読める。"""
         node = self.create("transform", "t")
         plug = node.addAttr("foo", attributeType="double")
         plug.set(2.0)
@@ -1189,6 +1234,7 @@ class PlugValidityTest(_InteropCase):
             cmds.undoInfo(state=state)
 
     def test_deleted_node_plug_raises_instead_of_returning_stale_value(self):
+        """削除したノードのPlugは無効でstrが空文字列、get・setとノードのgetPlugはRuntimeError。"""
         node = self.create("transform", "t")
         plug = node.getPlug("tx")
         plug.set(3.0)
@@ -1203,6 +1249,7 @@ class PlugValidityTest(_InteropCase):
             node.getPlug("t")
 
     def test_plugs_of_nodes_deleted_without_undo(self):
+        """Undoに残らない削除のあと、Plugの名前は空文字列で、アトリビュートの問い合わせ・get・set・connectToはRuntimeError。"""
         # Undo の対象から外れた削除(Undo 無効時の削除や flushUndo)では、削除済みノードの MPlug の
         # 名前・アトリビュートの問い合わせで Maya が異常終了するため、名前は空文字列、問い合わせは RuntimeError。
         node = self.create("transform", "t")
@@ -1255,6 +1302,7 @@ class PlugValidityTest(_InteropCase):
                 self.assertFalse(plug.isValid(elements=True))
 
     def test_deleted_extension_attribute(self):
+        """deleteExtensionで消した拡張アトリビュートのPlugは無効でstrが空文字列、getはRuntimeError。"""
         node_type = "network"
         name = "mlibInteropExt" + uuid.uuid4().hex[:8]
         cmds.addExtension(nodeType=node_type, longName=name, attributeType="double")
@@ -1278,6 +1326,7 @@ class NodePlugPathTest(_InteropCase):
     """Node.getPlug() がアトリビュートパス・エイリアスを解決することを検証する。"""
 
     def test_attribute_paths(self):
+        """getPlugは要素番号・短縮名・エイリアスを含むパスを正しい型のPlugにし、無いパスはAttributeError、要素番号を省いた子はRuntimeError。"""
         from mlib.plugs.plug import Plug
 
         average = self.create("plusMinusAverage", "pma")
@@ -1341,6 +1390,7 @@ class NodeConstructionTest(_InteropCase):
     """Node(...) が入力を1回だけ解決して、型に応じたラッパーを返すことを検証する。"""
 
     def test_node_input_is_resolved_once(self):
+        """Node・Transform・mlib.getNodeは入力を1回だけ解決して実際の型のラッパーを返し、JointにtransformはTypeError。"""
         from mlib.nodes import Transform
         from mlib.nodes import node as node_module
 
@@ -1387,6 +1437,7 @@ class CommandEdgeCaseTest(_InteropCase):
     """mlib のコマンドの細かな規則(None・曖昧な名前・文字列のアトリビュート名)を検証する。"""
 
     def test_ls_accepts_none_like_maya_cmds(self):
+        """mlib.lsはcmds.lsと同じくNoneを受けて空の結果を返す。"""
         joint = self.create("joint", "j")
         children = cmds.listRelatives(joint.getName(full=True), children=True)
         self.assertIsNone(children)
@@ -1395,13 +1446,15 @@ class CommandEdgeCaseTest(_InteropCase):
         self.assertEqual(cmds.ls(children, type="joint"), [])
 
     def test_objExists_matches_maya_cmds_for_strings(self):
+        """mlib.objExistsは短い名前・アトリビュート名・無い名前でcmds.objExistsと同じ値を返し、短い名前が重なっても存在すればTrue。"""
         dup1, _ = self.duplicates()
         for name in (dup1.getName(short=True), dup1.getName(short=True) + ".tx", self.ns("missing"), dup1.getName()):
             with self.subTest(name=name):
-                self.assertEqual(cmds.objExists(name), bool(cmds.objExists(name)))
-        self.assertTrue(cmds.objExists(dup1.getName(short=True)))
+                self.assertEqual(mlib.objExists(name), bool(cmds.objExists(name)))
+        self.assertTrue(mlib.objExists(dup1.getName(short=True)))
 
     def test_drivenKey_accepts_plug_name_strings(self):
+        """DrivenKeyとDrivenKey.findはPlugの名前の文字列(エイリアスを含む)を受け、一意でないドライバー名はRuntimeError、ノード名はTypeError。"""
         from mlib.plugs.plug import Plug
 
         base = cmds.polyCube(name="base")[0]
@@ -1435,6 +1488,7 @@ class LargeComponentCollectionTest(_InteropCase):
     """多数の要素を持つコレクションを範囲指定の名前で受け渡すことを検証する。"""
 
     def test_large_collections_use_range_names(self):
+        """1万個を超えるVerticesは範囲指定の名前1つにまとまり、mlib.selectで全部を選べる。"""
         from mlib.core.object import Object
 
         plane = Node(cmds.polyPlane(name="plane", subdivisionsX=100, subdivisionsY=100, constructionHistory=False)[0])

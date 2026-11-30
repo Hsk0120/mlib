@@ -13,6 +13,7 @@ class PackageNameTest(unittest.TestCase):
     """他パッケージなしで本体の名前解決・編集・reloadを検証する。"""
 
     def test_no_absolute_package_imports(self):
+        """本体の.pyにmlibやmlib_で始まる絶対importが無い。"""
         root = Path(__file__).resolve().parents[4]
         for path in root.rglob("*.py"):
             if any(part in {"_docs", "__tests__", "__pycache__", ".venv", ".mayapy-site"} for part in path.parts):
@@ -27,6 +28,7 @@ class PackageNameTest(unittest.TestCase):
                     self.assertFalse(name == "mlib" or name.startswith(("mlib.", "mlib_")), f"{path}:{node.lineno} {name}")
 
     def test_core_renamed_without_external_packages(self):
+        """フォルダー名を変えた複製が別のmayapyで元のmlibをimportせずに動き、Undo・fast・reloadも働く。"""
         if Path(sys.executable).stem.lower() != "mayapy":
             self.skipTest("Requires a separate mayapy process")
         root = Path(__file__).resolve().parents[4]

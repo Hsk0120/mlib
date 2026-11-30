@@ -12,6 +12,7 @@ import mlib
 
 class DagMembershipTest(NamespaceCase):
     def test_surface_shader_assignments(self):
+        """getPatchShadersの結果がmfnのgetConnectedShadersと一致し、番号の数がパッチ数と同じ。"""
         root = cmds.nurbsPlane(name=self.name("surface"), constructionHistory=False)[0]
         shape = mlib.getNode(root).getShape()
         shaders, indices = shape.getPatchShaders()
@@ -21,6 +22,7 @@ class DagMembershipTest(NamespaceCase):
         self.assertEqual(len(indices), shape.mfn().numPatches)
 
     def test_set_paths_and_version_limit(self):
+        """getMembersのdagOnlyはMFnSet.getMemberPathsと一致し、getMemberPathsの無いMayaではNotImplementedError。"""
         root = cmds.polyCube(name=self.name("cube"))[0]
         set_node = mlib.getNode(cmds.sets(root + ".f[0:2]", name=self.name("set")))
         if not hasattr(om2.MFnSet, "getMemberPaths"):
@@ -33,6 +35,7 @@ class DagMembershipTest(NamespaceCase):
             self.assertEqual([n.getName(full=True) for n in result], [p.fullPathName() for p in native])
 
     def test_instanced_attribute_definition(self):
+        """isInstancedAttributeはMFnDagNode.isInstancedAttributeと一致し、DGノードのmessageではFalse。"""
         node = mlib.createNode("transform", name=self.name("node"))
         for attr in ("worldMatrix", "translateX", "matrix"):
             plug = node.getPlug(attr)

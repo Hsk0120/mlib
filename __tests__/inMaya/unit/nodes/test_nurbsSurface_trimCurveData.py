@@ -12,6 +12,7 @@ import mlib
 
 class SurfaceTrimCurveDataTest(NamespaceCase):
     def test_curve_values_and_no_nodes_created(self):
+        """getTrimBoundaryCurveDataはMFnNurbsSurface.edgeのカーブと同じ値を返し、ノードもUndoも増やさず、範囲外の番号はIndexError。"""
         name = cmds.nurbsPlane(name=self.ns + ":surface", constructionHistory=False)[0]
         shape = mlib.getNode(name).getShape()
         boundary = cmds.curveOnSurface(shape.getName(full=True), degree=1, positionUV=[(0.2, 0.2), (0.8, 0.2), (0.8, 0.8), (0.2, 0.8), (0.2, 0.2)])

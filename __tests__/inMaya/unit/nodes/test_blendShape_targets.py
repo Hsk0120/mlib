@@ -61,6 +61,7 @@ class _BlendCase(NamespaceCase):
 
 class TargetSpecifierTest(_BlendCase):
     def test_name_index_and_plug_select_the_same_target(self):
+        """ターゲットは名前・番号・weightのPlugのどれで指定しても同じ番号に解決され、同じ変位を返す。"""
         plug = self.bs.getPlug("weight")[0]
         self.assertEqual(self.bs.getTargetIndex("smile"), 0)
         self.assertEqual(self.bs.getTargetIndex(0), 0)
@@ -70,6 +71,7 @@ class TargetSpecifierTest(_BlendCase):
                 self.assertEqual(set(self.bs.getTargetDeltas(value)), self.positive())
 
     def test_rejects_invalid_specifiers(self):
+        """getTargetIndexはbool・float・NoneでTypeError、無い名前・無い番号・weight以外のPlugでValueError。"""
         for value, error in (
             (True, TypeError),
             (1.0, TypeError),
@@ -82,6 +84,7 @@ class TargetSpecifierTest(_BlendCase):
                 self.bs.getTargetIndex(value)
 
     def test_remove_target_by_plug_undoes_in_one_step(self):
+        """weightのPlugで指定したremoveTargetは値を返さず、1回のUndoでターゲットが戻る。"""
         self.flushUndo()
         self.assertIsNone(self.bs.removeTarget(self.bs.getPlug("weight")[0]))
         self.assertUndoesInOneStep(lambda: self.assertEqual(self.bs.getTargetNames(), ["smile"]), lambda: self.assertEqual(self.bs.getTargetNames(), []))
@@ -89,6 +92,7 @@ class TargetSpecifierTest(_BlendCase):
 
 class DeltaTest(_BlendCase):
     def test_set_deltas_replaces_everything_in_one_undo(self):
+        """setTargetDeltasは変位をすべて置き換えて値を返さず、1回のUndoで戻り、ウェイト1でベースの頂点が動く。"""
         self.baked()
         before = self.raw_deltas()
         self.flushUndo()
@@ -102,6 +106,7 @@ class DeltaTest(_BlendCase):
         self.assertAlmostEqual(moved[1], 2.0, places=5)
 
     def test_connected_target_requires_disconnect(self):
+        """ターゲット形状が接続されているとsetTargetDeltasはRuntimeErrorで、disconnect=Trueなら接続を外して書き込む。"""
         with self.assertRaises(RuntimeError):
             self.bs.setTargetDeltas(0, {0: (1, 0, 0)})
         self.bs.setTargetDeltas(0, {0: (1, 0, 0)}, disconnect=True)
@@ -109,10 +114,12 @@ class DeltaTest(_BlendCase):
         self.assertEqual(self.raw_deltas(), {0: (1, 0, 0)})
 
     def test_connected_target_is_evaluated(self):
+        """接続したターゲット形状の頂点を動かすと、getTargetDeltasはその変位を返す。"""
         cmds.xform(f"{self.smile}.vtx[0]", translation=(0, 3, 0), relative=True)
         self.assertAlmostEqual(self.bs.getTargetDeltas(0)[0].y, 3.0, places=5)
 
     def test_fast_matches_normal_without_undo(self):
+        """fast=TrueのsetTargetDeltasは通常の経路と同じ変位を書き、Undoに残らない。"""
         self.baked()
         deltas = {i: (i * 0.1, 1.0, -i * 0.2) for i in range(0, 15, 2)}
         self.bs.setTargetDeltas(0, deltas)
@@ -125,6 +132,7 @@ class DeltaTest(_BlendCase):
         self.assertEqual(self.raw_deltas(), normal)
 
     def test_invalid_deltas(self):
+        """setTargetDeltasは辞書でない値・範囲外の頂点・3成分でない値・NaN・strのキーで例外、無いfullWeightはValueError。"""
         self.baked()
         for deltas, error in (
             ([1, 2], TypeError),
@@ -141,6 +149,7 @@ class DeltaTest(_BlendCase):
             self.bs.setTargetDeltas(0, {}, fast=1)
 
     def test_target_vertices_reset_and_reduce(self):
+        """getTargetVerticesは変位のある頂点をVerticesで返し、resetTargetVerticesは頂点かtoleranceのどちらか1つで変位を消して1回のUndoで戻る。"""
         self.baked()
         self.bs.setTargetDeltas(0, {1: (0.001, 0, 0), 3: (0, 1, 0), 4: (0, 2, 0), 8: (0, 0, 0)})
         vertices = self.bs.getTargetVertices(0)
@@ -185,6 +194,7 @@ class DeltaTest(_BlendCase):
 
 class TargetWeightsTest(_BlendCase):
     def test_sequence_and_dict(self):
+        """setTargetWeightsは全頂点の並びと頂点番号の辞書を受け、値を返さず1回のUndoで戻る。"""
         self.assertEqual(self.bs.getTargetWeights("smile"), [1.0] * 15)
         self.flushUndo()
         values = [i / 14.0 for i in range(15)]
@@ -198,6 +208,7 @@ class TargetWeightsTest(_BlendCase):
         self.assertEqual((weights[3], weights[9], weights[4]), (0.25, 0.5, 1.0))
 
     def test_fast_matches_normal_without_undo(self):
+        """fast=TrueのsetTargetWeightsは通常の経路と同じウェイトを書き、Undoに残らない。"""
         values = {i: 0.1 * (i % 7) for i in range(0, 15, 3)}
         self.bs.setTargetWeights(0, values)
         normal = self.bs.getTargetWeights(0)
@@ -208,6 +219,7 @@ class TargetWeightsTest(_BlendCase):
         self.assertEqual(self.bs.getTargetWeights(0), normal)
 
     def test_invalid_weights(self):
+        """setTargetWeightsは数の合わない並び・無限大でValueError、範囲外の頂点でIndexError、数値でない値でTypeError。"""
         for weights, error in (([1.0] * 3, ValueError), ({20: 1.0}, IndexError), ({0: "a"}, TypeError), ({0: float("inf")}, ValueError), ("abc", TypeError)):
             with self.subTest(weights=weights), self.assertRaises(error):
                 self.bs.setTargetWeights(0, weights)
@@ -215,6 +227,7 @@ class TargetWeightsTest(_BlendCase):
 
 class InBetweenTest(_BlendCase):
     def test_absolute_and_relative(self):
+        """addTarget(inBetween=)は中間ターゲットを絶対・相対で足してweightのPlugを返し、removeTarget(inBetween=)で消せて、不正な指定は例外になる。"""
         half = self.lifted("half", amount=0.5)
         rel = self.lifted("rel", side=-1.0, amount=0.25)
         self.flushUndo()
@@ -278,6 +291,7 @@ class MirrorTest(_BlendCase):
             cmds.symmetricModelling(edit=True, symmetry=before)
 
     def test_mirror_and_flip(self):
+        """mirrorTargetは変位を反対側へ写し、flip=Trueは左右を入れ替え、どちらも1回のUndoで戻り、flipとpositiveToNegativeの同時指定はTypeError。"""
         self.baked()
         positive, negative = self.positive(), self.negative()
         self.flushUndo()
@@ -318,6 +332,7 @@ class MirrorTest(_BlendCase):
         cmds.undo()
 
     def test_connected_target_is_rejected(self):
+        """ターゲット形状が接続されたままのmirrorTargetは、flipの有無に関係なくRuntimeError。"""
         with self.assertRaises(RuntimeError):
             self.bs.mirrorTarget(0)
         with self.assertRaises(RuntimeError):
@@ -326,6 +341,7 @@ class MirrorTest(_BlendCase):
 
 class DuplicateReplaceEditTest(_BlendCase):
     def test_replace_target(self):
+        """replaceTargetは別の形状の変位へ置き換えて名前を保ち、1回のUndoで戻り、頂点数の違う形状と無いfullWeightはValueError。"""
         self.baked()
         other = self.lifted("other", side=-1.0, amount=2.0)
         self.flushUndo()
@@ -340,6 +356,7 @@ class DuplicateReplaceEditTest(_BlendCase):
             self.bs.replaceTarget(0, other, fullWeight=0.5)
 
     def test_target_edit(self):
+        """targetEditはsculptTargetIndexを指定のターゲットにし、state=Falseで-1へ戻し、対象なし・無いfullWeightはValueError。"""
         self.baked()
         self.flushUndo()
         self.assertIsNone(self.bs.targetEdit("smile"))
@@ -372,6 +389,7 @@ class MultiBaseTest(NamespaceCase):
         cmds.delete(plane_target, cube_target)
 
     def test_base_argument(self):
+        """ベースが2つあるBlendShapeで、baseに指定した形状の変位・ウェイトだけを読み書きし、ベースでない形状はValueError。"""
         cube_shape = cmds.listRelatives(self.cube, shapes=True, fullPath=True, noIntermediate=True)[0]
         self.assertEqual(len(self.bs.getTargetWeights(0)), 9)
         self.assertEqual(len(self.bs.getTargetWeights(0, base=self.cube)), 8)

@@ -377,6 +377,7 @@ class TransformLimitsTest(_Case):
         self.assertEqual(self.query("enableTranslationY"), [False, True])
 
     def test_undo_once(self):
+        """複数のチャンネルを渡したsetLimitsは、1回のUndoでまとめて戻る。"""
         self.flushUndo()
         self.node.setLimits(translateX=(0, 1), rotateY=(-10, 10))
         self.assertUndoesInOneStep(

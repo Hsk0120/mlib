@@ -286,6 +286,7 @@ class ContainerProtocolSpecTest(_MultiSpecCase):
         self.assertTrue(self.values)
 
     def test_contains_logical_index(self):
+        """inは論理番号が存在するときだけTrueを返す(負の番号はFalse)。"""
         cmds.setAttr(self.name + ".vals[2]", 1.0)
         cmds.setAttr(self.name + ".vals[10]", 2.0)
         for index, expected in ((2, True), (10, True), (0, False), (1, False), (3, False), (-1, False)):
@@ -293,6 +294,7 @@ class ContainerProtocolSpecTest(_MultiSpecCase):
                 self.assertIs(index in self.values, expected)
 
     def test_contains_element_plug(self):
+        """inは存在する要素のPlugでTrue、存在しない要素・別のマルチアトリビュートの要素でFalseを返す。"""
         cmds.setAttr(self.name + ".vals[2]", 1.0)
         self.assertIn(self.values[2], self.values)
         self.assertNotIn(self.values[5], self.values)
@@ -300,12 +302,14 @@ class ContainerProtocolSpecTest(_MultiSpecCase):
         self.assertNotIn(self.net.getPlug("pairs"), self.values)
 
     def test_contains_type_errors(self):
+        """inにboolやstrやfloatやNoneを渡すとTypeError。"""
         for value in (True, "2", 2.0, None):
             with self.subTest(value=repr(value)):
                 with self.assertRaises(TypeError):
                     value in self.values
 
     def test_protocol_does_not_create_elements_or_record_undo(self):
+        """inとreprは要素を作らず、Undoにも積まない。"""
         cmds.flushUndo()
         5 in self.values
         self.values[7] in self.values
@@ -314,6 +318,7 @@ class ContainerProtocolSpecTest(_MultiSpecCase):
         self.assertEqual(self.existing(), [])
 
     def test_repr_shows_wrapper_type(self):
+        """reprはMultiPlug・CompoundPlug・DoublePlugなどラッパーの型名とフルの名前を表示する。"""
         pairs = self.net.getPlug("pairs")
         self.assertEqual(repr(self.values), f"MultiPlug({self.values.getName(full=True)!r})")
         self.assertEqual(repr(pairs[0]), f"CompoundPlug({pairs[0].getName(full=True)!r})")
@@ -323,10 +328,12 @@ class ContainerProtocolSpecTest(_MultiSpecCase):
         self.assertEqual(repr(translate[0]), f"DoubleLinearPlug({translate[0].getName(full=True)!r})")
 
     def test_compound_has_no_len(self):
+        """コンパウンドアトリビュートのPlugはlenを持たずTypeError。"""
         with self.assertRaises(TypeError):
             len(self.src.getPlug("translate"))
 
     def test_invalid_repr_shows_wrapper_type(self):
+        """削除されたMultiPlugのreprは<MultiPlug invalid>で、inはRuntimeError。"""
         values = self.values
         cmds.delete(self.name)
         self.assertEqual(repr(values), "<MultiPlug invalid>")

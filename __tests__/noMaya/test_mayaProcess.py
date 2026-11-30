@@ -34,15 +34,19 @@ class ProcessMonitorTest(unittest.TestCase):
                 stop_owned_process(unrelated)
 
     def test_startup_timeout(self):
+        """started.jsonができないまま期限を過ぎると、startupの期限切れとして自分のプロセスだけを止める。"""
         self.run_timeout("startup")
 
     def test_test_timeout(self):
+        """started.jsonの後にresult.jsonができないまま期限を過ぎると、testsの期限切れになる。"""
         self.run_timeout("tests")
 
     def test_shutdown_timeout_preserves_suite_result(self):
+        """result.jsonの後にプロセスが終わらないとshutdownの期限切れになり、テストの結果のpassedは残る。"""
         self.run_timeout("shutdown")
 
     def test_normal_exit_and_failure_code(self):
+        """期限内に終わったプロセスはtimed_outがFalseで、終了コード(0と7)をそのまま返す。"""
         with tempfile.TemporaryDirectory() as temporary:
             for code in (0, 7):
                 process = subprocess.Popen([sys.executable, "-c", f"raise SystemExit({code})"])
@@ -51,6 +55,7 @@ class ProcessMonitorTest(unittest.TestCase):
                 self.assertEqual(result["exit_code"], code)
 
     def test_partial_result_is_retried(self):
+        """read_resultは書きかけのJSONでは空のdictを返し、書き終わった後は中身を返す。"""
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary) / "result.json"
             path.write_text('{"status":', encoding="utf-8")

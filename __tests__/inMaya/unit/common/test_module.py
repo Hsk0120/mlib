@@ -19,6 +19,7 @@ from mlib.common import Module, Version
 
 class ModuleTest(unittest.TestCase):
     def test_constructor_rejects_invalid_names(self):
+        """Moduleは空文字列でValueError、文字列以外でTypeError。"""
         with self.assertRaises(ValueError):
             Module("")
         for bad in (None, 3):
@@ -26,6 +27,7 @@ class ModuleTest(unittest.TestCase):
                 Module(bad)
 
     def test_unknown_module(self):
+        """登録されていないモジュールはisRegisteredがFalse、getVersion・getPathがNoneで、boolでないtextはTypeError。"""
         module = Module("mlibDoesNotExistModule123")
         self.assertFalse(module.isRegistered())
         self.assertIsNone(module.getVersion())
@@ -35,6 +37,7 @@ class ModuleTest(unittest.TestCase):
             module.getVersion(text=1)
 
     def test_registered_module_matches_moduleInfo(self):
+        """登録済みモジュールのgetVersion・getPathがcmds.moduleInfoの値と一致する。"""
         modules = cmds.moduleInfo(listModules=True) or []
         if not modules:
             self.skipTest("登録済みモジュールが無い")
@@ -46,6 +49,7 @@ class ModuleTest(unittest.TestCase):
         self.assertEqual(module.getPath(), cmds.moduleInfo(path=True, moduleName=name) or None)
 
     def test_equality_hash_and_repr(self):
+        """Moduleは名前が同じなら等しくハッシュも同じで、strは名前、reprは名前を含む。"""
         # 他のテストが mlib.reload() を呼んでも古いクラスを掴まないよう、都度 mlib.common から取得する。
         module_class = mlib.Module
         self.assertEqual(module_class("a"), module_class("a"))

@@ -41,6 +41,7 @@ class FormatterTest(unittest.TestCase):
             os.environ[logger.FULL_TRACEBACK_ENV] = self.saved
 
     def test_last_frame_is_the_callers_line(self):
+        """formatGuiExceptionはmlibの内部のフレームを省いてmlibを呼んだ行を示し、例外のトレースバック自体は変えない。"""
         kind, error, trace, line = _raise_from_mlib()
         self.assertTrue(any(logger._internal_file(frame.filename) for frame in traceback.extract_tb(trace)))
         trimmed = traceback.extract_tb(logger._trimmed_traceback(trace))
@@ -57,6 +58,7 @@ class FormatterTest(unittest.TestCase):
         self.assertNotIn("getNode.py", full)
 
     def test_environment_variable_keeps_internal_frames(self):
+        """環境変数MLIB_FULL_TRACEBACKを設定すると、formatGuiExceptionはmlibの内部のフレームを省かない。"""
         os.environ[logger.FULL_TRACEBACK_ENV] = "1"
         kind, error, trace, _line = _raise_from_mlib()
         text = maya_utils.formatGuiException(kind, error, trace, 1)
@@ -65,6 +67,7 @@ class FormatterTest(unittest.TestCase):
         self.assertIn("getNode.py", full)
 
     def test_user_code_errors_are_unchanged(self):
+        """mlibを通らない例外のトレースバックは_trimmed_tracebackがそのまま返し、Noneを渡すとNoneを返す。"""
         try:
             {}["missing"]
         except KeyError:
@@ -73,6 +76,7 @@ class FormatterTest(unittest.TestCase):
         self.assertIsNone(logger._trimmed_traceback(None))
 
     def test_reload_does_not_stack_wrappers(self):
+        """mlib.reloadと_install_exception_formatterを繰り返しても、formatGuiExceptionの包みは重ならず元の関数を保つ。"""
         original = maya_utils.formatGuiException._mlib_previous
         mlib.reload()
         from mlib import logger as reloaded
