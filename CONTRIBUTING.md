@@ -36,7 +36,7 @@ _tools\format_mlib.bat
 _tools\test_mlib.bat --no-pause --versions 2027 --suite all
 ```
 
-入口のバッチはすべて`_tools/`にあります(`setup.bat`を含めて5本)。`__tests__/`と`_docs/`には
+入口のバッチはすべて`_tools/`にあります(`setup.bat`・`build_mlib_markdown.bat`を含めて6本)。`__tests__/`と`_docs/`には
 テストと文書の中身だけを置き、動かす入口は置きません。
 
 どのバッチも、最後に結果を日本語で表示してからキー入力を待ちます。最後の行が`[OK]`なら成功、`[NG]`なら失敗です。
