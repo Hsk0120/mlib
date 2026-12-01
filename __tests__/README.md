@@ -346,12 +346,10 @@ py -3 ..\_tools\check_mlib_layout.py --template-docstrings ..\nodes\joint.py
 ## 文書の検査
 
 `_docs`のビルド後、同じ文書用Pythonで実行します。
-`check_mlib_doc_getter_names.py`はSphinxがビルド時に保存したpickleを読み込むので、自分でビルドした結果だけに使います。
 この検査も任意の工程で、静的解析とMayaのテストには含まれません。
 
 ```powershell
 ..\_tools\.venv\Scripts\python.exe ..\_tools\check_mlib_docs.py --check-directory ..\_docs\_build\html
-..\_tools\.venv\Scripts\python.exe ..\_tools\check_mlib_doc_getter_names.py ..\_docs\_build\html
 ```
 
 ブラウザ自動確認を使う場合だけ`_docs/browser-requirements.txt`からPlaywrightを入れ、

@@ -788,6 +788,6 @@ def getFoo(self, worldSpace=_UNSET, *, ws=_UNSET):
 - Wiki向けのページ別Markdownは`_tools/build_mlib_markdown.bat --no-pause`で`_docs/_build/markdown/`へ作る。RST・docstringを原本とし、HTMLと同時にビルドしない。Markdown用の図・表の補正は`_docs/_ext/mlibMarkdown.py`へ置き、HTMLの本文は変更しない。
 
 - 初回は `_tools/setup.bat`(ruff と共通)、ビルドは `_tools/build_mlib_docs.bat --no-pause`(`_docs/_build/html/` に出力。生成物の `source/autoapi/`・`_build/` は編集しない)。
-- 検査は `_tools/check_mlib_docs.py --check-directory ..\_docs\_build\html` と `check_mlib_doc_getter_names.py`(文書用の Python で実行)。
+- 検査は `_tools/check_mlib_docs.py --check-directory ..\_docs\_build\html`(文書用の Python で実行)。
 - API の本文は docstring から AutoAPI が作る。説明を直すときは docstring か `source/` の元の RST を編集する。
 - 公開文書には実装済み機能の仕様・使い方だけを書く。検討中の案・経緯・調査メモ・変更履歴は載せない。

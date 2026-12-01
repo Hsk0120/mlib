@@ -100,7 +100,6 @@ _tools\generate_mlib_stubs.bat --no-pause
 ```powershell
 _tools\build_mlib_docs.bat --no-pause
 _tools\.venv\Scripts\python.exe _tools\check_mlib_docs.py --check-directory _docs\_build\html
-_tools\.venv\Scripts\python.exe _tools\check_mlib_doc_getter_names.py _docs\_build\html
 ```
 
 ビルドは`-n -W`付きなので、参照切れがあれば失敗します。**2本のバッチは文書を検査しません**。

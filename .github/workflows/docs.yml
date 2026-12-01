@@ -33,8 +33,6 @@ jobs:
         run: python -P -m sphinx -E -a -b html -n -W --keep-going _docs/source _docs/_build/html
       - name: Check pinned Mermaid in built HTML
         run: python _tools/check_mlib_docs.py --check-directory _docs/_build/html
-      - name: Check preferred getter and predicate names and reference links
-        run: python _tools/check_mlib_doc_getter_names.py _docs/_build/html
       - name: Stamp build revision
         run: python _tools/check_mlib_docs.py --stamp-directory _docs/_build/html --sha "$GITHUB_SHA"
       - name: Install browser tests

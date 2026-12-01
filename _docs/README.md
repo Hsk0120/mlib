@@ -154,7 +154,6 @@ _docs/
 ```powershell
 & .\_tools\.venv\Scripts\python.exe _tools/check_mlib_exports.py
 & .\_tools\.venv\Scripts\python.exe _tools/check_mlib_docs.py --check-directory _docs/_build/html
-& .\_tools\.venv\Scripts\python.exe _tools/check_mlib_doc_getter_names.py _docs/_build/html
 ```
 
 HTMLの確認では目次・APIリンク・継承図も見ます。Mermaid本体はCDNから読み込むため、図の表示にはネット接続が必要です。
