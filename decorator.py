@@ -386,6 +386,9 @@ def undoTransaction(name=None):
     Args:
         name (str | None): Undoキューのチャンク名。既定はNoneで、Mayaの既定の表示になる。
 
+    Yields:
+        None: 値を渡さない。
+
     Raises:
         TypeError: nameが文字列でもNoneでもない場合(ブロックに入るとき)。
     """
@@ -437,6 +440,9 @@ def nativeUnits():
 
     OpenMayaのsetUIUnitで変える。例外が起きても、始める前の単位に戻す。
     時間の単位とシーンの値は変えない。単位の切り替えそのものは、Undoに記録しない。
+
+    Yields:
+        None: 値を渡さない。
     """
     previous_linear = om2.MDistance.uiUnit()
     previous_angle = om2.MAngle.uiUnit()
@@ -456,6 +462,9 @@ def preservedSelection():
     コンポーネントの選択も含めて覚える。終わるときに、まだシーンにあるものだけを
     cmds.selectで選択し直す。例外が起きたときも元に戻す。
     ブロック全体を1つのUndoチャンクにまとめる。ブロックの中で行った変更は元に戻さない。
+
+    Yields:
+        None: 値を渡さない。
     """
     original = om2.MGlobal.getActiveSelectionList()
     with undoChunk("mlibPreservedSelection"):

@@ -9,4 +9,11 @@ class VectorProduct(Node):
     専用のメソッドは持たない。入力・出力・演算の種類などは、アトリビュート(Plug)で読み書きする
     (``node.getPlug("input1").set(...)``・``plug.connect(...)``・``node.getPlug("output").get()``。
     enumは ``Plug.getEnumNames(current=True)`` と、Mayaのフィールド名を渡す ``Plug.set("Divide")`` で名前でも扱える)。
+
+    Examples:
+        >>> import mlib
+        >>> node = mlib.createNode("vectorProduct")
+        >>> node.getPlug("operation").set(2)
+        >>> node.getPlug("input1").set((1.0, 0.0, 0.0))
+        >>> node.getPlug("input2").set((0.0, 1.0, 0.0))
     """

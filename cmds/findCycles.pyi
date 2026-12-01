@@ -5,6 +5,7 @@ import math
 import maya.cmds as cmds
 from ..core.object import Object
 from ..decorator import _require_bool
+from ..util import _require_number
 from typing import Iterable
 from mlib.nodes.node import Node
 from mlib.plugs.plug import Plug

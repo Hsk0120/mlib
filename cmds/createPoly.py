@@ -63,7 +63,7 @@ def createPoly(
     subdivisionsは複数の分割数をまとめたmlib独自の引数のため、短縮名は無い。
 
     Args:
-        kind (str): 作る形。``"cube"``・``"sphere"``・``"cylinder"``・``"plane"`` のどれか。
+        kind (Literal["cube", "sphere", "cylinder", "plane"]): 作る形。
         width (float): 幅(cm)。cube・planeだけ。
         w (float): widthの短縮名。widthと同時には指定できない。
         height (float): 高さ(cm)。cube・cylinder・planeだけ。

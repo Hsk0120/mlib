@@ -9,6 +9,7 @@ from ..core.fastWrite import require_writable
 from ..decorator import _require_bool, undoChunk
 from ..util import _require_choice
 from .node import Node, Nodes
+from typing import Literal
 from mlib.common.namespace import Namespace
 
 _EDIT_KINDS: dict
@@ -18,6 +19,12 @@ class Reference(Node):
     """Mayaのreferenceノードを扱うクラス。
 
     リファレンスしているファイルの情報を調べたり、ロード・アンロードを切り替えたりする。
+
+    Examples:
+        >>> import mlib
+        >>> reference = mlib.getNode("chairRN")
+        >>> reference.getFilename()
+        >>> reference.setLoaded(False)
     """
     def mfn(self) -> om2.MFnReference:
         """このreferenceノードのfunction setを取得する。
@@ -148,8 +155,9 @@ class Reference(Node):
         """
         ...
     def setLoaded(self, state: bool = ...) -> None:
-        """リファレンスをロードする。``state=False`` なら、アンロードする。
+        """リファレンスをロードする。
 
+        ``state=False`` なら、アンロードする。
         :meth:`isLoaded` と対になる。ファイルの操作なので、Undoには記録されない。
 
         Args:
@@ -174,8 +182,9 @@ class Reference(Node):
         """
         ...
     def getParentReference(self, *, root: bool = ...) -> Reference | None:
-        """親のリファレンスを取得する。``root=True`` なら、入れ子のいちばん上(トップレベル)のリファレンスを取得する。
+        """親のリファレンスを取得する。
 
+        ``root=True`` なら、入れ子のいちばん上(トップレベル)のリファレンスを取得する。
         リファレンスしたファイルの中に、さらにリファレンスがある(入れ子になっている)場合に使う。
 
         Args:
@@ -207,7 +216,7 @@ class Reference(Node):
             bool: 親のリファレンスが無ければTrue。
         """
         ...
-    def getEdits(self, *, successful: bool = ..., failed: bool = ..., resultKind: str = ..., editCommand: str | None = ..., onReferenceNode: Reference | str | None = ...) -> list[str]:
+    def getEdits(self, *, successful: bool = ..., failed: bool = ..., resultKind: Literal["string", "node", "attr"] = ..., editCommand: str | None = ..., onReferenceNode: Reference | str | None = ...) -> list[str]:
         """このリファレンスに対するEditの一覧を取得する。
 
         ``resultKind`` で、Editの何を返すかを選ぶ。
@@ -221,7 +230,7 @@ class Reference(Node):
         Args:
             successful (bool): Trueなら、適用に成功したEditを含める。既定はTrue。
             failed (bool): Trueなら、適用に失敗したEditを含める。既定はFalse。
-            resultKind (str): 返すもの。``"string"``・``"node"``・``"attr"``。既定は ``"string"``。
+            resultKind (Literal["string", "node", "attr"]): 返すもの。既定は ``"string"``。
             editCommand (str | None): addAttr・connectAttr・deleteAttr・disconnectAttr・parent・setAttr・lock・unlockの1種類。
                 Noneなら種類を絞らない。既定はNone。
             onReferenceNode (Reference | str | None): Editの保存元referenceノード。Noneなら保存元を絞らない。既定はNone。

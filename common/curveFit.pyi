@@ -2,7 +2,7 @@
 """点の並びに近い3次B-splineの制御点を求める(外部の数値計算ライブラリは使わない)。"""
 
 import math
-import numbers
+from ..util import _require_number
 from typing import Sequence
 
 
@@ -11,6 +11,12 @@ class CurveFit:
     """3次カーブを点の並びへ当てはめる(フィットする)。
 
     ノットは等間隔で両端を固定した形(clamped knot)にし、正則化した最小二乗法で求める。
+
+    Examples:
+        >>> import mlib
+        >>> points = [(0.0, 0.0, 0.0), (1.0, 2.0, 0.0), (3.0, 2.5, 0.0), (5.0, 0.0, 0.0)]
+        >>> cvs = mlib.CurveFit.fit(points, 6)
+        >>> mlib.CurveFit.basis(6, 0.5)
     """
     @staticmethod
     def basis(count: int, parameter: float) -> list[float]:

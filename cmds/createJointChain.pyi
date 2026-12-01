@@ -7,13 +7,13 @@ from ..core.object import Object
 from ..decorator import undoChunk
 from ..maths.matrix import Matrix
 from ..util import _finite_vector
-from typing import Iterable, Sequence
+from typing import Iterable, Literal, Sequence
 from mlib.nodes.joint import Joints
 from mlib.nodes.node import Node
 
 _AXES: dict
 
-def createJointChain(points: Iterable[Sequence[float]], *, aimAxis: str = ..., upAxis: str = ..., upVector: Sequence[float] = ..., names: Sequence[str] | None = ..., parent: Node | str | None = ...) -> Joints:
+def createJointChain(points: Iterable[Sequence[float]], *, aimAxis: Literal["x", "y", "z", "-x", "-y", "-z", "X", "Y", "Z", "-X", "-Y", "-Z"] = ..., upAxis: Literal["x", "y", "z", "-x", "-y", "-z", "X", "Y", "Z", "-X", "-Y", "-Z"] = ..., upVector: Sequence[float] = ..., names: Sequence[str] | None = ..., parent: Node | str | None = ...) -> Joints:
     """点を順につないだjointのチェーンを作る。
 
     1つ目のjointはparentの子に、2つ目からは1つ前のjointの子に作る。
@@ -29,8 +29,8 @@ def createJointChain(points: Iterable[Sequence[float]], *, aimAxis: str = ..., u
 
     Args:
         points (Iterable[Sequence[float]]): ワールド空間の位置(cm)の並び。2点以上で、隣り合う点は別の位置にする。
-        aimAxis (str): 次の点へ向ける軸。``"x"`` (既定)・``"y"``・``"z"``・``"-x"``・``"-y"``・``"-z"``。
-        upAxis (str): upVectorの向きへ向ける軸。aimAxisと別の軸にする。既定は ``"y"``。
+        aimAxis (Literal["x", "y", "z", "-x", "-y", "-z", "X", "Y", "Z", "-X", "-Y", "-Z"]): 次の点へ向ける軸。``"-x"`` などは逆向き。大文字でもよい。既定は ``"x"``。
+        upAxis (Literal["x", "y", "z", "-x", "-y", "-z", "X", "Y", "Z", "-X", "-Y", "-Z"]): upVectorの向きへ向ける軸。aimAxisと別の軸にする。大文字でもよい。既定は ``"y"``。
         upVector (Sequence[float]): ワールド空間で、上の向きの目安。既定は ``(0, 1, 0)``。
         names (Sequence[str] | None): jointの名前。pointsと同じ数だけ指定する。
             Noneなら ``joint#`` (Mayaの連番)。既定はNone。

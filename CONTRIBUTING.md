@@ -49,7 +49,7 @@ _tools\test_mlib.bat --no-pause --versions 2027 --suite all
 ### 1. コードの静的解析と修正
 
 `ruff format`(空白・空行・改行位置・引用符) → `ruff check --fix`(importの並び・未使用名・pathlib等)
-→ `check_mlib_layout.py`(ruffに無い検査。`--check` を付けないときは、docstring・コメントの日本語と英数字の間の空白、例外の文言の最後の値の `!r`、「Trueなら」「既定は」の言い方、`+` での文字列の連結、モジュール直下の関数の並びを直す) → `check_mlib_arguments.py`(引数の表との一致。`--check` を付けないときは、
+→ `check_mlib_layout.py`(ruffに無い検査。`--check` を付けないときは、docstring・コメントの日本語と英数字の間の空白、例外の文言の最後の値の `!r`、「Trueなら」「既定は」の言い方、`+` での文字列の連結、モジュール直下の関数の並び、docstring の足りない `Args:`・`Returns:`・`Raises:` と1行目と property の形、`__repr__` のクラス名・True/False の位置渡し・キーワード引数の順・`isinstance` の型の並びを直す。直せない `TODO` などは `[NG]` で残る) → `check_mlib_arguments.py`(引数の表との一致。`--check` を付けないときは、
 docstring の引数の説明・既定値の記述・型・並びを表の形へ直し、引数の一覧のページを作り直す) → `check_mlib_exports.py`(公開名と明示宣言の一致)
 を順に実行します。
 

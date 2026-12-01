@@ -9,4 +9,12 @@ class PointOnCurveInfo(Node):
     専用のメソッドは持たない。入力・出力・演算の種類などは、アトリビュート(Plug)で読み書きする
     (``node.getPlug("input1").set(...)``・``plug.connect(...)``・``node.getPlug("output").get()``。
     enumは ``Plug.getEnumNames(current=True)`` と、Mayaのフィールド名を渡す ``Plug.set("Divide")`` で名前でも扱える)。
+
+    Examples:
+        >>> import mlib
+        >>> info = mlib.createNode("pointOnCurveInfo")
+        >>> info.getPlug("inputCurve").connect("spine_crvShape.worldSpace[0]")
+        >>> info.getPlug("turnOnPercentage").set(True)
+        >>> info.getPlug("parameter").set(0.5)
+        >>> info.getPlug("position").get()
     """

@@ -13,7 +13,14 @@ from .vertex import Vertices
 
 
 class Edge(Component):
-    """メッシュのエッジ1つを表すクラス。"""
+    """メッシュのエッジ1つを表すクラス。
+
+    Examples:
+        >>> mesh = mlib.getNode("pSphereShape1")
+        >>> edge = mlib.Edge(mesh, 10)
+        >>> edge.getLength(worldSpace=True)
+        >>> edge.getLoop(ring=True)
+    """
 
     shape_type = "mesh"
     component_type = "e"
@@ -124,7 +131,7 @@ class Edge(Component):
           両端の頂点は :meth:`getVertices` で取得する。
 
         Args:
-            componentType (str): 取得する種類。``"edge"``・``"face"``・``"vertex"``。既定は ``"edge"``。
+            componentType (Literal["edge", "face", "vertex"]): 取得する種類。既定は ``"edge"``。
 
         Returns:
             Edges | Faces | Vertices: ``componentType`` に合う集まり。番号の小さい順に並び、重なりは無い。
@@ -222,7 +229,13 @@ _EDGE_GET_VERTICES = Edge.getVertices
 
 
 class Edges(Components):
-    """同じメッシュにあるエッジの集まりを表すクラス。"""
+    """同じメッシュにあるエッジの集まりを表すクラス。
+
+    Examples:
+        >>> edges = mlib.getNode("pSphereShape1").getEdges([0, 1, 2])
+        >>> edges.getFaces()
+        >>> edges.getLoop()
+    """
 
     component_class = Edge
 

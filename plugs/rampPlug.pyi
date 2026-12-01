@@ -41,6 +41,13 @@ class RampPlug(MultiPlug):
     Note:
         ``ramp`` テクスチャノードの ``colorEntryList`` は、MRampAttributeで扱えない形をしている。
         そのため、この型ではなく :class:`MultiPlug` になる。
+
+    Examples:
+        >>> import mlib
+        >>> ramp = mlib.createNode("remapValue").getPlug("value")
+        >>> ramp.setEntries([(0.0, 0.0, "linear"), (1.0, 1.0, "smooth")])
+        >>> ramp.getValueAt(0.5)
+        >>> ramp.getEntries()
     """
     def isColorRamp(self) -> bool:
         """色のランプか判定する。
@@ -65,8 +72,9 @@ class RampPlug(MultiPlug):
         """
         ...
     def setEntries(self, entries: list[tuple[float, float | tuple[float, float, float], str]]) -> None:
-        """ランプの点を設定する。すでにある点はすべて置き換える。
+        """ランプの点を設定する。
 
+        すでにある点はすべて置き換える。
         すでにある要素を ``cmds.removeMultiInstance`` で外してから、渡した順に論理番号0から設定する。
         1回のUndoで戻せる。
 

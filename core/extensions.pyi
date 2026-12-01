@@ -13,6 +13,7 @@ import tokenize
 from collections.abc import Mapping
 from pathlib import Path
 from .. import logger
+from ..decorator import _require_bool
 from typing import Any, Iterable
 from mlib.core.registry import NodeRegistry
 from types import ModuleType

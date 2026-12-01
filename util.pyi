@@ -289,6 +289,23 @@ def _require_choice(value: str, name: str, choices: Sequence[str]) -> str:
     """
     ...
 
+def _require_number(value: numbers.Real, name: str) -> numbers.Real:
+    """実数(boolを除く)かを確かめる。値はそのまま返す(intはintのまま)。
+
+    有限かも確かめてfloatにするときは :func:`_finite` を使う。
+
+    Args:
+        value (numbers.Real): 確かめる値。
+        name (str): 例外メッセージに使う引数名。
+
+    Returns:
+        numbers.Real: 確かめた値。
+
+    Raises:
+        TypeError: 実数以外(boolを含む)の場合。
+    """
+    ...
+
 def _finite(value: numbers.Real, name: str) -> float:
     """有限な実数を検証し、floatへ変換する。
 
@@ -449,14 +466,15 @@ def measure(operation: Callable[..., Any], *, samples: int = ..., warmup: int = 
     """
     ...
 
-def mirrorArguments(axis: str | int, pivot: Iterable[float]) -> tuple:
+def mirrorArguments(axis: Literal["x", "y", "z", "X", "Y", "Z", "YZ", "ZY", "XZ", "ZX", "XY", "YX", "yz", "zy", "xz", "zx", "xy", "yx"] | int, pivot: Iterable[float]) -> tuple:
     """ミラーの軸と中心座標を確かめて、使いやすい形で返す。
 
     axisは、反転する軸(``"x"``)でも、ミラー面(``"YZ"``)でも書ける。
     対応はx⇔YZ、y⇔XZ(``"ZX"`` も可)、z⇔XY。文字の順番と大文字・小文字は問わない。
 
     Args:
-        axis (str | int): ``"x"``・``"y"``・``"z"``、``"YZ"``・``"XZ"``・``"XY"``、または0/1/2。
+        axis (Literal["x", "y", "z", "X", "Y", "Z", "YZ", "ZY", "XZ", "ZX", "XY", "YX", "yz", "zy", "xz", "zx", "xy", "yx"] | int): 反転する軸 ``"x"``・``"y"``・``"z"``、ミラー面 ``"YZ"``・``"XZ"``・``"XY"``、または0/1/2。
+            ``"Yz"`` のように大文字・小文字を混ぜてもよい。
         pivot (Iterable[float]): ミラーの中心座標(3成分)。
 
     Returns:

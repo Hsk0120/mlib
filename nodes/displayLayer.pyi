@@ -10,7 +10,14 @@ from .node import Node, Nodes
 
 
 class DisplayLayer(Node):
-    """MayaのdisplayLayerを扱うクラス。メンバーの管理と、カレントレイヤーの切り替えができる。"""
+    """MayaのdisplayLayerを扱うクラス。メンバーの管理と、カレントレイヤーの切り替えができる。
+
+    Examples:
+        >>> layer = mlib.getNode("geo_layer")
+        >>> layer.addMembers("body_GEO", "head_GEO")
+        >>> layer.getMembers()
+        >>> layer.setCurrent()
+    """
     def getMembers(self) -> Nodes:
         """レイヤーのメンバーを取得する。
 
@@ -40,8 +47,9 @@ class DisplayLayer(Node):
         """
         ...
     def removeMembers(self, *members: Node | str, all: bool = ...) -> None:
-        """ノードをdefaultLayerへ移して、レイヤーから外す。``all=True`` なら、すべてのメンバーを外す。
+        """ノードをdefaultLayerへ移して、レイヤーから外す。
 
+        ``all=True`` なら、すべてのメンバーを外す。
         子の階層もまとめて移す。
 
         Args:

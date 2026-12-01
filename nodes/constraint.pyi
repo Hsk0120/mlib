@@ -21,6 +21,11 @@ class Constraint(Transform):
 
     fastを指定したときのウェイトの書き込みはPlugに任せるが、ターゲットやエイリアスを調べるにはcmdsを使う。
     そのため、fastを指定しても、全体がOpenMayaだけで動くわけではない。
+
+    Examples:
+        >>> constraint = mlib.getNode("hand_CTRL").addConstraint(["arm_IK_jnt", "arm_FK_jnt"], type="parent")
+        >>> constraint.getTargets()
+        >>> constraint.setWeight(0.0, "arm_FK_jnt")
     """
     def getTargets(self) -> Nodes:
         """登録されているターゲットを取得する。
@@ -40,8 +45,9 @@ class Constraint(Transform):
     def getWeightPlugs(self, *, asAliasNames: Literal[False] = ...) -> Plugs: ...
     @overload
     def getWeightPlugs(self, *, asAliasNames: bool = ...) -> Plugs | list[str]:
-        """ターゲットのウェイトのアトリビュートを取得する。``asAliasNames=True`` なら、そのエイリアスの名前を取得する。
+        """ターゲットのウェイトのアトリビュートを取得する。
 
+        ``asAliasNames=True`` なら、そのエイリアスの名前を取得する。
         Maya標準のコンストレイントコマンドで調べる。
 
         Args:

@@ -6,13 +6,14 @@ import maya.mel as mel
 from ..core.shapeBuild import require_name
 from ..decorator import _pick_alias, undoChunk
 from ..util import _UNSET
+from typing import Literal
 from mlib.nodes.ikHandle import IkHandle
 from mlib.nodes.node import Node
 
 _SOLVERS: tuple
 _REJECTED_FLAGS: frozenset
 
-def createIkHandle(startJoint: str | Node = ..., endJoint: str | Node = ..., *, solver: str = ..., sol: str = ..., name: str | None = ..., n: str | None = ..., curve: str | Node | None = ..., c: str | Node | None = ..., sj: str | Node = ..., ee: str | Node = ..., **kwargs: object) -> IkHandle:
+def createIkHandle(startJoint: str | Node = ..., endJoint: str | Node = ..., *, solver: Literal["ikRPsolver", "ikSCsolver", "ikSplineSolver", "ikSpringSolver"] = ..., sol: Literal["ikRPsolver", "ikSCsolver", "ikSplineSolver", "ikSpringSolver"] = ..., name: str | None = ..., n: str | None = ..., curve: str | Node | None = ..., c: str | Node | None = ..., sj: str | Node = ..., ee: str | Node = ..., **kwargs: object) -> IkHandle:
     """開始のjointから末端のjointまでのIKハンドルとエフェクターを作る。
 
     - エフェクター(ikEffector)は、Mayaの規則どおり、末端のjointの1つ上のjointの子に作られる。
@@ -34,9 +35,9 @@ def createIkHandle(startJoint: str | Node = ..., endJoint: str | Node = ..., *, 
         endJoint (str | Node): チェーンの末端のjoint(``cmds.ikHandle`` の ``endEffector``)。
             startJointの子孫であること。必須。
         ee (str | Node): endJointの短縮名(Mayaの ``endEffector``)。endJointと同時には指定できない。
-        solver (str): ``"ikRPsolver"``・``"ikSCsolver"``・``"ikSplineSolver"``・``"ikSpringSolver"`` のどれか。
+        solver (Literal["ikRPsolver", "ikSCsolver", "ikSplineSolver", "ikSpringSolver"]): IKソルバーの種類。
             既定は ``"ikRPsolver"``。
-        sol (str): solverの短縮名。solverと同時には指定できない。
+        sol (Literal["ikRPsolver", "ikSCsolver", "ikSplineSolver", "ikSpringSolver"]): solverの短縮名。solverと同時には指定できない。
         name (str | None): ハンドルに付ける名前。NoneならMayaが自動で名前を付ける。既定はNone。
         n (str | None): nameの短縮名。nameと同時には指定できない。
         curve (str | Node | None): ikSplineSolverで使う既存のカーブ(transformまたはnurbsCurve)。

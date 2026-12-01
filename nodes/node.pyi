@@ -15,7 +15,7 @@ from ..core.listMethods import _ListMethods
 from ..core.object import Object, _missing_member_message
 from ..core.registry import _inherited_node_types, _node_type_exists, _real_node_type, _unknown_node_type_message
 from ..decorator import _edit_context, _merge_flags, _pick_alias, _require_bool, _validated_flags, undoChunk, undoTransaction
-from ..util import _UNSET, _angle_unit, _ArgumentError, _color_value, _time_unit
+from ..util import _UNSET, _angle_unit, _ArgumentError, _color_value, _require_number, _time_unit
 from typing import Any, Callable, Generic, Iterable, Iterator, Literal
 from mlib.common.namespace import Namespace
 from mlib.components.component import Component
@@ -375,6 +375,12 @@ class Node(Object):
         ValueError: ノードは有効だが、アトリビュートだけが削除済みのPlugを渡した場合。
             MPlugも同じ。DeletedAttributeErrorになる。
         RuntimeError: 対象が空・削除済み・存在しない・一意でない場合。
+
+    Examples:
+        >>> node = mlib.getNode("pCube1")
+        >>> node.getType()
+        >>> node.isType("transform")
+        >>> node.getPlug("translateX").set(5.0)
     """
     _registry: None
     _mobject: 'om2.MObject'
@@ -579,15 +585,16 @@ class Node(Object):
     @overload
     def getDgTimer(self, metric: int, *, kind: Literal["metric"] = ..., timerType: int = ...) -> float: ...
     @overload
-    def getDgTimer(self, metric: int | None = ..., *, kind: str = ..., timerType: int = ...) -> float | list[tuple[str, float]] | int:
-        """指定したDG処理の計測値を取得する。``kind="callbacks"`` はコールバックの種類別の値、``kind="state"`` は計測の状態。
+    def getDgTimer(self, metric: int | None = ..., *, kind: Literal["metric", "callbacks", "state"] = ..., timerType: int = ...) -> float | list[tuple[str, float]] | int:
+        """指定したDG処理の計測値を取得する。
 
+        ``kind="callbacks"`` はコールバックの種類別の値、``kind="state"`` は計測の状態。
         計測は開始せず、Mayaが持っている結果だけを返す。未計測の値は0になり得るため、0を処理が実行されていない証拠にはしない。
 
         Args:
             metric (int | None): MFnDependencyNodeのkTimerMetric_*定数(0〜8)。``kind="metric"`` のときは必須、
                 ほかのkindでは指定できない。既定はNone。
-            kind (str): 返すものの種類。既定の ``"metric"`` はmetricの計測値、``"callbacks"`` はコールバックの種類別の計測値、
+            kind (Literal["metric", "callbacks", "state"]): 返すものの種類。既定の ``"metric"`` はmetricの計測値、``"callbacks"`` はコールバックの種類別の計測値、
                 ``"state"`` はこのノードの計測の状態。
             timerType (int): kTimerType_self(0、既定)、inclusive(1)、count(2)。``kind="state"`` では使わない。
 
@@ -604,8 +611,9 @@ class Node(Object):
         """
         ...
     def setNodeDgTimingEnabled(self, state: bool = ...) -> None:
-        """このノードのDG計測を開始・停止する。たまった計測結果を消すのは :meth:`resetDgTimer`。
+        """このノードのDG計測を開始・停止する。
 
+        たまった計測結果を消すのは :meth:`resetDgTimer`。
         診断用の計測の状態を変えるだけなので、Undoには記録しない。Undoの設定は変えない。
         計測には実行の負荷があり、全体の計測の設定(:meth:`setGlobalDgTimingEnabled`)や評価の方式によって、記録される項目が違う。
         fast引数は持たない(シーンの値の編集ではないため)。
@@ -626,8 +634,9 @@ class Node(Object):
         """
         ...
     def resetDgTimer(self) -> None:
-        """このノードにたまったDG計測の結果を消す。計測の開始・停止の状態は変えない。
+        """このノードにたまったDG計測の結果を消す。
 
+        計測の開始・停止の状態は変えない。
         診断用の計測の状態を変えるだけなので、Undoには記録しない。Undoの設定は変えない。
 
         Returns:
@@ -852,8 +861,9 @@ class Node(Object):
         """
         ...
     def isAncestorOf(self, other: Node | str | Plug | Component | Components | om2.MObject | om2.MDagPath | om2.MPlug, *, direct: bool = ...) -> bool:
-        """otherが、このノードの子孫か調べる。``direct=True`` なら、直接の子かを調べる。
+        """otherが、このノードの子孫か調べる。
 
+        ``direct=True`` なら、直接の子かを調べる。
         このオブジェクトが持つDAGパスで判定する。
 
         Args:
@@ -1054,7 +1064,7 @@ class Node(Object):
             ValueError: type(t)が空文字列の場合。
         """
         ...
-    def setKey(self, attributes: str | Iterable[str] | None = ..., *, unit: str | None = ..., timeUnit: str = ..., uiUnits: bool = ..., **kwargs) -> None:
+    def setKey(self, attributes: str | Iterable[str] | None = ..., *, unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] = ..., uiUnits: bool = ..., **kwargs) -> None:
         """複数のアトリビュートへ、まとめてキーを設定する(``cmds.setKeyframe(node, attribute=[...])`` にあたる)。
 
         ``value`` / ``v`` は、:meth:`~mlib.plugs.plug.Plug.get` と同じ決まりの数値(角度は度、距離はcm)で受け取り、
@@ -1064,9 +1074,9 @@ class Node(Object):
         Args:
             attributes (str | Iterable[str] | None): アトリビュート名。Noneなら、キーを設定できるすべてのアトリビュート
                 (``cmds.setKeyframe(node)`` と同じ)。既定はNone。
-            unit (str | None): 角度のvalueの単位。None(既定)と ``"deg"`` は度、``"rad"`` はラジアン
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None): 角度のvalueの単位。None(既定)と ``"deg"`` は度、``"rad"`` はラジアン
                 (uiUnits=Trueと同時に指定したかを見分けるため、既定はNone)。
-            timeUnit (str): ``time`` / ``t`` の数値の単位。``"frame"`` (既定)は今のUIの時間単位のフレーム、
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): ``time`` / ``t`` の数値の単位。``"frame"`` (既定)は今のUIの時間単位のフレーム、
                 ``"sec"`` は秒(数値か、数値の並びだけを受け付ける)。
             uiUnits (bool): Trueなら、valueを今のUIの単位の数値で受け取る。既定はFalse。
             **kwargs: MayaのsetKeyframeのフラグ(``time``・``value``・``inTangentType`` など)。
@@ -1082,7 +1092,7 @@ class Node(Object):
             RuntimeError: ノードが無効な場合、またはMayaがキーの設定を拒否した場合。
         """
         ...
-    def removeKey(self, attributes: str | Iterable[str] | None = ..., *, time: float | Sequence[float] | None = ..., timeUnit: str = ...) -> None:
+    def removeKey(self, attributes: str | Iterable[str] | None = ..., *, time: float | Sequence[float] | None = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] = ...) -> None:
         """複数のアトリビュートのキーを削除する(``cmds.cutKey(node, attribute=[...], clear=True)`` にあたる)。
 
         キーのクリップボードは変えない。キーをすべて削除すると、Mayaと同じく、空になったカーブも削除される。
@@ -1091,7 +1101,7 @@ class Node(Object):
         Args:
             attributes (str | Iterable[str] | None): アトリビュート名。Noneなら、キーのあるすべてのアトリビュート。既定はNone。
             time (float | Sequence[float] | None): 削除する時刻、または両端を含む範囲 ``(start, end)``。Noneならすべてのキー。既定はNone。
-            timeUnit (str): timeの単位。``"frame"`` (既定)は今のUIの時間単位のフレーム、``"sec"`` は秒。
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): timeの単位。``"frame"`` (既定)は今のUIの時間単位のフレーム、``"sec"`` は秒。
 
         Returns:
             None: 値を返さない。キーが無ければ何もしない。
@@ -1104,7 +1114,7 @@ class Node(Object):
             RuntimeError: ノードが無効な場合、またはMayaが削除を拒否した場合。
         """
         ...
-    def moveKey(self, attributes: str | Iterable[str] | None = ..., *, time: float | Sequence[float] | None = ..., timeOffset: float = ..., valueOffset: float = ..., unit: str = ..., timeUnit: str = ...) -> None:
+    def moveKey(self, attributes: str | Iterable[str] | None = ..., *, time: float | Sequence[float] | None = ..., timeOffset: float = ..., valueOffset: float = ..., unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] = ...) -> None:
         """複数のアトリビュートのキーの、時刻と値をずらす。
 
         1回のUndoで戻せる。値の換算はアトリビュートの種類(角度・距離)ごとに違うため、アトリビュートごとに
@@ -1116,8 +1126,8 @@ class Node(Object):
             time (float | Sequence[float] | None): 動かすキーの時刻、または両端を含む範囲。Noneならすべてのキー。既定はNone。
             timeOffset (float): 時刻の移動量。既定は0。
             valueOffset (float): 値の移動量(角度は度、距離はcm)。既定は0。
-            unit (str): 角度のvalueOffsetの単位。``"deg"`` (既定)は度、``"rad"`` はラジアン。
-            timeUnit (str): time・timeOffsetの単位。``"frame"`` (既定)はフレーム、``"sec"`` は秒。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"]): 角度のvalueOffsetの単位。``"deg"`` (既定)は度、``"rad"`` はラジアン。
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): time・timeOffsetの単位。``"frame"`` (既定)はフレーム、``"sec"`` は秒。
 
         Returns:
             None: 値を返さない。
@@ -1128,7 +1138,7 @@ class Node(Object):
             RuntimeError: ノードが無効な場合、またはMayaが移動を拒否した場合。
         """
         ...
-    def setKeyTangent(self, attributes: str | Iterable[str] | None = ..., *, inTangentType: str | None = ..., outTangentType: str | None = ..., time: float | Sequence[float] | None = ..., timeUnit: str = ...) -> None:
+    def setKeyTangent(self, attributes: str | Iterable[str] | None = ..., *, inTangentType: str | None = ..., outTangentType: str | None = ..., time: float | Sequence[float] | None = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] = ...) -> None:
         """複数のアトリビュートのキーの、接線の型をまとめて変える(``cmds.keyTangent(node, attribute=[...], edit=True)`` にあたる)。
 
         時刻か範囲で選んだキーをまとめて変える。Mayaのコマンドの1回なので、Undoが有効なら1回で戻せる。
@@ -1139,7 +1149,7 @@ class Node(Object):
             inTangentType (str | None): 入力側の接線の型(``"auto"``・``"linear"``・``"flat"`` など。``"fixed"`` は使えない)。Noneなら変えない。既定はNone。
             outTangentType (str | None): 出力側の接線の型。Noneなら変えない。既定はNone。
             time (float | Sequence[float] | None): 変えるキーの時刻、または両端を含む範囲 ``(start, end)``。Noneならすべてのキー。既定はNone。
-            timeUnit (str): timeの単位。``"frame"`` (既定)は今のUIの時間単位のフレーム、``"sec"`` は秒。
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): timeの単位。``"frame"`` (既定)は今のUIの時間単位のフレーム、``"sec"`` は秒。
 
         Returns:
             None: 値を返さない。キーが無ければ何もしない。
@@ -1318,7 +1328,7 @@ class Node(Object):
             RuntimeError: ノードが無効な場合。
         """
         ...
-    def addAttr(self, longName: str = ..., *, type: str | None = ..., subType: str | None = ..., channelBox: bool = ..., cb: bool = ..., childNames: Sequence[str] | None = ..., childShortNames: Sequence[str] | None = ..., childSuffixes: Sequence[str] | None = ..., proxy: Plug | str | None = ..., pxy: Plug | str | None = ..., getPlug: bool = ..., skipExisting: bool = ..., unit: str = ..., timeUnit: str = ..., attributeType: str = ..., at: str = ..., binaryTag: str = ..., bt: str = ..., cachedInternally: bool = ..., ci: bool = ..., category: str | Sequence[str] = ..., ct: str | Sequence[str] = ..., dataType: str | Sequence[str] = ..., dt: str | Sequence[str] = ..., defaultValue: object = ..., dv: object = ..., disconnectBehaviour: int = ..., dcb: int = ..., edit: bool = ..., e: bool = ..., enforcingUniqueName: bool = ..., eun: bool = ..., enumName: str = ..., en: str = ..., exists: bool = ..., ex: bool = ..., fromPlugin: bool = ..., fp: bool = ..., hasMaxValue: bool = ..., hxv: bool = ..., hasMinValue: bool = ..., hnv: bool = ..., hasSoftMaxValue: bool = ..., hsx: bool = ..., hasSoftMinValue: bool = ..., hsn: bool = ..., hidden: bool = ..., h: bool = ..., indexMatters: bool = ..., im: bool = ..., internalSet: bool = ..., keyable: bool = ..., k: bool = ..., maxValue: float | om2.MAngle | om2.MDistance | om2.MTime = ..., max: float | om2.MAngle | om2.MDistance | om2.MTime = ..., minValue: float | om2.MAngle | om2.MDistance | om2.MTime = ..., min: float | om2.MAngle | om2.MDistance | om2.MTime = ..., multi: bool = ..., m: bool = ..., niceName: str = ..., nn: str = ..., numberOfChildren: int = ..., nc: int = ..., parent: str = ..., p: str = ..., query: bool = ..., q: bool = ..., readable: bool = ..., r: bool = ..., shortName: str = ..., sn: str = ..., softMaxValue: float | om2.MAngle | om2.MDistance | om2.MTime = ..., smx: float | om2.MAngle | om2.MDistance | om2.MTime = ..., softMinValue: float | om2.MAngle | om2.MDistance | om2.MTime = ..., smn: float | om2.MAngle | om2.MDistance | om2.MTime = ..., storable: bool = ..., s: bool = ..., usedAsColor: bool = ..., uac: bool = ..., usedAsFilename: bool = ..., uaf: bool = ..., usedAsProxy: bool = ..., uap: bool = ..., worldSpace: bool = ..., ws: bool = ..., writable: bool = ..., w: bool = ..., fast: bool = ..., ln: str = ..., **kwargs) -> Plug | None:
+    def addAttr(self, longName: str = ..., *, type: str | None = ..., subType: str | None = ..., channelBox: bool = ..., cb: bool = ..., childNames: Sequence[str] | None = ..., childShortNames: Sequence[str] | None = ..., childSuffixes: Sequence[str] | None = ..., proxy: Plug | str | None = ..., pxy: Plug | str | None = ..., getPlug: bool = ..., skipExisting: bool = ..., unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] = ..., attributeType: str = ..., at: str = ..., binaryTag: str = ..., bt: str = ..., cachedInternally: bool = ..., ci: bool = ..., category: str | Sequence[str] = ..., ct: str | Sequence[str] = ..., dataType: str | Sequence[str] = ..., dt: str | Sequence[str] = ..., defaultValue: object = ..., dv: object = ..., disconnectBehaviour: int = ..., dcb: int = ..., edit: bool = ..., e: bool = ..., enforcingUniqueName: bool = ..., eun: bool = ..., enumName: str = ..., en: str = ..., exists: bool = ..., ex: bool = ..., fromPlugin: bool = ..., fp: bool = ..., hasMaxValue: bool = ..., hxv: bool = ..., hasMinValue: bool = ..., hnv: bool = ..., hasSoftMaxValue: bool = ..., hsx: bool = ..., hasSoftMinValue: bool = ..., hsn: bool = ..., hidden: bool = ..., h: bool = ..., indexMatters: bool = ..., im: bool = ..., internalSet: bool = ..., keyable: bool = ..., k: bool = ..., maxValue: float | om2.MAngle | om2.MDistance | om2.MTime = ..., max: float | om2.MAngle | om2.MDistance | om2.MTime = ..., minValue: float | om2.MAngle | om2.MDistance | om2.MTime = ..., min: float | om2.MAngle | om2.MDistance | om2.MTime = ..., multi: bool = ..., m: bool = ..., niceName: str = ..., nn: str = ..., numberOfChildren: int = ..., nc: int = ..., parent: str = ..., p: str = ..., query: bool = ..., q: bool = ..., readable: bool = ..., r: bool = ..., shortName: str = ..., sn: str = ..., softMaxValue: float | om2.MAngle | om2.MDistance | om2.MTime = ..., smx: float | om2.MAngle | om2.MDistance | om2.MTime = ..., softMinValue: float | om2.MAngle | om2.MDistance | om2.MTime = ..., smn: float | om2.MAngle | om2.MDistance | om2.MTime = ..., storable: bool = ..., s: bool = ..., usedAsColor: bool = ..., uac: bool = ..., usedAsFilename: bool = ..., uaf: bool = ..., usedAsProxy: bool = ..., uap: bool = ..., worldSpace: bool = ..., ws: bool = ..., writable: bool = ..., w: bool = ..., fast: bool = ..., ln: str = ..., **kwargs) -> Plug | None:
         """アトリビュートを追加する。
 
         型・既定値・フラグを指定して追加する。作るためだけのメソッドで、query/edit=Trueは受け付けない。
@@ -1351,9 +1361,9 @@ class Node(Object):
             pxy (Plug | str | None): proxyの別名。
             getPlug (bool): 既定のTrueなら追加したPlugを、FalseならNoneを返す。
             skipExisting (bool): Trueなら、すでに目的の状態のときは何もしない。既定はFalse。同じ名前のアトリビュートがすでにあれば何も変えずに、そのPlug(getPlug=FalseならNone)を返す(何度実行しても同じ結果になる)。既存の既定値・範囲・表示などは変えない。ただし、既存のアトリビュートの型(getType()で比べる)や、マルチアトリビュートかどうかが指定と違う場合は、skipExistingでもTypeErrorにする。Falseでは、名前が重なるとMayaのエラー(RuntimeError)になる。``Plug.set(safe=True)`` (失敗した数を返す)とは意味が違う。
-            unit (str): 角度のアトリビュートの、数値の既定値・min/max・softMin/softMaxの単位。既定の ``"deg"`` は度、
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"]): 角度のアトリビュートの、数値の既定値・min/max・softMin/softMaxの単位。既定の ``"deg"`` は度、
                 ``"rad"`` はラジアン(``"degree"`` / ``"radians"`` などの別名も使える)。Mayaのフラグではない。
-            timeUnit (str): 時間のアトリビュートの、数値の既定値・min/max・softMin/softMaxの単位。既定の ``"frame"`` は
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): 時間のアトリビュートの、数値の既定値・min/max・softMin/softMaxの単位。既定の ``"frame"`` は
                 今のUIの時間単位のフレーム、``"sec"`` は秒(``"frames"`` / ``"seconds"`` などの別名も使える)。
                 Mayaのフラグではない。
             attributeType (str): MayaのattributeTypeフラグ。
@@ -1549,8 +1559,9 @@ class Node(Object):
         """
         ...
     def getName(self, *, full: bool = ..., short: bool = ..., removeNamespace: bool = ...) -> str:
-        """最短の一意な名前を取得する。``full=True`` なら完全な名前、``short=True`` ならDAGパスを付けないノード名を取得する。
+        """最短の一意な名前を取得する。
 
+        ``full=True`` なら完全な名前、``short=True`` ならDAGパスを付けないノード名を取得する。
         既定の名前は、Mayaのコマンドへ渡すと、このオブジェクトが持つインスタンスを指せる名前になる。
 
         - DAGノード: このオブジェクトが持つDAGパスのpartialPathName。
@@ -1987,6 +1998,12 @@ class Nodes(_ListMethods, Generic[_NodeT]):
 
     ``item_class`` は、派生のクラス(:class:`~mlib.nodes.joint.Joints` など)が受け付ける要素の型を
     宣言するクラス属性。
+
+    Examples:
+        >>> nodes = mlib.Nodes(["pCube1", "pSphere1"])
+        >>> nodes.append("pCylinder1")
+        >>> nodes.getNames()
+        >>> nodes.callEach("getType")
     """
     def __iter__(self) -> Iterator[_NodeT]: ...
     @overload
@@ -2474,7 +2491,7 @@ class Nodes(_ListMethods, Generic[_NodeT]):
     def mnode(self) -> list[om2.MObject]:
         """各要素の :meth:`~mlib.nodes.node.Node.mnode` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def getDgTimer(self, metric: int | None = ..., *, kind: str = ..., timerType: int = ...) -> list[float | list[tuple[str, float]] | int]:
+    def getDgTimer(self, metric: int | None = ..., *, kind: Literal["metric", "callbacks", "state"] = ..., timerType: int = ...) -> list[float | list[tuple[str, float]] | int]:
         """各要素の :meth:`~mlib.nodes.node.Node.getDgTimer` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def setNodeDgTimingEnabled(self, state: bool = ...) -> list[None]:
@@ -2546,16 +2563,16 @@ class Nodes(_ListMethods, Generic[_NodeT]):
     def getConnections(self, *, source: bool = ..., s: bool = ..., destination: bool = ..., d: bool = ..., type: str | None = ..., t: str | None = ..., exactType: bool = ..., et: bool = ..., skipConversionNodes: bool = ..., scn: bool = ..., asPair: bool = ..., asNode: bool = ..., index: int | None = ...) -> list[Plugs | Nodes | list | Plug | Node | tuple | None]:
         """各要素の :meth:`~mlib.nodes.node.Node.getConnections` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def setKey(self, attributes: str | Iterable[str] | None = ..., *, unit: str | None = ..., timeUnit: str = ..., uiUnits: bool = ..., **kwargs) -> list[None]:
+    def setKey(self, attributes: str | Iterable[str] | None = ..., *, unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] = ..., uiUnits: bool = ..., **kwargs) -> list[None]:
         """各要素の :meth:`~mlib.nodes.node.Node.setKey` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def removeKey(self, attributes: str | Iterable[str] | None = ..., *, time: float | Sequence[float] | None = ..., timeUnit: str = ...) -> list[None]:
+    def removeKey(self, attributes: str | Iterable[str] | None = ..., *, time: float | Sequence[float] | None = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] = ...) -> list[None]:
         """各要素の :meth:`~mlib.nodes.node.Node.removeKey` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def moveKey(self, attributes: str | Iterable[str] | None = ..., *, time: float | Sequence[float] | None = ..., timeOffset: float = ..., valueOffset: float = ..., unit: str = ..., timeUnit: str = ...) -> list[None]:
+    def moveKey(self, attributes: str | Iterable[str] | None = ..., *, time: float | Sequence[float] | None = ..., timeOffset: float = ..., valueOffset: float = ..., unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] = ...) -> list[None]:
         """各要素の :meth:`~mlib.nodes.node.Node.moveKey` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def setKeyTangent(self, attributes: str | Iterable[str] | None = ..., *, inTangentType: str | None = ..., outTangentType: str | None = ..., time: float | Sequence[float] | None = ..., timeUnit: str = ...) -> list[None]:
+    def setKeyTangent(self, attributes: str | Iterable[str] | None = ..., *, inTangentType: str | None = ..., outTangentType: str | None = ..., time: float | Sequence[float] | None = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] = ...) -> list[None]:
         """各要素の :meth:`~mlib.nodes.node.Node.setKeyTangent` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def getHistory(self, *, type: str | None = ..., future: bool = ...) -> list[Nodes]:
@@ -2576,7 +2593,7 @@ class Nodes(_ListMethods, Generic[_NodeT]):
     def getAliases(self) -> list[list[tuple[str, Plug]]]:
         """各要素の :meth:`~mlib.nodes.node.Node.getAliases` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def addAttr(self, longName: str = ..., *, type: str | None = ..., subType: str | None = ..., channelBox: bool = ..., cb: bool = ..., childNames: Sequence[str] | None = ..., childShortNames: Sequence[str] | None = ..., childSuffixes: Sequence[str] | None = ..., proxy: Plug | str | None = ..., pxy: Plug | str | None = ..., getPlug: bool = ..., skipExisting: bool = ..., unit: str = ..., timeUnit: str = ..., attributeType: str = ..., at: str = ..., binaryTag: str = ..., bt: str = ..., cachedInternally: bool = ..., ci: bool = ..., category: str | Sequence[str] = ..., ct: str | Sequence[str] = ..., dataType: str | Sequence[str] = ..., dt: str | Sequence[str] = ..., defaultValue: object = ..., dv: object = ..., disconnectBehaviour: int = ..., dcb: int = ..., edit: bool = ..., e: bool = ..., enforcingUniqueName: bool = ..., eun: bool = ..., enumName: str = ..., en: str = ..., exists: bool = ..., ex: bool = ..., fromPlugin: bool = ..., fp: bool = ..., hasMaxValue: bool = ..., hxv: bool = ..., hasMinValue: bool = ..., hnv: bool = ..., hasSoftMaxValue: bool = ..., hsx: bool = ..., hasSoftMinValue: bool = ..., hsn: bool = ..., hidden: bool = ..., h: bool = ..., indexMatters: bool = ..., im: bool = ..., internalSet: bool = ..., keyable: bool = ..., k: bool = ..., maxValue: float | om2.MAngle | om2.MDistance | om2.MTime = ..., max: float | om2.MAngle | om2.MDistance | om2.MTime = ..., minValue: float | om2.MAngle | om2.MDistance | om2.MTime = ..., min: float | om2.MAngle | om2.MDistance | om2.MTime = ..., multi: bool = ..., m: bool = ..., niceName: str = ..., nn: str = ..., numberOfChildren: int = ..., nc: int = ..., parent: str = ..., p: str = ..., query: bool = ..., q: bool = ..., readable: bool = ..., r: bool = ..., shortName: str = ..., sn: str = ..., softMaxValue: float | om2.MAngle | om2.MDistance | om2.MTime = ..., smx: float | om2.MAngle | om2.MDistance | om2.MTime = ..., softMinValue: float | om2.MAngle | om2.MDistance | om2.MTime = ..., smn: float | om2.MAngle | om2.MDistance | om2.MTime = ..., storable: bool = ..., s: bool = ..., usedAsColor: bool = ..., uac: bool = ..., usedAsFilename: bool = ..., uaf: bool = ..., usedAsProxy: bool = ..., uap: bool = ..., worldSpace: bool = ..., ws: bool = ..., writable: bool = ..., w: bool = ..., fast: bool = ..., ln: str = ..., **kwargs) -> list[Plug | None]:
+    def addAttr(self, longName: str = ..., *, type: str | None = ..., subType: str | None = ..., channelBox: bool = ..., cb: bool = ..., childNames: Sequence[str] | None = ..., childShortNames: Sequence[str] | None = ..., childSuffixes: Sequence[str] | None = ..., proxy: Plug | str | None = ..., pxy: Plug | str | None = ..., getPlug: bool = ..., skipExisting: bool = ..., unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] = ..., attributeType: str = ..., at: str = ..., binaryTag: str = ..., bt: str = ..., cachedInternally: bool = ..., ci: bool = ..., category: str | Sequence[str] = ..., ct: str | Sequence[str] = ..., dataType: str | Sequence[str] = ..., dt: str | Sequence[str] = ..., defaultValue: object = ..., dv: object = ..., disconnectBehaviour: int = ..., dcb: int = ..., edit: bool = ..., e: bool = ..., enforcingUniqueName: bool = ..., eun: bool = ..., enumName: str = ..., en: str = ..., exists: bool = ..., ex: bool = ..., fromPlugin: bool = ..., fp: bool = ..., hasMaxValue: bool = ..., hxv: bool = ..., hasMinValue: bool = ..., hnv: bool = ..., hasSoftMaxValue: bool = ..., hsx: bool = ..., hasSoftMinValue: bool = ..., hsn: bool = ..., hidden: bool = ..., h: bool = ..., indexMatters: bool = ..., im: bool = ..., internalSet: bool = ..., keyable: bool = ..., k: bool = ..., maxValue: float | om2.MAngle | om2.MDistance | om2.MTime = ..., max: float | om2.MAngle | om2.MDistance | om2.MTime = ..., minValue: float | om2.MAngle | om2.MDistance | om2.MTime = ..., min: float | om2.MAngle | om2.MDistance | om2.MTime = ..., multi: bool = ..., m: bool = ..., niceName: str = ..., nn: str = ..., numberOfChildren: int = ..., nc: int = ..., parent: str = ..., p: str = ..., query: bool = ..., q: bool = ..., readable: bool = ..., r: bool = ..., shortName: str = ..., sn: str = ..., softMaxValue: float | om2.MAngle | om2.MDistance | om2.MTime = ..., smx: float | om2.MAngle | om2.MDistance | om2.MTime = ..., softMinValue: float | om2.MAngle | om2.MDistance | om2.MTime = ..., smn: float | om2.MAngle | om2.MDistance | om2.MTime = ..., storable: bool = ..., s: bool = ..., usedAsColor: bool = ..., uac: bool = ..., usedAsFilename: bool = ..., uaf: bool = ..., usedAsProxy: bool = ..., uap: bool = ..., worldSpace: bool = ..., ws: bool = ..., writable: bool = ..., w: bool = ..., fast: bool = ..., ln: str = ..., **kwargs) -> list[Plug | None]:
         """各要素の :meth:`~mlib.nodes.node.Node.addAttr` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def moveAttrOrder(self, name: str, offset: int) -> list[None]:
@@ -2648,7 +2665,7 @@ class Nodes(_ListMethods, Generic[_NodeT]):
     def getParent(self, step: int = ..., *, all: bool = ..., instances: bool = ..., indirect: bool = ...) -> list[Transform | Nodes[Transform] | None]:
         """各要素の :meth:`~mlib.nodes.dagNode.DagNode.getParent` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def getChildren(self, *, shapes: bool = ..., intermediates: bool = ..., allDescendents: bool = ..., sortBy: str = ..., leaves: bool = ..., includeSelf: bool = ..., underWorld: bool = ..., type: str | Iterable[str] | None = ...) -> list[Nodes[DagNode]]:
+    def getChildren(self, *, shapes: bool = ..., intermediates: bool = ..., allDescendents: bool = ..., sortBy: Literal["depthFirst", "breadthFirst"] = ..., leaves: bool = ..., includeSelf: bool = ..., underWorld: bool = ..., type: str | Iterable[str] | None = ...) -> list[Nodes[DagNode]]:
         """各要素の :meth:`~mlib.nodes.dagNode.DagNode.getChildren` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def getShape(self, *, index: int = ..., intermediates: bool = ..., all: bool = ...) -> list[DagNode | Nodes[DagNode] | None]:
@@ -2663,7 +2680,7 @@ class Nodes(_ListMethods, Generic[_NodeT]):
     def getObjectGroupComponents(self, groupId: int) -> list[list[Components]]:
         """各要素の :meth:`~mlib.nodes.dagNode.DagNode.getObjectGroupComponents` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def getDrawColor(self, *, kind: str = ...) -> list[tuple[float, float, float, float] | None]:
+    def getDrawColor(self, *, kind: Literal["dormant", "active", "hilite", "override"] = ...) -> list[tuple[float, float, float, float] | None]:
         """各要素の :meth:`~mlib.nodes.dagNode.DagNode.getDrawColor` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def getVisibility(self) -> list[bool]:
@@ -2672,7 +2689,7 @@ class Nodes(_ListMethods, Generic[_NodeT]):
     def getDisplayType(self) -> list[str]:
         """各要素の :meth:`~mlib.nodes.dagNode.DagNode.getDisplayType` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def setDisplayType(self, displayType: str, *, fast: bool = ..., check: bool = ...) -> list[None]:
+    def setDisplayType(self, displayType: Literal["normal", "template", "reference"], *, fast: bool = ..., check: bool = ...) -> list[None]:
         """各要素の :meth:`~mlib.nodes.dagNode.DagNode.setDisplayType` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def setShadingOverride(self, state: bool = ..., *, fast: bool = ..., check: bool = ...) -> list[None]:
@@ -2690,7 +2707,7 @@ class Nodes(_ListMethods, Generic[_NodeT]):
     def scaleGeometry(self, scale: float | Iterable[float], worldSpace: bool = ..., *, pivot: Iterable[float] = ..., indices: Iterable[int | tuple[int, int]] | None = ..., fast: bool = ..., check: bool = ..., ws: bool = ...) -> list[None]:
         """各要素の :meth:`~mlib.nodes.transform.Transform.scaleGeometry` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def mirrorGeometry(self, axis: str | int = ..., worldSpace: bool = ..., *, pivot: Iterable[float] = ..., indices: Iterable[int] | None = ..., fast: bool = ..., check: bool = ..., ws: bool = ...) -> list[None]:
+    def mirrorGeometry(self, axis: Literal["x", "y", "z", "X", "Y", "Z", "YZ", "ZY", "XZ", "ZX", "XY", "YX", "yz", "zy", "xz", "zx", "xy", "yx"] | int = ..., worldSpace: bool = ..., *, pivot: Iterable[float] = ..., indices: Iterable[int] | None = ..., fast: bool = ..., check: bool = ..., ws: bool = ...) -> list[None]:
         """各要素の :meth:`~mlib.nodes.transform.Transform.mirrorGeometry` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def getPivot(self, worldSpace: bool = ..., *, kind: str = ..., pivotTranslate: bool = ..., ws: bool = ...) -> list[Translate | Vector]:
@@ -2738,7 +2755,7 @@ class Nodes(_ListMethods, Generic[_NodeT]):
     def matchTransform(self, target: Transform | str | om2.MObject | om2.MDagPath, *, position: bool = ..., rotation: bool = ..., scale: bool = ..., pivots: bool = ...) -> list[None]:
         """各要素の :meth:`~mlib.nodes.transform.Transform.matchTransform` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def mirrorTransform(self, axis: str | int = ..., worldSpace: bool = ..., *, pivot: Iterable[float] = ..., fast: bool = ..., check: bool = ..., ws: bool = ...) -> list[None]:
+    def mirrorTransform(self, axis: Literal["x", "y", "z", "X", "Y", "Z", "YZ", "ZY", "XZ", "ZX", "XY", "YX", "yz", "zy", "xz", "zx", "xy", "yx"] | int = ..., worldSpace: bool = ..., *, pivot: Iterable[float] = ..., fast: bool = ..., check: bool = ..., ws: bool = ...) -> list[None]:
         """各要素の :meth:`~mlib.nodes.transform.Transform.mirrorTransform` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def getMatrix(self, worldSpace: bool = ..., *, exclusive: bool = ..., inverse: bool = ..., ws: bool = ...) -> list[Matrix]:
@@ -2762,7 +2779,7 @@ class Nodes(_ListMethods, Generic[_NodeT]):
     def getRotate(self, worldSpace: bool = ..., *, order: str | int | None = ..., ws: bool = ...) -> list[EulerRotate]:
         """各要素の :meth:`~mlib.nodes.transform.Transform.getRotate` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def setRotate(self, value: Iterable[float] | EulerRotate | Quaternion, worldSpace: bool = ..., *, relative: bool = ..., get: bool = ..., unit: str = ..., fast: bool = ..., check: bool = ..., safe: bool = ..., ws: bool = ...) -> list[EulerRotate | None]:
+    def setRotate(self, value: Iterable[float] | EulerRotate | Quaternion, worldSpace: bool = ..., *, relative: bool = ..., get: bool = ..., unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] = ..., fast: bool = ..., check: bool = ..., safe: bool = ..., ws: bool = ...) -> list[EulerRotate | None]:
         """各要素の :meth:`~mlib.nodes.transform.Transform.setRotate` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def getRotateOrder(self) -> list[str]:
@@ -2807,9 +2824,9 @@ class Nodes(_ListMethods, Generic[_NodeT]):
     def getClosestAxisToVector(self, direction: Vector | Iterable[float], *, includeNegative: bool = ...) -> list[str]:
         """各要素の :meth:`~mlib.nodes.transform.Transform.getClosestAxisToVector` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def getLimits(self, *, unit: str = ...) -> list[dict[str, tuple[float | None, float | None]]]:
+    def getLimits(self, *, unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] = ...) -> list[dict[str, tuple[float | None, float | None]]]:
         """各要素の :meth:`~mlib.nodes.transform.Transform.getLimits` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def setLimits(self, *, unit: str = ..., **limits: tuple[float | None, float | None] | None) -> list[None]:
+    def setLimits(self, *, unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] = ..., **limits: tuple[float | None, float | None] | None) -> list[None]:
         """各要素の :meth:`~mlib.nodes.transform.Transform.setLimits` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...

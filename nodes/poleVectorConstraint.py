@@ -8,4 +8,11 @@ class PoleVectorConstraint(PointConstraint):
 
     Mayaのノード型ではpoleVectorConstraintはpointConstraintの派生型になっている。
     そのため、このクラスもPointConstraintを基底にする。
+
+    Examples:
+        >>> import mlib
+        >>> handle = mlib.getNode("arm_ikHandle")
+        >>> constraint = handle.addConstraint("arm_pole", type="poleVector")
+        >>> constraint.getTargets()
+        >>> constraint.setWeight(0.5)
     """

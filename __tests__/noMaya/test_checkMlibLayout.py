@@ -8,6 +8,7 @@ import textwrap
 import unittest
 from pathlib import Path
 
+import check_mlib_docstrings as docstring_rules
 import check_mlib_layout as layout
 
 
@@ -15,8 +16,8 @@ class ClassDependencyLayoutTest(unittest.TestCase):
     """既知依存だけを分類し、元の文・実行順制約を保つ。"""
 
     def source(self, text):
-        """試験用の字下げを除き、AST付きソースを返す。"""
-        return layout.Source(Path("sample.py"), textwrap.dedent(text).strip() + "\n")
+        """試験用の字下げを除き、AST付きソースを返す(公開の docstring の決まりを当てない非公開のモジュール)。"""
+        return layout.Source(Path("_sample.py"), textwrap.dedent(text).strip() + "\n")
 
     def formatted(self, text):
         """内容不変・再整形不変・整形後の違反なしを共通検証する。"""
@@ -416,7 +417,7 @@ class ProjectRuleLayoutTest(unittest.TestCase):
 
     def test_fast_docstring_uses_the_fixed_sentence(self):
         """fastの説明は固定文で始める。"""
-        fixed = layout.FIXED_FAST_TEXT
+        fixed = docstring_rules.FIXED_FAST_TEXT
         text = f'class Example:\n    def setValue(self, *, fast=False):\n        """設定する。\n\n        Args:\n            {fixed}\n        """\n        self._write(fast=fast)'
         self.assertEqual(self.only(text, "L073"), [])
         other = text.replace(fixed, "fast (bool): TrueはOpenMayaで直接更新する。")
@@ -456,7 +457,9 @@ class ProjectRuleLayoutTest(unittest.TestCase):
         self.assertEqual(self.only(lacking, "L076"), ["L076"])
         wrapped = good.replace("                value (int): 値。", "                value (int): 値。詳しくは\n                    index: 番号ではない。")
         self.assertEqual(self.only(wrapped, "L076"), [])
-        self.assertEqual(self.only('def run(value):\n    """値を設定する。"""', "L076"), [])
+        self.assertEqual(self.only('def _run(value):\n    """値を設定する。"""', "L076"), [])
+        # 公開の def は、引数があるのに Args: が無いものも報告する。
+        self.assertEqual(self.only('def run(value):\n    """値を設定する。"""', "L076"), ["L076"])
 
     def test_docstring_arguments_read_wrapped_types_and_first_arguments(self):
         """型が次の行へ折り返した項目を読み、self・clsは書いても省いてもよい。"""
@@ -506,17 +509,17 @@ class ProjectRuleLayoutTest(unittest.TestCase):
             return value
         """
         node = ast.parse(textwrap.dedent(text).strip() + "\n").body[0]
-        lines = layout.docstring_template(node)
-        self.assertEqual(lines[0], layout.TEMPLATE_SUMMARY)
+        lines = docstring_rules.docstring_template(node)
+        self.assertEqual(lines[0], docstring_rules.TEMPLATE_SUMMARY)
         self.assertEqual(
             [line.strip() for line in lines if line.startswith("    ")],
             [
                 "value: TODO。",
                 "worldSpace: TODO。",
-                layout.FIXED_ARGUMENT_TEXTS["ws"],
-                layout.FIXED_FAST_TEXT,
+                docstring_rules.FIXED_ARGUMENT_TEXTS["ws"],
+                docstring_rules.FIXED_FAST_TEXT,
                 "**space: TODO。",
-                layout.TEMPLATE_MARK,
+                docstring_rules.TEMPLATE_MARK,
                 "TypeError: TODO。",
                 "ValueError: TODO。",
             ],
@@ -526,25 +529,25 @@ class ProjectRuleLayoutTest(unittest.TestCase):
     def test_docstring_template_marks_generators_and_void_returns(self):
         """``yield`` はYields、値を返さない処理は固定文のReturnsにする。"""
         generator = ast.parse("def run(kind):\n    for item in kind:\n        yield item\n").body[0]
-        self.assertEqual(layout.docstring_template(generator)[-2:], ["Yields:", "    " + layout.TEMPLATE_MARK])
+        self.assertEqual(docstring_rules.docstring_template(generator)[-2:], ["Yields:", "    " + docstring_rules.TEMPLATE_MARK])
         void = ast.parse("def run():\n    pass\n").body[0]
-        self.assertEqual(layout.docstring_template(void)[-2:], ["Returns:", "    " + layout.FIXED_NO_RETURN_TEXT])
+        self.assertEqual(docstring_rules.docstring_template(void)[-2:], ["Returns:", "    " + docstring_rules.FIXED_NO_RETURN_TEXT])
 
     def test_docstring_template_insertion_keeps_existing_docstrings(self):
         """docstringが無いdefにだけ入れ、本文を同じ行に書いたdefは対象にしない。"""
         text = 'def run(value):\n    return value\n\n\ndef kept():\n    """残す。"""\n    return 1\n\n\ndef oneline(): return 2\n'
-        fixed, inserted = layout.insert_docstring_templates(layout.Source(Path("sample.py"), text))
+        fixed, inserted = docstring_rules.insert_docstring_templates(layout.Source(Path("sample.py"), text))
         self.assertEqual([name for name, _ in inserted], ["run"])
         self.assertIn('"""残す。"""', fixed)
-        self.assertEqual(fixed.count(layout.TEMPLATE_SUMMARY), 1)
+        self.assertEqual(fixed.count(docstring_rules.TEMPLATE_SUMMARY), 1)
         layout.Source(Path("sample.py"), fixed)
 
-    def test_remaining_template_mark_is_informational(self):
-        """埋め忘れた印はL077で報告し、違反としては数えない。"""
-        text = f'def run():\n    """{layout.TEMPLATE_SUMMARY}\n\n    Returns:\n        {layout.FIXED_NO_RETURN_TEXT}\n    """'
+    def test_remaining_template_mark_is_reported(self):
+        """埋め忘れた印はL077で報告し、違反として数える。"""
+        text = f'def run():\n    """{docstring_rules.TEMPLATE_SUMMARY}\n\n    Returns:\n        {docstring_rules.FIXED_NO_RETURN_TEXT}\n    """'
         self.assertEqual(self.only(text, "L077"), ["L077"])
-        self.assertIn("L077", layout.INFORMATIONAL)
-        self.assertEqual(self.only(text.replace(layout.TEMPLATE_SUMMARY, "値を設定する。"), "L077"), [])
+        self.assertNotIn("L077", layout.INFORMATIONAL)
+        self.assertEqual(self.only(text.replace(docstring_rules.TEMPLATE_SUMMARY, "値を設定する。"), "L077"), [])
 
     def test_python_37_syntax_and_annotations(self):
         """Maya 2022(Python 3.7)で動かない書き方を検出する。"""

@@ -29,7 +29,7 @@ from ..core.listMethods import _ListMethods
 from ..core.nodeEdit import require_editable
 from ..core.object import Object, _missing_member_message
 from ..decorator import _edit_context, _pick_alias, _require_bool, _undo_recording, _validated_flags, undoChunk
-from ..util import _UNSET, _angle_unit, _finite, _remove_namespaces, _time_unit
+from ..util import _UNSET, _angle_unit, _finite, _remove_namespaces, _require_number, _time_unit
 
 if TYPE_CHECKING:
     from typing import Any, Callable, Dict, Literal, Optional, Union
@@ -99,7 +99,7 @@ def _require_finite_value(value):
         items = (value.x, value.y, value.z)
     elif isinstance(value, (om2.MPoint, om2.MFloatPoint, om2.MQuaternion)):
         items = (value.x, value.y, value.z, value.w)
-    elif isinstance(value, (tuple, list)):
+    elif isinstance(value, (list, tuple)):
         items = value
     else:
         return
@@ -243,12 +243,11 @@ def _move_key_flags(plug, time, time_offset, value_offset, unit, time_unit):
         ValueError: 非有限値、または単位名が未対応の場合。
     """
     for name, offset in (("timeOffset", time_offset), ("valueOffset", value_offset)):
-        if isinstance(offset, bool) or not isinstance(offset, (int, float)):
-            raise TypeError(f"{name}は数値で指定してください")
+        _require_number(offset, name)
         if not math.isfinite(offset):
             raise ValueError(f"{name}は有限な数値で指定してください")
     flags = _cut_key_flags(time, time_unit)
-    converted = _key_flags_to_ui(plug.mplug(), {"time": float(time_offset), "value": float(value_offset)}, unit, time_unit, False)
+    converted = _key_flags_to_ui(plug.mplug(), {"time": float(time_offset), "value": float(value_offset)}, unit, time_unit, ui_units=False)
     flags["timeChange"] = converted["time"]
     flags["valueChange"] = converted["value"]
     return flags
@@ -289,9 +288,11 @@ def _cut_key_flags(time, time_unit):
     unit = _time_unit(time_unit)
     if time is None:
         return {}
-    values = tuple(time) if isinstance(time, (tuple, list)) else (time, time)
-    if len(values) != 2 or any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in values):
+    values = tuple(time) if isinstance(time, (list, tuple)) else (time, time)
+    if len(values) != 2:
         raise TypeError(f"timeは数値か(start, end)の数値の組で指定してください: {time}")
+    for v in values:
+        _require_number(v, "time")
     if not all(math.isfinite(v) for v in values):
         raise ValueError("timeは有限な数値で指定してください")
     if values[0] > values[1]:
@@ -344,11 +345,10 @@ def _frames_from_seconds(value):
 
     def convert(item):
         """秒の数値1つをフレームへ換算する。"""
-        if isinstance(item, bool) or not isinstance(item, (int, float)):
-            raise TypeError(f"timeUnit='sec'のtimeは数値か数値の並びで指定してください: {value}")
+        _require_number(item, "time")
         return om2.MTime(item, om2.MTime.kSeconds).asUnits(om2.MTime.uiUnit())
 
-    if isinstance(value, (tuple, list)):
+    if isinstance(value, (list, tuple)):
         return type(value)(convert(item) for item in value)
     return convert(value)
 
@@ -434,6 +434,13 @@ class Plug(Object):
 
     ノードや動的アトリビュートを削除すると、isValidはFalse、名前は空文字列になる。
     値の読み書き・接続の取得・子の取得はRuntimeErrorになる。削除をUndoすれば、再び有効になる。
+
+    Examples:
+        >>> plug = mlib.getPlug("pCube1.translateX")
+        >>> plug.set(5.0)
+        >>> plug.get()
+        >>> plug.connectTo("pSphere1.translateX")
+        >>> plug.setFlags(locked=True)
     """
 
     _registry = None  #: ルートの初期化が構築して注入する型登録表。
@@ -801,8 +808,9 @@ class Plug(Object):
         return self._mplug
 
     def getName(self, *, full=False, removeNamespace=False):
-        """Plugの名前を取得する。既定は短い名前、``full=True`` ならmaya.cmdsで1つに決まる名前。
+        """Plugの名前を取得する。
 
+        既定は短い名前、``full=True`` ならmaya.cmdsで1つに決まる名前。
         既定は ``<Node.getName()>.<ショート名のパス>`` の形で、ノード名は重ならない範囲で最も短い名前になる。
         要素の論理番号は常に含む(``tt.wm[0]``・``bs.it[0].itg[3].tw[2]``)。エイリアスは使わない。
         表示やログ向けの短い書き方なので、Mayaのコマンドへ渡す名前には ``full=True`` を使う。
@@ -890,7 +898,7 @@ class Plug(Object):
             raise TypeError("表示名の変更は追加アトリビュートの定義にだけ対応しています")
         if self.isLocked():
             raise RuntimeError("ロックされたアトリビュートの表示名は変更できません")
-        with _edit_context("mlibPlugSetNiceName", False, single=True):
+        with _edit_context("mlibPlugSetNiceName", fast=False, single=True):
             cmds.addAttr(f"{self._node._full_name()}.{self.getAttributeName()}", edit=True, niceName=name)
 
     def getCategories(self):
@@ -1359,8 +1367,9 @@ class Plug(Object):
         return self._mplug.isFreeToChange() == om2.MPlug.kFreeToChange
 
     def getRange(self, *, soft=False, unit=None, timeUnit=None, uiUnits=False):
-        """アトリビュートの定義の最小値と最大値を取得する。数値は :meth:`get` と同じ決まりで返す。
+        """アトリビュートの定義の最小値と最大値を取得する。
 
+        数値は :meth:`get` と同じ決まりで返す。
         角度は度(``unit="rad"`` でラジアン)、距離はcm、時間は現在のUIの時間単位でのフレーム(``timeUnit="sec"`` で秒)、
         数値は ``float`` を返す(角度・距離・時間を ``MAngle``/``MDistance``/``MTime`` のまま返さない)。
         対象は、数値・角度・距離・時間のアトリビュートだけ。それ以外は ``(None, None)``。
@@ -1369,9 +1378,9 @@ class Plug(Object):
         Args:
             soft (bool): Trueなら、ソフト最小値・ソフト最大値(UIスライダーの下限・上限)を返す。
                 入力できる値そのものは制限しない値。既定はFalse。
-            unit (str | None): 角度の単位。None(既定)と ``"deg"`` は度、``"rad"`` はラジアン(``"degree"`` などの別名も使える)。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None): 角度の単位。None(既定)と ``"deg"`` は度、``"rad"`` はラジアン(``"degree"`` などの別名も使える)。
                 角度以外では使わない。uiUnits=Trueとは同時に指定できない。
-            timeUnit (str | None): 時間の単位。None(既定)と ``"frame"`` は現在のUIの時間単位でのフレーム、
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"] | None): 時間の単位。None(既定)と ``"frame"`` は現在のUIの時間単位でのフレーム、
                 ``"sec"`` は秒(``"frames"`` / ``"seconds"`` などの別名も使える)。時間以外では使わない。
                 uiUnits=Trueとは同時に指定できない。
             uiUnits (bool): Trueなら、現在のUIの単位(UIの角度・距離の単位)の数値で返す。既定はFalse。
@@ -1420,8 +1429,8 @@ class Plug(Object):
             maximum (float | om2.MAngle | om2.MDistance | om2.MTime | None): 最大値。Noneは制限を外す。省略した側は変えない。
             soft (bool): Trueなら、ソフト最小値・ソフト最大値(UIスライダーの下限・上限)を設定する。既定はFalse。
                 Mayaにはソフトリミットを消す手段が無いので、Noneは渡せない。
-            unit (str): 角度の数値の単位。既定は ``"deg"`` で度、``"rad"`` はラジアン。
-            timeUnit (str): 時間の数値の単位。既定は ``"frame"`` で現在のUIの時間単位でのフレーム、
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"]): 角度の数値の単位。既定は ``"deg"`` で度、``"rad"`` はラジアン。
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): 時間の数値の単位。既定は ``"frame"`` で現在のUIの時間単位でのフレーム、
                 ``"sec"`` は秒。
 
         Returns:
@@ -1481,17 +1490,18 @@ class Plug(Object):
         cmds.addAttr(name, edit=True, **options)
 
     def getDefault(self, *, unit=None, timeUnit=None, uiUnits=False):
-        """アトリビュートの既定値を取得する。数値は :meth:`get` と同じ決まりで返す。
+        """アトリビュートの既定値を取得する。
 
+        数値は :meth:`get` と同じ決まりで返す。
         角度は度(``unit="rad"`` でラジアン)、距離はcm、時間は現在のUIの時間単位でのフレーム(``timeUnit="sec"`` で秒)、
         数値は ``float``/``bool``/``int``、enumは ``int`` を返す。
         scale・double3・float3のような数値のコンパウンドアトリビュートは、子の既定値の ``tuple``
         (例 ``(1.0, 1.0, 1.0)``)を返す。
 
         Args:
-            unit (str | None): 角度の単位。None(既定)と ``"deg"`` は度、``"rad"`` はラジアン(``"degree"`` などの別名も使える)。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None): 角度の単位。None(既定)と ``"deg"`` は度、``"rad"`` はラジアン(``"degree"`` などの別名も使える)。
                 角度以外では使わない。uiUnits=Trueとは同時に指定できない。
-            timeUnit (str | None): 時間の単位。None(既定)と ``"frame"`` は現在のUIの時間単位でのフレーム、
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"] | None): 時間の単位。None(既定)と ``"frame"`` は現在のUIの時間単位でのフレーム、
                 ``"sec"`` は秒(``"frames"`` / ``"seconds"`` などの別名も使える)。時間以外では使わない。
                 uiUnits=Trueとは同時に指定できない。
             uiUnits (bool): Trueなら現在のUI単位(UIの角度・距離の単位)の数値で返す
@@ -1515,8 +1525,9 @@ class Plug(Object):
         return self._plain_range_value(value, angle_unit, uiUnits, time_unit)
 
     def setDefault(self, value, *, unit=None, uiUnits=False, fast=False):
-        """追加アトリビュートの既定値を変更する。現在値と接続は変更しない。
+        """追加アトリビュートの既定値を変更する。
 
+        現在値と接続は変更しない。
         非参照ノードの単一の数値・bool・enum・角度・距離に対応する。
         未取得の現在値が新しい既定値へ追従しないよう、変更前にget()で値を評価する。
         通常はcmds.addAttrを使うが、Maya 2022～2027ではUndoすると変更前の既定値ではなく0になる。
@@ -1525,7 +1536,7 @@ class Plug(Object):
         Args:
             value (bool | int | float | om2.MAngle | om2.MDistance): 新しい既定値。
                 角度は度、距離はcm。単位付きの値は自身の単位を使う。
-            unit (str | None): 角度の数値の単位(deg/rad)。None(既定)は度。uiUnits=Trueとは同時に指定できない。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None): 角度の数値の単位(deg/rad)。None(既定)は度。uiUnits=Trueとは同時に指定できない。
             uiUnits (bool): Trueなら角度・距離の数値を現在のUI単位(``currentUnit -angle``・``-linear``)として扱う。既定はFalse。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。Undo設定は変更しない。
 
@@ -1632,7 +1643,9 @@ class Plug(Object):
         return self._node._dependency_fn().plugsAlias(self._mplug) or None
 
     def setAlias(self, name=None, *, skipExisting=False, fast=False):
-        """エイリアス(別名)を設定する。解除もできる。
+        """エイリアス(別名)を設定する。
+
+        解除もできる。
 
         Args:
             name (str | None): エイリアス名。Noneか空文字列なら解除する。既定はNone。
@@ -1670,9 +1683,9 @@ class Plug(Object):
         カーブへ直接キーを打つときは、:meth:`AnimCurve.addKey <mlib.nodes.animCurve.AnimCurve.addKey>` の ``fast`` を使う。
 
         Args:
-            unit (str | None): 角度のvalueの単位。None(既定)と ``"deg"`` は度、``"rad"`` はラジアン。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None): 角度のvalueの単位。None(既定)と ``"deg"`` は度、``"rad"`` はラジアン。
                 角度以外のアトリビュートでは使わない。uiUnits=Trueとは同時に指定できない。
-            timeUnit (str | None): ``time`` / ``t`` と、時間のアトリビュートのvalueの単位。None(既定)と ``"frame"`` は
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"] | None): ``time`` / ``t`` と、時間のアトリビュートのvalueの単位。None(既定)と ``"frame"`` は
                 現在のUIの時間単位でのフレーム(setKeyframeと同じ)、``"sec"`` / ``"second"`` / ``"seconds"`` は秒。
                 ``"sec"`` では、timeに数値か数値の並びだけを受け付け、setKeyframeへ渡す前にフレームへ換算する。
             uiUnits (bool): Trueなら、valueを現在のUIの単位(UIの角度・距離の単位)の数値で受け取る。既定はFalse。
@@ -1703,7 +1716,7 @@ class Plug(Object):
         Args:
             time (float | Sequence[float] | None): 削除する時刻、または両端を含む範囲 ``(start, end)``。
                 Noneは全キー。既定はNone。
-            timeUnit (str): timeの単位。既定の ``"frame"`` は現在のUIの時間単位でのフレーム、``"sec"`` は秒。
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): timeの単位。既定の ``"frame"`` は現在のUIの時間単位でのフレーム、``"sec"`` は秒。
 
         Returns:
             None: 値を返さない。キーが無ければ何もしない。
@@ -1730,8 +1743,8 @@ class Plug(Object):
                 Noneならすべてのキー。既定はNone。
             timeOffset (float): 時刻をずらす量。既定は0。
             valueOffset (float): 値をずらす量。:meth:`get` と同じ決まりの数値(角度は度、距離はcm)。既定は0。
-            unit (str): 角度のvalueOffsetの単位。既定の ``"deg"`` は度、``"rad"`` はラジアン。
-            timeUnit (str): time・timeOffsetの単位。既定の ``"frame"`` は現在のUIの時間単位でのフレーム、
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"]): 角度のvalueOffsetの単位。既定の ``"deg"`` は度、``"rad"`` はラジアン。
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): time・timeOffsetの単位。既定の ``"frame"`` は現在のUIの時間単位でのフレーム、
                 ``"sec"`` は秒。
 
         Returns:
@@ -1760,7 +1773,7 @@ class Plug(Object):
             inTangentType (str | None): 入力側の接線の型(``"auto"``・``"linear"``・``"flat"`` など。``"fixed"`` は使えない)。Noneなら変えない。既定はNone。
             outTangentType (str | None): 出力側の接線の型。Noneなら変えない。既定はNone。
             time (float | Sequence[float] | None): 変えるキーの時刻、または両端を含む範囲 ``(start, end)``。Noneならすべてのキー。既定はNone。
-            timeUnit (str): timeの単位。既定の ``"frame"`` は現在のUIの時間単位でのフレーム、``"sec"`` は秒。
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): timeの単位。既定の ``"frame"`` は現在のUIの時間単位でのフレーム、``"sec"`` は秒。
 
         Returns:
             None: 値を返さない。範囲にキーが無ければ何もしない。
@@ -1800,7 +1813,9 @@ class Plug(Object):
         return Nodes._wrap([Node._from_name(name) for name in self._anim_layer_names(selected, exact)])
 
     def getEnumNames(self, *, value=None, name=None, current=False):
-        """enumアトリビュートのフィールドを取得する。名前と値を相互に変換する指定もここにある。
+        """enumアトリビュートのフィールドを取得する。
+
+        名前と値を相互に変換する指定もここにある。
 
         - 引数なし: すべてのフィールドを ``(名前, 値)`` の組で返す。値の小さい順に並べ、``a=1:b=5`` のように
           値が飛んでいる定義では、フィールドのある値だけを含む。
@@ -2006,10 +2021,10 @@ class Plug(Object):
         rotateのEulerRotateのように、自分の単位を持つ値は換算しない(中身はrad)。
 
         Args:
-            unit (str | None): 数値の角度の単位。None(既定)と ``"deg"`` / ``"degree"`` /
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None): 数値の角度の単位。None(既定)と ``"deg"`` / ``"degree"`` /
                 ``"degrees"`` は度、``"rad"`` / ``"radian"`` / ``"radians"`` はラジアン。
                 角度以外のアトリビュートでは使わない。uiUnits=Trueとは同時に指定できない。
-            timeUnit (str | None): 数値の時間の単位。None(既定)と ``"frame"`` / ``"frames"`` は
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"] | None): 数値の時間の単位。None(既定)と ``"frame"`` / ``"frames"`` は
                 現在のUIの時間単位(``currentUnit -time``)でのフレーム、``"sec"`` / ``"second"`` /
                 ``"seconds"`` は秒。時間以外のアトリビュートでは使わない。uiUnits=Trueとは同時に指定できない。
             uiUnits (bool): Trueなら、単位付きの数値を現在のUIの単位へ換算する。既定はFalseで、
@@ -2078,10 +2093,10 @@ class Plug(Object):
             value (object): 設定する値。角度の数値は既定では度(unitで変えられる)、距離はcm、
                 時間は既定では現在のUIの時間単位でのフレーム(timeUnitで変えられる)。
                 EulerRotate・Quaternion・MAngle・MTimeのように、自分の単位を持つ値は換算しない。
-            unit (str | None): 数値の角度の単位。None(既定)と ``"deg"`` / ``"degree"`` /
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None): 数値の角度の単位。None(既定)と ``"deg"`` / ``"degree"`` /
                 ``"degrees"`` は度、``"rad"`` / ``"radian"`` / ``"radians"`` はラジアン。
                 角度以外のアトリビュートでは使わない。uiUnits=Trueとは同時に指定できない。
-            timeUnit (str | None): 数値の時間の単位。None(既定)と ``"frame"`` / ``"frames"`` は
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"] | None): 数値の時間の単位。None(既定)と ``"frame"`` / ``"frames"`` は
                 現在のUIの時間単位でのフレーム、``"sec"`` / ``"second"`` / ``"seconds"`` は秒。
                 時間以外のアトリビュートでは使わない。uiUnits=Trueとは同時に指定できない。
             uiUnits (bool): Trueなら、現在のUIの単位の数値として受け取る。既定はFalseで、
@@ -2111,7 +2126,7 @@ class Plug(Object):
             fastでは、値や書き込めるかどうかより先に、すべての子の型が対応しているか確かめる。
             呼び出し方の誤りや、上に書いた以外の例外は、safe=Trueでもまとめて抑えることはしない。
         """
-        return self._set_template(value, safe, unit=unit, timeUnit=timeUnit, uiUnits=uiUnits, fast=fast, check=check)
+        return self._set_template(value, safe, fast=fast, check=check, unit=unit, timeUnit=timeUnit, uiUnits=uiUnits)
 
     def setIfChanged(self, value, *, unlock=False, fast=False, check=False):
         """今の値と違うときだけ書き込む。
@@ -2531,7 +2546,7 @@ class Plug(Object):
             # 親のマルチアトリビュートを先に解除する。親がロックされたまま空き番号を探すと
             # 全要素がロック扱いになり、探索が終わらなくなる。
             # 一時解除しない場合は何もしない区間なので、generatorを作らずnullcontextにする。
-            with self._temporarily_unlocked_connection_path(True, fast=fast) if unlock else nullcontext():
+            with self._temporarily_unlocked_connection_path(enabled=True, fast=fast) if unlock else nullcontext():
                 target = self
                 if self.isMulti() and nextAvailable:
                     # cmds.connectAttr(nextAvailable=True)と同じ規則(MultiPlug.getNextAvailableElementの既定)。
@@ -2633,7 +2648,7 @@ class Plug(Object):
             # 返すsrcと自身は、切断前に同じアトリビュートを指す非networkedのMPlugへ持ち替える。
             source._mplug = Plug._unnetworked(source._mplug)
             self._mplug = Plug._unnetworked(self._mplug)
-            with self._temporarily_unlocked_connection_path(True, fast=fast) if unlock else nullcontext():
+            with self._temporarily_unlocked_connection_path(enabled=True, fast=fast) if unlock else nullcontext():
                 if fast:
                     modifier = om2.MDGModifier()
                     modifier.disconnect(source.mplug(), self.mplug())
@@ -2672,11 +2687,11 @@ class Plug(Object):
         with undoChunk("mlibPlugDisconnectAll") if destination and not fast else nullcontext():
             self._require_valid()
             if source:
-                current = self._source_plug(False)
+                current = self._source_plug(skipConversionNodes=False)
                 if current is not None:
                     self.disconnect(current, fast=fast)
             if destination:
-                for target in self._destination_plugs(False):
+                for target in self._destination_plugs(skipConversionNodes=False):
                     target.disconnect(self, fast=fast)
 
     def connectTo(self, destination, *, skipExisting=False, fast=False, **kwargs):
@@ -3100,7 +3115,7 @@ class Plug(Object):
                 # MatrixはMTransformationMatrixを直接受け付けないため、マトリクスへ変換してから渡す。
                 self._set_generic_matrix(Matrix(value.asMatrix()), fast)
                 return
-            if isinstance(value, om2.MMatrix) or (isinstance(value, (tuple, list)) and len(value) == 16):
+            if isinstance(value, om2.MMatrix) or (isinstance(value, (list, tuple)) and len(value) == 16):
                 self._set_generic_matrix(Matrix(value), fast)
                 return
         if fast:
@@ -3118,7 +3133,7 @@ class Plug(Object):
         if isinstance(value, str):
             set_attr(self._full_name(), value, type="string", fast=False)
             return
-        if isinstance(value, (tuple, list)):
+        if isinstance(value, (list, tuple)):
             attr_type = attributeType(self._mplug)
             if attr_type in _SCALAR_ARRAY_TYPES:
                 set_attr(self._full_name(), value, type=attr_type, fast=False)
@@ -3409,8 +3424,7 @@ class Plug(Object):
             else:
                 raise TypeError(f"{method}には数値か{cls.__name__}を指定してください: {value}")
             return quantity.asUnits(om2.MTime.uiUnit() if cls is om2.MTime else internal)
-        if isinstance(value, bool) or not isinstance(value, (int, float)):
-            raise TypeError(f"{method}には数値を指定してください: {value}")
+        _require_number(value, method)
         return float(value)
 
     def _set_generic_matrix(self, matrix, fast):
@@ -4019,7 +4033,7 @@ class Plug(Object):
             object: 換算した値。
         """
         if ui_units:
-            return self._range_value(value, angle_unit, True, time_unit)
+            return self._range_value(value, angle_unit, ui_units=True, time_unit=time_unit)
 
         def convert(item):
             """単位付きの値1つを、get()と同じ規則の数値へ換算する。"""
@@ -4027,7 +4041,7 @@ class Plug(Object):
                 return item.asCentimeters()
             return item
 
-        value = self._range_value(value, angle_unit, False, time_unit)
+        value = self._range_value(value, angle_unit, ui_units=False, time_unit=time_unit)
         return tuple(convert(item) for item in value) if isinstance(value, tuple) else convert(value)
 
     def _range_attribute_fn(self):
@@ -4254,6 +4268,12 @@ class Plugs(_ListMethods):
         plugs = mlib.ls("pCube1.tx", "pCube1.ty")
         for plug in plugs:
             print(plug._full_name())
+
+    Examples:
+        >>> plugs = mlib.Plugs(["pCube1.tx", "pCube1.ty"])
+        >>> plugs.append("pCube1.tz")
+        >>> plugs.set(0.0)
+        >>> plugs.get()
     """
 
     __hash__ = None  # type: ignore[assignment]
@@ -4362,7 +4382,7 @@ class Plugs(_ListMethods):
         Returns:
             bool: 要素の数が同じで、各位置のPlugが ``==`` で等しければTrue。対応していない型にはNotImplemented。
         """
-        if not isinstance(other, (Plugs, list, tuple)):
+        if not isinstance(other, (list, tuple, Plugs)):
             return NotImplemented
         others = other._items if isinstance(other, Plugs) else other
         return len(self._items) == len(others) and all(a == b for a, b in zip(self._items, others))
@@ -4383,7 +4403,7 @@ class Plugs(_ListMethods):
             AttributeError: 見つからないアトリビュートを含む場合(``MissingAttributeError``)。
             RuntimeError: 無効なアトリビュートを含む場合。
         """
-        if not isinstance(other, (Plugs, list, tuple)):
+        if not isinstance(other, (list, tuple, Plugs)):
             return NotImplemented
         return type(self)(self._items + list(other))
 

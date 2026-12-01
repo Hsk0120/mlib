@@ -49,6 +49,13 @@ class RampPlug(MultiPlug):
     Note:
         ``ramp`` テクスチャノードの ``colorEntryList`` は、MRampAttributeで扱えない形をしている。
         そのため、この型ではなく :class:`MultiPlug` になる。
+
+    Examples:
+        >>> import mlib
+        >>> ramp = mlib.createNode("remapValue").getPlug("value")
+        >>> ramp.setEntries([(0.0, 0.0, "linear"), (1.0, 1.0, "smooth")])
+        >>> ramp.getValueAt(0.5)
+        >>> ramp.getEntries()
     """
 
     def isColorRamp(self):
@@ -84,8 +91,9 @@ class RampPlug(MultiPlug):
         return [(position, value, interpolation) for position, _, value, interpolation in entries]
 
     def setEntries(self, entries):
-        """ランプの点を設定する。すでにある点はすべて置き換える。
+        """ランプの点を設定する。
 
+        すでにある点はすべて置き換える。
         すでにある要素を ``cmds.removeMultiInstance`` で外してから、渡した順に論理番号0から設定する。
         1回のUndoで戻せる。
 
@@ -183,12 +191,12 @@ class RampPlug(MultiPlug):
             raise ValueError("entriesは空にできません")
         points = []
         for entry in entries:
-            if isinstance(entry, (str, bytes)) or not isinstance(entry, (tuple, list)) or len(entry) != 3:
+            if isinstance(entry, (str, bytes)) or not isinstance(entry, (list, tuple)) or len(entry) != 3:
                 raise TypeError("各項目は(position, value, interpolation)のタプルで指定してください")
             position, value, interpolation = entry
             position = _require_number(position, "position")
             if is_color:
-                if isinstance(value, (str, bytes)) or not isinstance(value, (tuple, list)) or len(value) != 3:
+                if isinstance(value, (str, bytes)) or not isinstance(value, (list, tuple)) or len(value) != 3:
                     raise TypeError("カラーランプのvalueは3つの数値(r, g, b)で指定してください")
                 value = tuple(_require_number(item, "value") for item in value)
             else:

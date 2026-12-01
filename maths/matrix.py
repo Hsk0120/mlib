@@ -396,6 +396,13 @@ class Matrix(om2.MMatrix):
     ハッシュはできない(dictのキーやsetの要素にできない)。
     ``m[i]`` は-16〜15、``m[行, 列]`` は行・列それぞれ-4〜3で指定し、代入もできる。範囲外はIndexErrorになる。
     ``==`` はMMatrix系との完全一致を比べる。違う型との比較は :class:`~mlib.maths.vector.Vector` と同じ扱いになる。
+
+    Examples:
+        >>> import mlib
+        >>> matrix = mlib.getNode("arm_L_ctrl").getMatrix(worldSpace=True)
+        >>> offset = mlib.Matrix.compose((0.0, 5.0, 0.0))
+        >>> result = offset * matrix
+        >>> mlib.getNode("arm_R_ctrl").setMatrix(result.mirror("x"), worldSpace=True)
     """
 
     __slots__ = ()
@@ -609,7 +616,7 @@ class Matrix(om2.MMatrix):
         """
         if isinstance(other, _MMatrix):
             return _MMatrix.__eq__(self, other)
-        return _foreign_comparison(other, False)
+        return _foreign_comparison(other, result=False)
 
     def __ne__(self, other):
         """``__eq__`` の否定を返す。
@@ -623,7 +630,7 @@ class Matrix(om2.MMatrix):
         """
         if isinstance(other, _MMatrix):
             return _MMatrix.__ne__(self, other)
-        return _foreign_comparison(other, True)
+        return _foreign_comparison(other, result=True)
 
     def __mul__(self, other):
         """マトリクスの積、スカラー倍、またはベクトル・点との列ベクトルとしての積を返す。
@@ -883,8 +890,8 @@ class Matrix(om2.MMatrix):
         Args:
             aim (om2.MVector | om2.MPoint | Iterable[float]): 向ける方向(ワールドなど、親の空間で指定する)。
             up (om2.MVector | om2.MPoint | Iterable[float]): アップ方向。aimと平行にはできない。
-            aimAxis (str): aimへ向ける軸。``"x"``・``"y"``・``"z"``・``"-x"``・``"-y"``・``"-z"`` のどれか。既定は ``"x"``。
-            upAxis (str): upへ向ける軸。aimAxisと違う軸にする。既定は ``"y"``。
+            aimAxis (Literal["x", "y", "z", "+x", "+y", "+z", "-x", "-y", "-z", "X", "Y", "Z", "+X", "+Y", "+Z", "-X", "-Y", "-Z"]): aimへ向ける軸。``"-x"`` などは逆向き、``"+x"`` は ``"x"`` と同じ。大文字でもよい。既定は ``"x"``。
+            upAxis (Literal["x", "y", "z", "+x", "+y", "+z", "-x", "-y", "-z", "X", "Y", "Z", "+X", "+Y", "+Z", "-X", "-Y", "-Z"]): upへ向ける軸。aimAxisと違う軸にする。書き方はaimAxisと同じ。既定は ``"y"``。
             position (om2.MVector | om2.MPoint | Iterable[float]): 平行移動(cm)。既定は原点。
 
         Returns:
@@ -930,40 +937,37 @@ class Matrix(om2.MMatrix):
 
     @property
     def values(self):
-        """マトリクスの16個の成分を、行の順に並べたtupleとして取得する。
+        """tuple[float, ...]: 行の順に並べた、マトリクスの16個の成分。
+
+        16要素。4行の入れ子形式はrowsを使う。
 
         Mayaの行ベクトルの規約で、平行移動は番号12・13・14にある。
         取得した時点の値のコピーなので、後でマトリクスを書き換えてもこのtupleは変わらない。
-
-        Returns:
-            tuple[float, ...]: 16要素。4行の入れ子形式はrowsを使う。
         """
         return tuple(_SCALED(self, 1.0))
 
     @property
     def rows(self):
-        """マトリクスの16個の成分を、行ごとに区切った4行4列のtupleとして取得する。
+        """tuple[tuple[float, float, float, float], ...]: 行ごとに区切った4行4列の、マトリクスの16個の成分。
+
+        行優先の4行。
 
         各行もtupleで、元のマトリクスとはつながっていない。
         並べ方を変えるだけで、転置や、座標空間・UIの単位の変換はしない。
-
-        Returns:
-            tuple[tuple[float, float, float, float], ...]: 行優先の4行。
         """
         values = tuple(_SCALED(self, 1.0))
         return (values[0:4], values[4:8], values[8:12], values[12:16])
 
     @property
     def translate(self):
-        """平行移動の成分(番号12〜14)を取得・設定する。
+        """Translate: 平行移動の成分(番号12〜14)。
+
+        マトリクスの平行移動成分。
 
         取得した値はコピーになる。設定するときは3成分を渡す。マトリクスを分解せず、番号12〜14へ
         直接書き込むので、スケールが0の軸があるなど、分解できないマトリクスにも使える。
         ``matrix.translate.x = value`` はコピーだけを書き換える。マトリクスを書き換えるときは
         ``matrix.translate = value`` を使う。
-
-        Returns:
-            Translate: マトリクスの平行移動成分。
         """
         return self._translate()
 
@@ -984,14 +988,13 @@ class Matrix(om2.MMatrix):
 
     @property
     def scale(self):
-        """スケールの成分を取得・設定する。
+        """Scale: スケールの成分。
+
+        分解したスケール成分。
 
         om2.MTransformationMatrixと同じ規約で分解する(行列式が負ならZが負になる)。
         設定するときはXYZの3成分を渡す。回転・シアー・平行移動はそのままにして、マトリクスを組み立て直す。
         取得・設定のどちらも、分解できないときはValueErrorになる。
-
-        Returns:
-            Scale: 分解したスケール成分。
         """
         return _vector_of(Scale, self._checked_transformation().scale(_K_TRANSFORM))
 
@@ -1009,13 +1012,12 @@ class Matrix(om2.MMatrix):
 
     @property
     def shear(self):
-        """シアーの成分(XY・XZ・YZ)を取得・設定する。
+        """Shear: シアーの成分(XY・XZ・YZ)。
+
+        分解したシアー成分。
 
         設定するときは3成分を渡す。回転・スケール・平行移動はそのままにして、マトリクスを組み立て直す。
         取得・設定のどちらも、分解できないときはValueErrorになる。
-
-        Returns:
-            Shear: 分解したシアー成分。
         """
         return _vector_of(Shear, self._checked_transformation().shear(_K_TRANSFORM))
 
@@ -1033,10 +1035,9 @@ class Matrix(om2.MMatrix):
 
     @property
     def quaternion(self):
-        """回転成分をQuaternionとして取得する。
+        """Quaternion: 回転成分。
 
-        Returns:
-            Quaternion: 分解した回転値。
+        分解した回転値。
 
         Raises:
             ValueError: 分解できない場合(いずれかのスケール軸がゼロなど)。
@@ -1045,7 +1046,9 @@ class Matrix(om2.MMatrix):
 
     @property
     def rotate(self):
-        """回転の成分を、XYZ順のEulerRotateとして取得・設定する。
+        """EulerRotate: XYZ順の回転の成分。
+
+        分解した回転値(ラジアン)。
 
         設定するときは、XYZ順のラジアンの3成分、EulerRotate(回転順序も反映する)、
         またはQuaternionを渡す。スケール・シアー・平行移動はそのままにして、マトリクスを組み立て直す。
@@ -1053,9 +1056,6 @@ class Matrix(om2.MMatrix):
         取得する角度はom2.MTransformationMatrix.rotation()と同じで、同じ向きを表す別の解として、
         中間の軸が90度を超える値になることがある。
         取得したEulerRotateを書き換えても、元のマトリクスは変わらない。書き換えるときはrotateへ代入する。
-
-        Returns:
-            EulerRotate: 分解した回転値(ラジアン)。
         """
         return EulerRotate._wrap(self._checked_transformation().rotation())
 
@@ -1105,8 +1105,8 @@ class Matrix(om2.MMatrix):
         向きにはスケールも含む。``"-y"`` のように負の軸を指定すると、その行の符号を反転した向きを返す。
 
         Args:
-            axis (str | int): ``"x"``・``"y"``・``"z"``・``"-x"``・``"-y"``・``"-z"`` (:meth:`Vector.fromAxis
-                <mlib.maths.vector.Vector.fromAxis>` と同じ名前)、または行の番号0〜2。既定は ``"x"``。
+            axis (Literal["x", "y", "z", "+x", "+y", "+z", "-x", "-y", "-z", "X", "Y", "Z", "+X", "+Y", "+Z", "-X", "-Y", "-Z"] | int): 軸の名前(:meth:`Vector.fromAxis <mlib.maths.vector.Vector.fromAxis>` と同じ名前。
+                ``"+x"`` は ``"x"`` と同じ。大文字でもよい)、または行の番号0〜2。既定は ``"x"``。
 
         Returns:
             Vector: 新しい軸のベクトル。正規化しない(長さはその軸のスケール)。
@@ -1143,7 +1143,7 @@ class Matrix(om2.MMatrix):
         ``extract("scale") * extract("rotate") * extract("translate")`` が自身(誤差の範囲)になる。
 
         Args:
-            component (str): 取り出す成分。``"translate"``・``"rotate"``・``"scale"``・``"3x3"`` のどれか。
+            component (Literal["translate", "rotate", "scale", "3x3"]): 取り出す成分。
 
         Returns:
             Matrix: 自身と同じクラスの新しいマトリクス。
@@ -1311,8 +1311,9 @@ class Matrix(om2.MMatrix):
         return _compose_into(_new(type(self)), translate, _rotate_matrix(rotation), scale, shear)
 
     def transformPoint(self, point):
-        """位置をこのマトリクスで変換する。平行移動も含めて変換する。
+        """位置をこのマトリクスで変換する。
 
+        平行移動も含めて変換する。
         入力のXYZをw=1として扱う。MPointを渡した場合も、元のwは無視する。
         計算は ``om2.MPoint(x, y, z, 1.0) * matrix`` のXYZと同じで、wで割る処理(射影除算)はしない。
         自身と入力値は変更しない。ノードを動かしたり、シーンから座標を取得したりもしない。
@@ -1343,8 +1344,9 @@ class Matrix(om2.MMatrix):
         return result
 
     def transformVector(self, vector):
-        """方向をこのマトリクスで変換する。平行移動は含めない。
+        """方向をこのマトリクスで変換する。
 
+        平行移動は含めない。
         XYZをw=0として扱い、``Vector(vector) * matrix`` と同じ変換をする。MPointのwは無視する。
         正規化・法線向けの逆転置での変換・UIの単位への換算はしない。
         スケールやシアーで長さが変わる分も、そのまま結果に入る。自身と入力値は変更しない。
@@ -1383,8 +1385,9 @@ class Matrix(om2.MMatrix):
         スケールとシアーは変わらない。要素の符号を反転するだけなので、分解できないマトリクスにも使える。
 
         Args:
-            axis (str | int): 反転する軸。``"x"``・``"y"``・``"z"``、ミラー面の ``"YZ"``・``"XZ"``・``"XY"``、
-                または0/1/2で指定する。x⇔YZ、y⇔XZ、z⇔XYが同じ意味になる。文字の順序と大文字・小文字は問わない。既定は ``"x"``。
+            axis (Literal["x", "y", "z", "X", "Y", "Z", "YZ", "ZY", "XZ", "ZX", "XY", "YX", "yz", "zy", "xz", "zx", "xy", "yx"] | int): 反転する軸。``"x"``・``"y"``・``"z"``、ミラー面の ``"YZ"``・``"XZ"``・``"XY"``、
+                または0/1/2で指定する。x⇔YZ、y⇔XZ、z⇔XYが同じ意味になる。文字の順序と大文字・小文字は問わない
+                (``"Yz"`` のように混ぜてもよい)。既定は ``"x"``。
             pivot (Iterable[float]): ミラーの中心の座標。平行移動と同じ単位・空間で指定する。既定は ``(0.0, 0.0, 0.0)``。
 
         Returns:

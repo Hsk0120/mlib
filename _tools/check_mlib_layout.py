@@ -11,7 +11,9 @@ pathlib への置換は ruff(``ruff.toml``・``_tools/format_mlib.bat``)が担�
 - 関数・メソッド・クラスの名前の形、モジュール直下の名前の形、mlib内部のimportの別名(L053〜L055)
 - クラスの親は1つ(L056)
 - 例外の文言とUndoチャンク名・fastの受け取り(L060〜L064)
-- docstringの見出し・Raisesの並び・固定文・用語・定数の説明、Args:と引数名の一致、残ったTODO(L070〜L077)
+- docstringの見出し・Raisesの並び・固定文・用語・定数の説明、Args:と引数名の一致、docstringが無い・TODOが残る(L070〜L077)
+- docstringのReturns・Yields・Raises・property・1行目・型・参照・例・クラスの使用例(L078・L079・L082・L111〜L119。``check_mlib_docstrings.py``)
+- コードの書き方: __repr__・True/Falseの位置渡し・キーワード引数の順・isinstanceの並び・入力の検査・未使用の名前・TODOのコメント(L120〜L126。``check_mlib_code.py``)
 - Python 3.7(Maya 2022)で動く書き方と、propertyのgetter(L080・L081)
 - docstring・コメントの文章の書き方、cmdsの長いフラグ名、例外の文言の最後の値・boolと既定値の説明の言い方・文字列の連結、モジュール直下の関数の並び(L100〜L110。``check_mlib_text.py``)
 - 上書きと同じ名前のメソッド(L090・L094〜L096。mlib全体を対象にしたときだけ): 上書きは基底と同じ引数
@@ -23,7 +25,8 @@ ast と tokenize だけを使うため通常の Python で実行でき、mlib �
 
 --check     規則違反を一覧表示する(違反があれば終了コード1)。
 --fix       クラス内メンバーの並び替えを書き込む(並べ替えた後の空行は ruff format が直す)。
---format    文章の書き方とモジュール直下の関数の並び(L100〜L102・L104〜L110。L109は一部)を直してから、--check と同じ検査をする。
+--format    文章の書き方・モジュール直下の関数の並び・docstring・コードの書き方の直せるもの(L076〜L079・L082・L100〜L102・L104〜L111・L120〜L123。
+            L109は一部)を直してから、--check と同じ検査をする。
 --snapshot  各ファイルの関数本文・import束縛・モジュール文・コメントを JSON に保存する。
 --compare   保存した JSON と現在のソースを比較し、差分があれば一覧表示して終了コード1。
 --outline   クラスのメンバー構成(分類・行範囲)を表示する。
@@ -31,7 +34,7 @@ ast と tokenize だけを使うため通常の Python で実行でき、mlib �
                    対象ファイル1つと --line 行番号を必ず指定する。
 --template-docstrings  docstringが無いdefへ、署名と本文から組み立てたGoogle形式のテンプレートを
                    挿入する(対象ファイル1つを指定する)。書けない説明は TODO で残し、埋め忘れは
-                   L077(情報)に出る。既存のdocstringは書き換えない。
+                   L077に出る。既存のdocstringは書き換えない(--format は公開のdefへ自動で入れる)。
 """
 
 import argparse
@@ -46,7 +49,10 @@ import sys
 import tokenize
 from pathlib import Path
 
+import check_mlib_code as code_rules
+import check_mlib_docstrings as docstring_rules
 import check_mlib_text as text_rules
+from check_mlib_docstrings import ARGUMENT_ALIASES, DOCSTRING_SECTIONS, IMPLICIT_ARGUMENTS, TEMPLATE_MARK, insert_docstring_templates
 
 PACKAGE_ROOT = Path(__file__).resolve().parents[1]
 ROOT = PACKAGE_ROOT.parent
@@ -89,31 +95,6 @@ FUNCTION_SET_KINDS = {"MFnDependencyNode": "_dependency_fn", "MFnMesh": "_geomet
 FUNCTION_SET_GETTER = re.compile(r"^_\w*_fn$")
 #: Undoチャンク名(mlib + クラス名 + メソッド名のPascalCase)。
 UNDO_CHUNK_NAME = re.compile(r"^mlib[A-Z][A-Za-z0-9]*$")
-#: docstringの ``Args:`` に書かなくてよい引数(第1引数と可変長)。
-IMPLICIT_ARGUMENTS = frozenset({"self", "cls"})
-#: docstringの見出しと、その規則上の順序。
-DOCSTRING_SECTIONS = ["Args:", "Returns:", "Yields:", "Raises:", "Note:", "Examples:"]
-#: Raisesに並べる例外型の順序。ここに無い型は順序を見ない。
-RAISES_ORDER = ["TypeError", "ValueError", "IndexError", "RuntimeError", "NotImplementedError"]
-#: fastの説明の固定文。
-FIXED_FAST_TEXT = "fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。"
-#: 値を返さない処理のReturnsの固定文。
-FIXED_NO_RETURN_TEXT = "None: 値を返さない。"
-#: 書き方が決まっている引数の説明。テンプレートではそのまま完成させる。
-FIXED_ARGUMENT_TEXTS = {"fast": FIXED_FAST_TEXT, "ws": "ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。"}
-#: 短縮名と元の名前。docstringでは元の名前の直後へ置く(署名ではキーワード専用のため後ろに来る)。
-ARGUMENT_ALIASES = {"ws": "worldSpace"}
-#: テンプレートの1行目。コロンを書かない(propertyのdocstringは1行目を型として読まれるため)。
-TEMPLATE_SUMMARY = "TODO 概要を書く。"
-#: テンプレートの埋め忘れを探す印。
-TEMPLATE_MARK = "TODO"
-#: docstringで使わない用語と、代わりに使う言葉。
-BANNED_TERMS = {
-    "インデックス": "「番号」を使う",
-    "添字": "「番号」を使う",
-    "配列": "list・doubleArray等のデータ型名か「マルチアトリビュート」を使う",
-    "複合アトリビュート": "「コンパウンドアトリビュート」を使う",
-}
 #: 対応する最も古いPython(Maya 2022)。
 PYTHON_FLOOR = (3, 7)
 #: Python 3.8以降の自己文書化f-string。
@@ -137,7 +118,7 @@ DUNDER_FOLLOWERS = {
     "__reduce_ex__": (("__reduce__",), 1),
 }
 PREFIX_PAIRS = (("disconnect", "connect"), ("unlock", "lock"), ("hide", "show"), ("remove", "add"))
-INFORMATIONAL = {"L023", "L041", "L077", "L095"}
+INFORMATIONAL = {"L023", "L041", "L095"}
 #: 上書きで引数を変えてよいもの(L090)。キーは ``"クラス.メソッド"``、値は理由。
 #: 基底の引数をすべて同じ形で持ち、キーワード専用で既定値つきの引数を足すだけの上書きは、表に書かなくてよい。
 OVERRIDE_ALLOWED = {}
@@ -1296,236 +1277,6 @@ def check_fast_argument(src, violations):
 # ---------------------------------------------------------------- docstring・定数
 
 
-def docstring_sections(doc):
-    """docstring に現れた見出しを、出現順に返す。"""
-    return [line.strip() for line in doc.splitlines() if line.strip() in DOCSTRING_SECTIONS]
-
-
-def docstring_entries(doc, section):
-    """``Raises:`` のような見出しの直下に並ぶ ``名前:`` の名前を順に返す。"""
-    names = []
-    inside = False
-    for line in doc.splitlines():
-        stripped = line.strip()
-        if stripped == section:
-            inside = True
-            continue
-        if not inside:
-            continue
-        if stripped in DOCSTRING_SECTIONS:
-            break
-        match = re.match(r"^([A-Za-z_][\w.]*)\s*(\([^)]*\))?:", stripped)
-        if match:
-            names.append(match.group(1))
-    return names
-
-
-def docstring_arguments(doc):
-    """``Args:`` に並ぶ引数名を順に返す。見出しが無ければNoneを返す。
-
-    ``name (type):``・型を省いた ``name:``・型が次の行へ折り返したものを読み、``*args``・
-    ``**kwargs`` の ``*`` は外す。説明の折り返しを名前と読み違えないよう、最初の項目と同じ
-    深さの行だけを見る。
-    """
-    names = None
-    depth = None
-    for line in doc.splitlines():
-        stripped = line.strip()
-        if stripped == "Args:":
-            names = []
-            continue
-        if names is None:
-            continue
-        if stripped in DOCSTRING_SECTIONS:
-            break
-        indent = len(line) - len(line.lstrip())
-        if depth is not None and indent != depth:
-            continue
-        match = re.match(r"^\*{0,2}([A-Za-z_]\w*)\s*[(:]", stripped)
-        if match:
-            names.append(match.group(1))
-            depth = indent
-    return names
-
-
-def check_docstring_arguments(node, doc):
-    """``Args:`` の名前と並びが ``def`` の引数と合っているかを調べ、違いの説明を返す。
-
-    位置引数は署名と同じ順に書く。キーワード専用引数(``fast``・短縮名等)の順は問わない。
-    短縮名は元の名前の直後へ置くため、署名の並びとは変わる。``self``・``cls`` と
-    ``*args``・``**kwargs`` は、書いても省いても求めない。
-
-    Args:
-        node (ast.FunctionDef | ast.AsyncFunctionDef): 対象のdef。
-        doc (str): そのdocstring。
-
-    Returns:
-        str | None: 違いの説明。合っていればNone。
-    """
-    documented = docstring_arguments(doc)
-    if documented is None:
-        return None
-    arguments = node.args
-    positional = [arg.arg for arg in arguments.posonlyargs + arguments.args if arg.arg not in IMPLICIT_ARGUMENTS]
-    declared = positional + [arg.arg for arg in arguments.kwonlyargs]
-    allowed = IMPLICIT_ARGUMENTS | {arg.arg for arg in (arguments.vararg, arguments.kwarg) if arg}
-    unknown = [name for name in documented if name not in declared and name not in allowed]
-    undocumented = [name for name in declared if name not in documented]
-    if unknown or undocumented:
-        detail = []
-        if unknown:
-            detail.append("引数に無い: " + ", ".join(unknown))
-        if undocumented:
-            detail.append("Args:に無い: " + ", ".join(undocumented))
-        return " / ".join(detail)
-    written = [name for name in documented if name in positional]
-    if written != [name for name in positional if name in documented]:
-        return "位置引数の順: {}(署名は {})".format(" → ".join(written), " → ".join(positional))
-    return None
-
-
-def own_statements(node):
-    """``def`` 自身の本文を、入れ子の def・class の中へ入らずに辿る。"""
-    stack = list(node.body)
-    while stack:
-        current = stack.pop()
-        yield current
-        if not isinstance(current, DEFINITIONS):
-            stack.extend(ast.iter_child_nodes(current))
-
-
-def raised_types(statements):
-    """``raise`` 文の例外型名を、Raisesの規則の順(規則外は名前順)で返す。"""
-    names = []
-    for statement in statements:
-        if not isinstance(statement, ast.Raise) or statement.exc is None:
-            continue
-        exception = statement.exc.func if isinstance(statement.exc, ast.Call) else statement.exc
-        name = getattr(exception, "id", "") or getattr(exception, "attr", "")
-        if name and name not in names:
-            names.append(name)
-    return [name for name in RAISES_ORDER if name in names] + sorted(name for name in names if name not in RAISES_ORDER)
-
-
-def docstring_template(node):
-    """``def`` の署名と本文から、Google形式のdocstringの行を組み立てて返す。
-
-    署名から引数の名前と並び、本文から ``Returns``・``Yields``・``Raises`` を決める。``fast``・``ws``・
-    値を返さない ``Returns`` は固定文でそのまま完成させ、書けない説明だけを :data:`TEMPLATE_MARK` にする。
-    その印は型として読まれない形(引数は型を省き、戻り値はコロンを書かない)にして、スタブ生成と
-    Sphinxのビルドが止まらないようにする。
-
-    Args:
-        node (ast.FunctionDef | ast.AsyncFunctionDef): 対象のdef。
-
-    Returns:
-        list[str]: docstringの各行。インデントと引用符は付けない。
-    """
-    arguments = node.args
-    ordered = [arg.arg for arg in arguments.posonlyargs + arguments.args + arguments.kwonlyargs if arg.arg not in IMPLICIT_ARGUMENTS]
-    for short, long in ARGUMENT_ALIASES.items():
-        if short in ordered and long in ordered:
-            ordered.remove(short)
-            ordered.insert(ordered.index(long) + 1, short)
-    ordered += [f"*{arguments.vararg.arg}"] if arguments.vararg else []
-    ordered += [f"**{arguments.kwarg.arg}"] if arguments.kwarg else []
-    lines = [TEMPLATE_SUMMARY]
-    if ordered:
-        lines += ["", "Args:"]
-        lines += ["    " + FIXED_ARGUMENT_TEXTS.get(name, f"{name}: {TEMPLATE_MARK}。") for name in ordered]
-    statements = list(own_statements(node))
-    if any(isinstance(statement, (ast.Yield, ast.YieldFrom)) for statement in statements):
-        lines += ["", "Yields:", "    " + TEMPLATE_MARK]
-    elif any(isinstance(statement, ast.Return) and statement.value is not None for statement in statements):
-        lines += ["", "Returns:", "    " + TEMPLATE_MARK]
-    else:
-        lines += ["", "Returns:", "    " + FIXED_NO_RETURN_TEXT]
-    raised = raised_types(statements)
-    if raised:
-        lines += ["", "Raises:"]
-        lines += [f"    {name}: {TEMPLATE_MARK}。" for name in raised]
-    return lines
-
-
-def insert_docstring_templates(src):
-    """docstringが無い ``def`` へテンプレートを入れたテキストと、入れた場所を返す。
-
-    既存のdocstringは書き換えない。本文を同じ行に書いた ``def`` は、挿入すると壊れるため対象にしない。
-
-    Args:
-        src (Source): 対象のファイル。
-
-    Returns:
-        tuple[str, list[tuple[str, int]]]: 挿入後のテキストと、(def名, 行番号)の一覧。
-    """
-    targets = []
-    for node in ast.walk(src.tree):
-        if not isinstance(node, FUNCTIONS) or ast.get_docstring(node):
-            continue
-        first = node.body[0]
-        if first.lineno != node.lineno:
-            targets.append((first.lineno, first.col_offset, node))
-    lines = list(src.lines)
-    inserted = []
-    # 行番号がずれないよう、後ろの def から順に入れる。
-    for lineno, column, node in sorted(targets, key=lambda target: target[0], reverse=True):
-        indent = " " * column
-        body = docstring_template(node)
-        block = [f'{indent}"""{body[0]}'] + [indent + line if line else "" for line in body[1:]] + [f'{indent}"""']
-        lines[lineno - 1 : lineno - 1] = block
-        inserted.append((node.name, lineno))
-    return "\n".join(lines) + "\n", list(reversed(inserted))
-
-
-def check_docstring_todo(src, violations):
-    """テンプレートの ``TODO`` が残っているdocstringを、情報として報告する。"""
-    for node in [src.tree] + [node for node in ast.walk(src.tree) if isinstance(node, DEFINITIONS)]:
-        doc = ast.get_docstring(node)
-        if doc and TEMPLATE_MARK in doc:
-            name = getattr(node, "name", src.path.stem)
-            violations.append(Violation(src.path, node.body[0].lineno, "L077", f"{name}: docstringの{TEMPLATE_MARK}が残っている"))
-
-
-def check_docstring_argument_names(src, violations):
-    """``Args:`` の名前と並びを、内部の def・``__init__`` も含めて調べる。
-
-    docstringは型スタブにも出るため、公開・非公開を問わず署名と一致させる。
-    """
-    for node in ast.walk(src.tree):
-        if not isinstance(node, FUNCTIONS):
-            continue
-        doc = ast.get_docstring(node)
-        if not doc:
-            continue
-        detail = check_docstring_arguments(node, doc)
-        if detail:
-            violations.append(Violation(src.path, node.lineno, "L076", f"{node.name}: {detail}"))
-
-
-def check_docstrings(src, violations):
-    """公開 def の docstring の見出し順・Raisesの並び・1行目・固定文・用語を調べる。"""
-    for node in ast.walk(src.tree):
-        if not isinstance(node, FUNCTIONS) or node.name.startswith("_"):
-            continue
-        doc = ast.get_docstring(node)
-        if not doc:
-            continue
-        sections = docstring_sections(doc)
-        if sections != sorted(sections, key=DOCSTRING_SECTIONS.index):
-            violations.append(Violation(src.path, node.lineno, "L070", f"docstringの見出しの順: {' → '.join(sections)}"))
-        raised = [name for name in docstring_entries(doc, "Raises:") if name in RAISES_ORDER]
-        if raised != sorted(raised, key=RAISES_ORDER.index):
-            violations.append(Violation(src.path, node.lineno, "L071", f"Raisesの並び: {' → '.join(raised)}(規則は {' → '.join(RAISES_ORDER)})"))
-        summary = doc.splitlines()[0].rstrip()
-        if summary and not summary.endswith("。"):
-            violations.append(Violation(src.path, node.lineno, "L072", "docstringの1行目は動詞文「〜する。」で終える"))
-        if any(arg.arg == "fast" for arg in node.args.kwonlyargs) and "fast (bool)" in doc and FIXED_FAST_TEXT not in doc:
-            violations.append(Violation(src.path, node.lineno, "L073", f"fastの説明は固定文にする: {FIXED_FAST_TEXT}"))
-        for word, replacement in BANNED_TERMS.items():
-            if word in doc:
-                violations.append(Violation(src.path, node.lineno, "L074", f"用語「{word}」は使わない({replacement})"))
-
-
 def check_module_constants(src, violations):
     """公開のモジュール定数に説明があるかを調べる。
 
@@ -1609,7 +1360,18 @@ def check_property_getters(src, violations):
                 break
 
 
-def check_source(src):
+def check_source(src, context=None):
+    """1ファイルの規則違反を返す。
+
+    Args:
+        src (Source): 対象のソース。
+        context (Context | None): mlib 全体の名前と親子(参照・呼び出し・上書き元の検査に使う)。Noneなら、それらを見ない。
+
+    Returns:
+        list[Violation]: 違反。行番号の順。
+    """
+    index = context.index if context is not None else None
+    inheritance = context.inheritance if context is not None else None
     violations = []
     check_type_checking(src, violations)
     check_module(src, violations)
@@ -1630,9 +1392,8 @@ def check_source(src):
     check_notify_and_raise(src, violations)
     check_undo_chunk_names(src, violations)
     check_fast_argument(src, violations)
-    check_docstrings(src, violations)
-    check_docstring_argument_names(src, violations)
-    check_docstring_todo(src, violations)
+    violations.extend(Violation(src.path, line, code, message) for line, code, message in docstring_rules.check(src, index, inheritance))
+    violations.extend(Violation(src.path, line, code, message) for line, code, message in code_rules.check(src, index))
     check_module_constants(src, violations)
     check_python_version(src, violations)
     check_property_getters(src, violations)
@@ -2215,17 +1976,31 @@ def _fix_wording(src):
     return "\n".join(text_rules.fix_lines(src)) + "\n"
 
 
-def format_text(path, text):
-    """文章の書き方(L100〜L102・L104・L107〜L110)と、モジュール直下の関数の並び(L105・L106)を直したテキストを返す。
+def format_text(path, text, context=None):
+    """文章・関数の並び・docstring・コードの書き方の、直せるものを直したテキストを返す。
+
+    直すのは、文章の書き方(L100〜L102・L104・L107〜L110)、モジュール直下の関数の並び(L105・L106)、
+    docstring(L076〜L079・L082・L111)、コードの書き方(L120〜L123)。
 
     Args:
         path (Path): 対象のファイル。
         text (str): 元のテキスト。
+        context (Context | None): mlib 全体の名前と親子。Noneなら、それらを使う修正(上書き元の写し・呼び出し)はしない。
 
     Returns:
         str: 直した後のテキスト。構文が壊れる変更は捨てて、その手前までを返す。
     """
-    for step in (_fix_wording, *[text_rules.fix_concatenations] * 3, text_rules.fix_function_order):
+    index = context.index if context is not None else None
+    inheritance = context.inheritance if context is not None else None
+    steps = (
+        _fix_wording,
+        *[text_rules.fix_concatenations] * 3,
+        text_rules.fix_function_order,
+        lambda src: docstring_rules.fix(src, index, inheritance),
+        *[lambda src: code_rules.fix(src, index)] * 2,
+        _fix_wording,
+    )
+    for step in steps:
         fixed = step(Source(path, text))
         if fixed is None or fixed == text:
             continue
@@ -2237,11 +2012,49 @@ def format_text(path, text):
     return text
 
 
-def format_files(files):
+class Context:
+    """mlib 全体の名前(:class:`check_mlib_docstrings.PackageIndex`)と、クラスの親子をたどるもの。
+
+    Attributes:
+        index (PackageIndex): def・クラス・モジュール直下の名前と、名前ごとの出てくる数(``words``)。
+        inheritance (Inheritance): 上書き元の docstring を探すもの。
+    """
+
+    def __init__(self, index, inheritance):
+        self.index = index
+        self.inheritance = inheritance
+
+
+def build_context(root=PACKAGE_ROOT):
+    """mlib 全体を読んで :class:`Context` を作る。
+
+    使われていない名前(L125)を探すため、テストとツールの中の名前も数える。
+
+    Args:
+        root (Path): mlib のフォルダー。
+
+    Returns:
+        Context: 作ったもの。
+    """
+    files = [path for path in iter_files([root]) if path.suffix == ".py"]
+    sources = [load(path)[0] for path in files]
+    classes = collect_classes(root, files)
+    index = docstring_rules.PackageIndex(sources, classes)
+    words = collections.Counter()
+    for path in [*files, *(root / "__tests__").rglob("*.py"), *(root / "_tools").glob("*.py")]:
+        if "_output" in path.parts:
+            continue
+        words.update(re.findall(r"\w+", path.read_text(encoding="utf-8", errors="replace")))
+    index.words = words
+    return Context(index, docstring_rules.Inheritance(classes))
+
+
+def format_files(files, context=None):
     """ファイルを :func:`format_text` で直して書き込む。
 
     Args:
         files (Iterable[Path]): 対象のファイル。
+        context (Context | None): mlib 全体の名前と親子。
 
     Returns:
         list[Path]: 書き換えたファイル。
@@ -2249,7 +2062,7 @@ def format_files(files):
     changed = []
     for path in files:
         text, eol, bom = read_source(path)
-        fixed = format_text(path, text)
+        fixed = format_text(path, text, context)
         if fixed != text:
             write_source(path, fixed, eol, bom)
             changed.append(path)
@@ -2302,14 +2115,18 @@ def main(argv=None):
         return 0
     targets = [Path(p).resolve() for p in args.paths] if args.paths else [PACKAGE_ROOT]
     files = list(iter_files(targets))
+    context = build_context()
     if args.format:
-        changed = format_files(files)
+        changed = format_files(files, context)
+        if changed:
+            # 直したファイルの名前と親子を読み直してから検査する。
+            context = build_context()
         for path in changed:
             print(f"formatted: {relative(path)}")
     if args.check or args.format:
         violations = []
         for path in files:
-            violations.extend(check_source(load(path)[0]))
+            violations.extend(check_source(load(path)[0], context))
         if PACKAGE_ROOT in targets:
             # クラスの親をまたぐ検査は、mlib全体を読んだときだけ行う(一部のファイルでは親が見つからない)。
             violations.extend(check_package(PACKAGE_ROOT, files))

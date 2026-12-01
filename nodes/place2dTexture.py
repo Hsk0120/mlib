@@ -7,7 +7,14 @@ from .texture2d import Texture2d
 
 
 class Place2dTexture(ShadingDependNode):
-    """Mayaのplace2dTextureノードを扱うクラス。値の設定と接続はPlugで行う。"""
+    """Mayaのplace2dTextureノードを扱うクラス。値の設定と接続はPlugで行う。
+
+    Examples:
+        >>> import mlib
+        >>> place = mlib.createNode("place2dTexture")
+        >>> place.connectTexture(mlib.createNode("checker"))
+        >>> place.getPlug("repeatUV").set((4.0, 4.0))
+    """
 
     def connectTexture(self, texture, *, force=False, fast=False):
         """2Dテクスチャの配置に使う標準のアトリビュートを、テクスチャへ接続する。

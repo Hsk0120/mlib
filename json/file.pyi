@@ -12,6 +12,7 @@ import tempfile
 from pathlib import Path
 import maya.api.OpenMaya as om2
 import maya.cmds as cmds
+from ..util import _require_number
 from .codec import _decode, _encode
 import pathlib
 
@@ -91,6 +92,12 @@ class Header:
 
     ``_load`` が返す。書き出すときは ``_dump`` が
     今のシーンから作るので、自分で作る必要はない。
+
+    Examples:
+        >>> from mlib.json import Header
+        >>> header = Header("mlib.skinWeights", 1, fps=24.0)
+        >>> header.format
+        'mlib.skinWeights'
     """
     def __init__(self, format: str, version: int, *, mlib: str | None = ..., maya: str | None = ..., fps: float | None = ...) -> None:
         """ヘッダーの値を持たせる。
@@ -117,42 +124,34 @@ class Header:
         ...
     @property
     def format(self) -> str:
-        """形式名を返す。
+        """str: 形式名。
 
-        Returns:
-            str: ``"mlib.pose"`` など。
+        ``"mlib.pose"`` など。
         """
         ...
     @property
     def version(self) -> int:
-        """形式の版を返す。
-
-        Returns:
-            int: 版。
-        """
+        """int: 形式の版。"""
         ...
     @property
     def mlib(self) -> str | None:
-        """書き出したmlibの版を返す。
+        """str | None: 書き出したmlibの版。
 
-        Returns:
-            str | None: 版。不明ならNone。
+        版。不明ならNone。
         """
         ...
     @property
     def maya(self) -> str | None:
-        """書き出したMayaの版を返す。
+        """str | None: 書き出したMayaの版。
 
-        Returns:
-            str | None: 版。不明ならNone。
+        版。不明ならNone。
         """
         ...
     @property
     def fps(self) -> float:
-        """書き出したシーンのfpsを返す。
+        """float: 書き出したシーンのfps。
 
-        Returns:
-            float: 1秒あたりのフレーム数。
+        1秒あたりのフレーム数。
         """
         ...
     @classmethod

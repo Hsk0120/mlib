@@ -18,6 +18,11 @@ class Plugin(_VersionedItem):
     """名前で指すMayaのプラグイン(.mll/.py/.so)。作るときには、存在するかを確かめない。
 
     名前は、拡張子を除いたプラグインファイル名(``"matrixNodes"`` など)で指定する。
+
+    Examples:
+        >>> plugin = mlib.Plugin("matrixNodes")
+        >>> plugin.load(skipExisting=True)
+        >>> plugin.isLoaded()
     """
 
     _HIK_NODE_TYPES = frozenset(("HIKCharacterNode", "HIKSolverNode", "HIKRetargeterNode", "HIKControlSetNode", "HIKSkeletonGeneratorNode"))
@@ -50,7 +55,7 @@ class Plugin(_VersionedItem):
         Returns:
             str: 型名とプラグイン名を含む文字列。
         """
-        return f"Plugin({self._name!r})"
+        return f"{type(self).__name__}({self._name!r})"
 
     @classmethod
     def ensureNodePlugin(cls, nodeType):

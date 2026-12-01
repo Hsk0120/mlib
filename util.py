@@ -429,6 +429,26 @@ def _require_choice(value, name, choices):
     return value
 
 
+def _require_number(value, name):
+    """実数(boolを除く)かを確かめる。値はそのまま返す(intはintのまま)。
+
+    有限かも確かめてfloatにするときは :func:`_finite` を使う。
+
+    Args:
+        value (numbers.Real): 確かめる値。
+        name (str): 例外メッセージに使う引数名。
+
+    Returns:
+        numbers.Real: 確かめた値。
+
+    Raises:
+        TypeError: 実数以外(boolを含む)の場合。
+    """
+    if isinstance(value, bool) or not isinstance(value, numbers.Real):
+        raise TypeError(f"{name}は数値で指定してください: {type(value).__name__}")
+    return value
+
+
 def _finite(value, name):
     """有限な実数を検証し、floatへ変換する。
 
@@ -666,7 +686,8 @@ def mirrorArguments(axis, pivot):
     対応はx⇔YZ、y⇔XZ(``"ZX"`` も可)、z⇔XY。文字の順番と大文字・小文字は問わない。
 
     Args:
-        axis (str | int): ``"x"``・``"y"``・``"z"``、``"YZ"``・``"XZ"``・``"XY"``、または0/1/2。
+        axis (Literal["x", "y", "z", "X", "Y", "Z", "YZ", "ZY", "XZ", "ZX", "XY", "YX", "yz", "zy", "xz", "zx", "xy", "yx"] | int): 反転する軸 ``"x"``・``"y"``・``"z"``、ミラー面 ``"YZ"``・``"XZ"``・``"XY"``、または0/1/2。
+            ``"Yz"`` のように大文字・小文字を混ぜてもよい。
         pivot (Iterable[float]): ミラーの中心座標(3成分)。
 
     Returns:

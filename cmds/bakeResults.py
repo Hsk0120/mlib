@@ -9,7 +9,7 @@ import maya.cmds as cmds
 
 from ..core.object import Object
 from ..decorator import _pick_alias, undoChunk
-from ..util import _UNSET
+from ..util import _UNSET, _require_number
 
 #: ``**kwargs`` では受け付けないフラグ。``attribute`` は ``attributes``(短縮名 ``at``)で指定し、
 #: query・editは焼き込み専用のため受け付けない。
@@ -33,7 +33,7 @@ def bakeResults(nodes, *, attributes=_UNSET, at=_UNSET, time=_UNSET, t=_UNSET, s
 
     Args:
         nodes (Node | str | Sequence[Node | str]): 焼き込むノード、またはその並び。
-        attributes (str | Sequence[str] | None): 焼き込むアトリビュート名。``"translateX"``・``"tx"`` や、
+        attributes (str | Sequence[str] | None): 焼き込むアトリビュート名。例えば ``"translateX"``・``"tx"`` や、
             コンパウンドアトリビュートの ``"translate"`` も指定できる。
             NoneならMayaの既定(キー設定可能なもの)。既定はNone。
         at (str | Sequence[str] | None): attributesの短縮名(Mayaの ``attribute``)。attributesと同時には指定できない。
@@ -81,8 +81,7 @@ def bakeResults(nodes, *, attributes=_UNSET, at=_UNSET, time=_UNSET, t=_UNSET, s
     targets = [Node(Object._input_name(item)) for item in items]
     names = _attribute_names(attributes)
     start, end = Time.getRange() if time is None else _time_range(time)
-    if isinstance(sampleBy, bool) or not isinstance(sampleBy, numbers.Real):
-        raise TypeError("sampleByは数値で指定してください")
+    _require_number(sampleBy, "sampleBy")
     if not math.isfinite(sampleBy) or sampleBy <= 0:
         raise ValueError(f"sampleByは正の有限な数値で指定してください: {sampleBy}")
     flags = dict(kwargs, time=(start, end), sampleBy=sampleBy)

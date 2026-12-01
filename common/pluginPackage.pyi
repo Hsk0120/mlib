@@ -22,9 +22,17 @@ class PluginPackage:
     モジュール・プラグインと、必要な版を持つ。作るときはMayaへの問い合わせもロードもしない。
     tryLoadで、対象のMayaの版・入っている版・ロードの結果を順に判定する。
     ロードしたプラグインを自動でアンロードすることはしない。
+
+    Examples:
+        >>> import mlib
+        >>> package = mlib.PluginPackage("Bifrost", plugins=["bifrostGraph"], module="Bifrost", minimumVersion="2.7")
+        >>> if package.tryLoad(dialog=False) == mlib.LOADED:
+        ...     print(package.getVersion(loaded=True))
     """
     def __init__(self, name: str, *, plugins: Iterable[str | Plugin] = ..., module: str | Module | None = ..., versionPlugin: str | Plugin | None = ..., minimumVersion: Version | str | int | tuple[int, ...] | None = ..., minimumMaya: int | None = ..., installHint: str | None = ...) -> None:
-        """製品名・ロードするもの・必要な版を持つ。Mayaへは問い合わせない。
+        """製品名・ロードするもの・必要な版を持つ。
+
+        Mayaへは問い合わせない。
 
         Args:
             name (str): 通知に表示する製品名。
@@ -51,7 +59,9 @@ class PluginPackage:
         ...
     @staticmethod
     def showDialog(message: str, *, title: str = ...) -> None:
-        """警告のダイアログを表示する。GUIの無いバッチ・スタンドアロンでは何もしない。
+        """警告のダイアログを表示する。
+
+        GUIの無いバッチ・スタンドアロンでは何もしない。
 
         Args:
             message (str): 表示する文章。
@@ -66,42 +76,34 @@ class PluginPackage:
         ...
     @property
     def name(self) -> str:
-        """製品名を取得する。
-
-        Returns:
-            str: 製品名。
-        """
+        """str: 製品名。"""
         ...
     @property
     def plugins(self) -> list[Plugin]:
-        """ロードするプラグインを取得する。
+        """list[Plugin]: ロードするプラグイン。
 
-        Returns:
-            list[Plugin]: プラグイン。ロードする順に並ぶ。
+        プラグイン。ロードする順に並ぶ。
         """
         ...
     @property
     def module(self) -> Module | None:
-        """版を取得するモジュールを取得する。
+        """Module | None: 版を取得するモジュール。
 
-        Returns:
-            Module | None: モジュール。指定していない場合はNone。
+        指定していない場合はNone。
         """
         ...
     @property
     def minimumVersion(self) -> Version | None:
-        """必要な最小の版を取得する。
+        """Version | None: 必要な最小の版。
 
-        Returns:
-            Version | None: 最小の版。指定していない場合はNone。
+        最小の版。指定していない場合はNone。
         """
         ...
     @property
     def minimumMaya(self) -> int | None:
-        """対象とする最小のMayaの年を取得する。
+        """int | None: 対象とする最小のMayaの年。
 
-        Returns:
-            int | None: 年。指定していない場合はNone。
+        年。指定していない場合はNone。
         """
         ...
     def isMayaSupported(self) -> bool:
@@ -150,7 +152,9 @@ class PluginPackage:
         """
         ...
     def loadPlugins(self) -> list[Plugin]:
-        """すべてのプラグインをロードする。ロードできないものがあっても続ける。
+        """すべてのプラグインをロードする。
+
+        ロードできないものがあっても続ける。
 
         Returns:
             list[Plugin]: ロードに失敗したプラグイン。失敗するたびに警告を出す。

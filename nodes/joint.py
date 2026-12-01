@@ -13,7 +13,7 @@ from ..core.nodeEdit import check_deletion, delete_nodes
 from ..decorator import _edit_context, _pick_alias, _require_bool, undoChunk
 from ..maths import EulerRotate, Scale, Vector
 from ..plugs.plug import Plugs
-from ..util import _MIRROR_AXIS_CHOICES, _MIRROR_PLANES, _UNSET, _angle_unit, _mirror_axis, _world_space
+from ..util import _MIRROR_AXIS_CHOICES, _MIRROR_PLANES, _UNSET, _angle_unit, _finite, _mirror_axis, _world_space
 from .node import Node, Nodes, _writable_plug
 from .transform import Transform, _closest_euler
 
@@ -170,6 +170,13 @@ class Joint(Transform):
     - segmentScaleCompensate(SSC)の切り替え
     - inverseScaleの接続
     - 姿勢を保ったままの回転の移し替え(jointOrientとrotateの間)
+
+    Examples:
+        >>> import mlib
+        >>> joint = mlib.getNode("arm_L_jnt")
+        >>> joint.orient("xyz", secondaryAxisOrient="yup")
+        >>> joint.setRadius(2.0)
+        >>> joint.mirror("YZ", searchReplace=("_L_", "_R_"))
     """
 
     def getSegmentScaleCompensate(self):
@@ -229,7 +236,7 @@ class Joint(Transform):
             value (Sequence[float] | EulerRotate): XYZの角度。EulerRotateの代わりに、元になっているOpenMayaの型も
                 受け付ける。EulerRotateは自分の単位(rad)を持つので、unitに関係なく換算しない。回転順がXYZで
                 ない場合は、同じ回転になるXYZの値へ直して書く。
-            unit (str): 3つの数値の角度の単位。``"deg"`` は度、``"rad"`` はラジアン。既定は ``"deg"``。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"]): 3つの数値の角度の単位。``"deg"`` は度、``"rad"`` はラジアン。既定は ``"deg"``。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、値が有限かと、書き込めるか(ロック・入力の接続が無いか)。
 
@@ -290,8 +297,9 @@ class Joint(Transform):
             return Plugs._from_plugs(plugs)
 
     def freezeRotate(self, *, toRotate=False):
-        """rotateをjointOrientへ移して0にする。``toRotate=True`` なら逆に、jointOrientをrotateへ移して0にする。
+        """rotateをjointOrientへ移して0にする。
 
+        ``toRotate=True`` なら逆に、jointOrientをrotateへ移して0にする。
         見た目の姿勢は変わらない。XYZの数値をそのまま足すのではなく、回転として合成する。
         rotateAxis・rotateOrder・移動・スケールはそのまま残る。
         今のフレームだけを処理し、アニメーションはベイクしない。ウェイト・bindPreMatrix・バインドポーズは変えない。
@@ -379,11 +387,9 @@ class Joint(Transform):
         fast引数は無い(向きの計算はMaya標準のcmds.jointに任せるため)。Undoが有効なら、1回のUndoで戻せる。
 
         Args:
-            orientation (str): 子のジョイントへ向ける主軸・副軸・第3軸の順。既定は ``"xyz"``。
-                ``"xyz"``・``"yzx"``・``"zxy"``・``"zyx"``・``"yxz"``・``"xzy"`` のどれか。
-                ``"none"`` ならjointOrientを0にする。
-            secondaryAxisOrient (str): 副軸を向けるワールドの軸。既定は ``"yup"``。
-                ``"xup"``・``"xdown"``・``"yup"``・``"ydown"``・``"zup"``・``"zdown"`` のどれか。
+            orientation (Literal["xyz", "yzx", "zxy", "zyx", "yxz", "xzy", "none"]): 子のジョイントへ向ける主軸・副軸・第3軸の順。
+                ``"none"`` ならjointOrientを0にする。既定は ``"xyz"``。
+            secondaryAxisOrient (Literal["xup", "xdown", "yup", "ydown", "zup", "zdown"]): 副軸を向けるワールドの軸。既定は ``"yup"``。
             children (bool): Trueなら子孫のジョイントも同じやり方で処理する。Falseなら自身だけ。既定はTrue。
             zeroScaleOrient (bool): TrueならscaleOrientを0にする。既定はTrue。
 
@@ -410,11 +416,12 @@ class Joint(Transform):
         fast引数は無い(OpenMayaに同じ機能が無いため)。Undoが有効なら、1回のUndoで戻せる。
 
         Args:
-            plane (str | int): ミラーの面。既定は ``"YZ"``。反転する軸でも指定できる
+            plane (Literal["x", "y", "z", "X", "Y", "Z", "YZ", "ZY", "XZ", "ZX", "XY", "YX", "yz", "zy", "xz", "zx", "xy", "yx"] | int): ミラーの面。既定は ``"YZ"``。反転する軸でも指定できる
                 (ほかの ``mirror`` の ``axis`` と同じ書き方)。
 
                 - 面: ``"YZ"`` (X方向に左右反転)・``"XZ"``・``"XY"``
-                - 軸: ``"x"``・``"y"``・``"z"`` (xはYZ、yはXZ、zはXYと同じ。文字の順や大文字・小文字は問わない)
+                - 軸: ``"x"``・``"y"``・``"z"`` (xはYZ、yはXZ、zはXYと同じ。文字の順や大文字・小文字は問わず、
+                  ``"Yz"`` のように混ぜてもよい)
                 - 番号: 0・1・2
 
             behavior (bool): Trueなら ``mirrorBehavior`` でミラーする。既定はTrue。
@@ -450,7 +457,7 @@ class Joint(Transform):
         if searchReplace is not None:
             if (
                 isinstance(searchReplace, str)
-                or not isinstance(searchReplace, (tuple, list))
+                or not isinstance(searchReplace, (list, tuple))
                 or len(searchReplace) != 2
                 or not all(isinstance(item, str) for item in searchReplace)
             ):
@@ -572,13 +579,8 @@ class Joint(Transform):
             RuntimeError: Mayaが変更を拒否した場合。
         """
         with _edit_context("mlibJointSetRadius", fast):
-            # この処理でだけ使うため、mlibの読み込み時間に含めない。
-            import numbers
-
-            if isinstance(value, bool) or not isinstance(value, numbers.Real):
-                raise TypeError("radiusは数値で指定してください")
-            value = float(value)
-            if not math.isfinite(value) or value < 0:
+            value = _finite(value, "radius")
+            if value < 0:
                 raise ValueError("radiusは0以上の有限な数値で指定してください")
             self.getPlug("radius").set(value, fast=fast, check=check)
 
@@ -610,7 +612,7 @@ class Joint(Transform):
             value (Sequence[float] | EulerRotate | None): XYZの角度。Noneなら今のrotateを使う。EulerRotateの代わりに、
                 元になっているOpenMayaの型も受け付ける。EulerRotateは自分の単位(rad)を持つので、unitに関係なく
                 換算しない。回転順序がノードのrotateOrderと違う場合は、同じ回転になる値へ直して書く。既定はNone。
-            unit (str): 3つの数値の角度の単位。``"deg"`` は度、``"rad"`` はラジアン。既定は ``"deg"``。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"]): 3つの数値の角度の単位。``"deg"`` は度、``"rad"`` はラジアン。既定は ``"deg"``。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
@@ -1049,9 +1051,8 @@ class Joint(Transform):
             RuntimeError: 自身が無効な場合。
         """
         if distance is not None:
-            if isinstance(distance, bool) or not isinstance(distance, (int, float)):
-                raise TypeError(f"distanceは数値かNoneで指定してください: {type(distance).__name__}")
-            if not math.isfinite(distance) or distance <= 0:
+            distance = _finite(distance, "distance")
+            if distance <= 0:
                 raise ValueError(f"distanceは正の有限な数値で指定してください: {distance}")
         self._require_valid("ポールの位置の取得")
         chain = [self]
@@ -1242,7 +1243,14 @@ class Joint(Transform):
 
 
 class Joints(Nodes):
-    """Jointのオブジェクトをまとめて持つコレクション。型や重なりの扱いはNodesと同じ。"""
+    """Jointのオブジェクトをまとめて持つコレクション。型や重なりの扱いはNodesと同じ。
+
+    Examples:
+        >>> import mlib
+        >>> joints = mlib.ls(type="joint")
+        >>> joints.setRadius(0.5)
+        >>> joints.orient("xyz", secondaryAxisOrient="yup", children=False)
+    """
 
     item_class = Joint
     _items: List[Joint]

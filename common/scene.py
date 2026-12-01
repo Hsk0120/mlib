@@ -122,6 +122,9 @@ class Scene(type(Path())):
         Args:
             force (bool): Trueなら、保存していない変更を破棄する。既定はFalse。
 
+        Returns:
+            None: 値を返さない。
+
         Raises:
             TypeError: forceがboolでない場合。
             RuntimeError: 保存していない変更があり、forceがFalseの場合。
@@ -145,6 +148,9 @@ class Scene(type(Path())):
         Args:
             force (bool): Trueなら、保存していない変更を破棄する。既定はFalse。
 
+        Returns:
+            None: 値を返さない。
+
         Raises:
             TypeError: forceがboolでない場合。
             OSError: ファイルが無い場合(``FileNotFoundError``)。
@@ -157,13 +163,17 @@ class Scene(type(Path())):
         _file_without_prompt(str(path), open=True, force=True)
 
     def save(self, *, force=False):
-        """今のシーンを、このファイルへ保存する。今のシーンの名前もこのファイルにする。
+        """今のシーンを、このファイルへ保存する。
 
+        今のシーンの名前もこのファイルにする。
         形式は拡張子で決める(``.ma`` はmayaAscii、``.mb`` はmayaBinary)。
 
         Args:
             force (bool): Trueなら、今のシーンとは別のファイルがすでにあっても上書きする。
                 今のシーンと同じファイルへの保存は、forceに関係なく上書きする。既定はFalse。
+
+        Returns:
+            None: 値を返さない。
 
         Raises:
             TypeError: forceがboolでない場合。
@@ -221,8 +231,9 @@ class Scene(type(Path())):
         return createReference(self, namespace=namespace)
 
     def export(self, nodes=None, *, force=False):
-        """今のシーンを、このファイルへ書き出す。今のシーンの名前は変えない。
+        """今のシーンを、このファイルへ書き出す。
 
+        今のシーンの名前は変えない。
         形式は拡張子で決める(``.ma`` はmayaAscii、``.mb`` はmayaBinary)。
 
         Args:
@@ -230,6 +241,9 @@ class Scene(type(Path())):
                 ノードを指定したときは、その選択で書き出し(``exportSelected``)、終わったら選択を元に戻す。
                 並びは、Nodeだけか名前だけにする(``Nodes`` と同じく、混ぜるとTypeError)。既定はNone。
             force (bool): Trueなら、ファイルがすでにあっても上書きする。既定はFalse。
+
+        Returns:
+            None: 値を返さない。
 
         Raises:
             TypeError: nodesが対応しない型の場合、Nodeと名前が混ざっている場合、またはforceがboolでない場合。

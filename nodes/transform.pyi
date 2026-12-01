@@ -19,7 +19,7 @@ from ..decorator import _edit_context, _merge_flags, _pick_alias, _require_bool,
 from ..maths import EulerRotate, Matrix, Quaternion, Scale, Shear, Transformation, Translate, Vector
 from ..maths.eulerRotate import orderIndex
 from ..plugs.plug import Plug
-from ..util import _UNSET, _angle_unit, _color_value, _finite, _finite_vector, _from_radians, _to_radians, _world_space, mirrorArguments
+from ..util import _UNSET, _angle_unit, _color_value, _finite, _finite_vector, _from_radians, _require_number, _to_radians, _world_space, mirrorArguments
 from .dagNode import DagNode, _require_index
 from .node import Node, Nodes
 from typing import Iterable, Literal, Sequence
@@ -281,6 +281,13 @@ class Transform(DagNode):
     - 通常の変更はmaya.cmdsで行い、Undoに記録する。fastがあるメソッドでは、OpenMayaで直接書き換える。
     - safeを持つ設定のメソッドは、書き込めない成分をそのまま残す。ただし、目標の値と一致することや、
       全体を元に戻すことは保証しない。
+
+    Examples:
+        >>> import mlib
+        >>> node = mlib.getNode("pCube1")
+        >>> node.setTranslation((0.0, 5.0, 0.0), worldSpace=True)
+        >>> rotate = node.getRotate(worldSpace=False)
+        >>> node.addConstraint(mlib.getNode("locator1"), type="parent", maintainOffset=True)
     """
     def addConstraint(self, sources: Node | str | Plug | Component | Components | om2.MObject | om2.MDagPath | om2.MPlug | Iterable, *, type: str = ..., typ: str = ..., maintainOffset: bool = ..., mo: bool = ..., createCache: Sequence[float] = ..., cc: Sequence[float] = ..., decompRotationToChild: bool = ..., dr: bool = ..., deleteCache: bool = ..., dc: bool = ..., edit: bool = ..., e: bool = ..., layer: str = ..., l: str = ..., name: str = ..., n: str = ..., query: bool = ..., q: bool = ..., remove: bool = ..., rm: bool = ..., skipRotate: str | Sequence[str] = ..., sr: str | Sequence[str] = ..., skipTranslate: str | Sequence[str] = ..., st: str | Sequence[str] = ..., targetList: bool = ..., tl: bool = ..., weight: float = ..., w: float = ..., weightAliasList: bool = ..., wal: bool = ..., offset: Sequence[float] = ..., o: Sequence[float] = ..., skip: str | Sequence[str] = ..., sk: str | Sequence[str] = ..., scaleCompensate: bool = ..., sc: bool = ..., aimVector: Sequence[float] = ..., aim: Sequence[float] = ..., upVector: Sequence[float] = ..., u: Sequence[float] = ..., worldUpObject: Node | Plug | Component | str | om2.MObject | om2.MDagPath | om2.MPlug = ..., wuo: Node | Plug | Component | str | om2.MObject | om2.MDagPath | om2.MPlug = ..., worldUpType: str = ..., wut: str = ..., worldUpVector: Sequence[float] = ..., wu: Sequence[float] = ..., **kwargs) -> Constraint:
         """指定したターゲットで自身を動かすコンストレイントを作る。
@@ -422,7 +429,7 @@ class Transform(DagNode):
             NotImplementedError: 対応していないShapeの場合、またはfastで書き換えられる条件に合わない場合。
         """
         ...
-    def mirrorGeometry(self, axis: str | int = ..., worldSpace: bool = ..., *, pivot: Iterable[float] = ..., indices: Iterable[int] | None = ..., fast: bool = ..., check: bool = ..., ws: bool = ...) -> None:
+    def mirrorGeometry(self, axis: Literal["x", "y", "z", "X", "Y", "Z", "YZ", "ZY", "XZ", "ZX", "XY", "YX", "yz", "zy", "xz", "zx", "xy", "yx"] | int = ..., worldSpace: bool = ..., *, pivot: Iterable[float] = ..., indices: Iterable[int] | None = ..., fast: bool = ..., check: bool = ..., ws: bool = ...) -> None:
         """直下のShape(MeshとNurbsCurve。中間オブジェクトを除く)の頂点やCVを、中心pivotに対して反転する。
 
         処理は各Shapeの ``Mesh.mirror()``・``NurbsCurve.mirror()`` と同じ。
@@ -434,7 +441,8 @@ class Transform(DagNode):
         形状を共有しているインスタンスでは、すべてのインスタンスに影響する。
 
         Args:
-            axis (str | int): 反転の指定。反転する軸 ``"x"``・``"y"``・``"z"``、ミラー面 ``"YZ"``・``"XZ"``・``"XY"``、
+            axis (Literal["x", "y", "z", "X", "Y", "Z", "YZ", "ZY", "XZ", "ZX", "XY", "YX", "yz", "zy", "xz", "zx", "xy", "yx"] | int): 反転の指定。
+                反転する軸 ``"x"``・``"y"``・``"z"``、ミラー面 ``"YZ"``・``"XZ"``・``"XY"``、
                 または0・1・2で指定する。xはYZ、yはXZ、zはXYと同じ。文字の順番と大文字・小文字は問わない。既定は ``"x"``。
             worldSpace (bool): Trueならワールド空間、Falseなら各Shapeのオブジェクト空間で反転する。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
@@ -490,8 +498,9 @@ class Transform(DagNode):
         """
         ...
     def setPivot(self, value: Iterable[float], worldSpace: bool = ..., *, kind: str = ..., pivotTranslate: bool = ..., preserve: bool = ..., fast: bool = ..., check: bool = ..., ws: bool = ...) -> None:
-        """ピボットを動かす。既定ではノードの姿勢を保つ。
+        """ピボットを動かす。
 
+        既定ではノードの姿勢を保つ。
         ``pivotTranslate=True`` なら、ピボットの位置ではなく、姿勢の補正値(rotatePivotTranslate・scalePivotTranslate)だけを
         書き換える。ピボットの位置・translate・rotate・scaleは変えないので、ノードの姿勢が変わることがある。
         ワールド空間でも、ほかのピボットの補正を含まない独立したベクトルを指定する。
@@ -797,7 +806,9 @@ class Transform(DagNode):
     def getShape(self, *, index: int = ..., intermediates: bool = ..., all: Literal[False] = ...) -> Shape | None: ...
     @overload
     def getShape(self, *, index: int = ..., intermediates: bool = ..., all: bool = ...) -> Shape | Nodes[Shape] | None:
-        """指定した番号のShapeを取得する。``all=True`` なら直下のShapeすべてを取得する。
+        """指定した番号のShapeを取得する。
+
+        ``all=True`` なら直下のShapeすべてを取得する。
 
         Args:
             index (int): Shapeの番号(0始まり)。既定は0。負の数は範囲外として扱う(後ろから数えない)。
@@ -853,8 +864,9 @@ class Transform(DagNode):
         """
         ...
     def matchTransform(self, target: Transform | str | om2.MObject | om2.MDagPath, *, position: bool = ..., rotation: bool = ..., scale: bool = ..., pivots: bool = ...) -> None:
-        """自身の位置・回転・スケールなどを、指定したTransformに合わせる。選択されているものは使わない。
+        """自身の位置・回転・スケールなどを、指定したTransformに合わせる。
 
+        選択されているものは使わない。
         空間・joint・ピボットの扱いは、maya.cmds.matchTransformと同じ。Undoが有効なら、1つのチャンクに記録する。
         fast引数は持たない。シアーが一致することや、マトリクス全体が同じになることは保証しない。
 
@@ -876,7 +888,7 @@ class Transform(DagNode):
                 (ValueErrorの派生クラス)。
         """
         ...
-    def mirrorTransform(self, axis: str | int = ..., worldSpace: bool = ..., *, pivot: Iterable[float] = ..., fast: bool = ..., check: bool = ..., ws: bool = ...) -> None:
+    def mirrorTransform(self, axis: Literal["x", "y", "z", "X", "Y", "Z", "YZ", "ZY", "XZ", "ZX", "XY", "YX", "yz", "zy", "xz", "zx", "xy", "yx"] | int = ..., worldSpace: bool = ..., *, pivot: Iterable[float] = ..., fast: bool = ..., check: bool = ..., ws: bool = ...) -> None:
         """位置と向きを、指定した空間でビヘイビアミラーする。
 
         回転の決まりはMatrix.mirrorと同じ。マイナスのスケールで形状を反転するのとは違う。
@@ -886,7 +898,8 @@ class Transform(DagNode):
           ローカルのスケールとシアーが変わることがある。
 
         Args:
-            axis (str | int): 反転の指定。反転する軸 ``"x"``・``"y"``・``"z"``、ミラー面 ``"YZ"``・``"XZ"``・``"XY"``、
+            axis (Literal["x", "y", "z", "X", "Y", "Z", "YZ", "ZY", "XZ", "ZX", "XY", "YX", "yz", "zy", "xz", "zx", "xy", "yx"] | int): 反転の指定。
+                反転する軸 ``"x"``・``"y"``・``"z"``、ミラー面 ``"YZ"``・``"XZ"``・``"XY"``、
                 または0・1・2で指定する。xはYZ、yはXZ、zはXYと同じ。文字の順番と大文字・小文字は問わない。既定は ``"x"``。
             worldSpace (bool): Trueならワールド空間、Falseならローカル空間で反転する。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
@@ -1013,8 +1026,9 @@ class Transform(DagNode):
         """
         ...
     def getTranslation(self, worldSpace: bool = ..., *, at: int = ..., ws: bool = ...) -> Translate:
-        """基準の位置を取得する。既定は回転ピボットの位置。
+        """基準の位置を取得する。
 
+        既定は回転ピボットの位置。
         既定の ``at=2`` は回転ピボットの位置で、MayaのLocal Axisの表示やコンストレイントが、ノードの位置として
         使う基準になる。translateチャンネルの値ではない。translateチャンネルの値は
         ``node.t.get()`` (または ``node.getPlug("translate").get()``)で取得する。
@@ -1036,8 +1050,9 @@ class Transform(DagNode):
         """
         ...
     def setTranslation(self, value: Iterable[float], worldSpace: bool = ..., *, at: int = ..., relative: bool = ..., get: bool = ..., fast: bool = ..., check: bool = ..., safe: bool = ..., ws: bool = ...) -> Translate | None:
-        """指定した基準の位置へ動かす。ピボットと回転は変えない。
+        """指定した基準の位置へ動かす。
 
+        ピボットと回転は変えない。
         既定の ``at=2`` では、回転ピボットの位置(MayaのLocal Axisの表示やコンストレイントが、ノードの位置として
         使う基準)がvalueに合うように、translateを書き換える。translateチャンネルへ値をそのまま書くときは、
         ``node.t.set((x, y, z))`` を使う。
@@ -1108,8 +1123,10 @@ class Transform(DagNode):
                 どれかのスケールの軸の長さが1e-10以下の場合も含む(Mayaはscaleの0を1e-12として計算する)。
         """
         ...
-    def setRotate(self, value: Iterable[float] | EulerRotate | Quaternion, worldSpace: bool = ..., *, relative: bool = ..., get: bool = ..., unit: str = ..., fast: bool = ..., check: bool = ..., safe: bool = ..., ws: bool = ...) -> EulerRotate | None:
-        """指定した空間での回転を設定する。書き込むrotateには、今の値にいちばん近い同じ回転の解を使う。
+    def setRotate(self, value: Iterable[float] | EulerRotate | Quaternion, worldSpace: bool = ..., *, relative: bool = ..., get: bool = ..., unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] = ..., fast: bool = ..., check: bool = ..., safe: bool = ..., ws: bool = ...) -> EulerRotate | None:
+        """指定した空間での回転を設定する。
+
+        書き込むrotateには、今の値にいちばん近い同じ回転の解を使う。
 
         - 3つの数値は、ノードのrotateOrderの順に読む。EulerRotateは、値そのものが持つ回転順序を使う。
         - rotateAxisと、Jointの場合はjointOrientを保ち、マトリクスを通してチャンネルの値を計算する。
@@ -1128,7 +1145,7 @@ class Transform(DagNode):
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             relative (bool): Trueなら、今の向きからvalueだけ回す。既定はFalse。
             get (bool): Trueなら書き込まずに、設定する予定のローカルのrotateの値を返す。既定はFalse。
-            unit (str): 3つの数値の角度の単位。既定の ``"deg"`` は度、``"rad"`` は
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"]): 3つの数値の角度の単位。既定の ``"deg"`` は度、``"rad"`` は
                 ラジアン(``"degree"``・``"radians"`` などの別名も使える)。EulerRotate・Quaternionは自分の
                 単位(rad)を持つので、unitに関係なく換算しない。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
@@ -1165,7 +1182,9 @@ class Transform(DagNode):
         """
         ...
     def setRotateOrder(self, order: str | int, *, preserve: bool, fast: bool = ..., check: bool = ...) -> None:
-        """回転順序(``rotateOrder``)を変える。既定では、見た目の向きが変わらないように ``rotate`` も変える。
+        """回転順序(``rotateOrder``)を変える。
+
+        既定では、見た目の向きが変わらないように ``rotate`` も変える。
 
         - ``preserve=True``: ``cmds.xform(rotateOrder=..., preserve=True)`` と同じ。新しい回転順序で同じ向きに
           なる ``rotate`` を書き込む(アニメーションのキーは変えない)。
@@ -1288,7 +1307,9 @@ class Transform(DagNode):
         """
         ...
     def getQuaternion(self, worldSpace: bool = ..., *, rotateAxis: bool = ..., rotate: bool = ..., jointOrient: bool = ..., ws: bool = ...) -> Quaternion:
-        """選んだ回転の成分を合わせた回転を、クォータニオンで取得する。既定ではrotateAxisを含めない。
+        """選んだ回転の成分を合わせた回転を、クォータニオンで取得する。
+
+        既定ではrotateAxisを含めない。
 
         - ローカル空間では、rotateAxis・rotate・(Jointの)jointOrientの順に、選んだ回転を合成する。
         - ワールド空間では、このオブジェクトが持つDAGパスのマトリクスから求め、含めない回転の成分を取り除く。
@@ -1487,7 +1508,7 @@ class Transform(DagNode):
             RuntimeError: ノードが無効な場合。
         """
         ...
-    def getLimits(self, *, unit: str = ...) -> dict[str, tuple[float | None, float | None]]:
+    def getLimits(self, *, unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] = ...) -> dict[str, tuple[float | None, float | None]]:
         """移動・回転・スケールの制限を、:meth:`setLimits` と同じ形の辞書で取得する。
 
         9つのチャンネル(``translateX``〜``scaleZ``)すべてについて ``(最小, 最大)`` を返す。制限が無効な側は ``None`` になる。
@@ -1495,7 +1516,7 @@ class Transform(DagNode):
         距離はcm、角度は ``unit`` の単位(既定は度)。UIの単位には左右されない。
 
         Args:
-            unit (str): 回転の数値の単位。既定の ``"deg"`` は度、``"rad"`` はラジアン(別名も使える)。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"]): 回転の数値の単位。既定の ``"deg"`` は度、``"rad"`` はラジアン(別名も使える)。
 
         Returns:
             dict[str, tuple[float | None, float | None]]: チャンネルの名前ごとの ``(最小, 最大)``。
@@ -1511,7 +1532,7 @@ class Transform(DagNode):
             (-45.0, 90.0)
         """
         ...
-    def setLimits(self, *, unit: str = ..., **limits: tuple[float | None, float | None] | None) -> None:
+    def setLimits(self, *, unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] = ..., **limits: tuple[float | None, float | None] | None) -> None:
         """移動・回転・スケールの制限を、``cmds.transformLimits`` で設定する。
 
         ``setLimits(translateX=(0, 10), rotateZ=(-45, 90), scaleY=(None, 2))`` のように、チャンネルの名前
@@ -1526,7 +1547,7 @@ class Transform(DagNode):
         OpenMayaで制限のアトリビュートを書いても速くならないため、fast引数は持たない。
 
         Args:
-            unit (str): 回転の数値の単位。既定の ``"deg"`` は度、``"rad"`` はラジアン(別名も使える)。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"]): 回転の数値の単位。既定の ``"deg"`` は度、``"rad"`` はラジアン(別名も使える)。
             **limits (tuple[float | None, float | None] | None): チャンネルの名前ごとの ``(最小, 最大)``。
 
         Returns:

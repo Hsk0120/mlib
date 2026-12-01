@@ -8,7 +8,7 @@ import maya.cmds as cmds
 from ..core import geometryEdit
 from ..core.shapeBuild import finish_shape, require_name, resolve_parent
 from ..decorator import _pick_alias, _require_bool, nativeUnits, preservedSelection, undoTransaction
-from ..util import _UNSET
+from ..util import _UNSET, _require_number
 
 
 def createCurve(points, *, degree=_UNSET, d=_UNSET, closed=False, knots=None, name=_UNSET, n=_UNSET, parent=None):
@@ -112,8 +112,8 @@ def _knot_list(knots, expected_count):
         items = list(knots)
     except TypeError:
         raise TypeError("knotsは数値の並びで指定してください") from None
-    if any(isinstance(value, bool) or not isinstance(value, (int, float)) for value in items):
-        raise TypeError("knotsの要素は数値で指定してください")
+    for value in items:
+        _require_number(value, "knots")
     values = [float(value) for value in items]
     if len(values) != expected_count:
         raise ValueError(f"knotsは{expected_count}個の値(CVの数 + degree - 1)で指定してください: {len(values)}個")

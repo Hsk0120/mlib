@@ -59,7 +59,7 @@ def _expect_rest_rotate(case, call):
         expected = [om2.MAngle(item).asDegrees() for item in (value.x, value.y, value.z)]
     else:
         expected = list(value)
-        if call.kwargs.get("unit") == "rad":
+        if call.kwargs.get("unit") in ("rad", "radian", "radians"):
             expected = [om2.MAngle(item).asDegrees() for item in expected]
     actual = cmds.getAttr(call.target.getName(full=True) + ".restRotate")[0]
     case.assertSequenceAlmostEqual(actual, expected, places=4)

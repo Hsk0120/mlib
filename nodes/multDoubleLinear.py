@@ -9,6 +9,13 @@ class MultDoubleLinear(Node):
     専用のメソッドは持たない。入力・出力・演算の種類などは、アトリビュート(Plug)で読み書きする
     (``node.getPlug("input1").set(...)``・``plug.connect(...)``・``node.getPlug("output").get()``。
     enumは ``Plug.getEnumNames(current=True)`` と、Mayaのフィールド名を渡す ``Plug.set("Divide")`` で名前でも扱える)。
+
+    Examples:
+        >>> import mlib
+        >>> multiply = mlib.createNode("multDoubleLinear")
+        >>> multiply.getPlug("input1").connect(mlib.getNode("pCube1").getPlug("translateX"))
+        >>> multiply.getPlug("input2").set(2.0)
+        >>> multiply.getPlug("output").get()
     """
 
 

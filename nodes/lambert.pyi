@@ -11,4 +11,10 @@ _SurfaceBase: Any
 
 
 class Lambert(ShadingDependNode if TYPE_CHECKING else _SurfaceBase):
-    """Mayaのlambertノードを表すクラス。値の設定や接続はPlugで行う。"""
+    """Mayaのlambertノードを表すクラス。値の設定や接続はPlugで行う。
+
+    Examples:
+        >>> shader = mlib.createNode("lambert", name="body_MAT")
+        >>> shader.getPlug("color").set((0.8, 0.6, 0.5))
+        >>> shader.getPlug("transparency").get()
+    """

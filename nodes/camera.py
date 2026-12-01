@@ -23,6 +23,13 @@ class Camera(Shape):
 
     手動クリップ設定の照会は ``getPlug("bestFitClippingPlanes").get()`` を使う。
     これはMFnCamera.isClippingPlanesの取得値に対応する。似た名前のclippingPlanesは未使用のアトリビュート。
+
+    Examples:
+        >>> import mlib
+        >>> camera = mlib.getNode("perspShape")
+        >>> eye = camera.getPoint(worldSpace=True)
+        >>> camera.setPoint((0.0, 0.0, 0.0), worldSpace=True, kind="centerOfInterest")
+        >>> camera.getFieldOfView()
     """
 
     def mfn(self):
@@ -49,7 +56,7 @@ class Camera(Shape):
             up (Iterable[float]): 視線と平行でない上方向。
             fieldOfView (float): 水平画角。0より大きく180度未満。
             aspectRatio (float): 正の横幅/高さ比。
-            unit (str): 画角の単位。既定deg。radも指定できる。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"]): 画角の単位。既定deg。radも指定できる。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、カメラと親Transformのアトリビュートが書き込めるか(ロック・入力の接続が無いか)。
 
@@ -151,8 +158,9 @@ class Camera(Shape):
         cmds.camera(self._full_name(), edit=True, verticalLock=state)
 
     def getFieldOfView(self, *, viewportSize=None, unit="deg"):
-        """水平と垂直の画角を取得する。``viewportSize`` を渡すと、その表示の幅と高さに対応する画角を取得する。
+        """水平と垂直の画角を取得する。
 
+        ``viewportSize`` を渡すと、その表示の幅と高さに対応する画角を取得する。
         既定では ``MFnCamera.horizontalFieldOfView``・``verticalFieldOfView`` の値を返す。
         画角は、焦点距離とフィルムバック(``horizontalFilmAperture``・``verticalFilmAperture``)から次の式で求まる。
         Mayaは1mmを0.03937インチとして換算する。
@@ -164,7 +172,7 @@ class Camera(Shape):
 
         Args:
             viewportSize (tuple[int, int] | None): 表示の(幅, 高さ)。どちらも正の整数。Noneならカメラ自身の画角。既定はNone。
-            unit (str): 戻り値の角度の単位。``"deg"`` は度、``"rad"`` はラジアン。既定は ``"deg"``。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"]): 戻り値の角度の単位。``"deg"`` は度、``"rad"`` はラジアン。既定は ``"deg"``。
                 ``"degree"`` などの別名も使える。
 
         Returns:
@@ -202,7 +210,7 @@ class Camera(Shape):
         Args:
             angle (float): 0より大きく180度未満の画角。
             vertical (bool): Trueなら垂直、Falseなら水平の画角。既定はFalse。
-            unit (str): angleの単位。"deg"または"rad"。既定"deg"。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"]): angleの単位。"deg"または"rad"。既定"deg"。
 
         Returns:
             None: 値を返さない。
@@ -253,14 +261,15 @@ class Camera(Shape):
         cmds.camera(self._full_name(), edit=True, **{flag: om2.MDistance(value).asUnits(om2.MDistance.uiUnit())})
 
     def getPoint(self, worldSpace=_UNSET, *, kind="eye", ws=_UNSET):
-        """カメラの位置(視点)を取得する。``kind="centerOfInterest"`` なら、注視点を取得する。
+        """カメラの位置(視点)を取得する。
 
+        ``kind="centerOfInterest"`` なら、注視点を取得する。
         ``MFnCamera.eyePoint``・``centerOfInterestPoint`` の値を返す。
 
         Args:
             worldSpace (bool): Trueならワールド空間、Falseならローカル(オブジェクト)空間で取得する。省けない(worldSpaceかwsのどちらかを指定する)。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
-            kind (str): 取得する点。``"eye"`` はカメラの位置、``"centerOfInterest"`` は注視点。既定は ``"eye"``。
+            kind (Literal["eye", "centerOfInterest"]): 取得する点。``"eye"`` はカメラの位置、``"centerOfInterest"`` は注視点。既定は ``"eye"``。
 
         Returns:
             Vector: 位置(cm)。
@@ -277,7 +286,9 @@ class Camera(Shape):
         return _vectors_of_points([fn.eyePoint(space) if kind == "eye" else fn.centerOfInterestPoint(space)])[0]
 
     def setPoint(self, point, worldSpace=_UNSET, *, kind="eye", fast=False, check=False, ws=_UNSET):
-        """カメラの位置(視点)を変更する。``kind="centerOfInterest"`` なら、視点を保ちながら注視点を変更する。
+        """カメラの位置(視点)を変更する。
+
+        ``kind="centerOfInterest"`` なら、視点を保ちながら注視点を変更する。
 
         - ``"eye"``: ``MFnCamera.setEyePoint`` で、注視点を保ったままカメラを動かす(カメラは注視点を向き続けるので、向きは変わる)。
         - ``"centerOfInterest"``: ``MFnCamera.setCenterOfInterestPoint`` で、カメラの向きとcenterOfInterestを更新する。
@@ -289,7 +300,7 @@ class Camera(Shape):
             point (Iterable[float]): XYZ座標(cm)。注視点は、視点と異なる位置。
             worldSpace (bool): Trueならワールド空間、Falseならカメラ空間。省けない(worldSpaceかwsのどちらかを指定する)。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
-            kind (str): 変更する点。``"eye"`` はカメラの位置、``"centerOfInterest"`` は注視点。既定は ``"eye"``。
+            kind (Literal["eye", "centerOfInterest"]): 変更する点。``"eye"`` はカメラの位置、``"centerOfInterest"`` は注視点。既定は ``"eye"``。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、カメラと親Transformのアトリビュートが書き込めるか(ロック・入力の接続が無いか)。
 
@@ -348,14 +359,15 @@ class Camera(Shape):
         cmds.camera(self._full_name(), edit=True, aspectRatio=value)
 
     def getDirection(self, worldSpace=_UNSET, *, kind="view", ws=_UNSET):
-        """カメラの視線の向きを取得する。``kind="up"`` なら、カメラの上の向きを取得する。
+        """カメラの視線の向きを取得する。
 
+        ``kind="up"`` なら、カメラの上の向きを取得する。
         ``MFnCamera.viewDirection``・``upDirection`` の値を返す。ローカル空間では、視線は -Z、上は +Yの向きになる。
 
         Args:
             worldSpace (bool): Trueならワールド空間、Falseならローカル(オブジェクト)空間で取得する。省けない(worldSpaceかwsのどちらかを指定する)。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
-            kind (str): 取得する向き。``"view"`` は視線、``"up"`` は上。既定は ``"view"``。
+            kind (Literal["view", "up"]): 取得する向き。``"view"`` は視線、``"up"`` は上。既定は ``"view"``。
 
         Returns:
             Vector: 長さ1の向き。
@@ -402,8 +414,9 @@ class Camera(Shape):
         cmds.camera(self._full_name(), edit=True, worldUp=list(direction))
 
     def getProjectionMatrix(self, *, kind="projection"):
-        """投影マトリクスを取得する。``kind="post"`` なら、フィルム面のロール等に使う後段の投影マトリクスを取得する。
+        """投影マトリクスを取得する。
 
+        ``kind="post"`` なら、フィルム面のロール等に使う後段の投影マトリクスを取得する。
         カメラ空間からクリップ空間へ写すマトリクスで、``MFnCamera.projectionMatrix`` の値を返す。
         焦点距離・フィルムバック・クリップ面から決まる。
 
@@ -416,7 +429,7 @@ class Camera(Shape):
         ``kind="post"`` は ``MFnCamera.postProjectionMatrix`` の値で、通常の投影マトリクスは含めない。
 
         Args:
-            kind (str): 取得するマトリクスの種類。``"projection"`` は投影マトリクス、``"post"`` は後段の投影マトリクス。
+            kind (Literal["projection", "post"]): 取得するマトリクスの種類。``"projection"`` は投影マトリクス、``"post"`` は後段の投影マトリクス。
                 既定は ``"projection"``。
 
         Returns:
@@ -467,7 +480,7 @@ class Camera(Shape):
 
         Args:
             aspectRatio (float): 横幅/高さ。正の有限値。
-            kind (str): 範囲の種類。``"viewing"``・``"rendering"``。既定は ``"viewing"``。
+            kind (Literal["viewing", "rendering"]): 範囲の種類。既定は ``"viewing"``。
             applyOverscan (bool): overscanを反映する。既定はFalse。
             applySqueeze (bool): lensSqueezeRatioを反映する。既定はFalse。
             applyPanZoom (bool): 2D pan/zoomを反映する。既定はFalse。

@@ -7,4 +7,9 @@ class DoubleLinearPlug(Plug):
     """距離のアトリビュートを扱うPlug。
 
     get・setで扱う数値の単位は、既定はcm、uiUnits=Trueなら現在のUIの距離単位になる。
+
+    Examples:
+        >>> plug = mlib.getPlug("pCube1.translateX")
+        >>> plug.set(10.0)
+        >>> plug.get(uiUnits=True)
     """

@@ -10,14 +10,21 @@ from .plug import Plug
 
 
 class MatrixPlug(Plug):
-    """matrix型のアトリビュートを扱うPlug。そのアトリビュートの値だけを扱う。"""
+    """matrix型のアトリビュートを扱うPlug。そのアトリビュートの値だけを扱う。
+
+    Examples:
+        >>> import mlib
+        >>> plug = mlib.getPlug("pCube1.offsetParentMatrix")
+        >>> plug.set(mlib.Matrix())
+        >>> plug.get()
+    """
 
     def get(self, *, unit=None, timeUnit=None, uiUnits=False, time=None):
         """アトリビュートのマトリクスの値を取得する。
 
         Args:
-            unit (str | None): Plug共通の角度の単位の指定。正しい指定か確かめるだけで、マトリクスの成分は換算しない。既定はNone。
-            timeUnit (str | None): Plug共通の時間の単位の指定。正しい指定か確かめるだけ。既定はNone。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None): Plug共通の角度の単位の指定。正しい指定か確かめるだけで、マトリクスの成分は換算しない。既定はNone。
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"] | None): Plug共通の時間の単位の指定。正しい指定か確かめるだけ。既定はNone。
             uiUnits (bool): Plug共通の単位の指定。マトリクスの成分の単位は変換しない。既定はFalse。
             time (float | om2.MTime | None): 評価する時刻。数値はUI時間単位のフレーム。Noneは現在の評価コンテキスト。
                 現在フレームは動かさない。timeUnitは返す値の換算用で、評価時刻には適用しない。
@@ -33,7 +40,6 @@ class MatrixPlug(Plug):
             ValueError: unit・timeUnitが対応していない単位名の場合、またはuiUnits=Trueと同時に指定した場合。
             RuntimeError: ノードまたはアトリビュートが無効な場合、または値を読み取れない場合。
             NotImplementedError: 指定時刻の取得に対応しない型(cmdsで読むgeneric・messageなど)の場合。
-
         """
         if time is not None:
             return self._get_at_time(time, unit, timeUnit, uiUnits)

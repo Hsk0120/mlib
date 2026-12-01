@@ -6,4 +6,12 @@ from .animCurve import AnimCurve
 
 
 class AnimCurveTT(AnimCurve):
-    """時間から時間へ変換する。共通操作はAnimCurveを参照。"""
+    """時間から時間へ変換する。共通操作はAnimCurveを参照。
+
+    Examples:
+        >>> import mlib
+        >>> curve = mlib.createNode("animCurveTT")
+        >>> curve.addKey(1.0, 1.0)
+        >>> curve.addKey(24.0, 48.0)
+        >>> curve.evaluate(12.0)
+    """

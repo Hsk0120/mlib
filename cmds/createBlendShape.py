@@ -29,9 +29,9 @@ def createBlendShape(base, targets=(), *, name=_UNSET, n=_UNSET, frontOfChain=_U
         frontOfChain (bool): Trueなら、既存のデフォーマー(skinClusterなど)より前、つまり変形の最初に置く。
             リグでよく使う「ブレンドシェイプ → スキン」の順になる。Falseなら最後に置く。既定はTrue。
         foc (bool): frontOfChainの短縮名。frontOfChainと同時には指定できない。
-        origin (str | None): ターゲットとの差を測る空間。``"local"`` はオブジェクト空間(Transformの移動・回転・スケールを無視する)、
+        origin (Literal["local", "world"] | None): ターゲットとの差を測る空間。``"local"`` はオブジェクト空間(Transformの移動・回転・スケールを無視する)、
             ``"world"`` はワールド空間(Transformの違いも差に含める)。既定はMayaに任せる(``"local"``)。
-        o (str): originの短縮名。originと同時には指定できない。
+        o (Literal["local", "world"] | None): originの短縮名。originと同時には指定できない。
 
     Returns:
         BlendShape: 作ったblendShape。

@@ -172,7 +172,7 @@ class AddAttrUnitDefaultTest(_Case):
         for kind in ("doubleAngle", "doubleLinear", "time"):
             for flag, value in (("defaultValue", "abc"), ("minValue", True), ("maxValue", [1.0])):
                 with self.subTest(kind=kind, flag=flag):
-                    with self.assertRaisesRegex(TypeError, f"^{flag}は数値か"):
+                    with self.assertRaisesRegex(TypeError, f"^{flag}は数値で指定してください"):
                         node.addAttr("unitValue", attributeType=kind, **{flag: value})
                     self.assertFalse(cmds.attributeQuery("unitValue", node=str(node), exists=True))
 

@@ -2,12 +2,11 @@
 """シーンの現在時刻と、再生範囲・アニメーション範囲を扱う。"""
 
 import contextlib
-import math
 import maya.cmds as cmds
 import maya.mel as mel
 from ..core.attributeType import _from_seconds, _to_seconds
 from ..decorator import _require_bool
-from ..util import _required_time_unit
+from ..util import _finite, _required_time_unit
 from .environment import Environment
 from typing import Any, Iterator, Literal
 from mlib._stubtypes import GeneratorContextManager
@@ -116,6 +115,13 @@ class Time:
             for frame in range(int(start), int(end) + 1):
                 Time.setCurrent(frame)
                 ...  # 各フレームの値を読む
+
+    Examples:
+        >>> import mlib
+        >>> start, end = mlib.Time.getRange()
+        >>> with mlib.Time.preserved():
+        ...     mlib.Time.setCurrent(end)
+        >>> mlib.Time.getCurrent(timeUnit="sec")
     """
     def __new__(cls, *args, **kwargs) -> Self:
         """インスタンスを作らせない。
@@ -125,11 +131,11 @@ class Time:
         """
         ...
     @staticmethod
-    def getCurrent(*, timeUnit: str = ...) -> float:
+    def getCurrent(*, timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] = ...) -> float:
         """現在時刻を取得する。
 
         Args:
-            timeUnit (str): 戻り値の単位。``"frame"`` (現在のUI時間単位)または ``"sec"``。既定は ``"frame"``。
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): 戻り値の単位。``"frame"`` (現在のUI時間単位)または ``"sec"``。既定は ``"frame"``。
 
         Returns:
             float: 現在時刻。
@@ -140,14 +146,14 @@ class Time:
         """
         ...
     @staticmethod
-    def setCurrent(value: float, *, timeUnit: str = ..., update: bool = ...) -> None:
+    def setCurrent(value: float, *, timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] = ..., update: bool = ...) -> None:
         """現在時刻を変える。
 
         ``cmds.currentTime(value, update=update)`` と同じ働きをする。
 
         Args:
             value (float): 新しい時刻。
-            timeUnit (str): valueの単位。``"frame"`` または ``"sec"``。既定は ``"frame"``。
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): valueの単位。``"frame"`` または ``"sec"``。既定は ``"frame"``。
             update (bool): Trueなら、変えた時刻でシーンを評価し直す。直後に値を読める。既定はTrue。
 
         Returns:
@@ -159,12 +165,12 @@ class Time:
         """
         ...
     @overload
-    def getRange(*, animation: Literal[False] = ..., selected: Literal[True], timeUnit: str = ...) -> tuple[float, float] | None: ...
+    def getRange(*, animation: Literal[False] = ..., selected: Literal[True], timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] = ...) -> tuple[float, float] | None: ...
     @overload
-    def getRange(*, animation: bool = ..., selected: Literal[False] = ..., timeUnit: str = ...) -> tuple[float, float]: ...
+    def getRange(*, animation: bool = ..., selected: Literal[False] = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] = ...) -> tuple[float, float]: ...
     @overload
     @staticmethod
-    def getRange(*, animation: bool = ..., selected: bool = ..., timeUnit: str = ...) -> tuple[float, float] | None:
+    def getRange(*, animation: bool = ..., selected: bool = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] = ...) -> tuple[float, float] | None:
         """時間の範囲を取得する。
 
         既定では、再生範囲(タイムスライダーの開始・終了。``playbackOptions`` の ``minTime``・``maxTime``)を返す。
@@ -179,7 +185,7 @@ class Time:
             animation (bool): Trueなら、アニメーション範囲(レンジスライダーの両端。
                 ``animationStartTime``・``animationEndTime``)を返す。既定はFalse。
             selected (bool): Trueなら、タイムスライダーで選んだ範囲を返す。既定はFalse。
-            timeUnit (str): 戻り値の単位。``"frame"`` (現在のUI時間単位)または ``"sec"``。既定は ``"frame"``。
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): 戻り値の単位。``"frame"`` (現在のUI時間単位)または ``"sec"``。既定は ``"frame"``。
 
         Returns:
             tuple[float, float] | None: (開始, 終了)。``selected=True`` では、範囲を選んでいない場合、
@@ -192,7 +198,7 @@ class Time:
         """
         ...
     @staticmethod
-    def setRange(start: float, end: float, *, animation: bool = ..., timeUnit: str = ...) -> None:
+    def setRange(start: float, end: float, *, animation: bool = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] = ...) -> None:
         """時間の範囲を変える。
 
         既定では、再生範囲(タイムスライダーの開始・終了)を変える。
@@ -209,7 +215,7 @@ class Time:
             start (float): 開始。
             end (float): 終了。startより大きい値(同じ値にすると、Mayaが範囲を1フレーム広げるため)。
             animation (bool): Trueなら、アニメーション範囲(レンジスライダーの両端)を変える。既定はFalse。
-            timeUnit (str): start・endの単位。``"frame"`` または ``"sec"``。既定は ``"frame"``。
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): start・endの単位。``"frame"`` または ``"sec"``。既定は ``"frame"``。
 
         Returns:
             None: 値を返さない。

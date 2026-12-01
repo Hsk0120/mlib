@@ -16,7 +16,14 @@ from typing import overload
 
 
 class Vertex(PointComponent):
-    """メッシュの頂点1つを表すクラス。番号は0から始まる。"""
+    """メッシュの頂点1つを表すクラス。番号は0から始まる。
+
+    Examples:
+        >>> import mlib
+        >>> vertex = mlib.Vertex(mlib.getNode("pSphereShape1"), 0)
+        >>> vertex.getPosition(worldSpace=True)
+        >>> vertex.getConnected(componentType="edge")
+    """
     shape_type: str
     component_type: str
     count_attribute: str
@@ -49,7 +56,7 @@ class Vertex(PointComponent):
     @overload
     def getConnected(self, *, componentType: Literal["vertex"] = ...) -> Vertices: ...
     @overload
-    def getConnected(self, *, componentType: str = ...) -> Vertices | Edges | Faces:
+    def getConnected(self, *, componentType: Literal["vertex", "edge", "face"] = ...) -> Vertices | Edges | Faces:
         """この頂点の隣にあるコンポーネントを取得する。
 
         ``componentType`` で、取得する種類を選ぶ。:meth:`Face.getConnected <mlib.components.face.Face.getConnected>` と同じく、
@@ -60,7 +67,7 @@ class Vertex(PointComponent):
         - ``"face"``: この頂点に触れている面(``MItMeshVertex.getConnectedFaces``。:meth:`getFaces` と同じ)。
 
         Args:
-            componentType (str): 取得する種類。``"vertex"``・``"edge"``・``"face"``。既定は ``"vertex"``。
+            componentType (Literal["vertex", "edge", "face"]): 取得する種類。既定は ``"vertex"``。
 
         Returns:
             Vertices | Edges | Faces: ``componentType`` に合う集まり。番号の小さい順に並び、重なりは無い。
@@ -191,6 +198,12 @@ class Vertices(PointComponents):
     """同じメッシュにある頂点の集まりを表すクラス。
 
     座標の取得、一部の取り出し、ミラーができる。
+
+    Examples:
+        >>> import mlib
+        >>> vertices = mlib.getNode("pSphereShape1").getVertices([0, 1, 2])
+        >>> vertices.grow()
+        >>> vertices.getFaces()
     """
     def __iter__(self) -> Iterator[Vertex]: ...
     @overload
@@ -247,7 +260,7 @@ class Vertices(PointComponents):
     def getEdges(self) -> list[Edges]:
         """各要素の :meth:`~mlib.components.vertex.Vertex.getEdges` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def getConnected(self, *, componentType: str = ...) -> list[Vertices | Edges | Faces]:
+    def getConnected(self, *, componentType: Literal["vertex", "edge", "face"] = ...) -> list[Vertices | Edges | Faces]:
         """各要素の :meth:`~mlib.components.vertex.Vertex.getConnected` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def getVertexFaces(self) -> list[VertexFaces]:

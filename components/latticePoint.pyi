@@ -31,6 +31,12 @@ class LatticePoint(PointComponent):
     - 分割数を変えると、同じ番号が別の点を指すようになる。
     - 座標の取得・書き込み・反転は :class:`~mlib.components.pointComponent.PointComponent` と同じ。
       fastでは ``MItGeometry.setAllPositions`` を使う。
+
+    Examples:
+        >>> import mlib
+        >>> point = mlib.LatticePoint(mlib.getNode("ffd1LatticeShape"), 0)
+        >>> point.getMultiIndex()
+        >>> point.setPosition((0.0, 0.5, 0.0), worldSpace=False, relative=True)
     """
     shape_type: str
     component_type: str
@@ -82,6 +88,12 @@ class LatticePoints(PointComponents):
     点を1つずつ取り出したり、座標をまとめて扱ったりする。
     ``LatticePoints(shape)`` で全部の点を取得できる。
     番号の指定には、通し番号と ``(s, t, u)`` を混ぜて使える。名前は範囲にまとめない。
+
+    Examples:
+        >>> import mlib
+        >>> points = mlib.LatticePoints(mlib.getNode("ffd1LatticeShape"), [0, (1, 1, 1)])
+        >>> positions = points.getPosition(worldSpace=True)
+        >>> points.setPosition((0.0, 0.5, 0.0), worldSpace=True, relative=True)
     """
     def __iter__(self) -> Iterator[LatticePoint]: ...
     @overload

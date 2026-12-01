@@ -15,7 +15,15 @@ _VALUE_TYPES = {"translate": Translate, "t": Translate, "rotate": EulerRotate, "
 
 
 class Double3Plug(CompoundPlug):
-    """3成分のアトリビュートを扱うPlug。チャンネルの値を読み書きし、マトリクスでの変換はしない。"""
+    """3成分のアトリビュートを扱うPlug。チャンネルの値を読み書きし、マトリクスでの変換はしない。
+
+    Examples:
+        >>> import mlib
+        >>> translate = mlib.getNode("pCube1").getPlug("translate")
+        >>> translate.set((0.0, 1.0, 0.0))
+        >>> translate.get()
+        >>> mlib.getNode("pCube1").getPlug("rotate").get(unit="rad")
+    """
 
     _value_type_cache = None  #: _value_type()が初回にアトリビュートの名前から決める、値の型。
 
@@ -25,10 +33,10 @@ class Double3Plug(CompoundPlug):
         このアトリビュートの値だけを返し、jointOrientなどほかのアトリビュートとは合成しない。
 
         Args:
-            unit (str | None): 角度の子の数値の単位。None(既定)は度(rotateはEulerRotateで返す)。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None): 角度の子の数値の単位。None(既定)は度(rotateはEulerRotateで返す)。
                 rotateでunitを指定すると、EulerRotateではなく、指定した単位の数値のtupleを返す。
                 ``"deg"`` / ``"rad"`` と、``"degree"`` などの別名を受け付ける。uiUnits=Trueとは同時に指定できない。
-            timeUnit (str | None): Plug共通の時間の単位の指定。3成分の子は時間を持たないので、正しい指定か確かめるだけ。既定はNone。
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"] | None): Plug共通の時間の単位の指定。3成分の子は時間を持たないので、正しい指定か確かめるだけ。既定はNone。
             uiUnits (bool): Trueなら、現在のUIの単位の数値のtupleを返す。既定はFalseで、数学の値の型で返す。
             time (float | om2.MTime | None): 評価する時刻。数値はUI時間単位のフレーム。Noneは現在の評価コンテキスト。
                 現在フレームは動かさない。timeUnitは返す値の換算用で、評価時刻には適用しない。
@@ -88,9 +96,9 @@ class Double3Plug(CompoundPlug):
                 rotateでは、OpenMayaの基底の型の回転も受け付け、ノードのrotateOrderへ揃える。
                 数値の並びは、ノードのrotateOrderの回転として読む。角度の子の数値は、既定では度。
                 EulerRotate・Quaternionは自分の単位(rad)を持つので、unitにかかわらず換算しない。
-            unit (str | None): 角度の子(rotate・jointOrient・rotateAxisなど)の数値の単位。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None): 角度の子(rotate・jointOrient・rotateAxisなど)の数値の単位。
                 None(既定)は度、``"rad"`` はラジアン(``"degree"`` などの別名も使える)。角度以外の子では使わない。
-            timeUnit (str | None): Plug共通の時間の単位の指定。3成分の子は時間を持たないので、正しい指定か確かめるだけ。既定はNone。
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"] | None): Plug共通の時間の単位の指定。3成分の子は時間を持たないので、正しい指定か確かめるだけ。既定はNone。
             uiUnits (bool): Trueなら、UIの単位の数値の並びを指定する。数学の値の型やunitとは同時に指定できない。既定はFalse。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、値が有限か(NaN・無限大でないか)と、書き込めるか(ロック・入力の接続・書き込めない定義が無いか)。
@@ -110,7 +118,7 @@ class Double3Plug(CompoundPlug):
                 またはMayaでの編集に失敗した場合。
             NotImplementedError: fastで、対応していない型の場合。safe=Trueでも例外にする。
         """
-        return self._set_template(value, safe, unit=unit, timeUnit=timeUnit, uiUnits=uiUnits, fast=fast, check=check)
+        return self._set_template(value, safe, fast=fast, check=check, unit=unit, timeUnit=timeUnit, uiUnits=uiUnits)
 
     def _value_type(self):
         """このアトリビュートの値を表す数学の型を返す。有効なことは確かめ済みとする。

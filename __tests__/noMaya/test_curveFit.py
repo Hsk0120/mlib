@@ -6,6 +6,8 @@
 import copy
 import importlib.util
 import math
+import sys
+import types
 import unittest
 from pathlib import Path
 
@@ -13,17 +15,35 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def _load(relative, name):
-    """mlib のソースファイルを単独のモジュールとして読み込む。
+    """mlib のソースファイルを、仮のパッケージの中のモジュールとして読み込む。
+
+    ``from ..util import ...`` が解決できるように、Maya に依存しない ``util.py`` を同じ仮パッケージへ先に読み込む。
 
     Args:
         relative (str): mlib からの相対パス。
-        name (str): 読み込むモジュール名。
+        name (str): 読み込むモジュール名(仮パッケージの中の名前)。
 
     Returns:
         module: 読み込んだモジュール。
     """
-    spec = importlib.util.spec_from_file_location(name, str(ROOT / relative))
+    package = f"_{name}_package"
+    if package not in sys.modules:
+        for module_name, path in ((package, None), (f"{package}.common", None), (f"{package}.util", ROOT / "util.py")):
+            if path is None:
+                module = types.ModuleType(module_name)
+                module.__path__ = []
+            else:
+                spec = importlib.util.spec_from_file_location(module_name, str(path))
+                module = importlib.util.module_from_spec(spec)
+                module.__package__ = package
+                sys.modules[module_name] = module
+                spec.loader.exec_module(module)
+            sys.modules[module_name] = module
+    full_name = f"{package}.common.{name}"
+    spec = importlib.util.spec_from_file_location(full_name, str(ROOT / relative))
     module = importlib.util.module_from_spec(spec)
+    module.__package__ = f"{package}.common"
+    sys.modules[full_name] = module
     spec.loader.exec_module(module)
     return module
 

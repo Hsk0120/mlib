@@ -9,7 +9,7 @@ from ..decorator import _edit_context, _pick_alias, _require_bool
 from ..maths.vector import _vectors_of_points
 from ..util import _UNSET, _finite, _world_space, mirrorArguments
 from .component import Component, Components, _axis_index, _axis_numbers, _edited_row, _require_single_row
-from typing import Iterable, Iterator, Sequence
+from typing import Iterable, Iterator, Literal, Sequence
 from mlib.maths.vector import Vector
 from mlib.nodes.shape import Shape
 from typing import overload
@@ -210,6 +210,12 @@ class PointComponent(Component):
     - 書き込みは、ふだんは ``cmds.xform`` を使い、1回のUndoで戻せるようにまとめる。
       ``fast=True`` ならOpenMayaで1点を書き込み、Undoには記録しない。
     - 共有しているShapeを編集すると、すべてのインスタンスに影響する。
+
+    Examples:
+        >>> import mlib
+        >>> vertex = mlib.Vertex(mlib.getNode("pCubeShape1"), 0)
+        >>> position = vertex.getPosition(worldSpace=True)
+        >>> vertex.setPosition(1.0, axis="y", relative=True)
     """
     def getPosition(self, worldSpace: bool = ..., *, ws: bool = ...) -> Vector:
         """頂点またはカーブのCVの、今のXYZ座標をcmで取得する。
@@ -230,7 +236,7 @@ class PointComponent(Component):
             RuntimeError: Shapeが無効な場合、またはMayaが座標の取得を受け付けなかった場合。
         """
         ...
-    def setPosition(self, value: Iterable[float] | om2.MPoint | om2.MVector | float, worldSpace: bool = ..., *, axis: str | None = ..., relative: bool = ..., fast: bool = ..., check: bool = ..., ws: bool = ...) -> None:
+    def setPosition(self, value: Iterable[float] | om2.MPoint | om2.MVector | float, worldSpace: bool = ..., *, axis: Literal["x", "y", "z", "X", "Y", "Z"] | None = ..., relative: bool = ..., fast: bool = ..., check: bool = ..., ws: bool = ...) -> None:
         """頂点/CVの位置を、cmの座標で設定する。
 
         既定では、移動量ではなく移動先の座標(絶対座標)を指定する。UIの距離単位にかかわらずcmで受け取る。
@@ -250,7 +256,7 @@ class PointComponent(Component):
             worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間。既定はFalse。
                 ワールド空間は、Shapeのオブジェクトが持つDAGパスで求める。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
-            axis (str | None): 書き込む成分。``"x"``・``"y"``・``"z"`` (大文字でもよい)。Noneなら3成分とも書き込む。既定はNone。
+            axis (Literal["x", "y", "z", "X", "Y", "Z"] | None): 書き込む成分。大文字でもよい。Noneなら3成分とも書き込む。既定はNone。
             relative (bool): Trueなら、今の位置にvalueを足す。既定はFalse(絶対座標)。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
@@ -282,6 +288,13 @@ class PointComponents(Components):
       1回のUndoで戻せるようにまとめる。Mayaが途中で書き込みを受け付けなかった場合は、先に書いた点を元に戻す。
     - ``fast=True`` なら、OpenMayaで全点を1回で書き込み、Undoには記録しない。
     - 共有しているShapeを編集すると、すべてのインスタンスに影響する。
+
+    Examples:
+        >>> import mlib
+        >>> vertices = mlib.getNode("pCubeShape1").getVertices()
+        >>> positions = vertices.getPosition(worldSpace=True)
+        >>> vertices.setPosition((0.0, 1.0, 0.0), relative=True)
+        >>> vertices.mirror("x")
     """
     def __iter__(self) -> Iterator[PointComponent]: ...
     @overload
@@ -308,7 +321,7 @@ class PointComponents(Components):
             RuntimeError: Shapeが無効な場合、またはMayaが座標の取得を受け付けなかった場合。
         """
         ...
-    def setPosition(self, value: Iterable[float] | om2.MPoint | om2.MVector | float | Iterable, worldSpace: bool = ..., *, axis: str | None = ..., relative: bool = ..., perComponent: bool = ..., fast: bool = ..., check: bool = ..., ws: bool = ...) -> None:
+    def setPosition(self, value: Iterable[float] | om2.MPoint | om2.MVector | float | Iterable, worldSpace: bool = ..., *, axis: Literal["x", "y", "z", "X", "Y", "Z"] | None = ..., relative: bool = ..., perComponent: bool = ..., fast: bool = ..., check: bool = ..., ws: bool = ...) -> None:
         """持っている頂点/CVの位置を、cmの座標で設定する。
 
         既定では、**全要素を同じ位置(絶対座標)へ集める**。引数で、値の意味を次のように変える。
@@ -336,7 +349,7 @@ class PointComponents(Components):
             worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間。既定はFalse。
                 ワールド空間は、Shapeのオブジェクトが持つDAGパスで求める。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
-            axis (str | None): 書き込む成分。``"x"``・``"y"``・``"z"`` (大文字でもよい)。Noneなら3成分とも書き込む。既定はNone。
+            axis (Literal["x", "y", "z", "X", "Y", "Z"] | None): 書き込む成分。大文字でもよい。Noneなら3成分とも書き込む。既定はNone。
             relative (bool): Trueなら、今の位置にvalueを足す。既定はFalse(絶対座標)。
             perComponent (bool): Trueなら、valueを要素ごとの値の並びとして使う。既定はFalse(全要素に同じ値)。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
@@ -356,7 +369,7 @@ class PointComponents(Components):
             NotImplementedError: fast=Trueで、Shapeに入力のヒストリがある場合。
         """
         ...
-    def mirror(self, axis: str | int = ..., worldSpace: bool = ..., *, pivot: Iterable[float] = ..., fast: bool = ..., check: bool = ..., ws: bool = ...) -> None:
+    def mirror(self, axis: Literal["x", "y", "z", "X", "Y", "Z", "YZ", "ZY", "XZ", "ZX", "XY", "YX", "yz", "zy", "xz", "zx", "xy", "yx"] | int = ..., worldSpace: bool = ..., *, pivot: Iterable[float] = ..., fast: bool = ..., check: bool = ..., ws: bool = ...) -> None:
         """持っている頂点/CVを、指定した空間の中心pivotで反転する。
 
         反転後の座標は ``2 * pivot - 今の座標`` になる。
@@ -364,7 +377,7 @@ class PointComponents(Components):
         全点の座標を先に読んでから書くので、周期カーブで重なっているCVを2回反転することはない。
 
         Args:
-            axis (str | int): 反転する軸。``"x"``・``"y"``・``"z"``、ミラー面の ``"YZ"``・``"XZ"``・``"XY"``、
+            axis (Literal["x", "y", "z", "X", "Y", "Z", "YZ", "ZY", "XZ", "ZX", "XY", "YX", "yz", "zy", "xz", "zx", "xy", "yx"] | int): 反転する軸。``"x"``・``"y"``・``"z"``、ミラー面の ``"YZ"``・``"XZ"``・``"XY"``、
                 または0/1/2で指定する。軸と面はx⇔YZ、y⇔XZ、z⇔XYが同じ意味になる。
                 面の文字の順と、大文字・小文字は問わない。既定は ``"x"``。
             worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間。既定はFalse。

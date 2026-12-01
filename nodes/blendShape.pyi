@@ -15,10 +15,10 @@ from ..core.nodeEdit import require_editable
 from ..decorator import _edit_context, _require_bool, undoChunk
 from ..maths.vector import Vector
 from ..plugs.plug import Plug
-from ..util import _UNSET, _mirror_axis
+from ..util import _UNSET, _mirror_axis, _require_number
 from .geometryFilter import GeometryFilter
 from .node import Node, Nodes
-from typing import Any, Iterable, Sequence
+from typing import Any, Iterable, Literal, Sequence
 from mlib.json.nameMapping import NameMapping
 from mlib.json.validationReport import ValidationReport
 from mlib.nodes.mesh import Mesh
@@ -46,6 +46,19 @@ def _weight_item(weight: float) -> int:
     Raises:
         TypeError: 数値でない(boolを含む)場合。
         ValueError: 有限でない、範囲外、または0.001刻みで表せない場合。
+    """
+    ...
+
+def _is_number(value: object) -> bool:
+    """値が実数(boolを除く)かを返す。
+
+    保存データや変位の検査で、数値でない値を例外の型を変えずにValueErrorにするために使う。
+
+    Args:
+        value (object): 確かめる値。
+
+    Returns:
+        bool: 実数(boolを除く)ならTrue。
     """
     ...
 
@@ -248,6 +261,13 @@ class BlendShape(GeometryFilter):
     Note:
         ターゲットを取り除くには :meth:`removeTarget` を使う。``getPlug("weight").removeElement(i)`` は
         ウェイトの要素だけを消し、エイリアスと ``inputTarget[].inputTargetGroup[i]`` は残ってしまう。
+
+    Examples:
+        >>> import mlib
+        >>> blendShape = mlib.getNode("face_blendShape")
+        >>> weight = blendShape.addTarget("smile_L_geo", name="smile_L")
+        >>> blendShape.getTargetDeltas("smile_L")
+        >>> blendShape.mirrorTarget("smile_L", axis="x")
     """
     def __contains__(self, name: str) -> bool:
         """ターゲット名(ウェイトのエイリアス)があるかを返す。
@@ -336,8 +356,9 @@ class BlendShape(GeometryFilter):
         """
         ...
     def addTarget(self, geometry: str | Node, *, name: str | None = ..., base: str | Node | None = ..., index: int | None = ..., fullWeight: float = ..., inBetween: str | int | Plug | None = ..., relative: bool = ...) -> Plug:
-        """指定したベースへターゲット形状を追加する。``inBetween`` を渡すと、すでにあるターゲットへin-betweenを追加する。
+        """指定したベースへターゲット形状を追加する。
 
+        ``inBetween`` を渡すと、すでにあるターゲットへin-betweenを追加する。
         ターゲットの追加(既定):
 
         - 省略したときはgetBaseGeometryの先頭へ、空いている次の番号・fullWeight=1.0で追加する。
@@ -379,8 +400,9 @@ class BlendShape(GeometryFilter):
         """
         ...
     def removeTarget(self, target: str | int | Plug, *, inBetween: float | None = ...) -> None:
-        """ターゲットを完全に取り除く。``inBetween`` にウェイトを渡すと、そのウェイトのin-betweenだけを取り除く。
+        """ターゲットを完全に取り除く。
 
+        ``inBetween`` にウェイトを渡すと、そのウェイトのin-betweenだけを取り除く。
         ターゲット形状がすでに削除されていてもよい。
         既定では ``cmds.blendShape(edit=True, remove=True, target=...)`` と同じく、次のものを取り除く
         (Maya標準の ``blendShapeDeleteTargetGroup`` を使う)。
@@ -468,7 +490,9 @@ class BlendShape(GeometryFilter):
         """
         ...
     def getTargetWeights(self, target: str | int | Plug | None = ..., *, base: str | Node | None = ...) -> list[float]:
-        """ターゲットの頂点マスクを、頂点番号の順に取得する。``target=None`` なら、ベースのbaseWeightsを取得する。
+        """ターゲットの頂点マスクを、頂点番号の順に取得する。
+
+        ``target=None`` なら、ベースのbaseWeightsを取得する。
 
         - ターゲット: 頂点マスクは ``inputTargetGroup[i].targetWeights`` の値。
         - ベース(``target=None``): ``inputTarget[].baseWeights`` の値。ターゲットに共通するマスクを保持する。
@@ -493,8 +517,9 @@ class BlendShape(GeometryFilter):
         """
         ...
     def setTargetWeights(self, target: str | int | Plug | None, weights: Sequence[float] | dict[int, float], *, base: str | Node | None = ..., fast: bool = ..., check: bool = ...) -> None:
-        """ターゲットの頂点マスクを設定する。``target`` にNoneを渡すと、ベースのbaseWeightsを設定する。
+        """ターゲットの頂点マスクを設定する。
 
+        ``target`` にNoneを渡すと、ベースのbaseWeightsを設定する。
         ターゲットの頂点マスクは ``inputTargetGroup[i].targetWeights``、ベースは ``inputTarget[].baseWeights`` の値。
         値は0〜1に制限しない。互いのウェイトとweightListは変更しない。
         baseWeightsのMaya版による変形への作用の違いは :meth:`getTargetWeights` を参照。
@@ -589,8 +614,9 @@ class BlendShape(GeometryFilter):
         """
         ...
     def resetTargetVertices(self, target: str | int | Plug, vertices: int | Vertex | Vertices | Iterable[int | Vertex] | None = ..., *, base: str | Node | None = ..., fullWeight: float = ..., disconnect: bool = ..., tolerance: float | None = ..., fast: bool = ..., check: bool = ...) -> None:
-        """指定した頂点の変位を0に戻す。``tolerance`` を渡すと、デルタの長さがしきい値以下の頂点を項目のデータから取り除く。
+        """指定した頂点の変位を0に戻す。
 
+        ``tolerance`` を渡すと、デルタの長さがしきい値以下の頂点を項目のデータから取り除く。
         ``vertices`` と ``tolerance`` のどちらか1つを指定する。
 
         - ``vertices``: 指定した頂点の変位を0に戻す。変位を持たない頂点だけを指定した場合は、何も変えない。
@@ -621,8 +647,9 @@ class BlendShape(GeometryFilter):
         """
         ...
     def mirrorTarget(self, target: str | int | Plug, *, axis: str | int = ..., positiveToNegative: bool = ..., base: str | Node | None = ..., flip: bool = ..., symmetrySpace: str = ..., symmetryEdge: str | Edge | None = ...) -> None:
-        """ターゲットの片側の変形を、反対側へミラーする。``flip=True`` なら、ターゲットの変形を左右反転する。
+        """ターゲットの片側の変形を、反対側へミラーする。
 
+        ``flip=True`` なら、ターゲットの変形を左右反転する。
         ``cmds.blendShape(edit=True, mirrorTarget=...)``(``flip=True`` では ``flipTarget=...``)を使う。
         既定では対称の頂点をオブジェクト空間の座標で探す。
         topology指定では基準エッジから対応を求め、基準エッジ情報もノードに保存する。
@@ -742,7 +769,7 @@ class BlendShape(GeometryFilter):
             RuntimeError: ノードが無効な場合。
         """
         ...
-    def setTargetsData(self, data: dict, *, nameMap: dict[str, str] | None = ..., replace: Iterable[tuple[str, str]] | None = ..., namespaceMap: dict[str, str] | None = ..., mode: str = ...) -> ValidationReport:
+    def setTargetsData(self, data: dict, *, nameMap: dict[str, str] | None = ..., replace: Iterable[tuple[str, str]] | None = ..., namespaceMap: dict[str, str] | None = ..., mode: Literal["replace", "empty"] = ...) -> ValidationReport:
         """:meth:`getTargetsData` の辞書からターゲットを元に戻す。
 
         ベースは論理番号で対応させる。頂点数が違えば、何も変えずにValueErrorにする。
@@ -760,7 +787,7 @@ class BlendShape(GeometryFilter):
             nameMap (dict[str, str] | None): 名前空間を除いた名前の対応表。既定はNone。
             replace (Iterable[tuple[str, str]] | None): 順に当てはめる文字列の置き換え。既定はNone。
             namespaceMap (dict[str, str] | None): 名前空間の対応。既定はNone。
-            mode (str): ``"replace"`` または ``"empty"``。既定は ``"replace"``。
+            mode (Literal["replace", "empty"]): 既存のターゲットの扱い(上の説明を参照)。既定は ``"replace"``。
 
         Returns:
             ValidationReport: 見つからなかったドライバー(``missing``)と、書けずに飛ばしたもの(``skipped``)。
@@ -788,7 +815,7 @@ class BlendShape(GeometryFilter):
             OSError: 書き出しに失敗した場合。
         """
         ...
-    def importTargets(self, path: str | os.PathLike, *, nameMap: dict[str, str] | None = ..., replace: Iterable[tuple[str, str]] | None = ..., namespaceMap: dict[str, str] | None = ..., mode: str = ...) -> ValidationReport:
+    def importTargets(self, path: str | os.PathLike, *, nameMap: dict[str, str] | None = ..., replace: Iterable[tuple[str, str]] | None = ..., namespaceMap: dict[str, str] | None = ..., mode: Literal["replace", "empty"] = ...) -> ValidationReport:
         """:meth:`exportTargets` で書き出したファイルからターゲットを元に戻す。
 
         読み込んだ内容を :meth:`setTargetsData` に渡す。
@@ -798,7 +825,7 @@ class BlendShape(GeometryFilter):
             nameMap (dict[str, str] | None): 名前空間を除いた名前の対応表。既定はNone。
             replace (Iterable[tuple[str, str]] | None): 順に当てはめる文字列の置き換え。既定はNone。
             namespaceMap (dict[str, str] | None): 名前空間の対応。既定はNone。
-            mode (str): ``"replace"`` または ``"empty"``。既定は ``"replace"``。
+            mode (Literal["replace", "empty"]): 既存のターゲットの扱い(:meth:`setTargetsData` と同じ)。既定は ``"replace"``。
 
         Returns:
             ValidationReport: :meth:`setTargetsData` の結果。

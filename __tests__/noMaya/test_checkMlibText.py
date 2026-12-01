@@ -8,7 +8,7 @@ import check_mlib_layout as layout
 import check_mlib_text as text_rules
 
 
-def source(text, name="sample.py"):
+def source(text, name="_sample.py"):
     """試験用の字下げを除いたソースを返す。"""
     return layout.Source(Path(name), textwrap.dedent(text).lstrip("\n"))
 
@@ -18,7 +18,7 @@ def codes(src):
     return [code for _line, code, _message in sorted(text_rules.check(src))]
 
 
-def formatted(text, name="sample.py"):
+def formatted(text, name="_sample.py"):
     """直した後のテキストを返し、もう一度直しても変わらないことも確かめる。"""
     path = Path(name)
     fixed = layout.format_text(path, textwrap.dedent(text).lstrip("\n"))

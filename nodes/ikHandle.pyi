@@ -22,6 +22,13 @@ class IkHandle(Transform):
 
     たとえばポールベクトルコンストレイントは、Transformから受け継いだ
     :meth:`~mlib.nodes.transform.Transform.addConstraint` で ``addConstraint(target, type="poleVector")`` のように作る。
+
+    Examples:
+        >>> import mlib
+        >>> handle = mlib.getNode("arm_ikHandle")
+        >>> handle.getJoints(includeTip=True)
+        >>> handle.setSolver("ikSCsolver")
+        >>> handle.addConstraint("arm_pole_ctrl", type="poleVector")
     """
     def getEffector(self) -> Node | None:
         """IKハンドルのエフェクターを取得する。
@@ -61,8 +68,9 @@ class IkHandle(Transform):
     def getJoints(self, *, includeTip: bool = ..., tipOnly: Literal[False] = ...) -> Joints: ...
     @overload
     def getJoints(self, *, includeTip: bool = ..., tipOnly: bool = ...) -> Joints | Joint | None:
-        """IKチェーンのジョイントを、開始ジョイントから順に取得する。``tipOnly=True`` なら、末端のジョイントを1つ取得する。
+        """IKチェーンのジョイントを、開始ジョイントから順に取得する。
 
+        ``tipOnly=True`` なら、末端のジョイントを1つ取得する。
         ``cmds.ikHandle(query=True, jointList=True)`` と同じジョイントを、OpenMayaで求める。
         ``endEffector`` の接続元(ikEffector)から、DAGの親を ``startJoint`` の接続元までたどる。
         ikEffectorは、末端のジョイントの1つ上のジョイントの子に置かれている。
@@ -105,7 +113,7 @@ class IkHandle(Transform):
             RuntimeError: ノードが無効な場合。
         """
         ...
-    def setSolver(self, solver: str) -> None:
+    def setSolver(self, solver: Literal["ikRPsolver", "ikSCsolver", "ikSpringSolver"]) -> None:
         """ハンドルのIKソルバーを切り替える。
 
         ``cmds.ikHandle(edit=True, solver=...)`` と同じ処理をする。
@@ -117,7 +125,7 @@ class IkHandle(Transform):
         Undoが有効なら、1回のUndoで戻せる。ただし、Mayaが新しく作ったソルバーノードはUndoしても残る。
 
         Args:
-            solver (str): ``"ikRPsolver"``・``"ikSCsolver"``・``"ikSpringSolver"`` のいずれか。
+            solver (Literal["ikRPsolver", "ikSCsolver", "ikSpringSolver"]): 切り替え先のソルバー。
 
         Returns:
             None: 値を返さない。

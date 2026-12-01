@@ -1,7 +1,6 @@
 """Mayaのデフォーマー(geometryFilter)の共通部分を扱う。"""
 
 import json
-import math
 
 import maya.api.OpenMaya as om2
 import maya.api.OpenMayaAnim as oma2
@@ -10,6 +9,7 @@ import maya.cmds as cmds
 from ..core.fastWrite import require_range, require_writable, set_attr
 from ..core.object import Object
 from ..decorator import _edit_context, _require_bool
+from ..util import _finite
 from .node import Node, Nodes
 
 #: :meth:`GeometryFilter.dumpDeformerWeights` が書くファイルの形式の版。
@@ -25,6 +25,12 @@ class GeometryFilter(Node):
     skinClusterでは、同じアトリビュートにインフルエンスのウェイトが入る。そのため、
     :meth:`getDeformerWeights` などは使えない。
     代わりに :meth:`SkinCluster.getWeights <mlib.nodes.skinCluster.SkinCluster.getWeights>` を使う。
+
+    Examples:
+        >>> import mlib
+        >>> deformer = mlib.getNode("cluster1")
+        >>> weights = deformer.getDeformerWeights()
+        >>> deformer.setDeformerWeights([0.5] * len(weights))
     """
 
     def getDeformerTools(self):
@@ -43,7 +49,9 @@ class GeometryFilter(Node):
         return Nodes(cmds.deformer(self._full_name(), query=True, deformerTools=True) or [])
 
     def getGeometry(self, *, input=False, geometryIndex=None, all=False):
-        """このデフォーマーが変形する形状(出力ジオメトリ)を取得する。``input=True`` なら、変形前の形状(入力ジオメトリ)を取得する。
+        """このデフォーマーが変形する形状(出力ジオメトリ)を取得する。
+
+        ``input=True`` なら、変形前の形状(入力ジオメトリ)を取得する。
 
         - 既定: 先頭の形状(``outputGeometry`` の物理的な並びの最初)を1つ返す。``geometryIndex`` を渡すと、その論理番号の形状を1つ返す。
         - ``all=True``: すべての形状を、``input`` の番号順の集まりで返す。``cmds.deformer(query=True, geometry=True)`` と同じ結果になる。
@@ -85,7 +93,9 @@ class GeometryFilter(Node):
         return None if shape.isNull() else Node(shape)
 
     def getGeometryIndices(self, geometry=None):
-        """接続されている出力の形状の論理番号を取得する。``geometry`` を渡すと、その形状の論理番号を1つ返す。
+        """接続されている出力の形状の論理番号を取得する。
+
+        ``geometry`` を渡すと、その形状の論理番号を1つ返す。
 
         Args:
             geometry (str | Node | om2.MObject | om2.MDagPath | None): 出力側のShape、または直下に対象のShapeを1つだけ持つTransform。
@@ -525,13 +535,7 @@ class GeometryFilter(Node):
             TypeError: 数値でない値がある場合。
             ValueError: 数が合わない、または有限でない値がある場合。
         """
-        values = []
-        for value in weights:
-            if isinstance(value, bool) or not isinstance(value, (int, float)):
-                raise TypeError(f"weightは数値で指定してください: {type(value).__name__}")
-            if not math.isfinite(value):
-                raise ValueError(f"weightは有限な数値で指定してください: {value}")
-            values.append(float(value))
+        values = [_finite(value, "weight") for value in weights]
         if len(values) != count:
             raise ValueError(f"ウェイトを{count}個指定してください: {len(values)}個")
         return values

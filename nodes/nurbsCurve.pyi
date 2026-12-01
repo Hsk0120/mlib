@@ -149,6 +149,12 @@ class NurbsCurve(_ControlPointShape):
     - CVの位置をまとめて設定するときは :meth:`setPoints` を使う。
     - CV(:class:`~mlib.components.cv.CV`)のオブジェクトからも、座標を取得・編集できる。
     - 形を反転するときは :meth:`mirror` を使う。
+
+    Examples:
+        >>> curve = mlib.createCurve([(0, 0, 0), (0, 5, 0), (5, 10, 0), (10, 10, 0)], degree=3, name="path_crv")
+        >>> curve.getLength()
+        >>> curve.getAtParam(0.5, resultType="tangent")
+        >>> curve.rebuild(8, keepRange="unit")
     """
     @overload
     def getCVs(self, indices: int) -> CV: ...
@@ -156,8 +162,9 @@ class NurbsCurve(_ControlPointShape):
     def getCVs(self, indices: Iterable[int] | None = ...) -> CVs: ...
     @overload
     def getCVs(self, indices: int | Iterable[int] | None = ...) -> CV | CVs:
-        """CVを取得する。番号を1つ渡すとCV1つ、番号の並びを渡すとCVのコレクションを返す。
+        """CVを取得する。
 
+        番号を1つ渡すとCV1つ、番号の並びを渡すとCVのコレクションを返す。
         番号の並びは、渡した中で最初に出てきた順に並べる。
 
         Args:
@@ -289,8 +296,9 @@ class NurbsCurve(_ControlPointShape):
         """
         ...
     def getLength(self, endParam: float | None = ..., worldSpace: bool = ..., *, tolerance: float = ..., distanceUnit: str | None = ..., ws: bool = ...) -> float:
-        """カーブの長さを取得する。``endParam`` を渡すと、カーブの始点からそのパラメーターの位置までの長さを取得する。
+        """カーブの長さを取得する。
 
+        ``endParam`` を渡すと、カーブの始点からそのパラメーターの位置までの長さを取得する。
         計算用のノードをシーンに作らない。``endParam`` を渡したときの値は ``arcLengthDimension`` の ``arcLength`` にあたる。
 
         Args:
@@ -334,7 +342,7 @@ class NurbsCurve(_ControlPointShape):
             RuntimeError: 形状データを持たない空のシェイプの場合。
         """
         ...
-    def rebuild(self, spans: int | None = ..., *, degree: int | None = ..., keepRange: str = ..., keepTangents: bool = ...) -> None:
+    def rebuild(self, spans: int | None = ..., *, degree: int | None = ..., keepRange: Literal["original", "unit", "spans"] = ..., keepTangents: bool = ...) -> None:
         """カーブを均等なスパンで作り直す(``cmds.rebuildCurve`` のuniform)。
 
         ``cmds.rebuildCurve(constructionHistory=False, replaceOriginal=True)`` で、このシェイプの形状を
@@ -347,8 +355,8 @@ class NurbsCurve(_ControlPointShape):
         Args:
             spans (int | None): 新しいスパンの数。1以上。Noneなら今のスパンの数。既定はNone。
             degree (int | None): 新しい次数。1・2・3・5・7のいずれか。Noneなら今の次数。既定はNone。
-            keepRange (str): パラメーターの範囲。``"original"`` は元の範囲(既定)、``"unit"`` は0〜1、
-                ``"spans"`` は0〜スパンの数。
+            keepRange (Literal["original", "unit", "spans"]): パラメーターの範囲。``"original"`` は元の範囲、``"unit"`` は0〜1、
+                ``"spans"`` は0〜スパンの数。既定は ``"original"``。
             keepTangents (bool): Trueなら、両端の接線の向きを保つ(``cmds.rebuildCurve`` の ``keepTangents``)。既定はFalse。
 
         Returns:
@@ -480,7 +488,7 @@ class NurbsCurve(_ControlPointShape):
     @overload
     def getAtParam(self, param: float, worldSpace: bool = ..., *, resultType: Literal["derivatives"], secondOrder: bool = ..., ws: bool = ...) -> tuple[Vector, ...]: ...
     @overload
-    def getAtParam(self, param: float, worldSpace: bool = ..., *, resultType: str = ..., secondOrder: bool = ..., ws: bool = ...) -> Vector | tuple[Vector, ...]:
+    def getAtParam(self, param: float, worldSpace: bool = ..., *, resultType: Literal["point", "tangent", "normal", "derivatives"] = ..., secondOrder: bool = ..., ws: bool = ...) -> Vector | tuple[Vector, ...]:
         """パラメーターの位置での値(位置・接線・法線・微分)を取得する。
 
         ``resultType`` で取得するものを選ぶ。
@@ -496,7 +504,7 @@ class NurbsCurve(_ControlPointShape):
             param (float): :meth:`getParamRange` の範囲内のパラメーター。
             worldSpace (bool): Trueならワールド空間、Falseならローカル(オブジェクト)空間。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
-            resultType (str): 取得するもの。``"point"``・``"tangent"``・``"normal"``・``"derivatives"``。既定は ``"point"``。
+            resultType (Literal["point", "tangent", "normal", "derivatives"]): 取得するもの。既定は ``"point"``。
             secondOrder (bool): Trueなら二次微分も返す。既定はFalse。``resultType="derivatives"`` のときだけ指定できる。
 
         Returns:

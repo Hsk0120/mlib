@@ -16,6 +16,12 @@ class CV(PointComponent):
 
     周期カーブでも、番号はnumCVsの範囲のAPIの番号で持つ。
     cmdsへ渡す名前では、末尾で重なっているCVを、先頭側の同じCVの番号に直す。
+
+    Examples:
+        >>> curve = mlib.getNode("curveShape1")
+        >>> cv = mlib.CV(curve, 0)
+        >>> cv.getPosition(worldSpace=True)
+        >>> cv.setPosition((0.0, 1.0, 0.0), relative=True)
     """
     shape_type: str
     component_type: str
@@ -39,6 +45,11 @@ class CVs(PointComponents):
 
     周期カーブの末尾と先頭のCVは、APIでは別の番号として持てる。
     ただしcmdsへ渡す名前では、同じCVの番号になることがある。そのため、名前は範囲にまとめない。
+
+    Examples:
+        >>> cvs = mlib.getNode("curveShape1").getCVs([0, 1, 2])
+        >>> cvs.getPosition(worldSpace=True)
+        >>> cvs.setPosition((0.0, 1.0, 0.0), relative=True)
     """
     def __iter__(self) -> Iterator[CV]: ...
     @overload

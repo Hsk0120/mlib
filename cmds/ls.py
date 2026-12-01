@@ -3,7 +3,7 @@
 import maya.cmds as cmds
 
 from ..core.registry import _real_node_types
-from ..decorator import _merge_flags
+from ..decorator import _merge_flags, _require_bool
 from ..util import _UNSET
 
 
@@ -303,8 +303,7 @@ def ls(
         >>> vertices = mlib.ls(selection=True, type="vertex")
     """
     if selectedKeyframes is not _UNSET:
-        if not isinstance(selectedKeyframes, bool):
-            raise TypeError("selectedKeyframesはboolで指定してください")
+        _require_bool(selectedKeyframes, "selectedKeyframes")
         if selectedKeyframes:
             flags = dict(locals())
             others = [name for name, value in flags.items() if name not in ("args", "kwargs", "selectedKeyframes") and value is not _UNSET]

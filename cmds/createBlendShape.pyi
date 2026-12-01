@@ -7,12 +7,12 @@ from ..core.object import Object
 from ..core.shapeBuild import require_name
 from ..decorator import _pick_alias, _require_bool, undoChunk
 from ..util import _UNSET
-from typing import Iterable
+from typing import Iterable, Literal
 from mlib.nodes.blendShape import BlendShape
 from mlib.nodes.node import Node
 
 
-def createBlendShape(base: str | Node, targets: str | Node | Iterable[str | Node] = ..., *, name: str | None = ..., n: str | None = ..., frontOfChain: bool = ..., foc: bool = ..., origin: str | None = ..., o: str = ...) -> BlendShape:
+def createBlendShape(base: str | Node, targets: str | Node | Iterable[str | Node] = ..., *, name: str | None = ..., n: str | None = ..., frontOfChain: bool = ..., foc: bool = ..., origin: Literal["local", "world"] | None = ..., o: Literal["local", "world"] | None = ...) -> BlendShape:
     """形状にblendShapeを作成し、ターゲットを登録する(``cmds.blendShape`` 相当)。
 
     ターゲットは指定した順に、論理番号0から登録する。
@@ -31,9 +31,9 @@ def createBlendShape(base: str | Node, targets: str | Node | Iterable[str | Node
         frontOfChain (bool): Trueなら、既存のデフォーマー(skinClusterなど)より前、つまり変形の最初に置く。
             リグでよく使う「ブレンドシェイプ → スキン」の順になる。Falseなら最後に置く。既定はTrue。
         foc (bool): frontOfChainの短縮名。frontOfChainと同時には指定できない。
-        origin (str | None): ターゲットとの差を測る空間。``"local"`` はオブジェクト空間(Transformの移動・回転・スケールを無視する)、
+        origin (Literal["local", "world"] | None): ターゲットとの差を測る空間。``"local"`` はオブジェクト空間(Transformの移動・回転・スケールを無視する)、
             ``"world"`` はワールド空間(Transformの違いも差に含める)。既定はMayaに任せる(``"local"``)。
-        o (str): originの短縮名。originと同時には指定できない。
+        o (Literal["local", "world"] | None): originの短縮名。originと同時には指定できない。
 
     Returns:
         BlendShape: 作ったblendShape。

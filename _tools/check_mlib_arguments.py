@@ -142,7 +142,7 @@ ARGUMENTS = {
         '角度の数値の単位(``"deg"`` は度、``"rad"`` はラジアン)。',
         kind="keyword",
         default="'deg'",
-        type="str",
+        type='Literal["deg", "degree", "degrees", "rad", "radian", "radians"]',
         defaultAllowed={
             "Quaternion.*": "クォータニオンは中身も om2 もラジアン。数学型は om2 に合わせる",
             "Node.setKey": "None は「指定しない」。アトリビュートが角度なら度(角度でないのに指定したら TypeError にするため)",
@@ -153,7 +153,7 @@ ARGUMENTS = {
         '時間の数値の単位(``"frame"`` は今のUIの時間単位のフレーム、``"sec"`` は秒)。',
         kind="keyword",
         default="'frame'",
-        type="str",
+        type='Literal["frame", "frames", "sec", "second", "seconds"]',
         defaultAllowed={"*Plug.*": "None は「指定しない」。アトリビュートが時間ならフレーム(時間でないのに指定したら TypeError にするため)"},
     ),
     "distanceUnit": Argument("距離の数値の単位。None は今のUIの距離単位。", kind="keyword", default="'cm'", type="str"),
@@ -679,6 +679,21 @@ def without_none(type_text):
     return " | ".join(part for part in union_parts(type_text) if part != "None")
 
 
+def same_type(type_text, table_type):
+    """docstring の型が表の型と同じかを返す(None の部分は除いて比べる)。
+
+    表が ``str`` のときは、文字列の値だけを並べた ``Literal[...]``(選べる値を狭めた str)も同じとみなす。
+    """
+    if without_none(type_text) == without_none(table_type):
+        return True
+    if without_none(table_type) != "str":
+        return False
+    parts = [part for part in union_parts(type_text) if part != "None"]
+    return bool(parts) and all(
+        part.startswith("Literal[") and literal_values(part) and all(isinstance(value, str) for value in literal_values(part)) for part in parts
+    )
+
+
 def type_problem(type_text, default):
     """docstring の型が既定値を含まないなら、足りない種類の名前を返す。"""
     heads = {part.split("[")[0].split(".")[-1] for part in union_parts(type_text)}
@@ -692,8 +707,22 @@ def type_problem(type_text, default):
     if kind == "number" and not heads & {"int", "float"}:
         return "数"
     if kind == "str" and "str" not in heads:
+        # Literal["a", "b"] は、既定値がその中にあれば str の既定値を含む。
+        if "Literal" in heads and ast.literal_eval(default) in literal_values(type_text):
+            return None
         return "str"
     return None
+
+
+def literal_values(type_text):
+    """型の文字列に書いた ``Literal[...]`` の値を返す。"""
+    values = []
+    for match in re.finditer(r"Literal\[([^\]]*)\]", type_text or ""):
+        try:
+            values.extend(ast.literal_eval(f"[{match.group(1)}]"))
+        except (ValueError, SyntaxError):
+            continue
+    return values
 
 
 def format_default(default):
@@ -929,7 +958,7 @@ def check(functions):
                 missing = type_problem(entry.type, param.default)
                 if missing:
                     violations.append(Violation(function, "A010", f"{label} の型 ({entry.type}) に、既定値 {param.default} の {missing} が無い"))
-            if spec and spec.type and entry.type is not None and without_none(entry.type) != without_none(spec.type):
+            if spec and spec.type and entry.type is not None and not same_type(entry.type, spec.type):
                 violations.append(Violation(function, "A013", f"{label} の型 ({entry.type}) の書き方が表の ({spec.type}) と違う"))
             elif entry.type is not None and (param.name, without_none(entry.type)) in orders:
                 wanted = orders[(param.name, without_none(entry.type))]
@@ -1038,7 +1067,7 @@ def fixed_entry_lines(entry, param, spec, aliases, orders=None):
     changed = False
     if type_text is not None:
         new_type = type_text
-        if spec and spec.type and without_none(type_text) != without_none(spec.type):
+        if spec and spec.type and not same_type(type_text, spec.type):
             new_type = without_none(spec.type) + (" | None" if "None" in union_parts(type_text) else "")
         elif orders and (entry.name, without_none(type_text)) in orders:
             new_type = orders[(entry.name, without_none(type_text))] + (" | None" if "None" in union_parts(type_text) else "")

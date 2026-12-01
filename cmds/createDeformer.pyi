@@ -6,7 +6,7 @@ import maya.cmds as cmds
 from ..core.object import Object
 from ..core.shapeBuild import removing_created_nodes, require_existing, require_name, require_shape_type
 from ..decorator import _pick_alias, _require_bool, preservedSelection, undoChunk
-from ..util import _UNSET, _require_choice
+from ..util import _UNSET, _require_choice, _require_number
 from typing import Any, Iterable, Literal, Sequence
 from mlib.components.component import Component
 from mlib.nodes.cluster import Cluster
@@ -24,7 +24,7 @@ def createDeformer(kind: Literal["lattice"], targets: str | Node | Component | I
 @overload
 def createDeformer(kind: Literal["wire"], targets: str | Node | Component | Iterable, *, curves: str | Node | Iterable[str | Node], name: str | None = ..., n: str | None = ..., dropoffDistance: float | None = ..., dds: float | None = ...) -> GeometryFilter: ...
 @overload
-def createDeformer(kind: str, targets: str | Node | Component | Iterable, *, curves: str | Node | Iterable[str | Node] = ..., name: str | None = ..., n: str | None = ..., relative: bool = ..., rel: bool = ..., divisions: Sequence[int] = ..., dv: Sequence[int] = ..., ldivisions: Sequence[int] = ..., ldv: Sequence[int] = ..., objectCentered: bool = ..., oc: bool = ..., dropoffDistance: float | None = ..., dds: float | None = ...) -> GeometryFilter:
+def createDeformer(kind: Literal["cluster", "lattice", "wire"], targets: str | Node | Component | Iterable, *, curves: str | Node | Iterable[str | Node] = ..., name: str | None = ..., n: str | None = ..., relative: bool = ..., rel: bool = ..., divisions: Sequence[int] = ..., dv: Sequence[int] = ..., ldivisions: Sequence[int] = ..., ldv: Sequence[int] = ..., objectCentered: bool = ..., oc: bool = ..., dropoffDistance: float | None = ..., dds: float | None = ...) -> GeometryFilter:
     """形状またはコンポーネントに、cluster・ラティス・wireのデフォーマーを作る。
 
     作るものは ``kind`` で選ぶ。Mayaの専用のコマンド(``cmds.cluster``・``cmds.lattice``・``cmds.wire``)で作るので、
@@ -50,7 +50,7 @@ def createDeformer(kind: str, targets: str | Node | Component | Iterable, *, cur
     ``n``・``rel``・``dv``・``ldv``・``oc``・``dds`` でも指定できる(長い名前と短縮名は同時に指定できない)。
 
     Args:
-        kind (str): 作るデフォーマーの種類。``"cluster"``・``"lattice"``・``"wire"`` のどれか。
+        kind (Literal["cluster", "lattice", "wire"]): 作るデフォーマーの種類。
         targets (str | Node | Component | Iterable): 変形する形状・そのtransform・コンポーネント
             (``"body_geo.vtx[0:20]"``・:class:`~mlib.components.vertex.Vertices` など)。
         curves (str | Node | Iterable[str | Node]): 変形に使うnurbsCurve、またはそのtransform。

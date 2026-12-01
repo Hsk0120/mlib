@@ -75,6 +75,13 @@ class AnimCurve(Node):
 
     通常の編集は、値をUIの単位へ換算してcmdsへ渡す。Undoが有効なら、1つのチャンクにまとめる。
     fastはUndoの設定を変えず、OpenMayaで直接書き込む。途中で失敗したときに元へ戻ることは保証しない。
+
+    Examples:
+        >>> import mlib
+        >>> curve = mlib.getNode("pCube1_rotateY")
+        >>> curve.addKey(10, 90.0, inTangentType="linear", outTangentType="linear")
+        >>> curve.evaluate(5)
+        >>> curve.setInfinity(post="cycle")
     """
 
     def isWeighted(self):
@@ -118,7 +125,7 @@ class AnimCurve(Node):
         単位なしのカーブでは、ドライバーのPlugのUIでの表示値へは変換しない。
 
         Args:
-            timeUnit (str): 入力が時間のカーブでの単位。``"frame"`` はフレーム、``"sec"`` は秒。既定は ``"frame"``。
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): 入力が時間のカーブでの単位。``"frame"`` はフレーム、``"sec"`` は秒。既定は ``"frame"``。
                 ``"frames"`` / ``"seconds"`` などの別名も使える。入力が単位なしのカーブでは使わない。
 
         Returns:
@@ -139,9 +146,9 @@ class AnimCurve(Node):
         出力が時間のカーブは、MFnAnimCurve.value()のMayaの版による違いを避けるため、time型のキーの値のPlugから読む。
 
         Args:
-            unit (str): 出力が角度(A)のカーブでの単位。``"deg"`` は度、``"rad"`` はラジアン。既定は ``"deg"``。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"]): 出力が角度(A)のカーブでの単位。``"deg"`` は度、``"rad"`` はラジアン。既定は ``"deg"``。
                 ``"degree"`` などの別名も使える。ほかのカーブでは使わない。
-            timeUnit (str): 出力が時間(TT・UT)のカーブでの単位。``"frame"`` は現在のUIの時間単位のフレーム、
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): 出力が時間(TT・UT)のカーブでの単位。``"frame"`` は現在のUIの時間単位のフレーム、
                 ``"sec"`` は秒。既定は ``"frame"``。ほかのカーブでは使わない。
 
         Returns:
@@ -159,16 +166,17 @@ class AnimCurve(Node):
         return [_from_radians(fn.value(i), angle_unit) for i in range(fn.numKeys)]
 
     def evaluate(self, input, *, unit="deg", timeUnit="frame"):
-        """指定した入力の位置で、このカーブだけを評価する。現在の時刻は変えない。
+        """指定した入力の位置で、このカーブだけを評価する。
 
+        現在の時刻は変えない。
         つながった先で合成された結果ではなく、このカーブの補間・外挿の値を返す。
         出力が時間のカーブは、Maya 2022/2023のAPIの違いを補正してから、timeUnitの単位にそろえる。
 
         Args:
             input (float): 評価する入力の位置。入力が時間(T)のカーブではtimeUnitの単位(既定はフレーム)、
                 単位なし(U)のカーブでは単位の無い値。float()で変換し、有限な値か確かめる。
-            unit (str): 出力が角度(A)のカーブでの戻り値の単位。``"deg"`` は度、``"rad"`` はラジアン。既定は ``"deg"``。
-            timeUnit (str): 入力が時間のカーブでのinputの単位と、出力が時間(TT・UT)のカーブでの戻り値の単位。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"]): 出力が角度(A)のカーブでの戻り値の単位。``"deg"`` は度、``"rad"`` はラジアン。既定は ``"deg"``。
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): 入力が時間のカーブでのinputの単位と、出力が時間(TT・UT)のカーブでの戻り値の単位。
                 ``"frame"`` は現在のUIの時間単位のフレーム、``"sec"`` は秒。既定は ``"frame"``。
 
         Returns:
@@ -196,7 +204,7 @@ class AnimCurve(Node):
 
         Args:
             input (float): 入力の位置。入力が時間(T)のカーブではtimeUnitの単位(既定はフレーム)、単位なし(U)のカーブでは単位の無い値。
-            timeUnit (str): 入力が時間のカーブでのinputの単位。``"frame"`` / ``"sec"``。既定は ``"frame"``。
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): 入力が時間のカーブでのinputの単位。``"frame"`` / ``"sec"``。既定は ``"frame"``。
 
         Returns:
             int: 0から始まるキーの番号。同じ距離のキーが2つある場合は、Mayaの判定に従う。
@@ -214,8 +222,9 @@ class AnimCurve(Node):
         return int(fn.findClosest(self._api_input(_to_seconds(self._finite(input), input_unit))))
 
     def addKey(self, input, value=None, *, inTangentType=None, outTangentType=None, unit="deg", timeUnit="frame", fast=False, check=False):
-        """キーを追加する。同じ入力の位置にキーがあれば、その値と、指定した接線の型を書き換える。
+        """キーを追加する。
 
+        同じ入力の位置にキーがあれば、その値と、指定した接線の型を書き換える。
         ``value`` を省く(None)と、カーブの形を変えずにキーを挿入する(``setKeyframe -insert``)。
         値と接線は、Mayaがその位置のカーブから決める。そのため、挿入の前と後で評価した値は変わらない。
         同じ入力の位置にすでにキーがあれば、何もしない。Undoが有効なら1回で戻せる。
@@ -239,9 +248,9 @@ class AnimCurve(Node):
                 inputと同じく、有限な数値へ変換する。Noneなら、形を変えない挿入。既定はNone。
             inTangentType (str | None): Mayaの入力側の接線の型。Noneなら上に書いた既定の型。fastではstepをautoに置き換える。
             outTangentType (str | None): Mayaの出力側の接線の型。Noneなら上に書いた既定の型。
-            unit (str): 出力が角度(A)のカーブでのvalueの単位。``"deg"`` は度、``"rad"`` はラジアン。既定は ``"deg"``。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"]): 出力が角度(A)のカーブでのvalueの単位。``"deg"`` は度、``"rad"`` はラジアン。既定は ``"deg"``。
                 ``"degree"`` などの別名も使える。ほかのカーブでは使わない。
-            timeUnit (str): 入力が時間のカーブでのinputの単位と、出力が時間(TT・UT)のカーブでのvalueの単位。
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): 入力が時間のカーブでのinputの単位と、出力が時間(TT・UT)のカーブでのvalueの単位。
                 ``"frame"`` は現在のUIの時間単位のフレーム、``"sec"`` は秒。既定は ``"frame"``。``"seconds"`` などの別名も使える。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
@@ -328,8 +337,8 @@ class AnimCurve(Node):
 
         Args:
             keys (Iterable[dict[str, Any]]): 追加するキー。入力・値の単位はaddKeyと同じ。
-            unit (str): キーの角度値と接線角度の単位。deg(既定)またはrad。
-            timeUnit (str): 時間入力・時間出力の単位。frame(既定)またはsec。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"]): キーの角度値と接線角度の単位。deg(既定)またはrad。
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): 時間入力・時間出力の単位。frame(既定)またはsec。
             replaceExisting (bool): Trueなら同じ入力の既存キーを更新する。既定はFalseは拒否する。
             weightedTangents (bool | None): カーブ全体のウェイト付き接線。Noneは変更しない。既定はNone。
             check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、カーブへ書き込めるか。
@@ -432,8 +441,8 @@ class AnimCurve(Node):
         Args:
             keys (AnimCurve | Iterable[Sequence]): 写すキーを持つ同じ型のカーブ、または新しいキーの並び。
                 並びの入力と値の単位は :meth:`addKey` と同じ。
-            unit (str): 出力が角度(A)のカーブでの値の単位。``"deg"`` / ``"rad"``。既定は ``"deg"``。
-            timeUnit (str): 入力が時間(T)のカーブでの入力の単位と、出力が時間のカーブでの値の単位。``"frame"`` / ``"sec"``。既定は ``"frame"``。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"]): 出力が角度(A)のカーブでの値の単位。``"deg"`` / ``"rad"``。既定は ``"deg"``。
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): 入力が時間(T)のカーブでの入力の単位と、出力が時間のカーブでの値の単位。``"frame"`` / ``"sec"``。既定は ``"frame"``。
 
         Returns:
             None: 値を返さない。
@@ -481,7 +490,9 @@ class AnimCurve(Node):
         return {key: names[self.getPlug(f"{key}Infinity").get()] for key in ("pre", "post")}
 
     def setInfinity(self, *, pre=None, post=None, fast=False, check=False):
-        """指定した側だけ、外挿の方法を変える。省略した側はそのまま。
+        """指定した側だけ、外挿の方法を変える。
+
+        省略した側はそのまま。
 
         Args:
             pre (str | None): 最初のキーより前の外挿。constant・linear・cycle・cycleRelative・oscillateのどれか。
@@ -526,8 +537,8 @@ class AnimCurve(Node):
             index (int | Sequence[int] | None): 0から始まるキーの番号、またはその並び。既定はNone。
             time (float | Sequence[float] | None): 拡大・縮小するキーの入力の時刻、または両端を含む範囲。
                 indexとは同時に指定できない。既定はNone。
-            unit (str): 出力が角度のカーブでのvaluePivotの単位。``"deg"`` / ``"rad"``。既定は ``"deg"``。
-            timeUnit (str): 入力が時間のカーブでのtime・inputPivotの単位と、出力が時間のカーブでのvaluePivotの単位。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"]): 出力が角度のカーブでのvaluePivotの単位。``"deg"`` / ``"rad"``。既定は ``"deg"``。
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): 入力が時間のカーブでのtime・inputPivotの単位と、出力が時間のカーブでのvaluePivotの単位。
                 ``"frame"`` / ``"sec"``。既定は ``"frame"``。
 
         Returns:
@@ -591,8 +602,8 @@ class AnimCurve(Node):
             time (tuple[float, float] | None): 処理する開始・終了時刻。timeUnitに従う。Noneは全キー。既定はNone。
             preserveKeyTangent (str | Sequence[str]): 保持するキーの入/出接線型。
                 fixed・linear・flat・smooth・step・clamped・plateau・stepnext・autoを指定できる。既定は指定なし。
-            unit (str): 角度の許容値の単位。degまたはrad。既定は ``"deg"``。
-            timeUnit (str): 処理範囲の時間単位。frameまたはsec。既定は ``"frame"``。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"]): 角度の許容値の単位。degまたはrad。既定は ``"deg"``。
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): 処理範囲の時間単位。frameまたはsec。既定は ``"frame"``。
 
         Returns:
             None: 値を返さない。
@@ -622,7 +633,7 @@ class AnimCurve(Node):
         input_unit = self._input_time_unit(timeUnit)
         options = {}
         if time is not None:
-            if not isinstance(time, (tuple, list)):
+            if not isinstance(time, (list, tuple)):
                 raise TypeError("timeは開始と終了の組で指定してください")
             if len(time) != 2:
                 raise ValueError("timeは開始と終了の2値で指定してください")
@@ -667,8 +678,9 @@ class AnimCurve(Node):
         return Plugs._from_plugs(list(self.getPlug("output").getConnections(output=True, skipConversionNodes=True)))
 
     def getKeyframes(self, indices=None, *, time=None, timeUnit="frame"):
-        """キーを取得する。番号を1つ渡すとKeyframe、番号の並びか時刻を渡すとKeyframesを返す。
+        """キーを取得する。
 
+        番号を1つ渡すとKeyframe、番号の並びか時刻を渡すとKeyframesを返す。
         キーの削除(``remove``)・移動(``move``)・接線(``getTangent``・``setTangent``)・
         ブレイクダウン(``isBreakdown``・``setBreakdown``)は、返したKeyframe・Keyframesで行う。
 
@@ -677,7 +689,7 @@ class AnimCurve(Node):
                 indicesとtimeを両方省くと、すべてのキー。既定はNone。
             time (float | Sequence[float] | None): 取るキーの入力の時刻、または両端を含む範囲 ``(start, end)``。
                 入力が時間(T)のカーブではtimeUnitの単位、単位なし(U)のカーブでは単位の無い値。indicesとは同時に指定できない。既定はNone。
-            timeUnit (str): 入力が時間のカーブでのtimeの単位。``"frame"`` / ``"sec"``。既定は ``"frame"``。
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): 入力が時間のカーブでのtimeの単位。``"frame"`` / ``"sec"``。既定は ``"frame"``。
 
         Returns:
             Keyframe | Keyframes: 番号1つなら、このカーブとキーの番号を覚えているオブジェクト。
@@ -1321,7 +1333,7 @@ class AnimCurve(Node):
             ValueError: 有限でない、開始が終了より大きい、またはtime_unitが未対応の単位名の場合。
         """
         unit = self._input_time_unit(time_unit)
-        values = tuple(time) if isinstance(time, (tuple, list)) else (time, time)
+        values = tuple(time) if isinstance(time, (list, tuple)) else (time, time)
         if len(values) != 2:
             raise TypeError("timeは数値か(start, end)の組で指定してください")
         start, end = (_to_seconds(self._finite(value), unit) for value in values)

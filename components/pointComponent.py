@@ -335,6 +335,12 @@ class PointComponent(Component):
     - 書き込みは、ふだんは ``cmds.xform`` を使い、1回のUndoで戻せるようにまとめる。
       ``fast=True`` ならOpenMayaで1点を書き込み、Undoには記録しない。
     - 共有しているShapeを編集すると、すべてのインスタンスに影響する。
+
+    Examples:
+        >>> import mlib
+        >>> vertex = mlib.Vertex(mlib.getNode("pCubeShape1"), 0)
+        >>> position = vertex.getPosition(worldSpace=True)
+        >>> vertex.setPosition(1.0, axis="y", relative=True)
     """
 
     def getPosition(self, worldSpace=_UNSET, *, ws=_UNSET):
@@ -380,7 +386,7 @@ class PointComponent(Component):
             worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間。既定はFalse。
                 ワールド空間は、Shapeのオブジェクトが持つDAGパスで求める。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
-            axis (str | None): 書き込む成分。``"x"``・``"y"``・``"z"`` (大文字でもよい)。Noneなら3成分とも書き込む。既定はNone。
+            axis (Literal["x", "y", "z", "X", "Y", "Z"] | None): 書き込む成分。大文字でもよい。Noneなら3成分とも書き込む。既定はNone。
             relative (bool): Trueなら、今の位置にvalueを足す。既定はFalse(絶対座標)。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
@@ -423,6 +429,13 @@ class PointComponents(Components):
       1回のUndoで戻せるようにまとめる。Mayaが途中で書き込みを受け付けなかった場合は、先に書いた点を元に戻す。
     - ``fast=True`` なら、OpenMayaで全点を1回で書き込み、Undoには記録しない。
     - 共有しているShapeを編集すると、すべてのインスタンスに影響する。
+
+    Examples:
+        >>> import mlib
+        >>> vertices = mlib.getNode("pCubeShape1").getVertices()
+        >>> positions = vertices.getPosition(worldSpace=True)
+        >>> vertices.setPosition((0.0, 1.0, 0.0), relative=True)
+        >>> vertices.mirror("x")
     """
 
     def getPosition(self, worldSpace=_UNSET, *, ws=_UNSET):
@@ -479,7 +492,7 @@ class PointComponents(Components):
             worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間。既定はFalse。
                 ワールド空間は、Shapeのオブジェクトが持つDAGパスで求める。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
-            axis (str | None): 書き込む成分。``"x"``・``"y"``・``"z"`` (大文字でもよい)。Noneなら3成分とも書き込む。既定はNone。
+            axis (Literal["x", "y", "z", "X", "Y", "Z"] | None): 書き込む成分。大文字でもよい。Noneなら3成分とも書き込む。既定はNone。
             relative (bool): Trueなら、今の位置にvalueを足す。既定はFalse(絶対座標)。
             perComponent (bool): Trueなら、valueを要素ごとの値の並びとして使う。既定はFalse(全要素に同じ値)。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
@@ -531,7 +544,7 @@ class PointComponents(Components):
         全点の座標を先に読んでから書くので、周期カーブで重なっているCVを2回反転することはない。
 
         Args:
-            axis (str | int): 反転する軸。``"x"``・``"y"``・``"z"``、ミラー面の ``"YZ"``・``"XZ"``・``"XY"``、
+            axis (Literal["x", "y", "z", "X", "Y", "Z", "YZ", "ZY", "XZ", "ZX", "XY", "YX", "yz", "zy", "xz", "zx", "xy", "yx"] | int): 反転する軸。``"x"``・``"y"``・``"z"``、ミラー面の ``"YZ"``・``"XZ"``・``"XY"``、
                 または0/1/2で指定する。軸と面はx⇔YZ、y⇔XZ、z⇔XYが同じ意味になる。
                 面の文字の順と、大文字・小文字は問わない。既定は ``"x"``。
             worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間。既定はFalse。

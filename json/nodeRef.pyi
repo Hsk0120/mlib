@@ -13,6 +13,11 @@ class NodeRef:
 
     読み込むときは、:meth:`resolve` が :class:`NameMapping` で変換した名前でシーンを探す。
     同じ名前が複数あれば、変換したDAGパスで絞る。ノード型が違うものは対応させない。
+
+    Examples:
+        >>> from mlib.json import NameMapping, NodeRef
+        >>> ref = NodeRef.capture("chrA:arm_L_jnt")
+        >>> ref.resolve(NameMapping(namespaceMap={"chrA": "chrB"}))
     """
     __hash__: None
     def __init__(self, name: str, *, dagPath: str | None = ..., type: str | None = ...) -> None:
@@ -62,26 +67,23 @@ class NodeRef:
         ...
     @property
     def name(self) -> str:
-        """記録した名前空間付きの短い名前を返す。
+        """str: 記録した名前空間付きの短い名前。
 
-        Returns:
-            str: ノード名。
+        ノード名。
         """
         ...
     @property
     def dagPath(self) -> str | None:
-        """記録した完全なDAGパスを返す。
+        """str | None: 記録した完全なDAGパス。
 
-        Returns:
-            str | None: DGノードやパスが分からないときはNone。
+        DGノードやパスが分からないときはNone。
         """
         ...
     @property
     def type(self) -> str | None:
-        """記録したノード型を返す。
+        """str | None: 記録したノード型。
 
-        Returns:
-            str | None: 型を記録していなければNone。
+        型を記録していなければNone。
         """
         ...
     def resolve(self, mapping: NameMapping | None = ...) -> Node | None:

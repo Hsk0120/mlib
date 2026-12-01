@@ -7,7 +7,7 @@ from ..core.fastWrite import set_attr, set_plug
 from ..core.object import _missing_member_message
 from ..decorator import _require_bool, undoChunk
 from .plug import Plug, Plugs
-from typing import Iterable, Iterator
+from typing import Iterable, Iterator, Literal
 
 
 
@@ -17,6 +17,12 @@ class CompoundPlug(Plug):
     子は、定義順に0から数えた番号か、ロング名・ショート名で取得する。
     この番号はMultiPlugの論理番号とは別のもの。get()は子の値を定義順に並べたtupleを返す。
     maya.cmdsへは ``str(plug)`` で渡す。mlib.selectにはそのまま渡せる。
+
+    Examples:
+        >>> plug = mlib.getPlug("pCube1.translate")
+        >>> plug.set((1.0, 2.0, 3.0))
+        >>> plug.get()
+        >>> plug.getChildren()
     """
     def __getattr__(self, name: str) -> Plug:
         """子を ``plug.child`` の形で取得する。
@@ -65,7 +71,7 @@ class CompoundPlug(Plug):
             Iterator[Plug]: 反復を始めた時点で集めた、直接の子のイテレーター。
         """
         ...
-    def get(self, *, unit: str | None = ..., timeUnit: str | None = ..., uiUnits: bool = ..., time: float | om2.MTime | None = ...) -> tuple:
+    def get(self, *, unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] | None = ..., uiUnits: bool = ..., time: float | om2.MTime | None = ...) -> tuple:
         """直接の子の値を、アトリビュートの定義順に並べたtupleで取得する。
 
         子ごとに値を読むので、DGの評価が起きることがある。
@@ -73,9 +79,9 @@ class CompoundPlug(Plug):
         各子のgetが返す形のまま入れる。
 
         Args:
-            unit (str | None): 角度の子の数値の単位。None(既定)は度、``"rad"`` はラジアン。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None): 角度の子の数値の単位。None(既定)は度、``"rad"`` はラジアン。
                 :meth:`Plug.get` と同じ名前を受け付ける。uiUnits=Trueとは同時に指定できない。
-            timeUnit (str | None): 時間の子の数値の単位。None(既定)は現在のUIの時間単位でのフレーム、
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"] | None): 時間の子の数値の単位。None(既定)は現在のUIの時間単位でのフレーム、
                 ``"sec"`` は秒。:meth:`Plug.get` と同じ名前を受け付ける。uiUnits=Trueとは同時に指定できない。
             uiUnits (bool): 各子のgetへ渡す。TrueならUIの単位。
                 既定はFalseで、角度は度、距離はcm、時間はフレームになる。

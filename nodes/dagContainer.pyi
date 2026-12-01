@@ -23,6 +23,12 @@ class DagContainer(Transform):
     - removeMembersは、メンバーから外すと同時に、子を階層からも外す。
     - removeContainerは、メンバーを残したままコンテナを解除する。
       解除してもローカルの値はそのまま残るので、ワールドでの姿勢は変わることがある。
+
+    Examples:
+        >>> container = mlib.createContainer(dag=True, name="arm_CON")
+        >>> container.addMembers(mlib.getNode("arm_ctrl"))
+        >>> container.publishAndBind("armIk", mlib.getPlug("arm_ctrl.ikFk"))
+        >>> container.getMembers()
     """
     def getExternalConnections(self) -> Plugs:
         """コンテナ内部から外部へつながる、外部側のPlugを取得する。
@@ -78,8 +84,9 @@ class DagContainer(Transform):
         """
         ...
     def removeMembers(self, *members: Node | str | Iterable[Node], all: bool = ..., force: bool = ...) -> None:
-        """ノードをメンバーから外す。``all=True`` なら、直接入っているメンバーをすべて外す。
+        """ノードをメンバーから外す。
 
+        ``all=True`` なら、直接入っているメンバーをすべて外す。
         変える前に、指定したノードがすべてメンバーかを確かめる。メンバーでないノードがあれば、
         force=Trueでもエラーにする。ノードそのものは削除しない。
         containerが入れ子になっている場合、外したノードはふつう親のcontainerのメンバーになる。

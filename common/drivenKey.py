@@ -141,10 +141,19 @@ class DrivenKey:
     - 時間のアトリビュート: 既定は現在のUI時間単位のフレーム(``timeUnit="sec"`` で秒)。
 
     AnimCurveのU型のカーブ(入力に単位が無いカーブ)へ渡す値とは別物なので、混同しないこと。
+
+    Examples:
+        >>> import mlib
+        >>> drivenKey = mlib.DrivenKey("face_ctrl.blink", "eyelid_jnt.rotateZ")
+        >>> drivenKey.setKey(0.0, 0.0)
+        >>> drivenKey.setKey(1.0, -45.0)
+        >>> drivenKey.getCurves()
     """
 
     def __init__(self, driver, driven):
-        """既存の数値のPlugを2つ持つ。ドリブンキーがまだ無くても作れる。
+        """既存の数値のPlugを2つ持つ。
+
+        ドリブンキーがまだ無くても作れる。
 
         Args:
             driver (Plug | om2.MPlug | str): ドライバーのアトリビュート。文字列は ``"node.attribute"`` の形で書く。
@@ -166,7 +175,7 @@ class DrivenKey:
         Returns:
             str: ドライバーと駆動先のアトリビュート名を含む表示。
         """
-        return f"DrivenKey({self.getDriverPlug()._full_name()!r}, {self.getDrivenPlug()._full_name()!r})"
+        return f"{type(self).__name__}({self.getDriverPlug()._full_name()!r}, {self.getDrivenPlug()._full_name()!r})"
 
     @classmethod
     def find(cls, driven):
@@ -275,9 +284,9 @@ class DrivenKey:
             drivenValue (float): 駆動先の値。単位はdriverValueとは別に、駆動先のアトリビュートの定義で決まる。
             inTangentType (str): Mayaの入力側の接線の型。既定は ``"linear"``。
             outTangentType (str): Mayaの出力側の接線の型。既定は ``"linear"``。
-            unit (str): 角度のアトリビュートの値の単位。既定の ``"deg"`` は度、``"rad"`` はラジアン
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"]): 角度のアトリビュートの値の単位。既定の ``"deg"`` は度、``"rad"`` はラジアン
                 (``"degree"`` / ``"radians"`` などの別名でもよい)。角度以外のアトリビュートでは使わない。
-            timeUnit (str): 時間のアトリビュートの値の単位。既定の ``"frame"`` は現在のUI時間単位のフレーム、
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): 時間のアトリビュートの値の単位。既定の ``"frame"`` は現在のUI時間単位のフレーム、
                 ``"sec"`` は秒(``"seconds"`` などの別名でもよい)。時間以外のアトリビュートでは使わない。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。

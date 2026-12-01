@@ -4,4 +4,12 @@ from .plug import Plug
 
 
 class DoublePlug(Plug):
-    """倍精度の小数(double)のアトリビュートを扱うPlug。get・set・resetはPlug共通の処理を使う。"""
+    """倍精度の小数(double)のアトリビュートを扱うPlug。get・set・resetはPlug共通の処理を使う。
+
+    Examples:
+        >>> import mlib
+        >>> plug = mlib.createNode("multDoubleLinear").getPlug("input1")
+        >>> plug.set(2.5)
+        >>> plug.get()
+        2.5
+    """

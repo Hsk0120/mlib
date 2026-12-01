@@ -16,7 +16,7 @@ from ..core.nodeEdit import require_editable
 from ..core.object import Object
 from ..decorator import _edit_context, _pick_alias, _require_bool, preservedSelection, undoChunk
 from ..maths import easing
-from ..util import _MIRROR_PLANES, _UNSET, _finite, _mirror_axis, _PointGrid, _world_space
+from ..util import _MIRROR_PLANES, _UNSET, _finite, _mirror_axis, _PointGrid, _require_number, _world_space
 from .dagNode import DagNode
 from .geometryFilter import GeometryFilter
 from .joint import Joint, _unlocked_influences
@@ -99,6 +99,12 @@ class SkinCluster(GeometryFilter):
 
     - influenceObjects()が返す並びの順番(物理的な順番)。
     - weights[]へ書き込むときに使う論理番号。
+
+    Examples:
+        >>> skin = mlib.getNode("body_geo").getSkinClusters()[0]
+        >>> skin.getInfluences()
+        >>> skin.getWeights("spine1_jnt", components="body_geo.vtx[0:10]")
+        >>> skin.pruneWeights(0.01)
     """
     def __init__(self, node: Node | str | om2.MObject | om2.MDagPath) -> None:
         """skinClusterの名前、またはMayaのオブジェクトからオブジェクトを作る。
@@ -210,7 +216,7 @@ class SkinCluster(GeometryFilter):
             基準になる姿勢が違う場合の補正や、メッシュの頂点を減らすことはしない。
         """
         ...
-    def mirrorWeights(self, plane: str | int = ..., *, positiveToNegative: bool = ..., surfaceAssociation: str = ..., influenceAssociation: str | Sequence[str] = ..., normalize: bool = ...) -> None:
+    def mirrorWeights(self, plane: Literal["x", "y", "z", "X", "Y", "Z", "YZ", "ZY", "XZ", "ZX", "XY", "YX", "yz", "zy", "xz", "zx", "xy", "yx"] | int = ..., *, positiveToNegative: bool = ..., surfaceAssociation: Literal["closestPoint", "rayCast", "closestComponent"] = ..., influenceAssociation: Literal["closestJoint", "closestBone", "label", "name", "oneToOne"] | Sequence[Literal["closestJoint", "closestBone", "label", "name", "oneToOne"]] = ..., normalize: bool = ...) -> None:
         """自身の形状の片側のウェイトを、鏡映面の反対側へ写す。
 
         Skin Toolsのレイヤーがある場合はRuntimeErrorにする。レイヤーをベイクまたは削除してから実行する。
@@ -218,7 +224,7 @@ class SkinCluster(GeometryFilter):
         1回のUndoにまとめる。OpenMayaにはミラーのAPIが無いため、fast引数は持たない。
 
         Args:
-            plane (str | int): 鏡映面の指定。次のどれかで指定する。
+            plane (Literal["x", "y", "z", "X", "Y", "Z", "YZ", "ZY", "XZ", "ZX", "XY", "YX", "yz", "zy", "xz", "zx", "xy", "yx"] | int): 鏡映面の指定。次のどれかで指定する。
                 既定の ``"YZ"`` (``"x"`` と同じ)は、X軸方向の左右反転になる。
 
                 - 鏡映面: ``"YZ"``・``"XZ"``・``"XY"``。文字の順番と大文字・小文字は問わない。
@@ -226,9 +232,9 @@ class SkinCluster(GeometryFilter):
                 - 番号: 0・1・2。
             positiveToNegative (bool): Trueなら、面の正の側(YZならX>0)から負の側へ写す。
                 Falseなら、負の側から正の側へ写す(``mirrorInverse=True``)。
-            surfaceAssociation (str): 頂点の対応の付け方。``"closestPoint"``・``"rayCast"``・``"closestComponent"`` のどれか。
-            influenceAssociation (str | Sequence[str]): インフルエンスの対応の付け方を、優先する順に1〜3個指定する。
-                ``"closestJoint"``・``"closestBone"``・``"label"``・``"name"``・``"oneToOne"`` から選ぶ。
+            surfaceAssociation (Literal["closestPoint", "rayCast", "closestComponent"]): 頂点の対応の付け方。既定は ``"closestPoint"``。
+            influenceAssociation (Literal["closestJoint", "closestBone", "label", "name", "oneToOne"] | Sequence[Literal["closestJoint", "closestBone", "label", "name", "oneToOne"]]): インフルエンスの対応の付け方を、
+                優先する順に1〜3個指定する。
                 ジョイントのラベル(side/type)を設定してあれば、``("label", "closestJoint")`` が確実。
                 既定が :meth:`copyWeightsTo` (``("name", "closestJoint")``)と違うのは、ミラーでは左右のインフルエンスの名前が
                 違うため、名前では対応を付けられないから。
@@ -459,8 +465,9 @@ class SkinCluster(GeometryFilter):
         """
         ...
     def removeInfluences(self, influences: str | Node | Iterable | None = ..., *, unused: bool = ..., transferToParent: bool = ..., requireAncestor: bool = ..., repair: bool = ...) -> Nodes:
-        """インフルエンスの登録を外す(1つでも複数でもよい)。ノードそのものは削除しない。
+        """インフルエンスの登録を外す(1つでも複数でもよい)。
 
+        ノードそのものは削除しない。
         ``influences`` に渡したインフルエンスを、階層の深いものから順に外す。親子のjointを一緒に渡してもよい。
         ``unused=True`` なら、ウェイトを持たない(使っていない)インフルエンスをすべて外す。
         Skin Toolsのレイヤーがある場合はunused=Trueを拒否する(無効なレイヤーで使っている可能性があるため)。
@@ -911,7 +918,7 @@ class SkinCluster(GeometryFilter):
                 other.setWeightsData(data, namespaceMap={"chrA": "chrB"})
         """
         ...
-    def setWeightsData(self, data: dict, *, nameMap: dict[str, str] | None = ..., replace: Iterable[tuple[str, str]] | None = ..., namespaceMap: dict[str, str] | None = ..., method: str = ..., fast: bool = ..., check: bool = ...) -> ValidationReport:
+    def setWeightsData(self, data: dict, *, nameMap: dict[str, str] | None = ..., replace: Iterable[tuple[str, str]] | None = ..., namespaceMap: dict[str, str] | None = ..., method: Literal["index", "position"] = ..., fast: bool = ..., check: bool = ...) -> ValidationReport:
         """:meth:`getWeightsData` の辞書から、ウェイトとスキニングの設定をこのskinClusterへ書き戻す。
 
         MeshとNURBSに対応する。method="index"では、NURBSのpointIndicesも対象と一致する必要がある。
@@ -943,7 +950,7 @@ class SkinCluster(GeometryFilter):
             nameMap (dict[str, str] | None): 名前空間を除いた名前の対応表。既定はNone。
             replace (Iterable[tuple[str, str]] | None): 順に当てる文字列の置き換え。既定はNone。
             namespaceMap (dict[str, str] | None): 名前空間の対応。既定はNone。
-            method (str): 頂点の対応付けの方法。``"index"`` (既定)か ``"position"``。
+            method (Literal["index", "position"]): 頂点の対応付けの方法。既定は ``"index"``。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。``MFnSkinCluster.setWeights`` を使う。
             check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、ウェイト(``weightList`` の要素)とDQブレンドウェイトへ書き込めるか(ロック・入力の接続が無いか)。
 
@@ -985,7 +992,7 @@ class SkinCluster(GeometryFilter):
                 skin.importWeights("body_weights.json", method="position")
         """
         ...
-    def importWeights(self, path: str | os.PathLike, *, nameMap: dict[str, str] | None = ..., replace: Iterable[tuple[str, str]] | None = ..., namespaceMap: dict[str, str] | None = ..., method: str = ..., fast: bool = ..., check: bool = ...) -> ValidationReport:
+    def importWeights(self, path: str | os.PathLike, *, nameMap: dict[str, str] | None = ..., replace: Iterable[tuple[str, str]] | None = ..., namespaceMap: dict[str, str] | None = ..., method: Literal["index", "position"] = ..., fast: bool = ..., check: bool = ...) -> ValidationReport:
         """:meth:`exportWeights` のファイルを読み込み、書き戻す。
 
         書き戻す規則は :meth:`setWeightsData` と同じ。
@@ -995,7 +1002,7 @@ class SkinCluster(GeometryFilter):
             nameMap (dict[str, str] | None): 名前空間を除いた名前の対応表。既定はNone。
             replace (Iterable[tuple[str, str]] | None): 順に当てる文字列の置き換え。既定はNone。
             namespaceMap (dict[str, str] | None): 名前空間の対応。既定はNone。
-            method (str): 頂点の対応付けの方法。``"index"`` (既定)か ``"position"``。
+            method (Literal["index", "position"]): 頂点の対応付けの方法。既定は ``"index"``。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。:meth:`setWeightsData` の ``check`` と同じ。
 
@@ -1190,8 +1197,9 @@ class SkinCluster(GeometryFilter):
     def getMaxInfluences(self, *, maintain: Literal[False] = ...) -> int: ...
     @overload
     def getMaxInfluences(self, *, maintain: bool = ...) -> int | bool:
-        """maxInfluencesの設定値を取得する。``maintain=True`` なら、その数を保つ設定(maintainMaxInfluences)かを取得する。
+        """maxInfluencesの設定値を取得する。
 
+        ``maintain=True`` なら、その数を保つ設定(maintainMaxInfluences)かを取得する。
         :meth:`setMaxInfluences` の ``count`` と ``maintain`` に対応する。
 
         Args:
@@ -1207,8 +1215,9 @@ class SkinCluster(GeometryFilter):
         """
         ...
     def setMaxInfluences(self, count: int, *, maintain: bool | None = ..., prune: bool = ..., fast: bool = ..., check: bool = ...) -> None:
-        """最大インフルエンス数の設定を変える。必要なら、先頭のMeshの0でない列の数も制限する。
+        """最大インフルエンス数の設定を変える。
 
+        必要なら、先頭のMeshの0でない列の数も制限する。
         Skin Toolsのレイヤーがある場合はRuntimeErrorにする。レイヤーをベイクまたは削除してから実行する。
         maxInfluencesとmaintainMaxInfluencesはPlugで設定し、skinClusterの編集コマンドでのバインドし直しは使わない。
 
@@ -1239,11 +1248,12 @@ class SkinCluster(GeometryFilter):
             後の書き込みに失敗しても、先に変えた設定や値を自動で戻す処理は持たない。
         """
         ...
-    def getMode(self, *, kind: str = ...) -> str:
+    def getMode(self, *, kind: Literal["skinning", "normalize"] = ...) -> str:
         """スキニングの方法(skinningMethod)か、ウェイトの正規化の方法(normalizeWeights)を名前で取得する。
 
         Args:
-            kind (str): ``"skinning"`` (既定)はスキニングの方法、``"normalize"`` はウェイトの正規化の方法。
+            kind (Literal["skinning", "normalize"]): ``"skinning"`` はスキニングの方法、``"normalize"`` はウェイトの正規化の方法。
+                既定は ``"skinning"``。
 
         Returns:
             str: ``kind="skinning"`` では ``"classicLinear"``・``"dualQuaternion"``・``"weightBlended"`` のどれか。
@@ -1254,16 +1264,17 @@ class SkinCluster(GeometryFilter):
             ValueError: kindが上の名前のどれでもない場合。
         """
         ...
-    def setMode(self, value: str, *, kind: str = ...) -> None:
+    def setMode(self, value: Literal["classicLinear", "dualQuaternion", "weightBlended", "none", "interactive", "post"], *, kind: Literal["skinning", "normalize"] = ...) -> None:
         """スキニングの方法(skinningMethod)か、ウェイトの正規化の方法(normalizeWeights)を設定する。
 
         正規化の方法を変えても、既存のウェイトは書き換えない(正規化し直すには :meth:`normalizeWeights` を使う)。
         fast引数は持たない(1つのsetAttrで、OpenMayaで書いても速くならないため)。
 
         Args:
-            value (str): ``kind="skinning"`` では ``"classicLinear"``・``"dualQuaternion"``・``"weightBlended"`` のどれか。
+            value (Literal["classicLinear", "dualQuaternion", "weightBlended", "none", "interactive", "post"]): ``kind="skinning"`` では ``"classicLinear"``・``"dualQuaternion"``・``"weightBlended"`` のどれか。
                 ``kind="normalize"`` では ``"none"``・``"interactive"``・``"post"`` のどれか。
-            kind (str): ``"skinning"`` (既定)はスキニングの方法、``"normalize"`` はウェイトの正規化の方法。
+            kind (Literal["skinning", "normalize"]): ``"skinning"`` はスキニングの方法、``"normalize"`` はウェイトの正規化の方法。
+                既定は ``"skinning"``。
 
         Returns:
             None: 値を返さない。
@@ -2253,7 +2264,13 @@ class SkinCluster(GeometryFilter):
 
 
 class SkinClusters(Nodes[SkinCluster]):
-    """複数のSkinClusterをまとめて持つクラス。重複を除き、入れた順に持つ。"""
+    """複数のSkinClusterをまとめて持つクラス。重複を除き、入れた順に持つ。
+
+    Examples:
+        >>> skins = mlib.ls(type="skinCluster")
+        >>> skins.pruneWeights(0.01)
+        >>> skins.getInfluences()
+    """
     def __iter__(self) -> Iterator[SkinCluster]: ...
     @overload
     def __getitem__(self, index: int) -> SkinCluster: ...
@@ -2269,7 +2286,7 @@ class SkinClusters(Nodes[SkinCluster]):
     def copyWeightsTo(self, target: str | Node, *, surfaceAssociation: str = ..., influenceAssociation: str | Sequence[str] = ..., uvSpace: tuple[str, str] | None = ..., sampleSpace: int = ..., normalize: bool = ...) -> list[SkinCluster]:
         """各要素の :meth:`~mlib.nodes.skinCluster.SkinCluster.copyWeightsTo` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def mirrorWeights(self, plane: str | int = ..., *, positiveToNegative: bool = ..., surfaceAssociation: str = ..., influenceAssociation: str | Sequence[str] = ..., normalize: bool = ...) -> list[None]:
+    def mirrorWeights(self, plane: Literal["x", "y", "z", "X", "Y", "Z", "YZ", "ZY", "XZ", "ZX", "XY", "YX", "yz", "zy", "xz", "zx", "xy", "yx"] | int = ..., *, positiveToNegative: bool = ..., surfaceAssociation: Literal["closestPoint", "rayCast", "closestComponent"] = ..., influenceAssociation: Literal["closestJoint", "closestBone", "label", "name", "oneToOne"] | Sequence[Literal["closestJoint", "closestBone", "label", "name", "oneToOne"]] = ..., normalize: bool = ...) -> list[None]:
         """各要素の :meth:`~mlib.nodes.skinCluster.SkinCluster.mirrorWeights` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def pruneWeights(self, threshold: float, *, normalize: bool = ..., fast: bool = ..., check: bool = ...) -> list[None]:
@@ -2341,13 +2358,13 @@ class SkinClusters(Nodes[SkinCluster]):
     def getWeightsData(self) -> list[dict]:
         """各要素の :meth:`~mlib.nodes.skinCluster.SkinCluster.getWeightsData` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def setWeightsData(self, data: dict, *, nameMap: dict[str, str] | None = ..., replace: Iterable[tuple[str, str]] | None = ..., namespaceMap: dict[str, str] | None = ..., method: str = ..., fast: bool = ..., check: bool = ...) -> list[ValidationReport]:
+    def setWeightsData(self, data: dict, *, nameMap: dict[str, str] | None = ..., replace: Iterable[tuple[str, str]] | None = ..., namespaceMap: dict[str, str] | None = ..., method: Literal["index", "position"] = ..., fast: bool = ..., check: bool = ...) -> list[ValidationReport]:
         """各要素の :meth:`~mlib.nodes.skinCluster.SkinCluster.setWeightsData` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def exportWeights(self, path: str | os.PathLike) -> list[pathlib.Path]:
         """各要素の :meth:`~mlib.nodes.skinCluster.SkinCluster.exportWeights` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def importWeights(self, path: str | os.PathLike, *, nameMap: dict[str, str] | None = ..., replace: Iterable[tuple[str, str]] | None = ..., namespaceMap: dict[str, str] | None = ..., method: str = ..., fast: bool = ..., check: bool = ...) -> list[ValidationReport]:
+    def importWeights(self, path: str | os.PathLike, *, nameMap: dict[str, str] | None = ..., replace: Iterable[tuple[str, str]] | None = ..., namespaceMap: dict[str, str] | None = ..., method: Literal["index", "position"] = ..., fast: bool = ..., check: bool = ...) -> list[ValidationReport]:
         """各要素の :meth:`~mlib.nodes.skinCluster.SkinCluster.importWeights` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def invertShape(self, sculpted: str | Node, *, name: str | None = ...) -> list[Mesh]:
@@ -2371,10 +2388,10 @@ class SkinClusters(Nodes[SkinCluster]):
     def setMaxInfluences(self, count: int, *, maintain: bool | None = ..., prune: bool = ..., fast: bool = ..., check: bool = ...) -> list[None]:
         """各要素の :meth:`~mlib.nodes.skinCluster.SkinCluster.setMaxInfluences` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def getMode(self, *, kind: str = ...) -> list[str]:
+    def getMode(self, *, kind: Literal["skinning", "normalize"] = ...) -> list[str]:
         """各要素の :meth:`~mlib.nodes.skinCluster.SkinCluster.getMode` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def setMode(self, value: str, *, kind: str = ...) -> list[None]:
+    def setMode(self, value: Literal["classicLinear", "dualQuaternion", "weightBlended", "none", "interactive", "post"], *, kind: Literal["skinning", "normalize"] = ...) -> list[None]:
         """各要素の :meth:`~mlib.nodes.skinCluster.SkinCluster.setMode` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def getDeformerTools(self) -> list[Nodes]:
@@ -2422,7 +2439,7 @@ class SkinClusters(Nodes[SkinCluster]):
     def mnode(self) -> list[om2.MObject]:
         """各要素の :meth:`~mlib.nodes.node.Node.mnode` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def getDgTimer(self, metric: int | None = ..., *, kind: str = ..., timerType: int = ...) -> list[float | list[tuple[str, float]] | int]:
+    def getDgTimer(self, metric: int | None = ..., *, kind: Literal["metric", "callbacks", "state"] = ..., timerType: int = ...) -> list[float | list[tuple[str, float]] | int]:
         """各要素の :meth:`~mlib.nodes.node.Node.getDgTimer` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def setNodeDgTimingEnabled(self, state: bool = ...) -> list[None]:
@@ -2491,16 +2508,16 @@ class SkinClusters(Nodes[SkinCluster]):
     def getConnections(self, *, source: bool = ..., s: bool = ..., destination: bool = ..., d: bool = ..., type: str | None = ..., t: str | None = ..., exactType: bool = ..., et: bool = ..., skipConversionNodes: bool = ..., scn: bool = ..., asPair: bool = ..., asNode: bool = ..., index: int | None = ...) -> list[Plugs | Nodes | list | Plug | Node | tuple | None]:
         """各要素の :meth:`~mlib.nodes.node.Node.getConnections` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def setKey(self, attributes: str | Iterable[str] | None = ..., *, unit: str | None = ..., timeUnit: str = ..., uiUnits: bool = ..., **kwargs) -> list[None]:
+    def setKey(self, attributes: str | Iterable[str] | None = ..., *, unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] = ..., uiUnits: bool = ..., **kwargs) -> list[None]:
         """各要素の :meth:`~mlib.nodes.node.Node.setKey` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def removeKey(self, attributes: str | Iterable[str] | None = ..., *, time: float | Sequence[float] | None = ..., timeUnit: str = ...) -> list[None]:
+    def removeKey(self, attributes: str | Iterable[str] | None = ..., *, time: float | Sequence[float] | None = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] = ...) -> list[None]:
         """各要素の :meth:`~mlib.nodes.node.Node.removeKey` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def moveKey(self, attributes: str | Iterable[str] | None = ..., *, time: float | Sequence[float] | None = ..., timeOffset: float = ..., valueOffset: float = ..., unit: str = ..., timeUnit: str = ...) -> list[None]:
+    def moveKey(self, attributes: str | Iterable[str] | None = ..., *, time: float | Sequence[float] | None = ..., timeOffset: float = ..., valueOffset: float = ..., unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] = ...) -> list[None]:
         """各要素の :meth:`~mlib.nodes.node.Node.moveKey` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def setKeyTangent(self, attributes: str | Iterable[str] | None = ..., *, inTangentType: str | None = ..., outTangentType: str | None = ..., time: float | Sequence[float] | None = ..., timeUnit: str = ...) -> list[None]:
+    def setKeyTangent(self, attributes: str | Iterable[str] | None = ..., *, inTangentType: str | None = ..., outTangentType: str | None = ..., time: float | Sequence[float] | None = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] = ...) -> list[None]:
         """各要素の :meth:`~mlib.nodes.node.Node.setKeyTangent` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def getHistory(self, *, type: str | None = ..., future: bool = ...) -> list[Nodes]:
@@ -2521,7 +2538,7 @@ class SkinClusters(Nodes[SkinCluster]):
     def getAliases(self) -> list[list[tuple[str, Plug]]]:
         """各要素の :meth:`~mlib.nodes.node.Node.getAliases` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def addAttr(self, longName: str = ..., *, type: str | None = ..., subType: str | None = ..., channelBox: bool = ..., cb: bool = ..., childNames: Sequence[str] | None = ..., childShortNames: Sequence[str] | None = ..., childSuffixes: Sequence[str] | None = ..., proxy: Plug | str | None = ..., pxy: Plug | str | None = ..., getPlug: bool = ..., skipExisting: bool = ..., unit: str = ..., timeUnit: str = ..., attributeType: str = ..., at: str = ..., binaryTag: str = ..., bt: str = ..., cachedInternally: bool = ..., ci: bool = ..., category: str | Sequence[str] = ..., ct: str | Sequence[str] = ..., dataType: str | Sequence[str] = ..., dt: str | Sequence[str] = ..., defaultValue: object = ..., dv: object = ..., disconnectBehaviour: int = ..., dcb: int = ..., edit: bool = ..., e: bool = ..., enforcingUniqueName: bool = ..., eun: bool = ..., enumName: str = ..., en: str = ..., exists: bool = ..., ex: bool = ..., fromPlugin: bool = ..., fp: bool = ..., hasMaxValue: bool = ..., hxv: bool = ..., hasMinValue: bool = ..., hnv: bool = ..., hasSoftMaxValue: bool = ..., hsx: bool = ..., hasSoftMinValue: bool = ..., hsn: bool = ..., hidden: bool = ..., h: bool = ..., indexMatters: bool = ..., im: bool = ..., internalSet: bool = ..., keyable: bool = ..., k: bool = ..., maxValue: float | om2.MAngle | om2.MDistance | om2.MTime = ..., max: float | om2.MAngle | om2.MDistance | om2.MTime = ..., minValue: float | om2.MAngle | om2.MDistance | om2.MTime = ..., min: float | om2.MAngle | om2.MDistance | om2.MTime = ..., multi: bool = ..., m: bool = ..., niceName: str = ..., nn: str = ..., numberOfChildren: int = ..., nc: int = ..., parent: str = ..., p: str = ..., query: bool = ..., q: bool = ..., readable: bool = ..., r: bool = ..., shortName: str = ..., sn: str = ..., softMaxValue: float | om2.MAngle | om2.MDistance | om2.MTime = ..., smx: float | om2.MAngle | om2.MDistance | om2.MTime = ..., softMinValue: float | om2.MAngle | om2.MDistance | om2.MTime = ..., smn: float | om2.MAngle | om2.MDistance | om2.MTime = ..., storable: bool = ..., s: bool = ..., usedAsColor: bool = ..., uac: bool = ..., usedAsFilename: bool = ..., uaf: bool = ..., usedAsProxy: bool = ..., uap: bool = ..., worldSpace: bool = ..., ws: bool = ..., writable: bool = ..., w: bool = ..., fast: bool = ..., ln: str = ..., **kwargs) -> list[Plug | None]:
+    def addAttr(self, longName: str = ..., *, type: str | None = ..., subType: str | None = ..., channelBox: bool = ..., cb: bool = ..., childNames: Sequence[str] | None = ..., childShortNames: Sequence[str] | None = ..., childSuffixes: Sequence[str] | None = ..., proxy: Plug | str | None = ..., pxy: Plug | str | None = ..., getPlug: bool = ..., skipExisting: bool = ..., unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] = ..., attributeType: str = ..., at: str = ..., binaryTag: str = ..., bt: str = ..., cachedInternally: bool = ..., ci: bool = ..., category: str | Sequence[str] = ..., ct: str | Sequence[str] = ..., dataType: str | Sequence[str] = ..., dt: str | Sequence[str] = ..., defaultValue: object = ..., dv: object = ..., disconnectBehaviour: int = ..., dcb: int = ..., edit: bool = ..., e: bool = ..., enforcingUniqueName: bool = ..., eun: bool = ..., enumName: str = ..., en: str = ..., exists: bool = ..., ex: bool = ..., fromPlugin: bool = ..., fp: bool = ..., hasMaxValue: bool = ..., hxv: bool = ..., hasMinValue: bool = ..., hnv: bool = ..., hasSoftMaxValue: bool = ..., hsx: bool = ..., hasSoftMinValue: bool = ..., hsn: bool = ..., hidden: bool = ..., h: bool = ..., indexMatters: bool = ..., im: bool = ..., internalSet: bool = ..., keyable: bool = ..., k: bool = ..., maxValue: float | om2.MAngle | om2.MDistance | om2.MTime = ..., max: float | om2.MAngle | om2.MDistance | om2.MTime = ..., minValue: float | om2.MAngle | om2.MDistance | om2.MTime = ..., min: float | om2.MAngle | om2.MDistance | om2.MTime = ..., multi: bool = ..., m: bool = ..., niceName: str = ..., nn: str = ..., numberOfChildren: int = ..., nc: int = ..., parent: str = ..., p: str = ..., query: bool = ..., q: bool = ..., readable: bool = ..., r: bool = ..., shortName: str = ..., sn: str = ..., softMaxValue: float | om2.MAngle | om2.MDistance | om2.MTime = ..., smx: float | om2.MAngle | om2.MDistance | om2.MTime = ..., softMinValue: float | om2.MAngle | om2.MDistance | om2.MTime = ..., smn: float | om2.MAngle | om2.MDistance | om2.MTime = ..., storable: bool = ..., s: bool = ..., usedAsColor: bool = ..., uac: bool = ..., usedAsFilename: bool = ..., uaf: bool = ..., usedAsProxy: bool = ..., uap: bool = ..., worldSpace: bool = ..., ws: bool = ..., writable: bool = ..., w: bool = ..., fast: bool = ..., ln: str = ..., **kwargs) -> list[Plug | None]:
         """各要素の :meth:`~mlib.nodes.node.Node.addAttr` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def moveAttrOrder(self, name: str, offset: int) -> list[None]:

@@ -104,11 +104,14 @@ class Scene(type(Path())):
         """
         ...
     @classmethod
-    def newFile(cls, *, force: bool = ...):
+    def newFile(cls, *, force: bool = ...) -> None:
         """新しい空のシーンにする。
 
         Args:
             force (bool): Trueなら、保存していない変更を破棄する。既定はFalse。
+
+        Returns:
+            None: 値を返さない。
 
         Raises:
             TypeError: forceがboolでない場合。
@@ -122,11 +125,14 @@ class Scene(type(Path())):
             bool: 今のシーンのファイルと同じパスならTrue(Windowsでは大文字・小文字と区切り文字の違いを無視する)。
         """
         ...
-    def openFile(self, *, force: bool = ...):
+    def openFile(self, *, force: bool = ...) -> None:
         """このファイルを開き、今のシーンにする。
 
         Args:
             force (bool): Trueなら、保存していない変更を破棄する。既定はFalse。
+
+        Returns:
+            None: 値を返さない。
 
         Raises:
             TypeError: forceがboolでない場合。
@@ -134,14 +140,18 @@ class Scene(type(Path())):
             RuntimeError: 保存していない変更があり、forceがFalseの場合。
         """
         ...
-    def save(self, *, force: bool = ...):
-        """今のシーンを、このファイルへ保存する。今のシーンの名前もこのファイルにする。
+    def save(self, *, force: bool = ...) -> None:
+        """今のシーンを、このファイルへ保存する。
 
+        今のシーンの名前もこのファイルにする。
         形式は拡張子で決める(``.ma`` はmayaAscii、``.mb`` はmayaBinary)。
 
         Args:
             force (bool): Trueなら、今のシーンとは別のファイルがすでにあっても上書きする。
                 今のシーンと同じファイルへの保存は、forceに関係なく上書きする。既定はFalse。
+
+        Returns:
+            None: 値を返さない。
 
         Raises:
             TypeError: forceがboolでない場合。
@@ -180,9 +190,10 @@ class Scene(type(Path())):
             RuntimeError: Mayaが作成を拒否した場合、または新しいトップレベルのリファレンスが1件に決まらない場合。
         """
         ...
-    def export(self, nodes: Node | Nodes | Iterable[Node] | Iterable[str] | None = ..., *, force: bool = ...):
-        """今のシーンを、このファイルへ書き出す。今のシーンの名前は変えない。
+    def export(self, nodes: Node | Nodes | Iterable[Node] | Iterable[str] | None = ..., *, force: bool = ...) -> None:
+        """今のシーンを、このファイルへ書き出す。
 
+        今のシーンの名前は変えない。
         形式は拡張子で決める(``.ma`` はmayaAscii、``.mb`` はmayaBinary)。
 
         Args:
@@ -190,6 +201,9 @@ class Scene(type(Path())):
                 ノードを指定したときは、その選択で書き出し(``exportSelected``)、終わったら選択を元に戻す。
                 並びは、Nodeだけか名前だけにする(``Nodes`` と同じく、混ぜるとTypeError)。既定はNone。
             force (bool): Trueなら、ファイルがすでにあっても上書きする。既定はFalse。
+
+        Returns:
+            None: 値を返さない。
 
         Raises:
             TypeError: nodesが対応しない型の場合、Nodeと名前が混ざっている場合、またはforceがboolでない場合。

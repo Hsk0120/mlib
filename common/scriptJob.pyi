@@ -20,6 +20,12 @@ class ScriptJob:
 
     callbackはそのままMayaへ渡す。いつ呼ばれるか、例外をどう扱うかはMayaに従う。
     mlibが独自のUndoチャンクを足すことはない。
+
+    Examples:
+        >>> import mlib
+        >>> job = mlib.ScriptJob(event="SelectionChanged", callback=lambda: print("changed"), killWithScene=True)
+        >>> job.exists()
+        >>> job.stop()
     """
     def __init__(self, *, event: str | None = ..., attribute: str | Plug | om2.MPlug | None = ..., uiDeleted: str | None = ..., callback: Callable, killWithScene: bool = ..., compressUndo: bool = ..., allChildren: bool = ..., parent: str | None = ..., runOnce: bool = ..., protected: bool = ...) -> None:
         """イベント・アトリビュートの変更・UIの削除のどれかの監視を始める。

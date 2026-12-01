@@ -16,6 +16,12 @@ class ObjectSet(Node):
     ノード・アトリビュート・コンポーネントが、セットに入っているかどうかを扱う。
     セットへの登録は、DAGの親子付けやContainerへの所属とは別の関係になる。
     取得にはMFnSet、編集にはcmds.setsを使う。
+
+    Examples:
+        >>> objectSet = mlib.getNode("controls_SET")
+        >>> objectSet.addMembers(mlib.getNode("arm_ctrl"))
+        >>> objectSet.isMember("arm_ctrl")
+        >>> objectSet.getMembers()
     """
 
     def getMembers(self, *, flatten=False, dagOnly=False, shadingOnly=False):
@@ -111,8 +117,9 @@ class ObjectSet(Node):
                     cmds.sets(names, add=self.getName())
 
     def removeMembers(self, *members, all=False):
-        """指定したメンバーを、このセットから外す。``all=True`` なら、直接入っているメンバーをすべて外す。
+        """指定したメンバーを、このセットから外す。
 
+        ``all=True`` なら、直接入っているメンバーをすべて外す。
         外すのはセットへの所属だけで、ノードそのものは削除しない。何も渡さなければ何も変えない。
         入力の解決のしかたは :meth:`addMembers` と同じ。``all=True`` は ``cmds.sets(clear=set)`` を使う。
         fast引数は持たない(:meth:`addMembers` と同じ理由)。Undoが有効なら、1回のUndoで戻せる。
@@ -196,15 +203,16 @@ class ObjectSet(Node):
         return True
 
     def combine(self, other, *, mode="union"):
-        """このセットと別のセットのメンバーを、集合の演算で組み合わせて取得する。セットは書き換えない。
+        """このセットと別のセットのメンバーを、集合の演算で組み合わせて取得する。
 
+        セットは書き換えない。
         どちらも、直接入っているものだけを使う(入れ子になったセットの中身は展開しない)。
         戻り値の形は :meth:`getMembers` と同じ。コンポーネントは1要素ずつ比べ、範囲はMayaの選択リストの決まりでまとめる。
         たとえば ``cube.vtx[0:3]`` と ``cube.vtx[2:5]`` の共通部分は ``cube.vtx[2:3]`` になる。
 
         Args:
             other (ObjectSet | str): 比べるobjectSet。
-            mode (str): 演算の種類。既定は ``"union"``。
+            mode (Literal["union", "intersection", "difference"]): 演算の種類。既定は ``"union"``。
 
                 - ``"union"``: 少なくとも一方に入っているもの(和集合)。
                 - ``"intersection"``: 両方に入っているもの(共通部分)。

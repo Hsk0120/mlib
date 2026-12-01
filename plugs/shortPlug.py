@@ -4,4 +4,11 @@ from .plug import Plug
 
 
 class ShortPlug(Plug):
-    """小さい整数(short)のアトリビュートを扱うPlug。値の範囲はMayaの定義のとおり。"""
+    """小さい整数(short)のアトリビュートを扱うPlug。値の範囲はMayaの定義のとおり。
+
+    Examples:
+        >>> import mlib
+        >>> plug = mlib.getNode("ctrl").addAttr("level", type="short", getPlug=True)
+        >>> plug.set(3)
+        >>> plug.get()
+    """

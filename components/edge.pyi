@@ -17,7 +17,14 @@ from typing import overload
 
 
 class Edge(Component):
-    """メッシュのエッジ1つを表すクラス。"""
+    """メッシュのエッジ1つを表すクラス。
+
+    Examples:
+        >>> mesh = mlib.getNode("pSphereShape1")
+        >>> edge = mlib.Edge(mesh, 10)
+        >>> edge.getLength(worldSpace=True)
+        >>> edge.getLoop(ring=True)
+    """
     shape_type: str
     component_type: str
     count_attribute: str
@@ -104,7 +111,7 @@ class Edge(Component):
     @overload
     def getConnected(self, *, componentType: Literal["vertex"]) -> Vertices: ...
     @overload
-    def getConnected(self, *, componentType: str = ...) -> Edges | Faces | Vertices:
+    def getConnected(self, *, componentType: Literal["edge", "face", "vertex"] = ...) -> Edges | Faces | Vertices:
         """このエッジの隣にあるコンポーネントを取得する。
 
         ``componentType`` で、取得する種類を選ぶ。:meth:`Face.getConnected <mlib.components.face.Face.getConnected>` と同じく、
@@ -116,7 +123,7 @@ class Edge(Component):
           両端の頂点は :meth:`getVertices` で取得する。
 
         Args:
-            componentType (str): 取得する種類。``"edge"``・``"face"``・``"vertex"``。既定は ``"edge"``。
+            componentType (Literal["edge", "face", "vertex"]): 取得する種類。既定は ``"edge"``。
 
         Returns:
             Edges | Faces | Vertices: ``componentType`` に合う集まり。番号の小さい順に並び、重なりは無い。
@@ -185,7 +192,13 @@ _EDGE_GET_VERTICES: Any
 
 
 class Edges(Components):
-    """同じメッシュにあるエッジの集まりを表すクラス。"""
+    """同じメッシュにあるエッジの集まりを表すクラス。
+
+    Examples:
+        >>> edges = mlib.getNode("pSphereShape1").getEdges([0, 1, 2])
+        >>> edges.getFaces()
+        >>> edges.getLoop()
+    """
     def __iter__(self) -> Iterator[Edge]: ...
     @overload
     def __getitem__(self, index: int) -> Edge: ...
@@ -245,7 +258,7 @@ class Edges(Components):
     def getCenter(self, worldSpace: bool = ..., *, ws: bool = ...) -> list[Vector]:
         """各要素の :meth:`~mlib.components.edge.Edge.getCenter` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def getConnected(self, *, componentType: str = ...) -> list[Edges | Faces | Vertices]:
+    def getConnected(self, *, componentType: Literal["edge", "face", "vertex"] = ...) -> list[Edges | Faces | Vertices]:
         """各要素の :meth:`~mlib.components.edge.Edge.getConnected` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def isOnBoundary(self) -> list[bool]:

@@ -12,10 +12,10 @@ from ..core.nodeEdit import check_deletion, delete_nodes
 from ..decorator import _edit_context, _pick_alias, _require_bool, undoChunk
 from ..maths import EulerRotate, Scale, Vector
 from ..plugs.plug import Plugs
-from ..util import _MIRROR_AXIS_CHOICES, _MIRROR_PLANES, _UNSET, _angle_unit, _mirror_axis, _world_space
+from ..util import _MIRROR_AXIS_CHOICES, _MIRROR_PLANES, _UNSET, _angle_unit, _finite, _mirror_axis, _world_space
 from .node import Node, Nodes, _writable_plug
 from .transform import Transform, _closest_euler
-from typing import Any, Iterable, Iterator, Sequence
+from typing import Any, Iterable, Iterator, Literal, Sequence
 from mlib._stubtypes import GeneratorContextManager
 from mlib.common.namespace import Namespace
 from mlib.components.component import Component
@@ -134,6 +134,13 @@ class Joint(Transform):
     - segmentScaleCompensate(SSC)の切り替え
     - inverseScaleの接続
     - 姿勢を保ったままの回転の移し替え(jointOrientとrotateの間)
+
+    Examples:
+        >>> import mlib
+        >>> joint = mlib.getNode("arm_L_jnt")
+        >>> joint.orient("xyz", secondaryAxisOrient="yup")
+        >>> joint.setRadius(2.0)
+        >>> joint.mirror("YZ", searchReplace=("_L_", "_R_"))
     """
     def getSegmentScaleCompensate(self) -> bool:
         """segmentScaleCompensateがオンか取得する。
@@ -175,7 +182,7 @@ class Joint(Transform):
                 ノードが有効かはisValidで確かめる。
         """
         ...
-    def setJointOrient(self, value: Sequence[float] | EulerRotate, *, unit: str = ..., fast: bool = ..., check: bool = ...) -> None:
+    def setJointOrient(self, value: Sequence[float] | EulerRotate, *, unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] = ..., fast: bool = ..., check: bool = ...) -> None:
         """jointOrientを設定する。
 
         jointOrientの値だけを書き換えるので、rotateが同じでもジョイントの向きは変わる。
@@ -186,7 +193,7 @@ class Joint(Transform):
             value (Sequence[float] | EulerRotate): XYZの角度。EulerRotateの代わりに、元になっているOpenMayaの型も
                 受け付ける。EulerRotateは自分の単位(rad)を持つので、unitに関係なく換算しない。回転順がXYZで
                 ない場合は、同じ回転になるXYZの値へ直して書く。
-            unit (str): 3つの数値の角度の単位。``"deg"`` は度、``"rad"`` はラジアン。既定は ``"deg"``。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"]): 3つの数値の角度の単位。``"deg"`` は度、``"rad"`` はラジアン。既定は ``"deg"``。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、値が有限かと、書き込めるか(ロック・入力の接続が無いか)。
 
@@ -224,8 +231,9 @@ class Joint(Transform):
         """
         ...
     def freezeRotate(self, *, toRotate: bool = ...) -> None:
-        """rotateをjointOrientへ移して0にする。``toRotate=True`` なら逆に、jointOrientをrotateへ移して0にする。
+        """rotateをjointOrientへ移して0にする。
 
+        ``toRotate=True`` なら逆に、jointOrientをrotateへ移して0にする。
         見た目の姿勢は変わらない。XYZの数値をそのまま足すのではなく、回転として合成する。
         rotateAxis・rotateOrder・移動・スケールはそのまま残る。
         今のフレームだけを処理し、アニメーションはベイクしない。ウェイト・bindPreMatrix・バインドポーズは変えない。
@@ -271,7 +279,7 @@ class Joint(Transform):
             NotImplementedError: MFnIkJointを持たないMaya版の場合。
         """
         ...
-    def orient(self, orientation: str = ..., *, secondaryAxisOrient: str = ..., children: bool = ..., zeroScaleOrient: bool = ...) -> None:
+    def orient(self, orientation: Literal["xyz", "yzx", "zxy", "zyx", "yxz", "xzy", "none"] = ..., *, secondaryAxisOrient: Literal["xup", "xdown", "yup", "ydown", "zup", "zdown"] = ..., children: bool = ..., zeroScaleOrient: bool = ...) -> None:
         """ジョイントの向きを、子のジョイントの方へ向けて揃える。
 
         次のコマンドを実行する(``cmds.joint(edit=True, orientJoint=...)`` と同じ)。
@@ -288,11 +296,9 @@ class Joint(Transform):
         fast引数は無い(向きの計算はMaya標準のcmds.jointに任せるため)。Undoが有効なら、1回のUndoで戻せる。
 
         Args:
-            orientation (str): 子のジョイントへ向ける主軸・副軸・第3軸の順。既定は ``"xyz"``。
-                ``"xyz"``・``"yzx"``・``"zxy"``・``"zyx"``・``"yxz"``・``"xzy"`` のどれか。
-                ``"none"`` ならjointOrientを0にする。
-            secondaryAxisOrient (str): 副軸を向けるワールドの軸。既定は ``"yup"``。
-                ``"xup"``・``"xdown"``・``"yup"``・``"ydown"``・``"zup"``・``"zdown"`` のどれか。
+            orientation (Literal["xyz", "yzx", "zxy", "zyx", "yxz", "xzy", "none"]): 子のジョイントへ向ける主軸・副軸・第3軸の順。
+                ``"none"`` ならjointOrientを0にする。既定は ``"xyz"``。
+            secondaryAxisOrient (Literal["xup", "xdown", "yup", "ydown", "zup", "zdown"]): 副軸を向けるワールドの軸。既定は ``"yup"``。
             children (bool): Trueなら子孫のジョイントも同じやり方で処理する。Falseなら自身だけ。既定はTrue。
             zeroScaleOrient (bool): TrueならscaleOrientを0にする。既定はTrue。
 
@@ -306,7 +312,7 @@ class Joint(Transform):
             RuntimeError: ジョイントが無効な場合、またはロック・入力の接続などでMayaが変更を拒否した場合。
         """
         ...
-    def mirror(self, plane: str | int = ..., *, behavior: bool = ..., searchReplace: tuple[str, str] | None = ...) -> Joint:
+    def mirror(self, plane: Literal["x", "y", "z", "X", "Y", "Z", "YZ", "ZY", "XZ", "ZX", "XY", "YX", "yz", "zy", "xz", "zx", "xy", "yx"] | int = ..., *, behavior: bool = ..., searchReplace: tuple[str, str] | None = ...) -> Joint:
         """ジョイントのチェーンをミラーした、新しいチェーンを作る。
 
         自身と子孫のジョイント(と、子のikEffectorなど)を、Maya標準の ``cmds.mirrorJoint`` で複製してミラーする。
@@ -315,11 +321,12 @@ class Joint(Transform):
         fast引数は無い(OpenMayaに同じ機能が無いため)。Undoが有効なら、1回のUndoで戻せる。
 
         Args:
-            plane (str | int): ミラーの面。既定は ``"YZ"``。反転する軸でも指定できる
+            plane (Literal["x", "y", "z", "X", "Y", "Z", "YZ", "ZY", "XZ", "ZX", "XY", "YX", "yz", "zy", "xz", "zx", "xy", "yx"] | int): ミラーの面。既定は ``"YZ"``。反転する軸でも指定できる
                 (ほかの ``mirror`` の ``axis`` と同じ書き方)。
 
                 - 面: ``"YZ"`` (X方向に左右反転)・``"XZ"``・``"XY"``
-                - 軸: ``"x"``・``"y"``・``"z"`` (xはYZ、yはXZ、zはXYと同じ。文字の順や大文字・小文字は問わない)
+                - 軸: ``"x"``・``"y"``・``"z"`` (xはYZ、yはXZ、zはXYと同じ。文字の順や大文字・小文字は問わず、
+                  ``"Yz"`` のように混ぜてもよい)
                 - 番号: 0・1・2
 
             behavior (bool): Trueなら ``mirrorBehavior`` でミラーする。既定はTrue。
@@ -430,7 +437,7 @@ class Joint(Transform):
             RuntimeError: ジョイントが無効な場合。
         """
         ...
-    def setPreferredAngle(self, value: Sequence[float] | EulerRotate | None = ..., *, unit: str = ..., fast: bool = ..., check: bool = ...) -> None:
+    def setPreferredAngle(self, value: Sequence[float] | EulerRotate | None = ..., *, unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] = ..., fast: bool = ..., check: bool = ...) -> None:
         """preferredAngleを設定する。
 
         preferredAngleは、IKがジョイントを曲げる向きの基準になる角度。
@@ -441,7 +448,7 @@ class Joint(Transform):
             value (Sequence[float] | EulerRotate | None): XYZの角度。Noneなら今のrotateを使う。EulerRotateの代わりに、
                 元になっているOpenMayaの型も受け付ける。EulerRotateは自分の単位(rad)を持つので、unitに関係なく
                 換算しない。回転順序がノードのrotateOrderと違う場合は、同じ回転になる値へ直して書く。既定はNone。
-            unit (str): 3つの数値の角度の単位。``"deg"`` は度、``"rad"`` はラジアン。既定は ``"deg"``。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"]): 3つの数値の角度の単位。``"deg"`` は度、``"rad"`` はラジアン。既定は ``"deg"``。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
@@ -857,7 +864,14 @@ class Joint(Transform):
 
 
 class Joints(Nodes[Joint]):
-    """Jointのオブジェクトをまとめて持つコレクション。型や重なりの扱いはNodesと同じ。"""
+    """Jointのオブジェクトをまとめて持つコレクション。型や重なりの扱いはNodesと同じ。
+
+    Examples:
+        >>> import mlib
+        >>> joints = mlib.ls(type="joint")
+        >>> joints.setRadius(0.5)
+        >>> joints.orient("xyz", secondaryAxisOrient="yup", children=False)
+    """
     def __iter__(self) -> Iterator[Joint]: ...
     @overload
     def __getitem__(self, index: int) -> Joint: ...
@@ -984,7 +998,7 @@ class Joints(Nodes[Joint]):
     def getJointOrient(self) -> list[EulerRotate]:
         """各要素の :meth:`~mlib.nodes.joint.Joint.getJointOrient` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def setJointOrient(self, value: Sequence[float] | EulerRotate, *, unit: str = ..., fast: bool = ..., check: bool = ...) -> list[None]:
+    def setJointOrient(self, value: Sequence[float] | EulerRotate, *, unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] = ..., fast: bool = ..., check: bool = ...) -> list[None]:
         """各要素の :meth:`~mlib.nodes.joint.Joint.setJointOrient` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def freezeRotate(self, *, toRotate: bool = ...) -> list[None]:
@@ -996,7 +1010,7 @@ class Joints(Nodes[Joint]):
     def getHikJointName(self) -> list[str]:
         """各要素の :meth:`~mlib.nodes.joint.Joint.getHikJointName` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def mirror(self, plane: str | int = ..., *, behavior: bool = ..., searchReplace: tuple[str, str] | None = ...) -> list[Joint]:
+    def mirror(self, plane: Literal["x", "y", "z", "X", "Y", "Z", "YZ", "ZY", "XZ", "ZX", "XY", "YX", "yz", "zy", "xz", "zx", "xy", "yx"] | int = ..., *, behavior: bool = ..., searchReplace: tuple[str, str] | None = ...) -> list[Joint]:
         """各要素の :meth:`~mlib.nodes.joint.Joint.mirror` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def connectInverseScale(self, source: object | None = ..., *, force: bool = ..., fast: bool = ...) -> list[None]:
@@ -1011,7 +1025,7 @@ class Joints(Nodes[Joint]):
     def getPreferredAngle(self) -> list[EulerRotate]:
         """各要素の :meth:`~mlib.nodes.joint.Joint.getPreferredAngle` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def setPreferredAngle(self, value: Sequence[float] | EulerRotate | None = ..., *, unit: str = ..., fast: bool = ..., check: bool = ...) -> list[None]:
+    def setPreferredAngle(self, value: Sequence[float] | EulerRotate | None = ..., *, unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] = ..., fast: bool = ..., check: bool = ...) -> list[None]:
         """各要素の :meth:`~mlib.nodes.joint.Joint.setPreferredAngle` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def assumePreferredAngles(self, *, children: bool = ...) -> list[None]:
@@ -1065,7 +1079,7 @@ class Joints(Nodes[Joint]):
     def scaleGeometry(self, scale: float | Iterable[float], worldSpace: bool = ..., *, pivot: Iterable[float] = ..., indices: Iterable[int | tuple[int, int]] | None = ..., fast: bool = ..., check: bool = ..., ws: bool = ...) -> list[None]:
         """各要素の :meth:`~mlib.nodes.transform.Transform.scaleGeometry` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def mirrorGeometry(self, axis: str | int = ..., worldSpace: bool = ..., *, pivot: Iterable[float] = ..., indices: Iterable[int] | None = ..., fast: bool = ..., check: bool = ..., ws: bool = ...) -> list[None]:
+    def mirrorGeometry(self, axis: Literal["x", "y", "z", "X", "Y", "Z", "YZ", "ZY", "XZ", "ZX", "XY", "YX", "yz", "zy", "xz", "zx", "xy", "yx"] | int = ..., worldSpace: bool = ..., *, pivot: Iterable[float] = ..., indices: Iterable[int] | None = ..., fast: bool = ..., check: bool = ..., ws: bool = ...) -> list[None]:
         """各要素の :meth:`~mlib.nodes.transform.Transform.mirrorGeometry` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def getPivot(self, worldSpace: bool = ..., *, kind: str = ..., pivotTranslate: bool = ..., ws: bool = ...) -> list[Translate | Vector]:
@@ -1119,7 +1133,7 @@ class Joints(Nodes[Joint]):
     def matchTransform(self, target: Transform | str | om2.MObject | om2.MDagPath, *, position: bool = ..., rotation: bool = ..., scale: bool = ..., pivots: bool = ...) -> list[None]:
         """各要素の :meth:`~mlib.nodes.transform.Transform.matchTransform` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def mirrorTransform(self, axis: str | int = ..., worldSpace: bool = ..., *, pivot: Iterable[float] = ..., fast: bool = ..., check: bool = ..., ws: bool = ...) -> list[None]:
+    def mirrorTransform(self, axis: Literal["x", "y", "z", "X", "Y", "Z", "YZ", "ZY", "XZ", "ZX", "XY", "YX", "yz", "zy", "xz", "zx", "xy", "yx"] | int = ..., worldSpace: bool = ..., *, pivot: Iterable[float] = ..., fast: bool = ..., check: bool = ..., ws: bool = ...) -> list[None]:
         """各要素の :meth:`~mlib.nodes.transform.Transform.mirrorTransform` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def getShadingEngines(self) -> list[Nodes[ShadingEngine]]:
@@ -1146,7 +1160,7 @@ class Joints(Nodes[Joint]):
     def getRotate(self, worldSpace: bool = ..., *, order: str | int | None = ..., ws: bool = ...) -> list[EulerRotate]:
         """各要素の :meth:`~mlib.nodes.transform.Transform.getRotate` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def setRotate(self, value: Iterable[float] | EulerRotate | Quaternion, worldSpace: bool = ..., *, relative: bool = ..., get: bool = ..., unit: str = ..., fast: bool = ..., check: bool = ..., safe: bool = ..., ws: bool = ...) -> list[EulerRotate | None]:
+    def setRotate(self, value: Iterable[float] | EulerRotate | Quaternion, worldSpace: bool = ..., *, relative: bool = ..., get: bool = ..., unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] = ..., fast: bool = ..., check: bool = ..., safe: bool = ..., ws: bool = ...) -> list[EulerRotate | None]:
         """各要素の :meth:`~mlib.nodes.transform.Transform.setRotate` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def getRotateOrder(self) -> list[str]:
@@ -1191,10 +1205,10 @@ class Joints(Nodes[Joint]):
     def getClosestAxisToVector(self, direction: Vector | Iterable[float], *, includeNegative: bool = ...) -> list[str]:
         """各要素の :meth:`~mlib.nodes.transform.Transform.getClosestAxisToVector` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def getLimits(self, *, unit: str = ...) -> list[dict[str, tuple[float | None, float | None]]]:
+    def getLimits(self, *, unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] = ...) -> list[dict[str, tuple[float | None, float | None]]]:
         """各要素の :meth:`~mlib.nodes.transform.Transform.getLimits` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def setLimits(self, *, unit: str = ..., **limits: tuple[float | None, float | None] | None) -> list[None]:
+    def setLimits(self, *, unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] = ..., **limits: tuple[float | None, float | None] | None) -> list[None]:
         """各要素の :meth:`~mlib.nodes.transform.Transform.setLimits` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def getSetsAndMembers(self, *, renderableOnly: bool = ...) -> list[list[tuple[ObjectSet, list[Components] | None]]]:
@@ -1254,7 +1268,7 @@ class Joints(Nodes[Joint]):
     def getObjectGroupComponents(self, groupId: int) -> list[list[Components]]:
         """各要素の :meth:`~mlib.nodes.dagNode.DagNode.getObjectGroupComponents` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def getDrawColor(self, *, kind: str = ...) -> list[tuple[float, float, float, float] | None]:
+    def getDrawColor(self, *, kind: Literal["dormant", "active", "hilite", "override"] = ...) -> list[tuple[float, float, float, float] | None]:
         """各要素の :meth:`~mlib.nodes.dagNode.DagNode.getDrawColor` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def getVisibility(self) -> list[bool]:
@@ -1263,7 +1277,7 @@ class Joints(Nodes[Joint]):
     def getDisplayType(self) -> list[str]:
         """各要素の :meth:`~mlib.nodes.dagNode.DagNode.getDisplayType` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def setDisplayType(self, displayType: str, *, fast: bool = ..., check: bool = ...) -> list[None]:
+    def setDisplayType(self, displayType: Literal["normal", "template", "reference"], *, fast: bool = ..., check: bool = ...) -> list[None]:
         """各要素の :meth:`~mlib.nodes.dagNode.DagNode.setDisplayType` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def setShadingOverride(self, state: bool = ..., *, fast: bool = ..., check: bool = ...) -> list[None]:
@@ -1284,7 +1298,7 @@ class Joints(Nodes[Joint]):
     def mnode(self) -> list[om2.MObject]:
         """各要素の :meth:`~mlib.nodes.node.Node.mnode` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def getDgTimer(self, metric: int | None = ..., *, kind: str = ..., timerType: int = ...) -> list[float | list[tuple[str, float]] | int]:
+    def getDgTimer(self, metric: int | None = ..., *, kind: Literal["metric", "callbacks", "state"] = ..., timerType: int = ...) -> list[float | list[tuple[str, float]] | int]:
         """各要素の :meth:`~mlib.nodes.node.Node.getDgTimer` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def setNodeDgTimingEnabled(self, state: bool = ...) -> list[None]:
@@ -1350,16 +1364,16 @@ class Joints(Nodes[Joint]):
     def getConnections(self, *, source: bool = ..., s: bool = ..., destination: bool = ..., d: bool = ..., type: str | None = ..., t: str | None = ..., exactType: bool = ..., et: bool = ..., skipConversionNodes: bool = ..., scn: bool = ..., asPair: bool = ..., asNode: bool = ..., index: int | None = ...) -> list[Plugs | Nodes | list | Plug | Node | tuple | None]:
         """各要素の :meth:`~mlib.nodes.node.Node.getConnections` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def setKey(self, attributes: str | Iterable[str] | None = ..., *, unit: str | None = ..., timeUnit: str = ..., uiUnits: bool = ..., **kwargs) -> list[None]:
+    def setKey(self, attributes: str | Iterable[str] | None = ..., *, unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] = ..., uiUnits: bool = ..., **kwargs) -> list[None]:
         """各要素の :meth:`~mlib.nodes.node.Node.setKey` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def removeKey(self, attributes: str | Iterable[str] | None = ..., *, time: float | Sequence[float] | None = ..., timeUnit: str = ...) -> list[None]:
+    def removeKey(self, attributes: str | Iterable[str] | None = ..., *, time: float | Sequence[float] | None = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] = ...) -> list[None]:
         """各要素の :meth:`~mlib.nodes.node.Node.removeKey` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def moveKey(self, attributes: str | Iterable[str] | None = ..., *, time: float | Sequence[float] | None = ..., timeOffset: float = ..., valueOffset: float = ..., unit: str = ..., timeUnit: str = ...) -> list[None]:
+    def moveKey(self, attributes: str | Iterable[str] | None = ..., *, time: float | Sequence[float] | None = ..., timeOffset: float = ..., valueOffset: float = ..., unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] = ...) -> list[None]:
         """各要素の :meth:`~mlib.nodes.node.Node.moveKey` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def setKeyTangent(self, attributes: str | Iterable[str] | None = ..., *, inTangentType: str | None = ..., outTangentType: str | None = ..., time: float | Sequence[float] | None = ..., timeUnit: str = ...) -> list[None]:
+    def setKeyTangent(self, attributes: str | Iterable[str] | None = ..., *, inTangentType: str | None = ..., outTangentType: str | None = ..., time: float | Sequence[float] | None = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] = ...) -> list[None]:
         """各要素の :meth:`~mlib.nodes.node.Node.setKeyTangent` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def getHistory(self, *, type: str | None = ..., future: bool = ...) -> list[Nodes]:
@@ -1380,7 +1394,7 @@ class Joints(Nodes[Joint]):
     def getAliases(self) -> list[list[tuple[str, Plug]]]:
         """各要素の :meth:`~mlib.nodes.node.Node.getAliases` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def addAttr(self, longName: str = ..., *, type: str | None = ..., subType: str | None = ..., channelBox: bool = ..., cb: bool = ..., childNames: Sequence[str] | None = ..., childShortNames: Sequence[str] | None = ..., childSuffixes: Sequence[str] | None = ..., proxy: Plug | str | None = ..., pxy: Plug | str | None = ..., getPlug: bool = ..., skipExisting: bool = ..., unit: str = ..., timeUnit: str = ..., attributeType: str = ..., at: str = ..., binaryTag: str = ..., bt: str = ..., cachedInternally: bool = ..., ci: bool = ..., category: str | Sequence[str] = ..., ct: str | Sequence[str] = ..., dataType: str | Sequence[str] = ..., dt: str | Sequence[str] = ..., defaultValue: object = ..., dv: object = ..., disconnectBehaviour: int = ..., dcb: int = ..., edit: bool = ..., e: bool = ..., enforcingUniqueName: bool = ..., eun: bool = ..., enumName: str = ..., en: str = ..., exists: bool = ..., ex: bool = ..., fromPlugin: bool = ..., fp: bool = ..., hasMaxValue: bool = ..., hxv: bool = ..., hasMinValue: bool = ..., hnv: bool = ..., hasSoftMaxValue: bool = ..., hsx: bool = ..., hasSoftMinValue: bool = ..., hsn: bool = ..., hidden: bool = ..., h: bool = ..., indexMatters: bool = ..., im: bool = ..., internalSet: bool = ..., keyable: bool = ..., k: bool = ..., maxValue: float | om2.MAngle | om2.MDistance | om2.MTime = ..., max: float | om2.MAngle | om2.MDistance | om2.MTime = ..., minValue: float | om2.MAngle | om2.MDistance | om2.MTime = ..., min: float | om2.MAngle | om2.MDistance | om2.MTime = ..., multi: bool = ..., m: bool = ..., niceName: str = ..., nn: str = ..., numberOfChildren: int = ..., nc: int = ..., parent: str = ..., p: str = ..., query: bool = ..., q: bool = ..., readable: bool = ..., r: bool = ..., shortName: str = ..., sn: str = ..., softMaxValue: float | om2.MAngle | om2.MDistance | om2.MTime = ..., smx: float | om2.MAngle | om2.MDistance | om2.MTime = ..., softMinValue: float | om2.MAngle | om2.MDistance | om2.MTime = ..., smn: float | om2.MAngle | om2.MDistance | om2.MTime = ..., storable: bool = ..., s: bool = ..., usedAsColor: bool = ..., uac: bool = ..., usedAsFilename: bool = ..., uaf: bool = ..., usedAsProxy: bool = ..., uap: bool = ..., worldSpace: bool = ..., ws: bool = ..., writable: bool = ..., w: bool = ..., fast: bool = ..., ln: str = ..., **kwargs) -> list[Plug | None]:
+    def addAttr(self, longName: str = ..., *, type: str | None = ..., subType: str | None = ..., channelBox: bool = ..., cb: bool = ..., childNames: Sequence[str] | None = ..., childShortNames: Sequence[str] | None = ..., childSuffixes: Sequence[str] | None = ..., proxy: Plug | str | None = ..., pxy: Plug | str | None = ..., getPlug: bool = ..., skipExisting: bool = ..., unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] = ..., attributeType: str = ..., at: str = ..., binaryTag: str = ..., bt: str = ..., cachedInternally: bool = ..., ci: bool = ..., category: str | Sequence[str] = ..., ct: str | Sequence[str] = ..., dataType: str | Sequence[str] = ..., dt: str | Sequence[str] = ..., defaultValue: object = ..., dv: object = ..., disconnectBehaviour: int = ..., dcb: int = ..., edit: bool = ..., e: bool = ..., enforcingUniqueName: bool = ..., eun: bool = ..., enumName: str = ..., en: str = ..., exists: bool = ..., ex: bool = ..., fromPlugin: bool = ..., fp: bool = ..., hasMaxValue: bool = ..., hxv: bool = ..., hasMinValue: bool = ..., hnv: bool = ..., hasSoftMaxValue: bool = ..., hsx: bool = ..., hasSoftMinValue: bool = ..., hsn: bool = ..., hidden: bool = ..., h: bool = ..., indexMatters: bool = ..., im: bool = ..., internalSet: bool = ..., keyable: bool = ..., k: bool = ..., maxValue: float | om2.MAngle | om2.MDistance | om2.MTime = ..., max: float | om2.MAngle | om2.MDistance | om2.MTime = ..., minValue: float | om2.MAngle | om2.MDistance | om2.MTime = ..., min: float | om2.MAngle | om2.MDistance | om2.MTime = ..., multi: bool = ..., m: bool = ..., niceName: str = ..., nn: str = ..., numberOfChildren: int = ..., nc: int = ..., parent: str = ..., p: str = ..., query: bool = ..., q: bool = ..., readable: bool = ..., r: bool = ..., shortName: str = ..., sn: str = ..., softMaxValue: float | om2.MAngle | om2.MDistance | om2.MTime = ..., smx: float | om2.MAngle | om2.MDistance | om2.MTime = ..., softMinValue: float | om2.MAngle | om2.MDistance | om2.MTime = ..., smn: float | om2.MAngle | om2.MDistance | om2.MTime = ..., storable: bool = ..., s: bool = ..., usedAsColor: bool = ..., uac: bool = ..., usedAsFilename: bool = ..., uaf: bool = ..., usedAsProxy: bool = ..., uap: bool = ..., worldSpace: bool = ..., ws: bool = ..., writable: bool = ..., w: bool = ..., fast: bool = ..., ln: str = ..., **kwargs) -> list[Plug | None]:
         """各要素の :meth:`~mlib.nodes.node.Node.addAttr` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def moveAttrOrder(self, name: str, offset: int) -> list[None]:

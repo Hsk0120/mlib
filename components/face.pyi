@@ -21,7 +21,14 @@ _FACE_KIND_QUERIES: dict
 
 
 class Face(Component):
-    """メッシュのフェース1つを表すクラス。"""
+    """メッシュのフェース1つを表すクラス。
+
+    Examples:
+        >>> mesh = mlib.createPoly("cube")
+        >>> face = mesh.getFaces([0])[0]
+        >>> face.getNormal(worldSpace=True)
+        >>> face.getConnected(componentType="edge")
+    """
     shape_type: str
     component_type: str
     count_attribute: str
@@ -145,7 +152,7 @@ class Face(Component):
     @overload
     def getConnected(self, *, componentType: Literal["vertex"]) -> Vertices: ...
     @overload
-    def getConnected(self, *, componentType: str = ...) -> Faces | Edges | Vertices:
+    def getConnected(self, *, componentType: Literal["face", "edge", "vertex"] = ...) -> Faces | Edges | Vertices:
         """このフェースの隣にあるコンポーネントを取得する。
 
         ``componentType`` で、取得する種類を選ぶ。どれも自身(このフェースのエッジ・頂点)は含めない。
@@ -155,7 +162,7 @@ class Face(Component):
         - ``"vertex"``: このフェースとエッジでつながる、フェース外の頂点。フェース自身の頂点は :meth:`getVertices` で取得する。
 
         Args:
-            componentType (str): 取得する種類。``"face"``・``"edge"``・``"vertex"``。既定は ``"face"``。
+            componentType (Literal["face", "edge", "vertex"]): 取得する種類。既定は ``"face"``。
 
         Returns:
             Faces | Edges | Vertices: ``componentType`` に合う集まり。番号の小さい順に並び、重なりは無い。
@@ -278,7 +285,7 @@ class Face(Component):
 
         Args:
             kind (str): 調べる種類。上の名前のどれか。
-            uvSet (str | None): UVセット。Noneは現在のセット。``"zeroUVArea"``・``"uvReversed"`` のときだけ指定できる。既定はNone。
+            uvSet (str | None): UVセットの名前(例えば ``"map1"``)。Noneは現在のセット。``"zeroUVArea"``・``"uvReversed"`` のときだけ指定できる。既定はNone。
             tolerance (float | None): 面積の許容誤差。0以上の有限値。Noneなら1e-10。``"zeroArea"`` (cm²)・``"zeroUVArea"`` のときだけ指定できる。既定はNone。
 
         Returns:
@@ -316,7 +323,13 @@ _FACE_GET_VERTICES: Any
 
 
 class Faces(Components):
-    """同じメッシュにあるフェースの集まりを表すクラス。"""
+    """同じメッシュにあるフェースの集まりを表すクラス。
+
+    Examples:
+        >>> faces = mlib.createPoly("cube").getFaces([0, 1])
+        >>> faces.getVertices()
+        >>> faces.extrude(divisions=2)
+    """
     def __iter__(self) -> Iterator[Face]: ...
     @overload
     def __getitem__(self, index: int) -> Face: ...
@@ -397,7 +410,7 @@ class Faces(Components):
     def getArea(self, worldSpace: bool = ..., *, uv: bool = ..., uvSet: str | None = ..., ws: bool = ...) -> list[float]:
         """各要素の :meth:`~mlib.components.face.Face.getArea` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def getConnected(self, *, componentType: str = ...) -> list[Faces | Edges | Vertices]:
+    def getConnected(self, *, componentType: Literal["face", "edge", "vertex"] = ...) -> list[Faces | Edges | Vertices]:
         """各要素の :meth:`~mlib.components.face.Face.getConnected` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def getVertexFaces(self) -> list[VertexFaces]:

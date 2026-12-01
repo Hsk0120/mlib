@@ -5,11 +5,12 @@ import maya.cmds as cmds
 from ..core.shapeBuild import require_name
 from ..decorator import _edit_context, _pick_alias, _require_bool
 from ..util import _UNSET
+from typing import Literal
 from mlib.nodes.node import Node
 
 _UNIT_CONVERSIONS: tuple
 
-def createExpression(string: str, *, name: str | None = ..., n: str | None = ..., alwaysEvaluate: bool | None = ..., ae: bool = ..., unitConversion: str | None = ..., uc: str = ...) -> Node:
+def createExpression(string: str, *, name: str | None = ..., n: str | None = ..., alwaysEvaluate: bool | None = ..., ae: bool = ..., unitConversion: Literal["all", "none", "angularOnly"] | None = ..., uc: Literal["all", "none", "angularOnly"] = ...) -> Node:
     """エクスプレッション(expressionノード)を作り、そのノードを返す。
 
     ``cmds.expression(string=...)`` で作る。式の中のアトリビュートへの代入は、Mayaがexpressionノードとの接続に変える。
@@ -23,8 +24,8 @@ def createExpression(string: str, *, name: str | None = ..., n: str | None = ...
         n (str | None): nameの短縮名。nameと同時には指定できない。
         alwaysEvaluate (bool | None): Trueなら、入力が変わらなくても毎回評価する。既定はMayaに任せる(True)。
         ae (bool): alwaysEvaluateの短縮名。alwaysEvaluateと同時には指定できない。
-        unitConversion (str | None): 単位の換算。``"all"``・``"none"``・``"angularOnly"`` のどれか。既定はMayaに任せる(``"all"``)。
-        uc (str): unitConversionの短縮名。unitConversionと同時には指定できない。
+        unitConversion (Literal["all", "none", "angularOnly"] | None): 単位の換算。既定はMayaに任せる(``"all"``)。
+        uc (Literal["all", "none", "angularOnly"]): unitConversionの短縮名。unitConversionと同時には指定できない。
 
     Returns:
         Node: 作ったexpressionノード。

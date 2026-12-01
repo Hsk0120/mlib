@@ -16,7 +16,7 @@ def listReferences(*, topLevelOnly=False, sortBy="name"):
     Args:
         topLevelOnly (bool): Trueなら、ほかのリファレンスの中に入っていない(ネストされていない)
             トップレベルのリファレンスだけを返す。既定はFalse。
-        sortBy (str): 並び順。``"name"``(既定)は ``cmds.ls(type="reference")`` と同じ名前順。
+        sortBy (Literal["name", "load"]): 並び順。既定は ``"name"``。``"name"`` は ``cmds.ls(type="reference")`` と同じ名前順。
             ``"load"`` はシーンに読み込んだ順(``cmds.file(q=True, reference=True)`` と同じ順)で、
             ネストされたリファレンスは親のすぐ後に、親の中で読み込んだ順に並べる。
 
@@ -138,7 +138,7 @@ def _reference_nodes_in_load_order(parent, top_level_only):
     for path in paths or ():
         names.append(cmds.referenceQuery(path, referenceNode=True))
         if not top_level_only:
-            names.extend(_reference_nodes_in_load_order(path, False))
+            names.extend(_reference_nodes_in_load_order(path, top_level_only=False))
     return names
 
 

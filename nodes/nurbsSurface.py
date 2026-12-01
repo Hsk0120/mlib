@@ -41,6 +41,12 @@ class NurbsSurface(_ControlPointShape):
     CVの番号は ``cv[u][v]`` の(u, v)で表す。:meth:`getPoints` などが返すCVの並びは、
     Uを外側・Vを内側にした ``u * numCVsInV + v`` の順になる(``om2.MFnNurbsSurface.cvPositions`` と同じ)。
     距離はMayaの内部単位(cm)。
+
+    Examples:
+        >>> import mlib
+        >>> surface = mlib.createNurbsPlane()
+        >>> surface.getParamRange()
+        >>> surface.getAtParam(0.5, 0.5, resultType="normal", worldSpace=True)
     """
 
     _mirror_chunk = "mlibNurbsSurfaceMirror"
@@ -434,8 +440,9 @@ class NurbsSurface(_ControlPointShape):
         return _vectors_of_points([result[0]])[0], result[1], result[2]
 
     def getCVs(self, indices=None):
-        """CVを取得する。通し番号を1つ渡すとCV1つ、番号の並びを渡すとCVのコレクションを返す。
+        """CVを取得する。
 
+        通し番号を1つ渡すとCV1つ、番号の並びを渡すとCVのコレクションを返す。
         ``(u, v)`` でCVを1つ取得するときは ``getCVs([(u, v)])[0]`` と書く
         (``getCVs((u, v))`` は、通し番号uとvの2つのCVになる)。
 
@@ -522,7 +529,7 @@ class NurbsSurface(_ControlPointShape):
             v (float): :meth:`getParamRange` のVの範囲内のパラメーター。
             worldSpace (bool): Trueならワールド空間、Falseならローカル(オブジェクト)空間。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
-            resultType (str): 取得するもの。``"point"``・``"normal"``・``"tangents"``・``"matrix"``・``"derivatives"``。既定は ``"point"``。
+            resultType (Literal["point", "normal", "tangents", "matrix", "derivatives"]): 取得するもの。既定は ``"point"``。
             secondOrder (bool): Trueなら二次微分も返す。既定はFalse。``resultType="derivatives"`` のときだけ指定できる。
             aimAxis (str): U方向の接線へ向ける軸。"x"・"y"・"z"・"-x"・"-y"・"-z"。既定は"x"。``resultType="matrix"`` のときだけ指定できる。
             upAxis (str): 法線へ向ける軸。aimAxisとは別の軸を指定する。既定は"y"。``resultType="matrix"`` のときだけ指定できる。

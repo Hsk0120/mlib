@@ -6,7 +6,7 @@ from typing import Any, Sequence
 import maya.api.OpenMaya as om2
 from ..util import _angle_unit, _checked_index, _copy_state, _finite, _foreign_comparison, _from_radians, _rethrow_init_error, _to_radians
 from .vector import Vector, _axis_name, _reduce_value, _resolve_mvector, _zero
-from typing import Any, Iterable, Iterator
+from typing import Any, Iterable, Iterator, Literal
 from mlib.maths.eulerRotate import EulerRotate
 from mlib.maths.matrix import Matrix
 from typing_extensions import Self
@@ -103,6 +103,11 @@ class Quaternion(om2.MQuaternion):
     スライスでは成分のtupleを返し、反復はXYZWの順になる。
     ``==`` は成分の完全一致を比べる。同じ回転を表していても、qと-qは等しくない。
     違う型との比較は :class:`~mlib.maths.vector.Vector` と同じ扱いになる。
+
+    Examples:
+        >>> rotation = mlib.Quaternion.fromAxisAngle((0.0, 1.0, 0.0), 90.0, unit="deg")
+        >>> halfway = mlib.Quaternion().slerp(rotation, 0.5)
+        >>> roll, bendH, bendV = rotation.asRollBend(unit="deg")
     """
     __slots__: tuple
     __hash__: None
@@ -350,13 +355,13 @@ class Quaternion(om2.MQuaternion):
         """
         ...
     @classmethod
-    def fromAxisAngle(cls, axis: om2.MVector | Iterable[float], angle: float, *, unit: str | None = ...) -> Quaternion:
+    def fromAxisAngle(cls, axis: om2.MVector | Iterable[float], angle: float, *, unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None = ...) -> Quaternion:
         """軸と角度から、回転のクォータニオンを作る。
 
         Args:
             axis (om2.MVector | Iterable[float]): 回転軸。中で正規化してから使う。
             angle (float): 回転の角度。単位はunitで決まる。
-            unit (str | None): angleの単位。``"rad"`` はラジアン(om2と同じ)、``"deg"`` は度。既定は ``"rad"``。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None): angleの単位。``"rad"`` はラジアン(om2と同じ)、``"deg"`` は度。既定は ``"rad"``。
                 ``"degree"`` / ``"radians"`` などの別名も使える。Noneは既定と同じ ``"rad"``。
 
         Returns:
@@ -369,7 +374,7 @@ class Quaternion(om2.MQuaternion):
         """
         ...
     @classmethod
-    def fromRollBend(cls, roll: float, horizontalBend: float, verticalBend: float, *, aimAxis: str = ..., upAxis: str = ..., unit: str | None = ...) -> Quaternion:
+    def fromRollBend(cls, roll: float, horizontalBend: float, verticalBend: float, *, aimAxis: Literal["x", "y", "z", "+x", "+y", "+z", "-x", "-y", "-z", "X", "Y", "Z", "+X", "+Y", "+Z", "-X", "-Y", "-Z"] = ..., upAxis: Literal["x", "y", "z", "+x", "+y", "+z", "-x", "-y", "-z", "X", "Y", "Z", "+X", "+Y", "+Z", "-X", "-Y", "-Z"] = ..., unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None = ...) -> Quaternion:
         """ロール(捻り)と、横・縦の曲げの角度から、回転のクォータニオンを作る。
 
         :meth:`asRollBend` の逆の計算になる。aimAxis周りにrollだけ捻ってから、aimAxisを曲げる回転を作る
@@ -381,9 +386,11 @@ class Quaternion(om2.MQuaternion):
             roll (float): aimAxis周りの捻りの角度。
             horizontalBend (float): upAxis周りの曲げの角度。aimAxisを横の軸の負の側へ倒す向きが正。
             verticalBend (float): 横の軸周りの曲げの角度。aimAxisをupAxisの側へ倒す向きが正。
-            aimAxis (str): ボーンの向きの軸。``"x"``・``"y"``・``"z"``・``"-x"``・``"-y"``・``"-z"`` のどれか。既定は ``"x"``。
-            upAxis (str): アップ軸。aimAxisと違う軸にする。既定は ``"y"``。
-            unit (str | None): 角度の単位。``"rad"`` はラジアン、``"deg"`` は度。既定は ``"rad"`` (数学型の生成の決まり)。
+            aimAxis (Literal["x", "y", "z", "+x", "+y", "+z", "-x", "-y", "-z", "X", "Y", "Z", "+X", "+Y", "+Z", "-X", "-Y", "-Z"]): ボーンの向きの軸。
+                ``"-x"`` などは逆向き、``"+x"`` は ``"x"`` と同じ。大文字でもよい。既定は ``"x"``。
+            upAxis (Literal["x", "y", "z", "+x", "+y", "+z", "-x", "-y", "-z", "X", "Y", "Z", "+X", "+Y", "+Z", "-X", "-Y", "-Z"]): アップ軸。
+                aimAxisと違う軸にする。書き方はaimAxisと同じ。既定は ``"y"``。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None): 角度の単位。``"rad"`` はラジアン、``"deg"`` は度。既定は ``"rad"`` (数学型の生成の決まり)。
                 Noneは既定と同じ ``"rad"``。
 
         Returns:
@@ -573,7 +580,7 @@ class Quaternion(om2.MQuaternion):
             ValueError: axisの成分の数が3でない、axisが0のベクトルの場合、または自身が0のクォータニオンの場合。
         """
         ...
-    def asRollBend(self, *, aimAxis: str = ..., upAxis: str = ..., unit: str | None = ...) -> tuple[float, float, float]:
+    def asRollBend(self, *, aimAxis: Literal["x", "y", "z", "+x", "+y", "+z", "-x", "-y", "-z", "X", "Y", "Z", "+X", "+Y", "+Z", "-X", "-Y", "-Z"] = ..., upAxis: Literal["x", "y", "z", "+x", "+y", "+z", "-x", "-y", "-z", "X", "Y", "Z", "+X", "+Y", "+Z", "-X", "-Y", "-Z"] = ..., unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None = ...) -> tuple[float, float, float]:
         """ボーンの回転を、ロール(aimAxis周りの捻り)と、横・縦の曲げの角度へ分解する。
 
         自身を正規化して、``捻り * 曲げ`` に分ける。捻りを先に適用し、続けてaimAxisを最短経路で倒すのが曲げ。
@@ -584,9 +591,11 @@ class Quaternion(om2.MQuaternion):
         ツイストの取り出しや、ポーズに応じたドライバーの値に使う。:meth:`fromRollBend` で元の回転へ戻せる。
 
         Args:
-            aimAxis (str): ボーンの向きの軸。``"x"``・``"y"``・``"z"``・``"-x"``・``"-y"``・``"-z"`` のどれか。既定は ``"x"``。
-            upAxis (str): アップ軸。aimAxisと違う軸にする。既定は ``"y"``。
-            unit (str | None): 戻り値の角度の単位。``"rad"`` はラジアン、``"deg"`` は度。既定は ``"rad"`` (:meth:`fromRollBend` と同じ)。
+            aimAxis (Literal["x", "y", "z", "+x", "+y", "+z", "-x", "-y", "-z", "X", "Y", "Z", "+X", "+Y", "+Z", "-X", "-Y", "-Z"]): ボーンの向きの軸。
+                ``"-x"`` などは逆向き、``"+x"`` は ``"x"`` と同じ。大文字でもよい。既定は ``"x"``。
+            upAxis (Literal["x", "y", "z", "+x", "+y", "+z", "-x", "-y", "-z", "X", "Y", "Z", "+X", "+Y", "+Z", "-X", "-Y", "-Z"]): アップ軸。
+                aimAxisと違う軸にする。書き方はaimAxisと同じ。既定は ``"y"``。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None): 戻り値の角度の単位。``"rad"`` はラジアン、``"deg"`` は度。既定は ``"rad"`` (:meth:`fromRollBend` と同じ)。
                 Noneは既定と同じ ``"rad"``。
 
         Returns:
@@ -599,7 +608,7 @@ class Quaternion(om2.MQuaternion):
                 unitに対応していない場合、または自身が0のクォータニオンの場合。
         """
         ...
-    def asDecomposedEulerRotate(self, order: str | int = ...) -> EulerRotate:
+    def asDecomposedEulerRotate(self, order: Literal["xyz", "yzx", "zxy", "xzy", "yxz", "zyx", "XYZ", "YZX", "ZXY", "XZY", "YXZ", "ZYX"] | int = ...) -> EulerRotate:
         """EulerRotateへ変換する。
 
         正規化した回転マトリクスを ``om2.MEulerRotation.decompose`` で分解する。
@@ -607,8 +616,8 @@ class Quaternion(om2.MQuaternion):
         同じ向きを表す別の解として、中間の軸が90度を超える角度を返すことがある。
 
         Args:
-            order (str | int): 回転順序。``"xyz"``/``"yzx"``/``"zxy"``/``"xzy"``/
-                ``"yxz"``/``"zyx"``、またはom2の番号0〜5。既定は ``"xyz"``。
+            order (Literal["xyz", "yzx", "zxy", "xzy", "yxz", "zyx", "XYZ", "YZX", "ZXY", "XZY", "YXZ", "ZYX"] | int): 回転順序。
+                名前(大文字・小文字は問わない)、またはom2の番号0〜5。既定は ``"xyz"``。
 
         Returns:
             EulerRotate: ラジアンのEulerの回転値。
@@ -617,13 +626,13 @@ class Quaternion(om2.MQuaternion):
             ValueError: orderに対応していない場合、または0のクォータニオンの場合。
         """
         ...
-    def mirror(self, axis: str | int = ...) -> Quaternion:
+    def mirror(self, axis: Literal["x", "y", "z", "X", "Y", "Z", "YZ", "ZY", "XZ", "ZX", "XY", "YX", "yz", "zy", "xz", "zx", "xy", "yx"] | int = ...) -> Quaternion:
         """向きを「ビヘイビア」でミラーした、新しいクォータニオンを返す。
 
         ミラーの規約は :meth:`Matrix.mirror <mlib.maths.matrix.Matrix.mirror>` と同じ。
 
         Args:
-            axis (str | int): 反転する軸。``"x"``・``"y"``・``"z"``、ミラー面の ``"YZ"``・``"XZ"``・``"XY"``、
+            axis (Literal["x", "y", "z", "X", "Y", "Z", "YZ", "ZY", "XZ", "ZX", "XY", "YX", "yz", "zy", "xz", "zx", "xy", "yx"] | int): 反転する軸。``"x"``・``"y"``・``"z"``、ミラー面の ``"YZ"``・``"XZ"``・``"XY"``、
                 または0/1/2で指定する。x⇔YZ、y⇔XZ、z⇔XYが同じ意味になる。文字の順序と大文字・小文字は問わない。既定は ``"x"``。
 
         Returns:
@@ -684,8 +693,9 @@ class Quaternion(om2.MQuaternion):
         """
         ...
     def safeLog(self) -> Quaternion:
-        """自然対数を、新しいQuaternionとして返す。wが負なら、先に符号を反転する。
+        """自然対数を、新しいQuaternionとして返す。
 
+        wが負なら、先に符号を反転する。
         符号を反転しても、表す回転は同じ。単位クォータニオンでは、結果の虚部の長さ(回転角の半分)がpi/2以下になる。
         qと-qは同じ回転を表すので、:meth:`log` の結果をそのまま足し合わせて回転を平均・補間すると、遠回りすることがある。
         このメソッドはそれを避けるために使う。
@@ -719,8 +729,9 @@ class Quaternion(om2.MQuaternion):
         """
         ...
     def asAxisAngle(self) -> tuple[Vector, float]:
-        """軸と角度の組へ分解する。軸はmlibのVectorで返す。
+        """軸と角度の組へ分解する。
 
+        軸はmlibのVectorで返す。
         計算はOpenMayaのMQuaternion.asAxisAngleで行う。
 
         Returns:

@@ -11,4 +11,11 @@ class BlendColors(Node):
     専用のメソッドは持たない。入力・出力・演算の種類などは、アトリビュート(Plug)で読み書きする
     (``node.getPlug("input1").set(...)``・``plug.connect(...)``・``node.getPlug("output").get()``。
     enumは ``Plug.getEnumNames(current=True)`` と、Mayaのフィールド名を渡す ``Plug.set("Divide")`` で名前でも扱える)。
+
+    Examples:
+        >>> import mlib
+        >>> node = mlib.createNode("blendColors")
+        >>> node.getPlug("color1").set((1.0, 0.0, 0.0))
+        >>> node.getPlug("blender").set(0.25)
+        >>> node.getPlug("output").get()
     """

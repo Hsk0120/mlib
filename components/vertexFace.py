@@ -39,6 +39,12 @@ class VertexFace(Component):
     持っている :attr:`index` は通し番号。フェース番号の順、同じフェースの中では頂点の順に数える
     (``om2.MFnMesh.getVertices`` の頂点の並び、``MItMeshFaceVertex`` の順と同じ)。
     ``(頂点, フェース)`` は :meth:`getMultiIndex` で取得する。
+
+    Examples:
+        >>> mesh = mlib.createPoly("cube")
+        >>> vertexFace = mesh.getVertexFaces([(0, 0)])[0]
+        >>> vertexFace.getNormal()
+        >>> vertexFace.setColor((1.0, 0.0, 0.0, 1.0))
     """
 
     shape_type = "mesh"
@@ -70,8 +76,9 @@ class VertexFace(Component):
         return Face(self.shape, self.getMultiIndex()[1])
 
     def getNormal(self, worldSpace=_UNSET, *, lockedOnly=False, ws=_UNSET):
-        """頂点フェースの法線を、長さ1で取得する。``lockedOnly=True`` なら、法線がロックされているかを調べる。
+        """頂点フェースの法線を、長さ1で取得する。
 
+        ``lockedOnly=True`` なら、法線がロックされているかを調べる。
         法線は ``MFnMesh.getFaceVertexNormal`` で求める。ハードエッジやロックした法線を反映した、表示に使う法線になる
         (``polyNormalPerVertex`` で取得した値と同じ)。
 
@@ -101,7 +108,9 @@ class VertexFace(Component):
         return Vector(self.shape._geometry_fn().getFaceVertexNormal(face, vertex, space)).normal()
 
     def setNormal(self, normal=None, worldSpace=_UNSET, *, locked=None, fast=False, check=False, ws=_UNSET):
-        """この面頂点の法線を設定してロックする。または、法線のロックだけを切り替える。
+        """この面頂点の法線を設定してロックする。
+
+        または、法線のロックだけを切り替える。
 
         - ``normal`` を渡すと、法線を設定してロックする(``locked`` はNoneかTrue)。
         - ``normal`` を省いて ``locked=True`` / ``locked=False`` を渡すと、法線の値は書かずに、ロックだけを掛ける/外す。
@@ -151,7 +160,9 @@ class VertexFace(Component):
         self.shape.setFaceVertexNormals([normal], worldSpace, fast=fast, check=check, faceVertices=self)
 
     def getTangent(self, worldSpace=_UNSET, *, binormal=False, uvSet=None, ws=_UNSET):
-        """この面頂点の、UVのU方向に沿う接線を取得する。``binormal=True`` なら、UVに基づく従法線を取得する。
+        """この面頂点の、UVのU方向に沿う接線を取得する。
+
+        ``binormal=True`` なら、UVに基づく従法線を取得する。
 
         Args:
             worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間。既定はFalse。
@@ -291,6 +302,11 @@ class VertexFaces(Components):
     """同じメッシュにある頂点フェースの集まりを表すクラス。
 
     番号の指定には、通し番号と ``(頂点, フェース)`` を混ぜて使える。名前は範囲にまとめない。
+
+    Examples:
+        >>> mesh = mlib.createPoly("cube")
+        >>> vertexFaces = mesh.getVertexFaces([(0, 0), (1, 0), 5])
+        >>> vertexFaces.getNormal()
     """
 
     component_class = VertexFace

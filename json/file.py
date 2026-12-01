@@ -13,6 +13,7 @@ from pathlib import Path
 import maya.api.OpenMaya as om2
 import maya.cmds as cmds
 
+from ..util import _require_number
 from .codec import _decode, _encode
 
 #: ヘッダーに書く単位。長さ・角度・時間の種類は決まっていて、fpsだけ保存したときのシーンの値を書く。
@@ -129,6 +130,12 @@ class Header:
 
     ``_load`` が返す。書き出すときは ``_dump`` が
     今のシーンから作るので、自分で作る必要はない。
+
+    Examples:
+        >>> from mlib.json import Header
+        >>> header = Header("mlib.skinWeights", 1, fps=24.0)
+        >>> header.format
+        'mlib.skinWeights'
     """
 
     def __init__(self, format, version, *, mlib=None, maya=None, fps=None):
@@ -156,8 +163,7 @@ class Header:
             raise ValueError("versionは1以上で指定してください")
         if fps is None:
             fps = _current_fps()
-        if isinstance(fps, bool) or not isinstance(fps, (int, float)):
-            raise TypeError("fpsは数値で指定してください")
+        _require_number(fps, "fps")
         if not 0 < fps < float("inf"):
             raise ValueError("fpsは正の有限な値で指定してください")
         for label, value in (("mlib", mlib), ("maya", maya)):
@@ -175,50 +181,42 @@ class Header:
         Returns:
             str: ``Header('mlib.pose', 1, fps=30.0)`` の形式。
         """
-        return f"Header({self._format!r}, {self._version}, fps={self._fps})"
+        return f"{type(self).__name__}({self._format!r}, {self._version}, fps={self._fps})"
 
     @property
     def format(self):
-        """形式名を返す。
+        """str: 形式名。
 
-        Returns:
-            str: ``"mlib.pose"`` など。
+        ``"mlib.pose"`` など。
         """
         return self._format
 
     @property
     def version(self):
-        """形式の版を返す。
-
-        Returns:
-            int: 版。
-        """
+        """int: 形式の版。"""
         return self._version
 
     @property
     def mlib(self):
-        """書き出したmlibの版を返す。
+        """str | None: 書き出したmlibの版。
 
-        Returns:
-            str | None: 版。不明ならNone。
+        版。不明ならNone。
         """
         return self._mlib
 
     @property
     def maya(self):
-        """書き出したMayaの版を返す。
+        """str | None: 書き出したMayaの版。
 
-        Returns:
-            str | None: 版。不明ならNone。
+        版。不明ならNone。
         """
         return self._maya
 
     @property
     def fps(self):
-        """書き出したシーンのfpsを返す。
+        """float: 書き出したシーンのfps。
 
-        Returns:
-            float: 1秒あたりのフレーム数。
+        1秒あたりのフレーム数。
         """
         return self._fps
 

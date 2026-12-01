@@ -6,4 +6,11 @@ from .constraint import Constraint
 
 
 class TangentConstraint(Constraint):
-    """NURBSカーブの接線の方向へ向けるtangentConstraintを扱うクラス。"""
+    """NURBSカーブの接線の方向へ向けるtangentConstraintを扱うクラス。
+
+    Examples:
+        >>> import mlib
+        >>> constraint = mlib.getNode("ctrl").addConstraint("curve1", type="tangent", aimVector=(1, 0, 0))
+        >>> constraint.getTargets()
+        >>> constraint.getWeights()
+    """

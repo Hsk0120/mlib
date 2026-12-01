@@ -25,6 +25,12 @@ class ValidationReport:
     - ``errors``: 適用できない問題(頂点数の違いなど)。
 
     ``errors`` があるときは、適用する側が何も変えずに例外にする。
+
+    Examples:
+        >>> skin = mlib.getNode("skinCluster1")
+        >>> report = skin.importWeights("body_weights.json", method="position")
+        >>> report.missing
+        >>> report.warn("SkinCluster.importWeights")
     """
 
     def __init__(self):
@@ -39,41 +45,37 @@ class ValidationReport:
         Returns:
             str: ``ValidationReport(missing=1, skipped=0, errors=0)`` の形式。
         """
-        return f"ValidationReport(missing={len(self._missing)}, skipped={len(self._skipped)}, errors={len(self._errors)})"
+        return f"{type(self).__name__}(missing={len(self._missing)}, skipped={len(self._skipped)}, errors={len(self._errors)})"
 
     @property
     def missing(self):
-        """見つからなかったノードなどの名前を返す。
+        """list[str]: 見つからなかったノードなどの名前。
 
-        Returns:
-            list[str]: 名前の対応づけを当てた後の名前。新しいlist。
+        名前の対応づけを当てた後の名前。新しいlist。
         """
         return list(self._missing)
 
     @property
     def skipped(self):
-        """書けずに飛ばしたものの説明を返す。
+        """list[str]: 書けずに飛ばしたものの説明。
 
-        Returns:
-            list[str]: ``"<名前>: <理由>"`` の形の説明。新しいlist。
+        ``"<名前>: <理由>"`` の形の説明。新しいlist。
         """
         return list(self._skipped)
 
     @property
     def errors(self):
-        """適用できない問題の説明を返す。
+        """list[str]: 適用できない問題の説明。
 
-        Returns:
-            list[str]: 説明。新しいlist。
+        説明。新しいlist。
         """
         return list(self._errors)
 
     @property
     def valid(self):
-        """適用できるか(``errors`` が無いか)を返す。
+        """bool: 適用できるか(``errors`` が無いか)。
 
-        Returns:
-            bool: errorsが空ならTrue。missing・skippedがあってもTrue。
+        errorsが空ならTrue。missing・skippedがあってもTrue。
         """
         return not self._errors
 
@@ -82,6 +84,9 @@ class ValidationReport:
 
         Args:
             label (str): 警告の先頭に付ける名前(``"SkinCluster.importWeights"`` など)。
+
+        Returns:
+            None: 値を返さない。
 
         Raises:
             TypeError: labelが文字列でない場合。

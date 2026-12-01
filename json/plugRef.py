@@ -13,6 +13,12 @@ class PlugRef:
     アトリビュートのパスはロング名で書く。マルチアトリビュートの要素は ``weight[3]``、
     コンパウンドアトリビュートの子は ``translate.translateX`` のように書く。エイリアスは使わない。
     名前の対応づけは、ノードの部分にだけ当てる。
+
+    Examples:
+        >>> from mlib.json import NameMapping, PlugRef
+        >>> ref = PlugRef.capture("chrA:arm_L_jnt.rotateX")
+        >>> ref.attribute
+        >>> ref.resolve(NameMapping(namespaceMap={"chrA": "chrB"}))
     """
 
     __hash__ = None  # type: ignore[assignment]
@@ -43,7 +49,7 @@ class PlugRef:
         Returns:
             str: ``PlugRef('chrA:arm_L_jnt.translateX')`` の形式。
         """
-        return f"PlugRef({self._node.name + '.' + self._attribute!r})"
+        return f"{type(self).__name__}({self._node.name + '.' + self._attribute!r})"
 
     def __eq__(self, other):
         """ノードの参照とアトリビュートのパスが同じかを返す。
@@ -87,19 +93,17 @@ class PlugRef:
 
     @property
     def node(self):
-        """持ち主のノードの参照を返す。
+        """NodeRef: 持ち主のノードの参照。
 
-        Returns:
-            NodeRef: 持っている参照。
+        持っている参照。
         """
         return self._node
 
     @property
     def attribute(self):
-        """アトリビュートのパスを返す。
+        """str: アトリビュートのパス。
 
-        Returns:
-            str: ``"translateX"``・``"weight[3]"`` など。
+        ``"translateX"``・``"weight[3]"`` など。
         """
         return self._attribute
 

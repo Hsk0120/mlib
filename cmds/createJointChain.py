@@ -28,8 +28,8 @@ def createJointChain(points, *, aimAxis="x", upAxis="y", upVector=(0, 1, 0), nam
 
     Args:
         points (Iterable[Sequence[float]]): ワールド空間の位置(cm)の並び。2点以上で、隣り合う点は別の位置にする。
-        aimAxis (str): 次の点へ向ける軸。``"x"`` (既定)・``"y"``・``"z"``・``"-x"``・``"-y"``・``"-z"``。
-        upAxis (str): upVectorの向きへ向ける軸。aimAxisと別の軸にする。既定は ``"y"``。
+        aimAxis (Literal["x", "y", "z", "-x", "-y", "-z", "X", "Y", "Z", "-X", "-Y", "-Z"]): 次の点へ向ける軸。``"-x"`` などは逆向き。大文字でもよい。既定は ``"x"``。
+        upAxis (Literal["x", "y", "z", "-x", "-y", "-z", "X", "Y", "Z", "-X", "-Y", "-Z"]): upVectorの向きへ向ける軸。aimAxisと別の軸にする。大文字でもよい。既定は ``"y"``。
         upVector (Sequence[float]): ワールド空間で、上の向きの目安。既定は ``(0, 1, 0)``。
         names (Sequence[str] | None): jointの名前。pointsと同じ数だけ指定する。
             Noneなら ``joint#`` (Mayaの連番)。既定はNone。

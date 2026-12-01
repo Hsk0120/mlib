@@ -59,7 +59,7 @@ class ExtensionDiagnosticsTest(unittest.TestCase):
             self.assertIsNone(result["mlib_fixture_diag_error"]["available"])
             self.assertEqual(result["mlib_fixture_diag_error"]["reason"], "dependency broken")
             self.assertIsNone(result["mlib_fixture_diag_invalid"]["available"])
-            self.assertIn("boolを返してください", result["mlib_fixture_diag_invalid"]["reason"])
+            self.assertIn("is_available()の戻り値はboolで指定してください", result["mlib_fixture_diag_invalid"]["reason"])
             self.assertFalse(result["mlib_fixture_diag_false"]["available"])
             self.assertIsNone(result["mlib_fixture_diag_false"]["initialization"])
 

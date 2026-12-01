@@ -39,9 +39,9 @@ def createIkHandle(
         endJoint (str | Node): チェーンの末端のjoint(``cmds.ikHandle`` の ``endEffector``)。
             startJointの子孫であること。必須。
         ee (str | Node): endJointの短縮名(Mayaの ``endEffector``)。endJointと同時には指定できない。
-        solver (str): ``"ikRPsolver"``・``"ikSCsolver"``・``"ikSplineSolver"``・``"ikSpringSolver"`` のどれか。
+        solver (Literal["ikRPsolver", "ikSCsolver", "ikSplineSolver", "ikSpringSolver"]): IKソルバーの種類。
             既定は ``"ikRPsolver"``。
-        sol (str): solverの短縮名。solverと同時には指定できない。
+        sol (Literal["ikRPsolver", "ikSCsolver", "ikSplineSolver", "ikSpringSolver"]): solverの短縮名。solverと同時には指定できない。
         name (str | None): ハンドルに付ける名前。NoneならMayaが自動で名前を付ける。既定はNone。
         n (str | None): nameの短縮名。nameと同時には指定できない。
         curve (str | Node | None): ikSplineSolverで使う既存のカーブ(transformまたはnurbsCurve)。

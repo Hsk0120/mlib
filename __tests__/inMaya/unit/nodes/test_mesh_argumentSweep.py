@@ -369,7 +369,14 @@ def _expect_topology(case, call):
 
 
 def _axis_component(axis):
-    return {"x": 0, "y": 1, "z": 2, "YZ": 0, "XZ": 1, "XY": 2, "xy": 2, "zx": 1, 0: 0, 1: 1, 2: 2}[axis]
+    """反転する軸の番号を返す(軸は大文字・小文字を問わず、面は文字の順も問わない)。"""
+    if isinstance(axis, int):
+        return axis
+    name = axis.lower()
+    if len(name) == 1:
+        return "xyz".index(name)
+    # 面は、含まない文字の軸を反転する(YZ 面なら x)。
+    return "xyz".index(next(letter for letter in "xyz" if letter not in name))
 
 
 def _expect_mirror_map(case, call):

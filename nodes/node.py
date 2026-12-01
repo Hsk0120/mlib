@@ -16,7 +16,7 @@ from ..core.listMethods import _ListMethods
 from ..core.object import Object, _missing_member_message
 from ..core.registry import _inherited_node_types, _node_type_exists, _real_node_type, _unknown_node_type_message
 from ..decorator import _edit_context, _merge_flags, _pick_alias, _require_bool, _validated_flags, undoChunk, undoTransaction
-from ..util import _UNSET, _angle_unit, _ArgumentError, _color_value, _time_unit
+from ..util import _UNSET, _angle_unit, _ArgumentError, _color_value, _require_number, _time_unit
 
 #: om2の数値データ型からaddAttrの型名への対応(moveAttrOrderでの再作成に使う)。
 _MOVABLE_NUMERIC_TYPES = {
@@ -644,6 +644,12 @@ class Node(Object):
         ValueError: ノードは有効だが、アトリビュートだけが削除済みのPlugを渡した場合。
             MPlugも同じ。DeletedAttributeErrorになる。
         RuntimeError: 対象が空・削除済み・存在しない・一意でない場合。
+
+    Examples:
+        >>> node = mlib.getNode("pCube1")
+        >>> node.getType()
+        >>> node.isType("transform")
+        >>> node.getPlug("translateX").set(5.0)
     """
 
     _registry = None  #: mlib.__init__が構築後に注入するNodeRegistry。
@@ -925,14 +931,15 @@ class Node(Object):
         return self._mobject
 
     def getDgTimer(self, metric=None, *, kind="metric", timerType=0):
-        """指定したDG処理の計測値を取得する。``kind="callbacks"`` はコールバックの種類別の値、``kind="state"`` は計測の状態。
+        """指定したDG処理の計測値を取得する。
 
+        ``kind="callbacks"`` はコールバックの種類別の値、``kind="state"`` は計測の状態。
         計測は開始せず、Mayaが持っている結果だけを返す。未計測の値は0になり得るため、0を処理が実行されていない証拠にはしない。
 
         Args:
             metric (int | None): MFnDependencyNodeのkTimerMetric_*定数(0〜8)。``kind="metric"`` のときは必須、
                 ほかのkindでは指定できない。既定はNone。
-            kind (str): 返すものの種類。既定の ``"metric"`` はmetricの計測値、``"callbacks"`` はコールバックの種類別の計測値、
+            kind (Literal["metric", "callbacks", "state"]): 返すものの種類。既定の ``"metric"`` はmetricの計測値、``"callbacks"`` はコールバックの種類別の計測値、
                 ``"state"`` はこのノードの計測の状態。
             timerType (int): kTimerType_self(0、既定)、inclusive(1)、count(2)。``kind="state"`` では使わない。
 
@@ -971,8 +978,9 @@ class Node(Object):
         return self._dependency_fn().dgTimer(metric, timerType)
 
     def setNodeDgTimingEnabled(self, state=True):
-        """このノードのDG計測を開始・停止する。たまった計測結果を消すのは :meth:`resetDgTimer`。
+        """このノードのDG計測を開始・停止する。
 
+        たまった計測結果を消すのは :meth:`resetDgTimer`。
         診断用の計測の状態を変えるだけなので、Undoには記録しない。Undoの設定は変えない。
         計測には実行の負荷があり、全体の計測の設定(:meth:`setGlobalDgTimingEnabled`)や評価の方式によって、記録される項目が違う。
         fast引数は持たない(シーンの値の編集ではないため)。
@@ -1000,8 +1008,9 @@ class Node(Object):
             fn.dgTimerOff()
 
     def resetDgTimer(self):
-        """このノードにたまったDG計測の結果を消す。計測の開始・停止の状態は変えない。
+        """このノードにたまったDG計測の結果を消す。
 
+        計測の開始・停止の状態は変えない。
         診断用の計測の状態を変えるだけなので、Undoには記録しない。Undoの設定は変えない。
 
         Returns:
@@ -1290,8 +1299,9 @@ class Node(Object):
         return Nodes._wrap([node for node in sets if type is None or node.isType(type)])
 
     def isAncestorOf(self, other, *, direct=False):
-        """otherが、このノードの子孫か調べる。``direct=True`` なら、直接の子かを調べる。
+        """otherが、このノードの子孫か調べる。
 
+        ``direct=True`` なら、直接の子かを調べる。
         このオブジェクトが持つDAGパスで判定する。
 
         Args:
@@ -1653,9 +1663,9 @@ class Node(Object):
         Args:
             attributes (str | Iterable[str] | None): アトリビュート名。Noneなら、キーを設定できるすべてのアトリビュート
                 (``cmds.setKeyframe(node)`` と同じ)。既定はNone。
-            unit (str | None): 角度のvalueの単位。None(既定)と ``"deg"`` は度、``"rad"`` はラジアン
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None): 角度のvalueの単位。None(既定)と ``"deg"`` は度、``"rad"`` はラジアン
                 (uiUnits=Trueと同時に指定したかを見分けるため、既定はNone)。
-            timeUnit (str): ``time`` / ``t`` の数値の単位。``"frame"`` (既定)は今のUIの時間単位のフレーム、
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): ``time`` / ``t`` の数値の単位。``"frame"`` (既定)は今のUIの時間単位のフレーム、
                 ``"sec"`` は秒(数値か、数値の並びだけを受け付ける)。
             uiUnits (bool): Trueなら、valueを今のUIの単位の数値で受け取る。既定はFalse。
             **kwargs: MayaのsetKeyframeのフラグ(``time``・``value``・``inTangentType`` など)。
@@ -1687,7 +1697,7 @@ class Node(Object):
                 for plug in plugs:
                     cmds.setKeyframe(plug._full_name(), **_key_flags_to_ui(plug.mplug(), kwargs, unit, timeUnit, uiUnits))
                 return
-            flags = _key_flags_to_ui(None, kwargs, None, timeUnit, True)
+            flags = _key_flags_to_ui(None, kwargs, None, timeUnit, ui_units=True)
             if names is not None:
                 flags["attribute"] = names
             cmds.setKeyframe(self._full_name(), **flags)
@@ -1701,7 +1711,7 @@ class Node(Object):
         Args:
             attributes (str | Iterable[str] | None): アトリビュート名。Noneなら、キーのあるすべてのアトリビュート。既定はNone。
             time (float | Sequence[float] | None): 削除する時刻、または両端を含む範囲 ``(start, end)``。Noneならすべてのキー。既定はNone。
-            timeUnit (str): timeの単位。``"frame"`` (既定)は今のUIの時間単位のフレーム、``"sec"`` は秒。
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): timeの単位。``"frame"`` (既定)は今のUIの時間単位のフレーム、``"sec"`` は秒。
 
         Returns:
             None: 値を返さない。キーが無ければ何もしない。
@@ -1736,8 +1746,8 @@ class Node(Object):
             time (float | Sequence[float] | None): 動かすキーの時刻、または両端を含む範囲。Noneならすべてのキー。既定はNone。
             timeOffset (float): 時刻の移動量。既定は0。
             valueOffset (float): 値の移動量(角度は度、距離はcm)。既定は0。
-            unit (str): 角度のvalueOffsetの単位。``"deg"`` (既定)は度、``"rad"`` はラジアン。
-            timeUnit (str): time・timeOffsetの単位。``"frame"`` (既定)はフレーム、``"sec"`` は秒。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"]): 角度のvalueOffsetの単位。``"deg"`` (既定)は度、``"rad"`` はラジアン。
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): time・timeOffsetの単位。``"frame"`` (既定)はフレーム、``"sec"`` は秒。
 
         Returns:
             None: 値を返さない。
@@ -1769,7 +1779,7 @@ class Node(Object):
             inTangentType (str | None): 入力側の接線の型(``"auto"``・``"linear"``・``"flat"`` など。``"fixed"`` は使えない)。Noneなら変えない。既定はNone。
             outTangentType (str | None): 出力側の接線の型。Noneなら変えない。既定はNone。
             time (float | Sequence[float] | None): 変えるキーの時刻、または両端を含む範囲 ``(start, end)``。Noneならすべてのキー。既定はNone。
-            timeUnit (str): timeの単位。``"frame"`` (既定)は今のUIの時間単位のフレーム、``"sec"`` は秒。
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): timeの単位。``"frame"`` (既定)は今のUIの時間単位のフレーム、``"sec"`` は秒。
 
         Returns:
             None: 値を返さない。キーが無ければ何もしない。
@@ -2225,9 +2235,9 @@ class Node(Object):
             pxy (Plug | str | None): proxyの別名。
             getPlug (bool): 既定のTrueなら追加したPlugを、FalseならNoneを返す。
             skipExisting (bool): Trueなら、すでに目的の状態のときは何もしない。既定はFalse。同じ名前のアトリビュートがすでにあれば何も変えずに、そのPlug(getPlug=FalseならNone)を返す(何度実行しても同じ結果になる)。既存の既定値・範囲・表示などは変えない。ただし、既存のアトリビュートの型(getType()で比べる)や、マルチアトリビュートかどうかが指定と違う場合は、skipExistingでもTypeErrorにする。Falseでは、名前が重なるとMayaのエラー(RuntimeError)になる。``Plug.set(safe=True)`` (失敗した数を返す)とは意味が違う。
-            unit (str): 角度のアトリビュートの、数値の既定値・min/max・softMin/softMaxの単位。既定の ``"deg"`` は度、
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"]): 角度のアトリビュートの、数値の既定値・min/max・softMin/softMaxの単位。既定の ``"deg"`` は度、
                 ``"rad"`` はラジアン(``"degree"`` / ``"radians"`` などの別名も使える)。Mayaのフラグではない。
-            timeUnit (str): 時間のアトリビュートの、数値の既定値・min/max・softMin/softMaxの単位。既定の ``"frame"`` は
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): 時間のアトリビュートの、数値の既定値・min/max・softMin/softMaxの単位。既定の ``"frame"`` は
                 今のUIの時間単位のフレーム、``"sec"`` は秒(``"frames"`` / ``"seconds"`` などの別名も使える)。
                 Mayaのフラグではない。
             attributeType (str): MayaのattributeTypeフラグ。
@@ -2680,8 +2690,9 @@ class Node(Object):
         return om2.MFnDependencyNode(self._mobject).uuid().asString()
 
     def getName(self, *, full=False, short=False, removeNamespace=False):
-        """最短の一意な名前を取得する。``full=True`` なら完全な名前、``short=True`` ならDAGパスを付けないノード名を取得する。
+        """最短の一意な名前を取得する。
 
+        ``full=True`` なら完全な名前、``short=True`` ならDAGパスを付けないノード名を取得する。
         既定の名前は、Mayaのコマンドへ渡すと、このオブジェクトが持つインスタンスを指せる名前になる。
 
         - DAGノード: このオブジェクトが持つDAGパスのpartialPathName。
@@ -3363,7 +3374,7 @@ class Node(Object):
             # 角度の子へ配る範囲・既定値をここで一度だけradへ換算し、子のaddAttrにはunit="rad"で渡す。
             def to_radians(value):
                 """数値・数値列の角度をradへ換算する。単位付きの値はそのまま返す。"""
-                if isinstance(value, (tuple, list)):
+                if isinstance(value, (list, tuple)):
                     return type(value)(to_radians(item) for item in value)
                 if isinstance(value, (int, float)) and not isinstance(value, bool):
                     return om2.MAngle(value, om2.MAngle.kDegrees).asRadians()
@@ -3381,9 +3392,9 @@ class Node(Object):
             for flag in ("defaultValue", "minValue", "maxValue", "softMinValue", "softMaxValue"):
                 if flag in flags:
                     value = flags[flag]
-                    if not isinstance(value, cls) and (isinstance(value, bool) or not isinstance(value, numbers.Real)):
+                    if not isinstance(value, cls):
                         # MAngleなどの作成でMayaの英語のエラーになる前に、型の誤りとして止める。
-                        raise TypeError(f"{flag}は数値か{cls.__name__}で指定してください: {value}")
+                        _require_number(value, flag)
                     source = {om2.MAngle: angle_input, om2.MTime: time_input}.get(cls, internal)
                     quantity = value if isinstance(value, cls) else cls(value, source)
                     flags[flag] = quantity.asUnits(cls.uiUnit() if cls is om2.MTime else internal)
@@ -3447,7 +3458,7 @@ class Node(Object):
             cmds.addAttr(self._full_name(), **flags)
             for child_name, child_type, child_flags in children:
                 # 角度の子の値は_prepare_extra_attr_definitionでrad換算済み。時間の子は親と同じ単位で渡す。
-                self.addAttr(child_name, type=child_type, getPlug=False, fast=fast, unit="rad", timeUnit=time_unit, **child_flags)
+                self.addAttr(child_name, type=child_type, getPlug=False, unit="rad", timeUnit=time_unit, fast=fast, **child_flags)
         else:
             cmds.addAttr(self._full_name(), **flags)
         # 通常経路はcmdsが値まで設定するため、呼出し側へ渡すものはない。
@@ -3528,6 +3539,12 @@ class Nodes(_ListMethods):
 
     ``item_class`` は、派生のクラス(:class:`~mlib.nodes.joint.Joints` など)が受け付ける要素の型を
     宣言するクラス属性。
+
+    Examples:
+        >>> nodes = mlib.Nodes(["pCube1", "pSphere1"])
+        >>> nodes.append("pCylinder1")
+        >>> nodes.getNames()
+        >>> nodes.callEach("getType")
     """
 
     item_class = Node
@@ -3636,7 +3653,7 @@ class Nodes(_ListMethods):
             bool: 要素の数が同じで、同じ位置のNodeどうしが ``==`` で等しければTrue。
                 対応していない型ならNotImplemented。
         """
-        if not isinstance(other, (Nodes, list, tuple)):
+        if not isinstance(other, (list, tuple, Nodes)):
             return NotImplemented
         others = other._items if isinstance(other, Nodes) else other
         return len(self._items) == len(others) and all(a == b for a, b in zip(self._items, others))
@@ -3707,7 +3724,7 @@ class Nodes(_ListMethods):
             TypeError: 相手が対応していない型の場合、または要素の型が合わない場合。
             RuntimeError: 解決できないものか、無効なノードを含む場合。
         """
-        if not isinstance(other, (Nodes, list, tuple)):
+        if not isinstance(other, (list, tuple, Nodes)):
             return NotImplemented
         if self.__dict__.get("_promoted"):
             # 自動でJoints・SkinClustersになった集まりは、足した結果に合う型を選び直す。

@@ -107,6 +107,12 @@ class Callbacks:
             cb.addSceneCallback("afterOpen", refresh)
             cb.addEventCallback("timeChanged", refresh)
             ...  # with を抜けると解除する
+
+    Examples:
+        >>> callbacks = mlib.Callbacks()
+        >>> callbacks.addSceneCallback("afterOpen", refresh)
+        >>> callbacks.addTimeChangeCallback(onTimeChanged)
+        >>> callbacks.remove()
     """
 
     def __init__(self):
@@ -218,7 +224,7 @@ class Callbacks:
 
         Args:
             callback (Callable): ``callback(time)`` の形で呼ぶ処理。timeはfloat。
-            timeUnit (str): timeの単位。``"frame"``(既定。現在のUIの時間単位のフレーム)か ``"sec"``。
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): timeの単位。``"frame"``(既定。現在のUIの時間単位のフレーム)か ``"sec"``。
 
         Returns:
             int: 登録したコールバックの識別子。

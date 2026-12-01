@@ -3,7 +3,7 @@
 
 import maya.cmds as cmds
 from ..core.registry import _real_node_types
-from ..decorator import _merge_flags
+from ..decorator import _merge_flags, _require_bool
 from ..util import _UNSET
 from typing import Iterable, Literal
 from mlib.common.keyframe import Keyframes

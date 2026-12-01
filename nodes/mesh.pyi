@@ -18,7 +18,7 @@ from ..core.fastWrite import require_writable
 from ..core.nodeEdit import require_editable
 from ..decorator import _edit_context, _pick_alias, _require_bool, preservedSelection, undoChunk, undoTransaction
 from ..maths.vector import Vector, _vector_of
-from ..util import _UNSET, _checked_tolerance, _finite_vector, _mirror_axis, _PointGrid, _require_choice, _world_space
+from ..util import _UNSET, _checked_tolerance, _finite, _finite_vector, _mirror_axis, _PointGrid, _require_choice, _require_number, _world_space
 from .controlPointShape import _ControlPointShape
 from typing import Any, Iterable, Literal, Sequence
 from mlib.components.component import Component
@@ -53,8 +53,16 @@ def _normal_of(value: Sequence[float] | Vector, check: bool) -> Vector:
 
 
 class Mesh(_ControlPointShape):
-    """Mayaのmeshシェイプノードを扱うクラス。"""
-    def reorderVertices(self, reference: Mesh | Node | str, worldSpace: bool = ..., *, method: str = ..., uvSet: str | None = ..., tolerance: float = ..., fast: bool = ..., ws: bool = ...) -> None:
+    """Mayaのmeshシェイプノードを扱うクラス。
+
+    Examples:
+        >>> import mlib
+        >>> mesh = mlib.createPoly("cube")
+        >>> mesh.getFaces([0, 1]).getVertices()
+        >>> mesh.getClosestPoint((0.0, 2.0, 0.0), worldSpace=True)
+        >>> mesh.getMirrorVertexMap("x")
+    """
+    def reorderVertices(self, reference: Mesh | Node | str, worldSpace: bool = ..., *, method: Literal["uv", "position"] = ..., uvSet: str | None = ..., tolerance: float = ..., fast: bool = ..., ws: bool = ...) -> None:
         """頂点番号の並びを、基準のメッシュに合わせる。
 
         UVか頂点の位置で、基準のメッシュの頂点と1対1に対応させ、その番号へ並べ替える。
@@ -68,7 +76,7 @@ class Mesh(_ControlPointShape):
             worldSpace (bool): 位置で照らし合わせるとき、Trueならワールド空間、Falseなら各Shapeのオブジェクト空間で比べる。
                 既定はFalse。UVで照らし合わせるときは使わない。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
-            method (str): 照らし合わせ方。``"uv"`` (既定)か ``"position"``。
+            method (Literal["uv", "position"]): 照らし合わせ方。UVか頂点の位置。既定は ``"uv"``。
             uvSet (str | None): UVで照らし合わせるときのUVセットの名前(両方のメッシュで同じ名前を使う)。Noneなら、それぞれのメッシュの今のUVセット。既定はNone。
                 位置で照らし合わせるときは使わない。
             tolerance (float): 許す誤差。0以上の有限な数値。UVでは成分の差、位置ではcmの距離。既定は1e-6。
@@ -92,7 +100,9 @@ class Mesh(_ControlPointShape):
     def getVertices(self, indices: Iterable[int] | None = ...) -> Vertices: ...
     @overload
     def getVertices(self, indices: int | Iterable[int] | None = ...) -> Vertex | Vertices:
-        """頂点を取得する。番号を1つ渡すと頂点1つ、番号の並びを渡すと頂点のコレクションを返す。
+        """頂点を取得する。
+
+        番号を1つ渡すと頂点1つ、番号の並びを渡すと頂点のコレクションを返す。
 
         Args:
             indices (int | Iterable[int] | None): 0から始まる頂点番号1つ、または頂点番号の並び。Noneなら今あるすべての頂点。既定はNone。
@@ -186,7 +196,9 @@ class Mesh(_ControlPointShape):
     def getVertexNormals(self, worldSpace: bool = ..., *, angleWeighted: bool = ..., perFaceVertex: bool = ..., faceVertices: VertexFace | VertexFaces | Iterable[int | tuple[int, int]] | None = ..., lockedOnly: Literal[False] = ..., ws: bool = ...) -> list[Vector]: ...
     @overload
     def getVertexNormals(self, worldSpace: bool = ..., *, angleWeighted: bool = ..., perFaceVertex: bool = ..., faceVertices: VertexFace | VertexFaces | Iterable[int | tuple[int, int]] | None = ..., lockedOnly: bool = ..., ws: bool = ...) -> list[Vector] | list[bool]:
-        """頂点ごとの法線を取得する。``perFaceVertex=True`` なら、面頂点(フェースごとの頂点)の法線を取得する。
+        """頂点ごとの法線を取得する。
+
+        ``perFaceVertex=True`` なら、面頂点(フェースごとの頂点)の法線を取得する。
 
         - 既定: 各頂点に接する面頂点の法線を平均した、頂点ごとの法線(``MFnMesh.getVertexNormals``)。
         - ``perFaceVertex=True``: 平均しない、面頂点ごとの法線。``faceVertices`` で対象を絞れる。
@@ -256,7 +268,9 @@ class Mesh(_ControlPointShape):
         """
         ...
     def setFaceVertexNormals(self, normals: Iterable[Sequence[float] | Vector] | None = ..., worldSpace: bool = ..., *, locked: bool | None = ..., faceVertices: VertexFace | VertexFaces | Iterable[int | tuple[int, int]] | None = ..., fast: bool = ..., check: bool = ..., ws: bool = ...) -> None:
-        """フェースごとの頂点の法線を設定し、ロックする。または、法線のロックだけを切り替える。
+        """フェースごとの頂点の法線を設定し、ロックする。
+
+        または、法線のロックだけを切り替える。
 
         - ``normals`` を渡すと、法線を設定してロックする(``locked`` はNoneかTrue)。
         - ``normals`` を省いて ``locked=True`` / ``locked=False`` を渡すと、法線の値は書かずに、ロックだけを掛ける/外す。
@@ -308,8 +322,9 @@ class Mesh(_ControlPointShape):
         """
         ...
     def getFaceVertexTangents(self, worldSpace: bool = ..., *, binormal: bool = ..., uvSet: str | None = ..., faceVertices: VertexFace | VertexFaces | Iterable[int | tuple[int, int]] | None = ..., ws: bool = ...) -> list[Vector]:
-        """UVのU方向に沿う面頂点の接線を取得する。``binormal=True`` なら、UVに基づく従法線を取得する。
+        """UVのU方向に沿う面頂点の接線を取得する。
 
+        ``binormal=True`` なら、UVに基づく従法線を取得する。
         従法線はMayaのgetFaceVertexBinormalを使い、UVの向きと法線から定まる方向を返す。
 
         Args:
@@ -351,8 +366,9 @@ class Mesh(_ControlPointShape):
     def getShells(self, *, uv: Literal[False] = ..., uvSet: str | None = ...) -> list[Vertices]: ...
     @overload
     def getShells(self, *, uv: bool = ..., uvSet: str | None = ...) -> list[Vertices] | list[list[int]]:
-        """エッジでつながった頂点のまとまり(シェル)を取得する。``uv=True`` なら、UVでつながったUVのまとまり(UVシェル)を取得する。
+        """エッジでつながった頂点のまとまり(シェル)を取得する。
 
+        ``uv=True`` なら、UVでつながったUVのまとまり(UVシェル)を取得する。
         UVシェルは ``MFnMesh.getUvShellsIds`` を使う。形状のシェルと違い、UVの切れ目で分かれる。
 
         Args:
@@ -390,13 +406,14 @@ class Mesh(_ControlPointShape):
             tuple[list[int], list[int]]: (フェース番号の順の各フェースの頂点の数, それらをつなげた頂点番号の並び)。
         """
         ...
-    def getMirrorVertexMap(self, axis: str | int = ..., worldSpace: bool = ..., *, tolerance: float = ..., ws: bool = ...) -> dict[int, int]:
+    def getMirrorVertexMap(self, axis: Literal["x", "y", "z", "X", "Y", "Z", "YZ", "ZY", "XZ", "ZX", "XY", "YX", "yz", "zy", "xz", "zx", "xy", "yx"] | int = ..., worldSpace: bool = ..., *, tolerance: float = ..., ws: bool = ...) -> dict[int, int]:
         """頂点ごとに、位置を軸で反転した反対側の頂点を取得する。
 
         反転した位置から ``tolerance`` 以内で、いちばん近い頂点を反対側とする。トポロジーは見ない。
 
         Args:
-            axis (str | int): 反転する軸 ``"x"``・``"y"``・``"z"``、ミラー面 ``"YZ"``・``"XZ"``・``"XY"``、または0・1・2。既定は ``"x"``。
+            axis (Literal["x", "y", "z", "X", "Y", "Z", "YZ", "ZY", "XZ", "ZX", "XY", "YX", "yz", "zy", "xz", "zx", "xy", "yx"] | int): 反転する軸 ``"x"``・``"y"``・``"z"``、
+                ミラー面 ``"YZ"``・``"XZ"``・``"XY"``、または0・1・2。既定は ``"x"``。
                 面の文字の順や大文字・小文字は問わない(:meth:`mirror` と同じ)。
             worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間で扱う。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
@@ -439,7 +456,9 @@ class Mesh(_ControlPointShape):
     def getEdges(self, indices: Iterable[int] | None = ...) -> Edges: ...
     @overload
     def getEdges(self, indices: int | Iterable[int] | None = ...) -> Edge | Edges:
-        """エッジを取得する。番号を1つ渡すとエッジ1つ、番号の並びを渡すとエッジのコレクションを返す。
+        """エッジを取得する。
+
+        番号を1つ渡すとエッジ1つ、番号の並びを渡すとエッジのコレクションを返す。
 
         Args:
             indices (int | Iterable[int] | None): 0から始まる番号1つ、または番号の並び。Noneなら今あるすべてのエッジ。既定はNone。
@@ -458,7 +477,9 @@ class Mesh(_ControlPointShape):
     def getFaces(self, indices: Iterable[int] | None = ...) -> Faces: ...
     @overload
     def getFaces(self, indices: int | Iterable[int] | None = ...) -> Face | Faces:
-        """フェースを取得する。番号を1つ渡すとフェース1つ、番号の並びを渡すとフェースのコレクションを返す。
+        """フェースを取得する。
+
+        番号を1つ渡すとフェース1つ、番号の並びを渡すとフェースのコレクションを返す。
 
         Args:
             indices (int | Iterable[int] | None): 0から始まる番号1つ、または番号の並び。Noneなら今あるすべてのフェース。既定はNone。
@@ -477,7 +498,9 @@ class Mesh(_ControlPointShape):
     def getUVs(self, indices: Iterable[int] | None = ...) -> UVs: ...
     @overload
     def getUVs(self, indices: int | Iterable[int] | None = ...) -> UV | UVs:
-        """UVを取得する。番号を1つ渡すとUV1つ、番号の並びを渡すとUVのコレクションを返す。
+        """UVを取得する。
+
+        番号を1つ渡すとUV1つ、番号の並びを渡すとUVのコレクションを返す。
 
         Args:
             indices (int | Iterable[int] | None): 0から始まる番号1つ、または番号の並び。Noneなら今あるすべてのUV。既定はNone。
@@ -544,8 +567,10 @@ class Mesh(_ControlPointShape):
     @overload
     def getClosestPoint(self, point: Sequence[float] | om2.MPoint | om2.MVector, worldSpace: bool = ..., *, resultType: Literal["uv"], uvSet: str | None = ..., ws: bool = ...) -> tuple[float, float]: ...
     @overload
-    def getClosestPoint(self, point: Sequence[float] | om2.MPoint | om2.MVector, worldSpace: bool = ..., *, resultType: str = ..., uvSet: str | None = ..., ws: bool = ...) -> tuple[Vector, int] | Vector | tuple[float, float]:
-        """指定した位置にいちばん近い、メッシュの面の上の点を取得する。``resultType`` で、その点の法線かUVを選べる。
+    def getClosestPoint(self, point: Sequence[float] | om2.MPoint | om2.MVector, worldSpace: bool = ..., *, resultType: Literal["point", "normal", "uv"] = ..., uvSet: str | None = ..., ws: bool = ...) -> tuple[Vector, int] | Vector | tuple[float, float]:
+        """指定した位置にいちばん近い、メッシュの面の上の点を取得する。
+
+        ``resultType`` で、その点の法線かUVを選べる。
 
         - ``"point"`` (既定): ``MFnMesh.getClosestPoint`` を使う。頂点だけを比べる :meth:`getClosestVertexIndices` と違い、
           面の内部・エッジの上の点も返す。
@@ -560,7 +585,7 @@ class Mesh(_ControlPointShape):
             point (Sequence[float] | om2.MPoint | om2.MVector): 位置(cm)。
             worldSpace (bool): Trueならワールド空間、Falseならオブジェクト空間。入力と戻り値の両方に使う。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
-            resultType (str): 取得するもの。``"point"``・``"normal"``・``"uv"``。既定は ``"point"``。
+            resultType (Literal["point", "normal", "uv"]): 取得するもの。既定は ``"point"``。
             uvSet (str | None): ``resultType="uv"`` のときのUVセットの名前。Noneなら今のUVセットを使う。既定はNone。
 
         Returns:
@@ -653,8 +678,9 @@ class Mesh(_ControlPointShape):
         """
         ...
     def getVertexColors(self, *, perFaceVertex: bool = ..., colorSet: str | None = ..., faceVertices: VertexFace | VertexFaces | Iterable[int | tuple[int, int]] | None = ...) -> list[tuple[float, float, float, float] | None]:
-        """頂点ごとの色を取得する。``perFaceVertex=True`` なら、面頂点(フェースごとの頂点)の色を平均せずに取得する。
+        """頂点ごとの色を取得する。
 
+        ``perFaceVertex=True`` なら、面頂点(フェースごとの頂点)の色を平均せずに取得する。
         既定では ``MFnMesh.getVertexColors`` を使う。面ごとに違う色を持つ頂点(面頂点の色)は、それらの平均になる。
 
         Args:
@@ -675,7 +701,9 @@ class Mesh(_ControlPointShape):
         """
         ...
     def setVertexColors(self, colors: Iterable[Sequence[float] | om2.MColor], *, perFaceVertex: bool = ..., vertices: Component | Components | Iterable[int] | None = ..., faceVertices: VertexFace | VertexFaces | Iterable[int | tuple[int, int]] | None = ..., colorSet: str | None = ..., fast: bool = ..., check: bool = ...) -> None:
-        """頂点ごとの色を設定する。``perFaceVertex=True`` なら、面頂点(フェースごとの頂点)の色を設定する。
+        """頂点ごとの色を設定する。
+
+        ``perFaceVertex=True`` なら、面頂点(フェースごとの頂点)の色を設定する。
 
         - 既定: 頂点のすべての面頂点を同じ色にする。通常は ``cmds.polyColorPerVertex`` で、同じ色の頂点をまとめて
           色ごとに1回ずつ書き、1回のUndoにまとめる。色の種類が多いと時間がかかる(目安は1色あたり約1ms)。
@@ -714,11 +742,13 @@ class Mesh(_ControlPointShape):
             通常の処理では、コンストラクションヒストリのあるメッシュに ``polyColorPerVertex`` ノードをヒストリとして足す。
         """
         ...
-    def getSetNames(self, *, kind: str = ...) -> list[str]:
-        """UVセットの名前を取得する。``kind="color"`` なら、カラーセットの名前を取得する。
+    def getSetNames(self, *, kind: Literal["uv", "color"] = ...) -> list[str]:
+        """UVセットの名前を取得する。
+
+        ``kind="color"`` なら、カラーセットの名前を取得する。
 
         Args:
-            kind (str): 扱うセットの種類。``"uv"`` (既定)はUVセット、``"color"`` はカラーセット。
+            kind (Literal["uv", "color"]): 扱うセットの種類。``"uv"`` (既定)はUVセット、``"color"`` はカラーセット。
 
         Returns:
             list[str]: セットの名前。Mayaが返す順に並ぶ。UVセットは先頭が既定のUVセット(``uvSet[0]``)。
@@ -729,11 +759,13 @@ class Mesh(_ControlPointShape):
             ValueError: kindが ``"uv"``・``"color"`` のどちらでもない場合。
         """
         ...
-    def getCurrentSet(self, *, kind: str = ...) -> str | None:
-        """今のUVセットの名前を取得する。``kind="color"`` なら、今のカラーセットの名前を取得する。
+    def getCurrentSet(self, *, kind: Literal["uv", "color"] = ...) -> str | None:
+        """今のUVセットの名前を取得する。
+
+        ``kind="color"`` なら、今のカラーセットの名前を取得する。
 
         Args:
-            kind (str): 扱うセットの種類。``"uv"`` (既定)はUVセット、``"color"`` はカラーセット。
+            kind (Literal["uv", "color"]): 扱うセットの種類。``"uv"`` (既定)はUVセット、``"color"`` はカラーセット。
 
         Returns:
             str | None: 今のセットの名前。UVセットは必ず名前を返す。カラーセットが無ければNone。
@@ -743,14 +775,15 @@ class Mesh(_ControlPointShape):
             ValueError: kindが ``"uv"``・``"color"`` のどちらでもない場合。
         """
         ...
-    def setCurrentSet(self, name: str, *, kind: str = ...) -> None:
-        """今のUVセットを切り替える。``kind="color"`` なら、今のカラーセットを切り替える。
+    def setCurrentSet(self, name: str, *, kind: Literal["uv", "color"] = ...) -> None:
+        """今のUVセットを切り替える。
 
+        ``kind="color"`` なら、今のカラーセットを切り替える。
         ``cmds.polyUVSet(currentUVSet=True)``・``cmds.polyColorSet(currentColorSet=True)`` で設定する。1回のUndoで戻せる。
 
         Args:
             name (str): すでにあるセットの名前。
-            kind (str): 扱うセットの種類。``"uv"`` (既定)はUVセット、``"color"`` はカラーセット。
+            kind (Literal["uv", "color"]): 扱うセットの種類。``"uv"`` (既定)はUVセット、``"color"`` はカラーセット。
 
         Returns:
             None: 値を返さない。
@@ -760,9 +793,10 @@ class Mesh(_ControlPointShape):
             ValueError: kindが ``"uv"``・``"color"`` のどちらでもない場合、nameが空、またはそのセットが無い場合。
         """
         ...
-    def createSet(self, name: str, *, kind: str = ...) -> None:
-        """空のUVセットを作る。``kind="color"`` なら、空のRGBAのカラーセットを作る。
+    def createSet(self, name: str, *, kind: Literal["uv", "color"] = ...) -> None:
+        """空のUVセットを作る。
 
+        ``kind="color"`` なら、空のRGBAのカラーセットを作る。
         ``cmds.polyUVSet(create=True)``・``cmds.polyColorSet(create=True)`` で作る。1回のUndoで戻せる。
 
         - UVセット: 現在のUVセットは変えない。コンストラクションヒストリのあるメッシュでは ``createUVSet`` ノードを履歴へ足す。
@@ -771,7 +805,7 @@ class Mesh(_ControlPointShape):
 
         Args:
             name (str): 新しいセットの名前。
-            kind (str): 扱うセットの種類。``"uv"`` (既定)はUVセット、``"color"`` はカラーセット。
+            kind (Literal["uv", "color"]): 扱うセットの種類。``"uv"`` (既定)はUVセット、``"color"`` はカラーセット。
 
         Returns:
             None: 値を返さない。
@@ -781,9 +815,10 @@ class Mesh(_ControlPointShape):
             ValueError: kindが ``"uv"``・``"color"`` のどちらでもない場合、nameが空、または同じ名前のセットがすでにある場合。
         """
         ...
-    def copySet(self, source: str, target: str, *, kind: str = ..., overwrite: bool = ...) -> None:
-        """UVセットを新しい名前へ複製する。``kind="color"`` なら、カラーセットを複製する。
+    def copySet(self, source: str, target: str, *, kind: Literal["uv", "color"] = ..., overwrite: bool = ...) -> None:
+        """UVセットを新しい名前へ複製する。
 
+        ``kind="color"`` なら、カラーセットを複製する。
         ``cmds.polyUVSet(copy=True)``・``cmds.polyColorSet(copy=True)`` で複製する。
         UVセットで ``overwrite=True`` のとき、targetがすでにあれば、
         ``cmds.polyCopyUV(uvSetNameInput=source, uvSetName=target, constructionHistory=False)`` で
@@ -793,7 +828,7 @@ class Mesh(_ControlPointShape):
         Args:
             source (str): 複製元のセットの名前。
             target (str): 複製先のセットの名前。overwrite=Falseなら、すでにある名前は不可(上書きしない)。
-            kind (str): 扱うセットの種類。``"uv"`` (既定)はUVセット、``"color"`` はカラーセット。
+            kind (Literal["uv", "color"]): 扱うセットの種類。``"uv"`` (既定)はUVセット、``"color"`` はカラーセット。
             overwrite (bool): Trueなら、すでにあるtargetのUVを置き換える。既定はFalse。カラーセットでは指定できない。
 
         Returns:
@@ -806,16 +841,17 @@ class Mesh(_ControlPointShape):
                 またはoverwrite=Falseでtargetがすでにある場合。
         """
         ...
-    def renameSet(self, name: str, newName: str, *, kind: str = ...) -> None:
-        """UVセットの名前を変える。``kind="color"`` なら、カラーセットの名前を変える。
+    def renameSet(self, name: str, newName: str, *, kind: Literal["uv", "color"] = ...) -> None:
+        """UVセットの名前を変える。
 
+        ``kind="color"`` なら、カラーセットの名前を変える。
         ``cmds.polyUVSet(rename=True)``・``cmds.polyColorSet(rename=True)`` で変える。1回のUndoで戻せる。
         現在のセットの名前を変えた場合は、新しい名前が現在のセットになる。
 
         Args:
             name (str): すでにあるセットの名前。
             newName (str): 新しい名前。すでにある名前は不可。
-            kind (str): 扱うセットの種類。``"uv"`` (既定)はUVセット、``"color"`` はカラーセット。
+            kind (Literal["uv", "color"]): 扱うセットの種類。``"uv"`` (既定)はUVセット、``"color"`` はカラーセット。
 
         Returns:
             None: 値を返さない。
@@ -830,9 +866,10 @@ class Mesh(_ControlPointShape):
             コピーと削除で代わりに行うと、色の表現(RGB・RGBA・A)が保てないため、この形のままにしている。
         """
         ...
-    def deleteSet(self, name: str, *, kind: str = ...) -> None:
-        """UVセットを削除する。``kind="color"`` なら、カラーセットを削除する。
+    def deleteSet(self, name: str, *, kind: Literal["uv", "color"] = ...) -> None:
+        """UVセットを削除する。
 
+        ``kind="color"`` なら、カラーセットを削除する。
         ``cmds.polyUVSet(delete=True)``・``cmds.polyColorSet(delete=True)`` で削除する。1回のUndoで戻せる。
 
         - UVセット: 現在のUVセットを削除すると、Mayaは既定のUVセット(:meth:`getSetNames` の先頭)を現在のUVセットにする。
@@ -842,7 +879,7 @@ class Mesh(_ControlPointShape):
 
         Args:
             name (str): すでにあるセットの名前。
-            kind (str): 扱うセットの種類。``"uv"`` (既定)はUVセット、``"color"`` はカラーセット。
+            kind (Literal["uv", "color"]): 扱うセットの種類。``"uv"`` (既定)はUVセット、``"color"`` はカラーセット。
 
         Returns:
             None: 値を返さない。
@@ -858,14 +895,15 @@ class Mesh(_ControlPointShape):
     @overload
     def getBorder(self, *, type: Literal["vertex"]) -> Vertices: ...
     @overload
-    def getBorder(self, *, type: str = ...) -> Edges | Vertices:
-        """メッシュの縁のエッジを取得する。``type="vertex"`` なら、縁のエッジの両端の頂点を取得する。
+    def getBorder(self, *, type: Literal["edge", "vertex"] = ...) -> Edges | Vertices:
+        """メッシュの縁のエッジを取得する。
 
+        ``type="vertex"`` なら、縁のエッジの両端の頂点を取得する。
         縁のエッジとは、接している面が1つだけのエッジのこと。
         3つ以上の面が接している(非多様体の)エッジと、面に接していないエッジは含まない。
 
         Args:
-            type (str): 取得するコンポーネントの種類。``"edge"``・``"vertex"``。既定は ``"edge"``。
+            type (Literal["edge", "vertex"]): 取得するコンポーネントの種類。既定は ``"edge"``。
 
         Returns:
             Edges | Vertices: 番号の小さい順のエッジ(``type="vertex"`` なら頂点)。縁が無ければ空。

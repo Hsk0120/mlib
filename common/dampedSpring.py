@@ -1,11 +1,18 @@
 """減衰のあるばねの動きを、決まった時間の刻みで計算する。"""
 
 import math
-import numbers
+
+from ..util import _require_number
 
 
 class DampedSpring:
-    """ベイク用の数値計算。結果は再生の履歴によらず、毎回同じになる。"""
+    """ベイク用の数値計算。結果は再生の履歴によらず、毎回同じになる。
+
+    Examples:
+        >>> import mlib
+        >>> targets = [(0.0,), (10.0,), (10.0,), (10.0,)]
+        >>> mlib.DampedSpring.solve(targets, 1.0 / 24.0, frequency=2.0, damping=0.4, limit=20.0)
+    """
 
     @staticmethod
     def solve(samples, secondsPerSample, *, frequency=3.0, damping=0.5, limit=45.0):
@@ -32,8 +39,7 @@ class DampedSpring:
             半陰的Euler法で計算する。回転に使う場合、角度の折り返し(360度で戻すなど)は呼び出す側で行う。
         """
         for name, value in (("secondsPerSample", secondsPerSample), ("frequency", frequency), ("damping", damping), ("limit", limit)):
-            if isinstance(value, bool) or not isinstance(value, numbers.Real):
-                raise TypeError(f"{name}は数値で指定してください: {value}")
+            _require_number(value, name)
         if not hasattr(samples, "__iter__") or isinstance(samples, (str, bytes)):
             raise TypeError(f"samplesは値の並びの並びで指定してください: {samples}")
         try:

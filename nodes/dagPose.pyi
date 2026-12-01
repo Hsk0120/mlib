@@ -31,6 +31,13 @@ class DagPose(Node):
 
     保存・復元・メンバーの変更にはMaya標準の ``cmds.dagPose`` を使い、fast引数は無い
     (階層を補ったり姿勢を戻したりするMayaの決まりを、om2で作り直さないため)。
+
+    Examples:
+        >>> import mlib
+        >>> pose = mlib.DagPose.fromSkinCluster(mlib.getNode("skinCluster1"))
+        >>> pose.isBindPose()
+        >>> pose.getNotAtPose()
+        >>> pose.restore(worldSpace=True)
     """
     @classmethod
     def fromSkinCluster(cls, skinCluster: Node | str) -> DagPose | None:
@@ -64,8 +71,9 @@ class DagPose(Node):
     def getMemberIndices(self, member: None = ...) -> list[int]: ...
     @overload
     def getMemberIndices(self, member: Node | str | None = ...) -> list[int] | int:
-        """今も接続されているメンバーの論理番号を取得する。``member`` を渡すと、そのメンバーの論理番号を1つ返す。
+        """今も接続されているメンバーの論理番号を取得する。
 
+        ``member`` を渡すと、そのメンバーの論理番号を1つ返す。
         membersマルチアトリビュートにある番号のうち、入力が接続されている要素だけを返す。
         接続が外れた空の要素は除く。抜けた番号は詰めないので、worldMatrix・xformMatrixの番号と対応したままになる。
 
@@ -195,8 +203,9 @@ class DagPose(Node):
         """
         ...
     def removeMembers(self, *members: Node | str | Iterable[Node | str], all: bool = ...) -> None:
-        """メンバーをポーズから外す。``all=True`` なら、すべてのメンバーを外す。
+        """メンバーをポーズから外す。
 
+        ``all=True`` なら、すべてのメンバーを外す。
         シーンのノードそのものは削除しない。
         Mayaは、残るメンバーの祖先(姿勢を戻すのに要る親)をポーズから外さない。そのため、外すメンバーを
         DAGの深いものから1つずつ ``cmds.dagPose(remove=True)`` で外し、外さずに残るメンバーの祖先を外そうとしたときは

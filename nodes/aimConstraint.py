@@ -12,7 +12,14 @@ from .constraint import Constraint
 
 
 class AimConstraint(Constraint):
-    """オブジェクトをターゲットの方向へ向ける、aimConstraintのクラス。"""
+    """オブジェクトをターゲットの方向へ向ける、aimConstraintのクラス。
+
+    Examples:
+        >>> import mlib
+        >>> constraint = mlib.getNode("pCube1").addConstraint(mlib.getNode("locator1"), type="aim")
+        >>> constraint.setRestRotate((0.0, 90.0, 0.0))
+        >>> constraint.getRestRotate().asDegrees()
+    """
 
     def getRotateConnections(self):
         """回転の出力から直接つながっている接続を取得する。
@@ -51,7 +58,7 @@ class AimConstraint(Constraint):
             value (Sequence[float] | EulerRotate): XYZの3つの値。EulerRotateの代わりに、元になっているOpenMayaの型も
                 受け付ける。EulerRotateは自分の単位(rad)を持つので、unitに関係なく換算しない。回転順序が
                 constraintRotateOrderと違う場合は、同じ回転になる値へ直して書く。
-            unit (str): 3つの数値の角度の単位。``"deg"`` は度、``"rad"`` はラジアン。既定は ``"deg"``。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"]): 3つの数値の角度の単位。``"deg"`` は度、``"rad"`` はラジアン。既定は ``"deg"``。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 

@@ -17,6 +17,12 @@ class ScriptJob:
 
     callbackはそのままMayaへ渡す。いつ呼ばれるか、例外をどう扱うかはMayaに従う。
     mlibが独自のUndoチャンクを足すことはない。
+
+    Examples:
+        >>> import mlib
+        >>> job = mlib.ScriptJob(event="SelectionChanged", callback=lambda: print("changed"), killWithScene=True)
+        >>> job.exists()
+        >>> job.stop()
     """
 
     def __init__(

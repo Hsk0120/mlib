@@ -16,7 +16,7 @@ from ..core.listMethods import _ListMethods
 from ..core.nodeEdit import require_editable
 from ..core.object import Object, _missing_member_message
 from ..decorator import _edit_context, _pick_alias, _require_bool, _undo_recording, _validated_flags, undoChunk
-from ..util import _UNSET, _angle_unit, _finite, _remove_namespaces, _time_unit
+from ..util import _UNSET, _angle_unit, _finite, _remove_namespaces, _require_number, _time_unit
 from typing import Any, Callable, Dict, Literal, Optional, Union
 from ..nodes.node import Node
 from typing import Any, Iterable, Iterator, Literal, Sequence
@@ -282,6 +282,13 @@ class Plug(Object):
 
     ノードや動的アトリビュートを削除すると、isValidはFalse、名前は空文字列になる。
     値の読み書き・接続の取得・子の取得はRuntimeErrorになる。削除をUndoすれば、再び有効になる。
+
+    Examples:
+        >>> plug = mlib.getPlug("pCube1.translateX")
+        >>> plug.set(5.0)
+        >>> plug.get()
+        >>> plug.connectTo("pSphere1.translateX")
+        >>> plug.setFlags(locked=True)
     """
     _registry: None
     _reader: 'Optional[Union[Callable[..., Any], Literal[False]]]' = ...
@@ -537,8 +544,9 @@ class Plug(Object):
         """
         ...
     def getName(self, *, full: bool = ..., removeNamespace: bool = ...) -> str:
-        """Plugの名前を取得する。既定は短い名前、``full=True`` ならmaya.cmdsで1つに決まる名前。
+        """Plugの名前を取得する。
 
+        既定は短い名前、``full=True`` ならmaya.cmdsで1つに決まる名前。
         既定は ``<Node.getName()>.<ショート名のパス>`` の形で、ノード名は重ならない範囲で最も短い名前になる。
         要素の論理番号は常に含む(``tt.wm[0]``・``bs.it[0].itg[3].tw[2]``)。エイリアスは使わない。
         表示やログ向けの短い書き方なので、Mayaのコマンドへ渡す名前には ``full=True`` を使う。
@@ -932,9 +940,10 @@ class Plug(Object):
             RuntimeError: ノードまたはアトリビュートが無効な場合。
         """
         ...
-    def getRange(self, *, soft: bool = ..., unit: str | None = ..., timeUnit: str | None = ..., uiUnits: bool = ...) -> tuple[float | tuple[float, ...] | None, float | tuple[float, ...] | None]:
-        """アトリビュートの定義の最小値と最大値を取得する。数値は :meth:`get` と同じ決まりで返す。
+    def getRange(self, *, soft: bool = ..., unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] | None = ..., uiUnits: bool = ...) -> tuple[float | tuple[float, ...] | None, float | tuple[float, ...] | None]:
+        """アトリビュートの定義の最小値と最大値を取得する。
 
+        数値は :meth:`get` と同じ決まりで返す。
         角度は度(``unit="rad"`` でラジアン)、距離はcm、時間は現在のUIの時間単位でのフレーム(``timeUnit="sec"`` で秒)、
         数値は ``float`` を返す(角度・距離・時間を ``MAngle``/``MDistance``/``MTime`` のまま返さない)。
         対象は、数値・角度・距離・時間のアトリビュートだけ。それ以外は ``(None, None)``。
@@ -943,9 +952,9 @@ class Plug(Object):
         Args:
             soft (bool): Trueなら、ソフト最小値・ソフト最大値(UIスライダーの下限・上限)を返す。
                 入力できる値そのものは制限しない値。既定はFalse。
-            unit (str | None): 角度の単位。None(既定)と ``"deg"`` は度、``"rad"`` はラジアン(``"degree"`` などの別名も使える)。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None): 角度の単位。None(既定)と ``"deg"`` は度、``"rad"`` はラジアン(``"degree"`` などの別名も使える)。
                 角度以外では使わない。uiUnits=Trueとは同時に指定できない。
-            timeUnit (str | None): 時間の単位。None(既定)と ``"frame"`` は現在のUIの時間単位でのフレーム、
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"] | None): 時間の単位。None(既定)と ``"frame"`` は現在のUIの時間単位でのフレーム、
                 ``"sec"`` は秒(``"frames"`` / ``"seconds"`` などの別名も使える)。時間以外では使わない。
                 uiUnits=Trueとは同時に指定できない。
             uiUnits (bool): Trueなら、現在のUIの単位(UIの角度・距離の単位)の数値で返す。既定はFalse。
@@ -960,7 +969,7 @@ class Plug(Object):
             RuntimeError: ノードかアトリビュートが削除されている場合。
         """
         ...
-    def setRange(self, minimum: float | om2.MAngle | om2.MDistance | om2.MTime | None = ..., maximum: float | om2.MAngle | om2.MDistance | om2.MTime | None = ..., *, soft: bool = ..., unit: str = ..., timeUnit: str = ...) -> None:
+    def setRange(self, minimum: float | om2.MAngle | om2.MDistance | om2.MTime | None = ..., maximum: float | om2.MAngle | om2.MDistance | om2.MTime | None = ..., *, soft: bool = ..., unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] = ...) -> None:
         """動的アトリビュートの定義の最小値・最大値を設定する。
 
         ``cmds.addAttr(edit=True, minValue=..., maxValue=...)`` と同じ。現在の値そのものは変えない。
@@ -984,8 +993,8 @@ class Plug(Object):
             maximum (float | om2.MAngle | om2.MDistance | om2.MTime | None): 最大値。Noneは制限を外す。省略した側は変えない。
             soft (bool): Trueなら、ソフト最小値・ソフト最大値(UIスライダーの下限・上限)を設定する。既定はFalse。
                 Mayaにはソフトリミットを消す手段が無いので、Noneは渡せない。
-            unit (str): 角度の数値の単位。既定は ``"deg"`` で度、``"rad"`` はラジアン。
-            timeUnit (str): 時間の数値の単位。既定は ``"frame"`` で現在のUIの時間単位でのフレーム、
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"]): 角度の数値の単位。既定は ``"deg"`` で度、``"rad"`` はラジアン。
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): 時間の数値の単位。既定は ``"frame"`` で現在のUIの時間単位でのフレーム、
                 ``"sec"`` は秒。
 
         Returns:
@@ -1003,18 +1012,19 @@ class Plug(Object):
             NotImplementedError: ``soft=True`` でNoneを渡した場合。変更前に拒否する。
         """
         ...
-    def getDefault(self, *, unit: str | None = ..., timeUnit: str | None = ..., uiUnits: bool = ...) -> Any:
-        """アトリビュートの既定値を取得する。数値は :meth:`get` と同じ決まりで返す。
+    def getDefault(self, *, unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] | None = ..., uiUnits: bool = ...) -> Any:
+        """アトリビュートの既定値を取得する。
 
+        数値は :meth:`get` と同じ決まりで返す。
         角度は度(``unit="rad"`` でラジアン)、距離はcm、時間は現在のUIの時間単位でのフレーム(``timeUnit="sec"`` で秒)、
         数値は ``float``/``bool``/``int``、enumは ``int`` を返す。
         scale・double3・float3のような数値のコンパウンドアトリビュートは、子の既定値の ``tuple``
         (例 ``(1.0, 1.0, 1.0)``)を返す。
 
         Args:
-            unit (str | None): 角度の単位。None(既定)と ``"deg"`` は度、``"rad"`` はラジアン(``"degree"`` などの別名も使える)。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None): 角度の単位。None(既定)と ``"deg"`` は度、``"rad"`` はラジアン(``"degree"`` などの別名も使える)。
                 角度以外では使わない。uiUnits=Trueとは同時に指定できない。
-            timeUnit (str | None): 時間の単位。None(既定)と ``"frame"`` は現在のUIの時間単位でのフレーム、
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"] | None): 時間の単位。None(既定)と ``"frame"`` は現在のUIの時間単位でのフレーム、
                 ``"sec"`` は秒(``"frames"`` / ``"seconds"`` などの別名も使える)。時間以外では使わない。
                 uiUnits=Trueとは同時に指定できない。
             uiUnits (bool): Trueなら現在のUI単位(UIの角度・距離の単位)の数値で返す
@@ -1030,9 +1040,10 @@ class Plug(Object):
             RuntimeError: ノードかアトリビュートが削除されている場合。
         """
         ...
-    def setDefault(self, value: bool | int | float | om2.MAngle | om2.MDistance, *, unit: str | None = ..., uiUnits: bool = ..., fast: bool = ...) -> None:
-        """追加アトリビュートの既定値を変更する。現在値と接続は変更しない。
+    def setDefault(self, value: bool | int | float | om2.MAngle | om2.MDistance, *, unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None = ..., uiUnits: bool = ..., fast: bool = ...) -> None:
+        """追加アトリビュートの既定値を変更する。
 
+        現在値と接続は変更しない。
         非参照ノードの単一の数値・bool・enum・角度・距離に対応する。
         未取得の現在値が新しい既定値へ追従しないよう、変更前にget()で値を評価する。
         通常はcmds.addAttrを使うが、Maya 2022～2027ではUndoすると変更前の既定値ではなく0になる。
@@ -1041,7 +1052,7 @@ class Plug(Object):
         Args:
             value (bool | int | float | om2.MAngle | om2.MDistance): 新しい既定値。
                 角度は度、距離はcm。単位付きの値は自身の単位を使う。
-            unit (str | None): 角度の数値の単位(deg/rad)。None(既定)は度。uiUnits=Trueとは同時に指定できない。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None): 角度の数値の単位(deg/rad)。None(既定)は度。uiUnits=Trueとは同時に指定できない。
             uiUnits (bool): Trueなら角度・距離の数値を現在のUI単位(``currentUnit -angle``・``-linear``)として扱う。既定はFalse。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。Undo設定は変更しない。
 
@@ -1078,7 +1089,9 @@ class Plug(Object):
         """
         ...
     def setAlias(self, name: str | None = ..., *, skipExisting: bool = ..., fast: bool = ...) -> None:
-        """エイリアス(別名)を設定する。解除もできる。
+        """エイリアス(別名)を設定する。
+
+        解除もできる。
 
         Args:
             name (str | None): エイリアス名。Noneか空文字列なら解除する。既定はNone。
@@ -1093,7 +1106,7 @@ class Plug(Object):
             RuntimeError: アトリビュートが無効な場合、またはMayaがエイリアスを拒否した場合。
         """
         ...
-    def setKey(self, *, unit: str | None = ..., timeUnit: str | None = ..., uiUnits: bool = ..., **kwargs) -> None:
+    def setKey(self, *, unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] | None = ..., uiUnits: bool = ..., **kwargs) -> None:
         """このアトリビュートにキーを打つ。
 
         ``value`` / ``v`` は、:meth:`get` と同じ決まりの数値(角度は度、距離はcm、時間はフレーム)で受け取る。
@@ -1101,9 +1114,9 @@ class Plug(Object):
         カーブへ直接キーを打つときは、:meth:`AnimCurve.addKey <mlib.nodes.animCurve.AnimCurve.addKey>` の ``fast`` を使う。
 
         Args:
-            unit (str | None): 角度のvalueの単位。None(既定)と ``"deg"`` は度、``"rad"`` はラジアン。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None): 角度のvalueの単位。None(既定)と ``"deg"`` は度、``"rad"`` はラジアン。
                 角度以外のアトリビュートでは使わない。uiUnits=Trueとは同時に指定できない。
-            timeUnit (str | None): ``time`` / ``t`` と、時間のアトリビュートのvalueの単位。None(既定)と ``"frame"`` は
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"] | None): ``time`` / ``t`` と、時間のアトリビュートのvalueの単位。None(既定)と ``"frame"`` は
                 現在のUIの時間単位でのフレーム(setKeyframeと同じ)、``"sec"`` / ``"second"`` / ``"seconds"`` は秒。
                 ``"sec"`` では、timeに数値か数値の並びだけを受け付け、setKeyframeへ渡す前にフレームへ換算する。
             uiUnits (bool): Trueなら、valueを現在のUIの単位(UIの角度・距離の単位)の数値で受け取る。既定はFalse。
@@ -1119,7 +1132,7 @@ class Plug(Object):
             ValueError: unit・timeUnitが対応していない単位名の場合、またはuiUnits=Trueと同時に指定した場合。
         """
         ...
-    def removeKey(self, *, time: float | Sequence[float] | None = ..., timeUnit: str = ...) -> None:
+    def removeKey(self, *, time: float | Sequence[float] | None = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] = ...) -> None:
         """このアトリビュートのキーを削除する。
 
         ``cmds.cutKey(plug, time=..., clear=True)`` と同じ。キーのクリップボードは変えない。
@@ -1130,7 +1143,7 @@ class Plug(Object):
         Args:
             time (float | Sequence[float] | None): 削除する時刻、または両端を含む範囲 ``(start, end)``。
                 Noneは全キー。既定はNone。
-            timeUnit (str): timeの単位。既定の ``"frame"`` は現在のUIの時間単位でのフレーム、``"sec"`` は秒。
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): timeの単位。既定の ``"frame"`` は現在のUIの時間単位でのフレーム、``"sec"`` は秒。
 
         Returns:
             None: 値を返さない。キーが無ければ何もしない。
@@ -1141,7 +1154,7 @@ class Plug(Object):
             RuntimeError: アトリビュートが無効な場合、またはMayaが削除を拒否した場合。
         """
         ...
-    def moveKey(self, *, time: float | Sequence[float] | None = ..., timeOffset: float = ..., valueOffset: float = ..., unit: str = ..., timeUnit: str = ...) -> None:
+    def moveKey(self, *, time: float | Sequence[float] | None = ..., timeOffset: float = ..., valueOffset: float = ..., unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] = ...) -> None:
         """このアトリビュートのキーの、時刻と値をずらす。
 
         ``cmds.keyframe(plug, edit=True, relative=True)`` と同じ。Mayaと同じく、時刻をずらしたキーは、
@@ -1153,8 +1166,8 @@ class Plug(Object):
                 Noneならすべてのキー。既定はNone。
             timeOffset (float): 時刻をずらす量。既定は0。
             valueOffset (float): 値をずらす量。:meth:`get` と同じ決まりの数値(角度は度、距離はcm)。既定は0。
-            unit (str): 角度のvalueOffsetの単位。既定の ``"deg"`` は度、``"rad"`` はラジアン。
-            timeUnit (str): time・timeOffsetの単位。既定の ``"frame"`` は現在のUIの時間単位でのフレーム、
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"]): 角度のvalueOffsetの単位。既定の ``"deg"`` は度、``"rad"`` はラジアン。
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): time・timeOffsetの単位。既定の ``"frame"`` は現在のUIの時間単位でのフレーム、
                 ``"sec"`` は秒。
 
         Returns:
@@ -1167,7 +1180,7 @@ class Plug(Object):
             RuntimeError: アトリビュートが無効な場合、またはMayaが移動を拒否した場合。
         """
         ...
-    def setKeyTangent(self, *, inTangentType: str | None = ..., outTangentType: str | None = ..., time: float | Sequence[float] | None = ..., timeUnit: str = ...) -> None:
+    def setKeyTangent(self, *, inTangentType: str | None = ..., outTangentType: str | None = ..., time: float | Sequence[float] | None = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] = ...) -> None:
         """このアトリビュートのキーの、接線の型をまとめて変える。
 
         ``cmds.keyTangent(plug, edit=True, time=..., inTangentType=..., outTangentType=...)`` と同じ。
@@ -1179,7 +1192,7 @@ class Plug(Object):
             inTangentType (str | None): 入力側の接線の型(``"auto"``・``"linear"``・``"flat"`` など。``"fixed"`` は使えない)。Noneなら変えない。既定はNone。
             outTangentType (str | None): 出力側の接線の型。Noneなら変えない。既定はNone。
             time (float | Sequence[float] | None): 変えるキーの時刻、または両端を含む範囲 ``(start, end)``。Noneならすべてのキー。既定はNone。
-            timeUnit (str): timeの単位。既定の ``"frame"`` は現在のUIの時間単位でのフレーム、``"sec"`` は秒。
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): timeの単位。既定の ``"frame"`` は現在のUIの時間単位でのフレーム、``"sec"`` は秒。
 
         Returns:
             None: 値を返さない。範囲にキーが無ければ何もしない。
@@ -1218,7 +1231,9 @@ class Plug(Object):
     def getEnumNames(self, *, value: None = ..., name: None = ..., current: Literal[False] = ...) -> list[tuple[str, int]]: ...
     @overload
     def getEnumNames(self, *, value: int | None = ..., name: str | None = ..., current: bool = ...) -> list[tuple[str, int]] | str | int:
-        """enumアトリビュートのフィールドを取得する。名前と値を相互に変換する指定もここにある。
+        """enumアトリビュートのフィールドを取得する。
+
+        名前と値を相互に変換する指定もここにある。
 
         - 引数なし: すべてのフィールドを ``(名前, 値)`` の組で返す。値の小さい順に並べ、``a=1:b=5`` のように
           値が飛んでいる定義では、フィールドのある値だけを含む。
@@ -1340,7 +1355,7 @@ class Plug(Object):
                 静的なアトリビュートを削除しようとした場合など、Mayaが削除を拒否した場合。
         """
         ...
-    def get(self, *, unit: str | None = ..., timeUnit: str | None = ..., uiUnits: bool = ..., time: float | om2.MTime | None = ...) -> Any:
+    def get(self, *, unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] | None = ..., uiUnits: bool = ..., time: float | om2.MTime | None = ...) -> Any:
         """今の値を評価して取得する。
 
         値はキャッシュしない。単位は次のとおり。
@@ -1353,10 +1368,10 @@ class Plug(Object):
         rotateのEulerRotateのように、自分の単位を持つ値は換算しない(中身はrad)。
 
         Args:
-            unit (str | None): 数値の角度の単位。None(既定)と ``"deg"`` / ``"degree"`` /
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None): 数値の角度の単位。None(既定)と ``"deg"`` / ``"degree"`` /
                 ``"degrees"`` は度、``"rad"`` / ``"radian"`` / ``"radians"`` はラジアン。
                 角度以外のアトリビュートでは使わない。uiUnits=Trueとは同時に指定できない。
-            timeUnit (str | None): 数値の時間の単位。None(既定)と ``"frame"`` / ``"frames"`` は
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"] | None): 数値の時間の単位。None(既定)と ``"frame"`` / ``"frames"`` は
                 現在のUIの時間単位(``currentUnit -time``)でのフレーム、``"sec"`` / ``"second"`` /
                 ``"seconds"`` は秒。時間以外のアトリビュートでは使わない。uiUnits=Trueとは同時に指定できない。
             uiUnits (bool): Trueなら、単位付きの数値を現在のUIの単位へ換算する。既定はFalseで、
@@ -1390,7 +1405,7 @@ class Plug(Object):
             取得しただけでは要素は作られない。
         """
         ...
-    def set(self, value: object, *, unit: str | None = ..., timeUnit: str | None = ..., uiUnits: bool = ..., fast: bool = ..., check: bool = ..., safe: bool = ...) -> int | None:
+    def set(self, value: object, *, unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] | None = ..., uiUnits: bool = ..., fast: bool = ..., check: bool = ..., safe: bool = ...) -> int | None:
         """値を設定する。
 
         ロックの解除や接続の切断、失敗したときの自動の巻き戻しはしない。
@@ -1403,10 +1418,10 @@ class Plug(Object):
             value (object): 設定する値。角度の数値は既定では度(unitで変えられる)、距離はcm、
                 時間は既定では現在のUIの時間単位でのフレーム(timeUnitで変えられる)。
                 EulerRotate・Quaternion・MAngle・MTimeのように、自分の単位を持つ値は換算しない。
-            unit (str | None): 数値の角度の単位。None(既定)と ``"deg"`` / ``"degree"`` /
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None): 数値の角度の単位。None(既定)と ``"deg"`` / ``"degree"`` /
                 ``"degrees"`` は度、``"rad"`` / ``"radian"`` / ``"radians"`` はラジアン。
                 角度以外のアトリビュートでは使わない。uiUnits=Trueとは同時に指定できない。
-            timeUnit (str | None): 数値の時間の単位。None(既定)と ``"frame"`` / ``"frames"`` は
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"] | None): 数値の時間の単位。None(既定)と ``"frame"`` / ``"frames"`` は
                 現在のUIの時間単位でのフレーム、``"sec"`` / ``"second"`` / ``"seconds"`` は秒。
                 時間以外のアトリビュートでは使わない。uiUnits=Trueとは同時に指定できない。
             uiUnits (bool): Trueなら、現在のUIの単位の数値として受け取る。既定はFalseで、
@@ -2563,6 +2578,12 @@ class Plugs(_ListMethods):
         plugs = mlib.ls("pCube1.tx", "pCube1.ty")
         for plug in plugs:
             print(plug._full_name())
+
+    Examples:
+        >>> plugs = mlib.Plugs(["pCube1.tx", "pCube1.ty"])
+        >>> plugs.append("pCube1.tz")
+        >>> plugs.set(0.0)
+        >>> plugs.get()
     """
     def __iter__(self) -> Iterator[Plug]: ...
     @overload
@@ -2815,16 +2836,16 @@ class Plugs(_ListMethods):
     def isSettable(self) -> list[bool]:
         """各要素の :meth:`~mlib.plugs.plug.Plug.isSettable` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def getRange(self, *, soft: bool = ..., unit: str | None = ..., timeUnit: str | None = ..., uiUnits: bool = ...) -> list[tuple[float | tuple[float, ...] | None, float | tuple[float, ...] | None]]:
+    def getRange(self, *, soft: bool = ..., unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] | None = ..., uiUnits: bool = ...) -> list[tuple[float | tuple[float, ...] | None, float | tuple[float, ...] | None]]:
         """各要素の :meth:`~mlib.plugs.plug.Plug.getRange` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def setRange(self, minimum: float | om2.MAngle | om2.MDistance | om2.MTime | None = ..., maximum: float | om2.MAngle | om2.MDistance | om2.MTime | None = ..., *, soft: bool = ..., unit: str = ..., timeUnit: str = ...) -> list[None]:
+    def setRange(self, minimum: float | om2.MAngle | om2.MDistance | om2.MTime | None = ..., maximum: float | om2.MAngle | om2.MDistance | om2.MTime | None = ..., *, soft: bool = ..., unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] = ...) -> list[None]:
         """各要素の :meth:`~mlib.plugs.plug.Plug.setRange` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def getDefault(self, *, unit: str | None = ..., timeUnit: str | None = ..., uiUnits: bool = ...) -> list[Any]:
+    def getDefault(self, *, unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] | None = ..., uiUnits: bool = ...) -> list[Any]:
         """各要素の :meth:`~mlib.plugs.plug.Plug.getDefault` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def setDefault(self, value: bool | int | float | om2.MAngle | om2.MDistance, *, unit: str | None = ..., uiUnits: bool = ..., fast: bool = ...) -> list[None]:
+    def setDefault(self, value: bool | int | float | om2.MAngle | om2.MDistance, *, unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None = ..., uiUnits: bool = ..., fast: bool = ...) -> list[None]:
         """各要素の :meth:`~mlib.plugs.plug.Plug.setDefault` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def isDefaultValue(self) -> list[bool]:
@@ -2836,16 +2857,16 @@ class Plugs(_ListMethods):
     def setAlias(self, name: str | None = ..., *, skipExisting: bool = ..., fast: bool = ...) -> list[None]:
         """各要素の :meth:`~mlib.plugs.plug.Plug.setAlias` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def setKey(self, *, unit: str | None = ..., timeUnit: str | None = ..., uiUnits: bool = ..., **kwargs) -> list[None]:
+    def setKey(self, *, unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] | None = ..., uiUnits: bool = ..., **kwargs) -> list[None]:
         """各要素の :meth:`~mlib.plugs.plug.Plug.setKey` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def removeKey(self, *, time: float | Sequence[float] | None = ..., timeUnit: str = ...) -> list[None]:
+    def removeKey(self, *, time: float | Sequence[float] | None = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] = ...) -> list[None]:
         """各要素の :meth:`~mlib.plugs.plug.Plug.removeKey` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def moveKey(self, *, time: float | Sequence[float] | None = ..., timeOffset: float = ..., valueOffset: float = ..., unit: str = ..., timeUnit: str = ...) -> list[None]:
+    def moveKey(self, *, time: float | Sequence[float] | None = ..., timeOffset: float = ..., valueOffset: float = ..., unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] = ...) -> list[None]:
         """各要素の :meth:`~mlib.plugs.plug.Plug.moveKey` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def setKeyTangent(self, *, inTangentType: str | None = ..., outTangentType: str | None = ..., time: float | Sequence[float] | None = ..., timeUnit: str = ...) -> list[None]:
+    def setKeyTangent(self, *, inTangentType: str | None = ..., outTangentType: str | None = ..., time: float | Sequence[float] | None = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] = ...) -> list[None]:
         """各要素の :meth:`~mlib.plugs.plug.Plug.setKeyTangent` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def getAnimLayers(self, *, selected: bool = ..., exact: bool = ...) -> list[Nodes]:
@@ -2872,10 +2893,10 @@ class Plugs(_ListMethods):
     def delete(self, *, unlock: bool = ..., fast: bool = ...) -> list[None]:
         """各要素の :meth:`~mlib.plugs.plug.Plug.delete` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def get(self, *, unit: str | None = ..., timeUnit: str | None = ..., uiUnits: bool = ..., time: float | om2.MTime | None = ...) -> list[Any]:
+    def get(self, *, unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] | None = ..., uiUnits: bool = ..., time: float | om2.MTime | None = ...) -> list[Any]:
         """各要素の :meth:`~mlib.plugs.plug.Plug.get` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def set(self, value: object, *, unit: str | None = ..., timeUnit: str | None = ..., uiUnits: bool = ..., fast: bool = ..., check: bool = ..., safe: bool = ...) -> list[int | None]:
+    def set(self, value: object, *, unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] | None = ..., uiUnits: bool = ..., fast: bool = ..., check: bool = ..., safe: bool = ...) -> list[int | None]:
         """各要素の :meth:`~mlib.plugs.plug.Plug.set` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def setIfChanged(self, value: bool | int | float | str, *, unlock: bool = ..., fast: bool = ..., check: bool = ...) -> list[bool]:

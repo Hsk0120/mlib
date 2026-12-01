@@ -4,7 +4,14 @@ from .plug import Plug
 
 
 class BoolPlug(Plug):
-    """bool型のアトリビュートを扱うPlug。"""
+    """bool型のアトリビュートを扱うPlug。
+
+    Examples:
+        >>> import mlib
+        >>> plug = mlib.getNode("pCube1").getPlug("visibility")
+        >>> plug.toggle()
+        >>> plug.get()
+    """
 
     def toggle(self, *, fast=False):
         """真偽値を反転する。

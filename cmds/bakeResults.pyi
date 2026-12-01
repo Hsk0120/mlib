@@ -8,7 +8,7 @@ import maya.api.OpenMaya as om2
 import maya.cmds as cmds
 from ..core.object import Object
 from ..decorator import _pick_alias, undoChunk
-from ..util import _UNSET
+from ..util import _UNSET, _require_number
 from typing import Sequence
 from mlib.nodes.animCurve import AnimCurve
 from mlib.nodes.node import Node
@@ -33,7 +33,7 @@ def bakeResults(nodes: Node | str | Sequence[Node | str], *, attributes: str | S
 
     Args:
         nodes (Node | str | Sequence[Node | str]): 焼き込むノード、またはその並び。
-        attributes (str | Sequence[str] | None): 焼き込むアトリビュート名。``"translateX"``・``"tx"`` や、
+        attributes (str | Sequence[str] | None): 焼き込むアトリビュート名。例えば ``"translateX"``・``"tx"`` や、
             コンパウンドアトリビュートの ``"translate"`` も指定できる。
             NoneならMayaの既定(キー設定可能なもの)。既定はNone。
         at (str | Sequence[str] | None): attributesの短縮名(Mayaの ``attribute``)。attributesと同時には指定できない。

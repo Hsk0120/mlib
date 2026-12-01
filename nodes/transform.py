@@ -20,7 +20,7 @@ from ..decorator import _edit_context, _merge_flags, _pick_alias, _require_bool,
 from ..maths import EulerRotate, Matrix, Quaternion, Scale, Shear, Transformation, Translate, Vector
 from ..maths.eulerRotate import orderIndex
 from ..plugs.plug import Plug
-from ..util import _UNSET, _angle_unit, _color_value, _finite, _finite_vector, _from_radians, _to_radians, _world_space, mirrorArguments
+from ..util import _UNSET, _angle_unit, _color_value, _finite, _finite_vector, _from_radians, _require_number, _to_radians, _world_space, mirrorArguments
 from .dagNode import DagNode, _require_index
 from .node import Node, Nodes
 
@@ -207,9 +207,11 @@ def _curve_number(value, label):
     Raises:
         ValueError: boolか数値でない場合、またはNaN・無限大の場合。
     """
-    if isinstance(value, bool) or not isinstance(value, numbers.Real) or not math.isfinite(value):
-        raise ValueError(f"{label}は有限な数値で指定してください: {value}")
-    return float(value)
+    try:
+        return _finite(value, label)
+    except TypeError:
+        # 保存データの誤りなので、型の誤りもValueErrorにする。
+        raise ValueError(f"{label}は有限な数値で指定してください: {value}") from None
 
 
 def _curve_color(value, label):
@@ -456,6 +458,13 @@ class Transform(DagNode):
     - 通常の変更はmaya.cmdsで行い、Undoに記録する。fastがあるメソッドでは、OpenMayaで直接書き換える。
     - safeを持つ設定のメソッドは、書き込めない成分をそのまま残す。ただし、目標の値と一致することや、
       全体を元に戻すことは保証しない。
+
+    Examples:
+        >>> import mlib
+        >>> node = mlib.getNode("pCube1")
+        >>> node.setTranslation((0.0, 5.0, 0.0), worldSpace=True)
+        >>> rotate = node.getRotate(worldSpace=False)
+        >>> node.addConstraint(mlib.getNode("locator1"), type="parent", maintainOffset=True)
     """
 
     _transform_fn_cache = None  #: _transform_fn()が初回に作るMFnTransform(ノードごとに1つ)。
@@ -639,7 +648,7 @@ class Transform(DagNode):
             from ..plugs.plug import Plug
 
             # Componentsは要素へ展開せず、所有シェイプを1つのターゲットとして扱う。
-            if isinstance(sources, (Node, str, Plug, Component, Components, om2.MObject, om2.MDagPath, om2.MPlug)):
+            if isinstance(sources, (str, Node, Plug, Component, Components, om2.MObject, om2.MDagPath, om2.MPlug)):
                 sources = [sources]
             # ターゲットのtransformの値を使う型。シェイプをターゲットにするとmaya.cmdsはターゲットの
             # 無い(追従しない)コンストレイントを黙って作るため、Transform以外はTypeErrorにする。
@@ -821,7 +830,8 @@ class Transform(DagNode):
         形状を共有しているインスタンスでは、すべてのインスタンスに影響する。
 
         Args:
-            axis (str | int): 反転の指定。反転する軸 ``"x"``・``"y"``・``"z"``、ミラー面 ``"YZ"``・``"XZ"``・``"XY"``、
+            axis (Literal["x", "y", "z", "X", "Y", "Z", "YZ", "ZY", "XZ", "ZX", "XY", "YX", "yz", "zy", "xz", "zx", "xy", "yx"] | int): 反転の指定。
+                反転する軸 ``"x"``・``"y"``・``"z"``、ミラー面 ``"YZ"``・``"XZ"``・``"XY"``、
                 または0・1・2で指定する。xはYZ、yはXZ、zはXYと同じ。文字の順番と大文字・小文字は問わない。既定は ``"x"``。
             worldSpace (bool): Trueならワールド空間、Falseなら各Shapeのオブジェクト空間で反転する。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
@@ -907,8 +917,9 @@ class Transform(DagNode):
         return Translate(point.x, point.y, point.z)
 
     def setPivot(self, value, worldSpace=_UNSET, *, kind="rotate", pivotTranslate=False, preserve=_UNSET, fast=False, check=False, ws=_UNSET):
-        """ピボットを動かす。既定ではノードの姿勢を保つ。
+        """ピボットを動かす。
 
+        既定ではノードの姿勢を保つ。
         ``pivotTranslate=True`` なら、ピボットの位置ではなく、姿勢の補正値(rotatePivotTranslate・scalePivotTranslate)だけを
         書き換える。ピボットの位置・translate・rotate・scaleは変えないので、ノードの姿勢が変わることがある。
         ワールド空間でも、ほかのピボットの補正を含まない独立したベクトルを指定する。
@@ -1035,7 +1046,7 @@ class Transform(DagNode):
                 self.setPivot((center.x, center.y, center.z), worldSpace=True, kind="both", preserve=True, fast=fast, check=check)
                 return
             # fast(setPivot経由)と同じく、xformが黙って飛ばすロックを先に拒否する。
-            self._require_pivots_writable(("scale", "rotate"), True)
+            self._require_pivots_writable(("scale", "rotate"), preserve=True)
             cmds.xform(self._full_name(), centerPivots=True, preserve=True)
 
     def zeroTransformPivots(self):
@@ -1055,7 +1066,7 @@ class Transform(DagNode):
             RuntimeError: ノードが無効な場合、またはtranslate・ピボット・補正値の成分がロックされている・入力が接続されている場合。
         """
         self._require_valid("ピボットのリセット")
-        self._require_pivots_writable(("scale", "rotate"), True)
+        self._require_pivots_writable(("scale", "rotate"), preserve=True)
         plug = self.getPlug("translate").mplug()
         require_writable(plug)
         for index in range(plug.numChildren()):
@@ -1399,7 +1410,7 @@ class Transform(DagNode):
         """
         color, entries = _checked_curve_shapes(data)
         self._require_valid("カーブ形状の設定")
-        with _edit_context("mlibTransformSetCurveShapesData", False, transaction=True):
+        with _edit_context("mlibTransformSetCurveShapesData", fast=False, transaction=True):
             old = [shape._full_name() for shape in self._curve_shapes()]
             if old:
                 cmds.delete(old)
@@ -1472,7 +1483,9 @@ class Transform(DagNode):
         self.setCurveShapesData(data)
 
     def getShape(self, *, index=0, intermediates=False, all=False):
-        """指定した番号のShapeを取得する。``all=True`` なら直下のShapeすべてを取得する。
+        """指定した番号のShapeを取得する。
+
+        ``all=True`` なら直下のShapeすべてを取得する。
 
         Args:
             index (int): Shapeの番号(0始まり)。既定は0。負の数は範囲外として扱う(後ろから数えない)。
@@ -1491,7 +1504,7 @@ class Transform(DagNode):
         _require_bool(intermediates, "intermediates")
         # 複数形のオブジェクトを作る分だけ遅くなるので、1つのときは中身のlistを直接使う。
         # Shape以外の子はラッパーを作る前に除く(子の順と中間Shapeの扱いは同じ)。
-        shapes = self._direct_children(True, intermediates, shapes_only=True) if self.isValid() else []
+        shapes = self._direct_children(shapes=True, intermediates=intermediates, shapes_only=True) if self.isValid() else []
         if all is not False:
             _require_bool(all, "all")
             if index != 0:
@@ -1564,8 +1577,9 @@ class Transform(DagNode):
             return
 
     def matchTransform(self, target, *, position=True, rotation=True, scale=True, pivots=False):
-        """自身の位置・回転・スケールなどを、指定したTransformに合わせる。選択されているものは使わない。
+        """自身の位置・回転・スケールなどを、指定したTransformに合わせる。
 
+        選択されているものは使わない。
         空間・joint・ピボットの扱いは、maya.cmds.matchTransformと同じ。Undoが有効なら、1つのチャンクに記録する。
         fast引数は持たない。シアーが一致することや、マトリクス全体が同じになることは保証しない。
 
@@ -1607,7 +1621,8 @@ class Transform(DagNode):
           ローカルのスケールとシアーが変わることがある。
 
         Args:
-            axis (str | int): 反転の指定。反転する軸 ``"x"``・``"y"``・``"z"``、ミラー面 ``"YZ"``・``"XZ"``・``"XY"``、
+            axis (Literal["x", "y", "z", "X", "Y", "Z", "YZ", "ZY", "XZ", "ZX", "XY", "YX", "yz", "zy", "xz", "zx", "xy", "yx"] | int): 反転の指定。
+                反転する軸 ``"x"``・``"y"``・``"z"``、ミラー面 ``"YZ"``・``"XZ"``・``"XY"``、
                 または0・1・2で指定する。xはYZ、yはXZ、zはXYと同じ。文字の順番と大文字・小文字は問わない。既定は ``"x"``。
             worldSpace (bool): Trueならワールド空間、Falseならローカル空間で反転する。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
@@ -1835,8 +1850,9 @@ class Transform(DagNode):
 
     @_transform_argument_hints
     def getTranslation(self, worldSpace=_UNSET, *, at=2, ws=_UNSET):
-        """基準の位置を取得する。既定は回転ピボットの位置。
+        """基準の位置を取得する。
 
+        既定は回転ピボットの位置。
         既定の ``at=2`` は回転ピボットの位置で、MayaのLocal Axisの表示やコンストレイントが、ノードの位置として
         使う基準になる。translateチャンネルの値ではない。translateチャンネルの値は
         ``node.t.get()`` (または ``node.getPlug("translate").get()``)で取得する。
@@ -1886,8 +1902,9 @@ class Transform(DagNode):
 
     @_transform_argument_hints
     def setTranslation(self, value, worldSpace=_UNSET, *, at=2, relative=False, get=False, fast=False, check=False, safe=False, ws=_UNSET):
-        """指定した基準の位置へ動かす。ピボットと回転は変えない。
+        """指定した基準の位置へ動かす。
 
+        ピボットと回転は変えない。
         既定の ``at=2`` では、回転ピボットの位置(MayaのLocal Axisの表示やコンストレイントが、ノードの位置として
         使う基準)がvalueに合うように、translateを書き換える。translateチャンネルへ値をそのまま書くときは、
         ``node.t.set((x, y, z))`` を使う。
@@ -2015,7 +2032,9 @@ class Transform(DagNode):
 
     @_transform_argument_hints
     def setRotate(self, value, worldSpace=_UNSET, *, relative=False, get=False, unit="deg", fast=False, check=False, safe=False, ws=_UNSET):
-        """指定した空間での回転を設定する。書き込むrotateには、今の値にいちばん近い同じ回転の解を使う。
+        """指定した空間での回転を設定する。
+
+        書き込むrotateには、今の値にいちばん近い同じ回転の解を使う。
 
         - 3つの数値は、ノードのrotateOrderの順に読む。EulerRotateは、値そのものが持つ回転順序を使う。
         - rotateAxisと、Jointの場合はjointOrientを保ち、マトリクスを通してチャンネルの値を計算する。
@@ -2034,7 +2053,7 @@ class Transform(DagNode):
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             relative (bool): Trueなら、今の向きからvalueだけ回す。既定はFalse。
             get (bool): Trueなら書き込まずに、設定する予定のローカルのrotateの値を返す。既定はFalse。
-            unit (str): 3つの数値の角度の単位。既定の ``"deg"`` は度、``"rad"`` は
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"]): 3つの数値の角度の単位。既定の ``"deg"`` は度、``"rad"`` は
                 ラジアン(``"degree"``・``"radians"`` などの別名も使える)。EulerRotate・Quaternionは自分の
                 単位(rad)を持つので、unitに関係なく換算しない。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
@@ -2106,7 +2125,9 @@ class Transform(DagNode):
         return _ROTATE_ORDER_NAMES[self.getPlug("rotateOrder").get()]
 
     def setRotateOrder(self, order, *, preserve, fast=False, check=False):
-        """回転順序(``rotateOrder``)を変える。既定では、見た目の向きが変わらないように ``rotate`` も変える。
+        """回転順序(``rotateOrder``)を変える。
+
+        既定では、見た目の向きが変わらないように ``rotate`` も変える。
 
         - ``preserve=True``: ``cmds.xform(rotateOrder=..., preserve=True)`` と同じ。新しい回転順序で同じ向きに
           なる ``rotate`` を書き込む(アニメーションのキーは変えない)。
@@ -2285,7 +2306,9 @@ class Transform(DagNode):
         return None
 
     def getQuaternion(self, worldSpace=_UNSET, *, rotateAxis=False, rotate=True, jointOrient=True, ws=_UNSET):
-        """選んだ回転の成分を合わせた回転を、クォータニオンで取得する。既定ではrotateAxisを含めない。
+        """選んだ回転の成分を合わせた回転を、クォータニオンで取得する。
+
+        既定ではrotateAxisを含めない。
 
         - ローカル空間では、rotateAxis・rotate・(Jointの)jointOrientの順に、選んだ回転を合成する。
         - ワールド空間では、このオブジェクトが持つDAGパスのマトリクスから求め、含めない回転の成分を取り除く。
@@ -2656,7 +2679,7 @@ class Transform(DagNode):
         距離はcm、角度は ``unit`` の単位(既定は度)。UIの単位には左右されない。
 
         Args:
-            unit (str): 回転の数値の単位。既定の ``"deg"`` は度、``"rad"`` はラジアン(別名も使える)。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"]): 回転の数値の単位。既定の ``"deg"`` は度、``"rad"`` はラジアン(別名も使える)。
 
         Returns:
             dict[str, tuple[float | None, float | None]]: チャンネルの名前ごとの ``(最小, 最大)``。
@@ -2703,7 +2726,7 @@ class Transform(DagNode):
         OpenMayaで制限のアトリビュートを書いても速くならないため、fast引数は持たない。
 
         Args:
-            unit (str): 回転の数値の単位。既定の ``"deg"`` は度、``"rad"`` はラジアン(別名も使える)。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"]): 回転の数値の単位。既定の ``"deg"`` は度、``"rad"`` はラジアン(別名も使える)。
             **limits (tuple[float | None, float | None] | None): チャンネルの名前ごとの ``(最小, 最大)``。
 
         Returns:
@@ -2727,7 +2750,7 @@ class Transform(DagNode):
             value = limit
             if value is None:
                 value = (None, None)
-            if isinstance(value, (str, bytes)) or not isinstance(value, (tuple, list)) or len(value) != 2:
+            if isinstance(value, (str, bytes)) or not isinstance(value, (list, tuple)) or len(value) != 2:
                 raise TypeError(f"{channel}のリミットは(min, max)の組かNoneで指定してください: {value}")
             current = None
             sides = []
@@ -2743,8 +2766,7 @@ class Transform(DagNode):
                         side = om2.MDistance(side, om2.MDistance.kCentimeters).asUnits(om2.MDistance.uiUnit())
                     sides.append(side)
                     continue
-                if isinstance(side, bool) or not isinstance(side, numbers.Real):
-                    raise TypeError(f"{channel}のリミットの値は数値かNoneで指定してください: {value}")
+                _require_number(side, f"{channel}のリミットの値")
                 if kind == "angle":
                     side = om2.MAngle(side, om2.MAngle.kDegrees if angle_unit == "deg" else om2.MAngle.kRadians).asUnits(om2.MAngle.uiUnit())
                 elif kind == "distance":
@@ -2784,10 +2806,10 @@ class Transform(DagNode):
             raise TypeError("valueは3個の数値の並びで指定してください") from None
         if len(values) != 3:
             raise ValueError("valueは3成分で指定してください")
-        if any(isinstance(item, bool) or not isinstance(item, numbers.Real) for item in values):
-            raise TypeError("valueの成分は数値で指定してください")
+        for item in values:
+            _require_number(item, "valueの成分")
         self._require_valid("ピボットの補正値の設定")
-        self._require_pivots_writable((kind,), True)
+        self._require_pivots_writable((kind,), preserve=True)
         vector = om2.MVector(values)
         if world_space:
             basis = self._pivot_translation_basis(kind)
@@ -3409,7 +3431,7 @@ class Transform(DagNode):
         # 書くチャンネルが1つなら1回のコマンドなので、チャンクを開かない。
         with undoChunk("mlibTransformApplyChannels") if len(changed) > 1 and not fast else nullcontext():
             for name, value in changed:
-                if writable_checked and fast and self._write_channel_directly(name, value, True):
+                if writable_checked and fast and self._write_channel_directly(name, value, fast=True):
                     continue
                 self._set_channel_value(name, value, safe=safe, fast=fast, check=check)
 

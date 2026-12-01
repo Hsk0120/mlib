@@ -2,13 +2,19 @@
 """減衰のあるばねの動きを、決まった時間の刻みで計算する。"""
 
 import math
-import numbers
+from ..util import _require_number
 from typing import Sequence
 
 
 
 class DampedSpring:
-    """ベイク用の数値計算。結果は再生の履歴によらず、毎回同じになる。"""
+    """ベイク用の数値計算。結果は再生の履歴によらず、毎回同じになる。
+
+    Examples:
+        >>> import mlib
+        >>> targets = [(0.0,), (10.0,), (10.0,), (10.0,)]
+        >>> mlib.DampedSpring.solve(targets, 1.0 / 24.0, frequency=2.0, damping=0.4, limit=20.0)
+    """
     @staticmethod
     def solve(samples: Sequence[Sequence[float]], secondsPerSample: float, *, frequency: float = ..., damping: float = ..., limit: float = ...) -> list[tuple[float]]:
         """目標の値の並びを追いかけるばねの動きを、先頭から計算する。

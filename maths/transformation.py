@@ -90,6 +90,14 @@ class Transformation(om2.MTransformationMatrix):
     :attr:`scalePivotValue` (生成のキーワード引数は ``scale``・``shear``・``rotatePivot``・``scalePivot``)。
 
     ハッシュはできない(dictのキーやsetの要素にできない)。``==`` は、すべての値が完全に一致するかを比べる。
+
+    Examples:
+        >>> import mlib
+        >>> joint = mlib.getNode("joint1")
+        >>> value = joint.getTransformation()
+        >>> value.translate = (0.0, 5.0, 0.0)
+        >>> joint.setTransformation(value)
+        >>> local = mlib.Transformation(translate=(1.0, 0.0, 0.0), rotateOrder=2).matrix
     """
 
     __slots__ = ("_inverse_scale", "_joint_orient")
@@ -228,7 +236,10 @@ class Transformation(om2.MTransformationMatrix):
 
     @property
     def rotate(self):
-        """EulerRotate: 回転(ラジアン)。回転順序も持つ。"""
+        """EulerRotate: 回転(ラジアン)。
+
+        回転順序も持つ。
+        """
         return EulerRotate._wrap(self.rotation())
 
     @rotate.setter
@@ -242,7 +253,10 @@ class Transformation(om2.MTransformationMatrix):
 
     @property
     def quaternion(self):
-        """Quaternion: rotateをクォータニオンで表した値。代入しても回転順序は変わらない。"""
+        """Quaternion: rotateをクォータニオンで表した値。
+
+        代入しても回転順序は変わらない。
+        """
         return Quaternion._wrap(self.rotation(asQuaternion=True))
 
     @quaternion.setter
@@ -252,7 +266,10 @@ class Transformation(om2.MTransformationMatrix):
 
     @property
     def rotateOrder(self):
-        """int: 回転順序。0(xyz)〜5(zyx)。代入すると、向きを保ったまま回転順序を変える。"""
+        """int: 回転順序。
+
+        0(xyz)〜5(zyx)。代入すると、向きを保ったまま回転順序を変える。
+        """
         return self.rotation().order
 
     @rotateOrder.setter
@@ -295,7 +312,10 @@ class Transformation(om2.MTransformationMatrix):
 
     @property
     def jointOrient(self):
-        """Quaternion: jointOrientの回転。Joint以外では回転なし。"""
+        """Quaternion: jointOrientの回転。
+
+        Joint以外では回転なし。
+        """
         return Quaternion._wrap(self._joint_orient)
 
     @jointOrient.setter
@@ -340,7 +360,10 @@ class Transformation(om2.MTransformationMatrix):
 
     @property
     def inverseScale(self):
-        """Scale: 親のスケールを打ち消すための値。既定は1(打ち消さない)。"""
+        """Scale: 親のスケールを打ち消すための値。
+
+        既定は1(打ち消さない)。
+        """
         return _vector_of(Scale, self._inverse_scale)
 
     @inverseScale.setter
@@ -349,7 +372,10 @@ class Transformation(om2.MTransformationMatrix):
 
     @property
     def matrix(self):
-        """Matrix: すべての値を合成したローカルのマトリクス。jointOrientとinverseScaleも含む。"""
+        """Matrix: すべての値を合成したローカルのマトリクス。
+
+        jointOrientとinverseScaleも含む。
+        """
         if self._joint_orient.isEquivalent(_MQuaternion(), 0.0) and self._inverse_scale == (1.0, 1.0, 1.0):
             return Matrix(self.asMatrix())
         sp, rp = tuple(self.scalePivotValue), tuple(self.rotatePivotValue)

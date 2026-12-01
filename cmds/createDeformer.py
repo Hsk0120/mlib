@@ -7,7 +7,7 @@ import maya.cmds as cmds
 from ..core.object import Object
 from ..core.shapeBuild import removing_created_nodes, require_existing, require_name, require_shape_type
 from ..decorator import _pick_alias, _require_bool, preservedSelection, undoChunk
-from ..util import _UNSET, _require_choice
+from ..util import _UNSET, _require_choice, _require_number
 
 #: 省略した引数の印(``_pick_alias`` の既定の値に使う。``_UNSET`` は必須の印なので使えない)。
 _OMITTED = object()
@@ -58,7 +58,7 @@ def createDeformer(
     ``n``・``rel``・``dv``・``ldv``・``oc``・``dds`` でも指定できる(長い名前と短縮名は同時に指定できない)。
 
     Args:
-        kind (str): 作るデフォーマーの種類。``"cluster"``・``"lattice"``・``"wire"`` のどれか。
+        kind (Literal["cluster", "lattice", "wire"]): 作るデフォーマーの種類。
         targets (str | Node | Component | Iterable): 変形する形状・そのtransform・コンポーネント
             (``"body_geo.vtx[0:20]"``・:class:`~mlib.components.vertex.Vertices` など)。
         curves (str | Node | Iterable[str | Node]): 変形に使うnurbsCurve、またはそのtransform。
@@ -174,7 +174,7 @@ def _create_cluster(targets, name, options):
     # nodesはcmdsを参照するため、循環importを避けて関数内で読み込む。
     from ..nodes.node import Node
 
-    relative = _given(options, "relative", False)
+    relative = _given(options, "relative", default=False)
     _require_bool(relative, "relative")
     target_names = _target_names(targets)
     require_existing(target_names)
@@ -202,7 +202,7 @@ def _create_lattice(targets, name, options):
 
     divisions = _divisions(_given(options, "divisions", (2, 5, 2)), "divisions", 2)
     ldivisions = _divisions(_given(options, "ldivisions", (2, 2, 2)), "ldivisions", 1)
-    object_centered = _given(options, "objectCentered", True)
+    object_centered = _given(options, "objectCentered", default=True)
     _require_bool(object_centered, "objectCentered")
     target_names = _target_names(targets)
     require_existing(target_names)
@@ -230,8 +230,7 @@ def _create_wire(targets, name, options):
 
     dropoff_distance = _given(options, "dropoffDistance", None)
     if dropoff_distance is not None:
-        if isinstance(dropoff_distance, bool) or not isinstance(dropoff_distance, (int, float)):
-            raise TypeError(f"dropoffDistanceは数値かNoneで指定してください: {type(dropoff_distance).__name__}")
+        _require_number(dropoff_distance, "dropoffDistance")
         if not math.isfinite(dropoff_distance) or dropoff_distance <= 0.0:
             raise ValueError(f"dropoffDistanceは正の有限な数値で指定してください: {dropoff_distance}")
     target_names = _target_names(targets)

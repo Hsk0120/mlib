@@ -18,6 +18,11 @@ class Environment:
 
         if not Environment.isBatch() and Environment.getMayaVersion() >= Version("2025"):
             ...
+
+    Examples:
+        >>> mlib.Environment.isBatch()
+        >>> mlib.Environment.getMayaVersion() >= mlib.Version("2025")
+        >>> mlib.Environment.getApiVersion()
     """
     def __new__(cls, *args, **kwargs) -> Self:
         """インスタンスを作らせない。

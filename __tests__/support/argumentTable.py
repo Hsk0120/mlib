@@ -6,6 +6,7 @@ docstring の Args・Raises の読み取り、引数の型の分類、値の候�
 Mayaを起動せずに ``noMaya/test_argumentTable.py`` から確かめられるよう、ここでは maya を import しない。
 """
 
+import ast
 import fnmatch
 import inspect
 import itertools
@@ -16,6 +17,7 @@ SECTION = re.compile(r"^(Args|Returns|Yields|Raises|Examples|Note|Notes|Warning|
 ARG_LINE = re.compile(r"^\*{0,2}(\w+)\s*\(([^)]*(?:\([^)]*\)[^)]*)*)\)\s*:\s*(.*)$")
 RAISES_LINE = re.compile(r"^([A-Z]\w*(?:Error|Exception|Exit))\s*:")
 CHOICE = re.compile(r'``"([^"`]+)"``')
+LITERAL = re.compile(r"Literal\[([^\]]*)\]")
 ALIAS = re.compile(r"^(\w+)の短縮名")
 
 #: 引数の型の分類。docstring の型の文字列を ``|`` で分けた部分ごとに1つを決める。
@@ -530,6 +532,25 @@ def kindsOf(type_text, text=""):
     return result
 
 
+def literalValues(type_text):
+    """型の文字列に書いた ``Literal[...]`` の値を集める。
+
+    Args:
+        type_text (str | None): docstring の型の文字列。
+
+    Returns:
+        list[str]: 選べる値。書いた順で重複なし。``Literal`` が無ければ空。
+    """
+    result = []
+    for match in LITERAL.finditer(type_text or ""):
+        try:
+            values = ast.literal_eval(f"[{match.group(1)}]")
+        except (ValueError, SyntaxError):
+            continue
+        result.extend(value for value in values if isinstance(value, str) and value not in result)
+    return result
+
+
 def choices(text):
     """説明に書いた選べる値(````"x"````)を集める。
 
@@ -641,7 +662,7 @@ class Parameter:
         self.typeText = typeText
         self.text = text
         self.kinds = kindsOf(typeText, text) if typeText else []
-        self.choices = choices(text) if "choice" in self.kinds else []
+        self.choices = (literalValues(typeText) or choices(text)) if "choice" in self.kinds else []
         self.alias = aliasOf(text)
         self.variadic = variadic
 

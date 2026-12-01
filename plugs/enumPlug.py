@@ -13,6 +13,13 @@ class EnumPlug(Plug):
     ``set("head")`` のようにフィールド名を渡すと、``getEnumNames(name=...)`` で値へ変換してから書き込む。
     名前は大文字・小文字を区別して、完全に一致するものを探す。通常・fast・safeのどれでも同じ。
     一致しない名前を渡すと、有効な名前を並べたValueErrorになる(``safe=True`` では失敗数1)。
+
+    Examples:
+        >>> import mlib
+        >>> plug = mlib.getNode("pCube1").getPlug("rotateOrder")
+        >>> plug.set("zxy")
+        >>> plug.get()
+        >>> plug.getEnumNames(current=True)
     """
 
     def _set_value(self, value, *, uiUnits=False, fast=False, check=False):

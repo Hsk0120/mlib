@@ -22,7 +22,7 @@
 import maya.cmds as cmds
 from ..decorator import _require_bool, undoChunk
 from ..util import _UNSET, _finite
-from typing import Iterator, Sequence
+from typing import Iterator, Literal, Sequence
 from mlib.nodes.animCurve import AnimCurve
 from mlib.nodes.node import Nodes
 
@@ -75,6 +75,12 @@ class Keyframe:
     Raises:
         TypeError: curveがAnimCurveでない場合。
         IndexError: indexがキーの数の範囲にない場合。
+
+    Examples:
+        >>> curve = mlib.getNode("pCube1_translateY")
+        >>> key = curve.getKeyframes(0)
+        >>> key.getValue(readInput=True)
+        >>> key.setValue(5.0)
     """
     __slots__: tuple
     def __init__(self, curve, index) -> None: ...
@@ -112,13 +118,15 @@ class Keyframe:
             bool: 有効ならTrue。番号が同じキーを指し続けているかまでは確かめない。
         """
         ...
-    def getValue(self, *, readInput: bool = ..., unit: str = ..., timeUnit: str = ...) -> float:
-        """キーの値を返す。``readInput=True`` なら、キーの入力(時刻、またはドリブンキーの入力の値)を返す。
+    def getValue(self, *, readInput: bool = ..., unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] = ...) -> float:
+        """キーの値を返す。
+
+        ``readInput=True`` なら、キーの入力(時刻、またはドリブンキーの入力の値)を返す。
 
         Args:
             readInput (bool): Trueなら、値でなく入力を返す。既定はFalse。
-            unit (str): 出力が角度(A型)のときの値の単位。``"deg"`` / ``"rad"``。既定は ``"deg"``。``readInput=True`` では指定できない。
-            timeUnit (str): 値では出力が時間のとき、入力では入力が時間(T型)のときの単位。``"frame"`` / ``"sec"``。既定は ``"frame"``。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"]): 出力が角度(A型)のときの値の単位。``"deg"`` / ``"rad"``。既定は ``"deg"``。``readInput=True`` では指定できない。
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): 値では出力が時間のとき、入力では入力が時間(T型)のときの単位。``"frame"`` / ``"sec"``。既定は ``"frame"``。
 
         Returns:
             float: 値、または入力の値。
@@ -130,13 +138,13 @@ class Keyframe:
             RuntimeError: カーブが無効(削除済み)の場合。
         """
         ...
-    def setValue(self, value: float, *, unit: str = ..., timeUnit: str = ..., fast: bool = ..., check: bool = ...) -> None:
+    def setValue(self, value: float, *, unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] = ..., fast: bool = ..., check: bool = ...) -> None:
         """キーの値を、接線の型を保ったまま変える。
 
         Args:
             value (float): 新しい値(:meth:`getValue` と同じ単位)。
-            unit (str): 出力が角度(A型)のときの単位。``"deg"`` / ``"rad"``。既定は ``"deg"``。
-            timeUnit (str): 出力が時間のときの単位。``"frame"`` / ``"sec"``。既定は ``"frame"``。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"]): 出力が角度(A型)のときの単位。``"deg"`` / ``"rad"``。既定は ``"deg"``。
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): 出力が時間のときの単位。``"frame"`` / ``"sec"``。既定は ``"frame"``。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
@@ -150,14 +158,14 @@ class Keyframe:
             RuntimeError: カーブが無効(削除済み)の場合。check=Trueで、キーを格納するアトリビュートが書き込めない場合。
         """
         ...
-    def getTangent(self, *, unit: str = ...) -> dict:
+    def getTangent(self, *, unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] = ...) -> dict:
         """接線の型・角度・ウェイト・ロックを返す。
 
         角度はunitの単位(既定は度)。接線のウェイトはAPIの値のまま返す(入力が時間のカーブでは、今のUIの時間単位で変わる)。
         lockとweightLockはキーごとの状態、weightedTangentsはカーブ全体の状態。
 
         Args:
-            unit (str): 角度の単位。``"deg"`` / ``"rad"``。既定は ``"deg"``。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"]): 角度の単位。``"deg"`` / ``"rad"``。既定は ``"deg"``。
 
         Returns:
             dict: inTangentType・outTangentType・inAngle・outAngle・inWeight・outWeight・lock・weightLock・weightedTangentsを
@@ -169,13 +177,14 @@ class Keyframe:
             IndexError: 番号がキーの数の範囲から外れた場合。
         """
         ...
-    def setTangent(self, *, unit: str = ..., fast: bool = ..., check: bool = ..., **kwargs) -> None:
-        """接線を変える。接線のロックの扱いはMayaの規則に従う。
+    def setTangent(self, *, unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] = ..., fast: bool = ..., check: bool = ..., **kwargs) -> None:
+        """接線を変える。
 
+        接線のロックの扱いはMayaの規則に従う。
         weightedTangentsを指定した場合は、カーブ全体をウェイト付きの接線にするかどうかだけを変える。
 
         Args:
-            unit (str): 角度の単位。``"deg"`` / ``"rad"``。既定は ``"deg"``。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"]): 角度の単位。``"deg"`` / ``"rad"``。既定は ``"deg"``。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
             **kwargs: :meth:`getTangent` の辞書と同じ9種類のフラグ(長い名前)。角度はunitの単位、接線のウェイトはAPIの値。
@@ -219,7 +228,7 @@ class Keyframe:
             RuntimeError: カーブが無効(削除済み)の場合。
         """
         ...
-    def move(self, *, timeOffset: float = ..., valueOffset: float = ..., unit: str = ..., timeUnit: str = ...) -> None:
+    def move(self, *, timeOffset: float = ..., valueOffset: float = ..., unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] = ...) -> None:
         """キーの入力と値をずらす。
 
         入力が隣のキーと同じか、越える位置になる場合は、何も変えずに例外にする。番号は変わらない。
@@ -227,8 +236,8 @@ class Keyframe:
         Args:
             timeOffset (float): 入力をずらす量。既定は0。
             valueOffset (float): 値をずらす量。既定は0。
-            unit (str): 出力が角度のときの単位。既定は ``"deg"``。
-            timeUnit (str): 時間の単位。既定は ``"frame"``。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"]): 出力が角度のときの単位。既定は ``"deg"``。
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): 時間の単位。既定は ``"frame"``。
 
         Returns:
             None: 値を返さない。
@@ -289,6 +298,12 @@ class Keyframes:
 
     Raises:
         TypeError: Keyframeでないものを含む場合。
+
+    Examples:
+        >>> curve = mlib.getNode("pCube1_translateY")
+        >>> keys = curve.getKeyframes(time=(1, 24))
+        >>> keys.getValues()
+        >>> keys.move(timeOffset=10)
     """
     __hash__: None
     def __init__(self, keyframes=...) -> None: ...
@@ -344,13 +359,15 @@ class Keyframes:
             TypeError: curveがAnimCurveでない場合。
         """
         ...
-    def getValues(self, *, readInput: bool = ..., unit: str = ..., timeUnit: str = ...) -> list[float]:
-        """各キーの値を返す(並びはforで取り出す順と同じ)。``readInput=True`` なら、各キーの入力を返す。
+    def getValues(self, *, readInput: bool = ..., unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] = ...) -> list[float]:
+        """各キーの値を返す(並びはforで取り出す順と同じ)。
+
+        ``readInput=True`` なら、各キーの入力を返す。
 
         Args:
             readInput (bool): Trueなら、値でなく入力(時刻、またはドリブンキーの入力の値)を返す。既定はFalse。
-            unit (str): 出力が角度のときの値の単位。既定は ``"deg"``。``readInput=True`` では指定できない。
-            timeUnit (str): 値では出力が時間のとき、入力では入力が時間(T型)のときの単位。既定は ``"frame"``。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"]): 出力が角度のときの値の単位。既定は ``"deg"``。``readInput=True`` では指定できない。
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): 値では出力が時間のとき、入力では入力が時間(T型)のときの単位。既定は ``"frame"``。
 
         Returns:
             list[float]: 値、または入力の値。
@@ -360,13 +377,13 @@ class Keyframes:
             ValueError: unit・timeUnitに対応していない単位名の場合。
         """
         ...
-    def setValue(self, value: float, *, unit: str = ..., timeUnit: str = ..., fast: bool = ..., check: bool = ...) -> None:
+    def setValue(self, value: float, *, unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] = ..., fast: bool = ..., check: bool = ...) -> None:
         """すべてのキーに同じ値を書き込む(1回のUndoで戻せる)。
 
         Args:
             value (float): 新しい値。
-            unit (str): 出力が角度のときの単位。既定は ``"deg"``。
-            timeUnit (str): 出力が時間のときの単位。既定は ``"frame"``。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"]): 出力が角度のときの単位。既定は ``"deg"``。
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): 出力が時間のときの単位。既定は ``"frame"``。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
@@ -380,13 +397,14 @@ class Keyframes:
             RuntimeError: カーブが無効(削除済み)の場合。check=Trueで、キーを格納するアトリビュートが書き込めない場合。
         """
         ...
-    def setTangent(self, *, unit: str = ..., fast: bool = ..., check: bool = ..., **kwargs) -> None:
-        """すべてのキーの接線を変える(1回のUndoで戻せる)。引数は :meth:`Keyframe.setTangent` と同じ。
+    def setTangent(self, *, unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] = ..., fast: bool = ..., check: bool = ..., **kwargs) -> None:
+        """すべてのキーの接線を変える(1回のUndoで戻せる)。
 
+        引数は :meth:`Keyframe.setTangent` と同じ。
         fast=Trueでも全体を1つのUndoチャンクの中で呼ぶ。ただし、OpenMayaでの更新はUndoに記録されない。
 
         Args:
-            unit (str): 角度の単位。``"deg"`` / ``"rad"``。既定は ``"deg"``。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"]): 角度の単位。``"deg"`` / ``"rad"``。既定は ``"deg"``。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
             **kwargs: :meth:`Keyframe.setTangent` と同じフラグ。
@@ -422,7 +440,7 @@ class Keyframes:
             RuntimeError: カーブが無効(削除済み)の場合。
         """
         ...
-    def move(self, *, timeOffset: float = ..., valueOffset: float = ..., unit: str = ..., timeUnit: str = ...) -> None:
+    def move(self, *, timeOffset: float = ..., valueOffset: float = ..., unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] = ...) -> None:
         """すべてのキーの入力と値をずらす。
 
         カーブごとに1回で動かし、全体を1回のUndoで戻せる。
@@ -432,8 +450,8 @@ class Keyframes:
         Args:
             timeOffset (float): 入力をずらす量。既定は0。
             valueOffset (float): 値をずらす量。既定は0。
-            unit (str): 出力が角度のときの単位。既定は ``"deg"``。
-            timeUnit (str): 時間の単位。既定は ``"frame"``。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"]): 出力が角度のときの単位。既定は ``"deg"``。
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): 時間の単位。既定は ``"frame"``。
 
         Returns:
             None: 値を返さない。

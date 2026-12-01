@@ -8,6 +8,10 @@ class Shear(Vector):
 
     型で用途を区別するだけで、ほかの型との演算を止める検査はしない。
     値・演算・比較は、すべて :class:`~mlib.maths.vector.Vector` と同じ。
+
+    Examples:
+        >>> shear = mlib.Shear(0.5, 0.0, 0.0)
+        >>> matrix = mlib.Matrix.compose((0.0, 0.0, 0.0), shear=shear)
     """
 
     __slots__ = ()

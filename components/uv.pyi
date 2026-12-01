@@ -7,7 +7,7 @@ from ..core.fastWrite import require_writable
 from ..decorator import _edit_context, _require_bool
 from ..util import _finite, _finite_vector
 from .component import Component, Components, _axis_index, _axis_numbers, _edited_row, _require_single_row
-from typing import Any, Iterable, Iterator
+from typing import Any, Iterable, Iterator, Literal
 from mlib.components.vertex import Vertex
 from mlib.nodes.mesh import Mesh
 from typing import overload
@@ -84,6 +84,12 @@ class UV(Component):
     - U/Vには単位が無く、0〜1の範囲に限らない。
     - 書き込みは、ふだんは ``cmds.polyEditUV`` を使い、1回のUndoで戻せるようにまとめる。
       ``fast=True`` なら ``MFnMesh.setUV`` / ``setUVs`` で書き込み、Undoには記録しない。
+
+    Examples:
+        >>> import mlib
+        >>> uv = mlib.getNode("pCubeShape1").getUVs(0)
+        >>> uv.getPosition()
+        >>> uv.setPosition(0.5, axis="u")
     """
     shape_type: str
     component_type: str
@@ -99,7 +105,7 @@ class UV(Component):
             RuntimeError: Meshまたは現在のUVセットを使えない場合。
         """
         ...
-    def setPosition(self, value: Iterable[float] | float, *, axis: str | None = ..., relative: bool = ..., fast: bool = ..., check: bool = ...) -> None:
+    def setPosition(self, value: Iterable[float] | float, *, axis: Literal["u", "v", "U", "V"] | None = ..., relative: bool = ..., fast: bool = ..., check: bool = ...) -> None:
         """現在のUVセットで、このUVの位置をU/Vの座標で設定する。
 
         既定では移動量ではなく、移動先の絶対座標を指定する。``relative=True`` なら、今の位置にvalueを足す
@@ -113,7 +119,7 @@ class UV(Component):
         Args:
             value (Iterable[float] | float): 有限なU/Vの2つの値。単位は無く、0〜1の範囲に限らない。
                 ``axis`` を指定したときは、その成分の数値1つ。
-            axis (str | None): 書き込む成分。``"u"``・``"v"`` (大文字でもよい)。Noneなら両方を書き込む。既定はNone。
+            axis (Literal["u", "v", "U", "V"] | None): 書き込む成分(大文字でもよい)。Noneなら両方を書き込む。既定はNone。
             relative (bool): Trueなら、今の位置にvalueを足す。既定はFalse(絶対座標)。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
@@ -153,10 +159,16 @@ class UVs(Components):
     UVの番号を持ち、現在のUVセットの座標を、持っている順にまとめて取得・編集する。
 
     - UVセットの名前や座標は覚えておかない。UVセットを切り替えた後は、切り替え先のセットの同じ番号を使う。
-    - setPositionは、既定では全要素を同じU/Vにする。``each=True`` で要素ごとに別のU/V、``axis`` で1成分だけの書き込みになる。
+    - setPositionは、既定では全要素を同じU/Vにする。``perComponent=True`` で要素ごとに別のU/V、``axis`` で1成分だけの書き込みになる。
     - 書き込みは、入力をすべて確かめてから行う。ふだんは ``cmds.polyEditUV`` をUVごとに呼び、
       1回のUndoで戻せるようにまとめる。Mayaが途中で書き込みを受け付けなかった場合は、先に書いたUVを元に戻す。
     - ``fast=True`` なら ``MFnMesh.setUVs`` で全UVを1回で書き込み、Undoには記録しない。
+
+    Examples:
+        >>> import mlib
+        >>> uvs = mlib.getNode("pCubeShape1").getUVs([0, 1, 2])
+        >>> positions = uvs.getPosition()
+        >>> uvs.setPosition((0.1, 0.0), relative=True)
     """
     def __iter__(self) -> Iterator[UV]: ...
     @overload
@@ -179,7 +191,7 @@ class UVs(Components):
             RuntimeError: Meshまたは現在のUVセットを使えない場合。
         """
         ...
-    def setPosition(self, value: Iterable[float] | float | Iterable, *, axis: str | None = ..., relative: bool = ..., perComponent: bool = ..., fast: bool = ..., check: bool = ...) -> None:
+    def setPosition(self, value: Iterable[float] | float | Iterable, *, axis: Literal["u", "v", "U", "V"] | None = ..., relative: bool = ..., perComponent: bool = ..., fast: bool = ..., check: bool = ...) -> None:
         """持っているUVの位置を、現在のUVセットのU/Vの座標で設定する。
 
         既定では、**全要素を同じ位置へ集める**。引数で、値の意味を次のように変える。
@@ -201,7 +213,7 @@ class UVs(Components):
         Args:
             value (Iterable[float] | float | Iterable): 有限な(U, V)。単位は無い。
                 ``perComponent=True`` なら要素と同じ数の(U, V)の並び。``axis`` を指定したときは数値1つ(``perComponent=True`` なら要素と同じ数の数値の並び)。
-            axis (str | None): 書き込む成分。``"u"``・``"v"`` (大文字でもよい)。Noneなら両方を書き込む。既定はNone。
+            axis (Literal["u", "v", "U", "V"] | None): 書き込む成分(大文字でもよい)。Noneなら両方を書き込む。既定はNone。
             relative (bool): Trueなら、今の位置にvalueを足す。既定はFalse(絶対座標)。
             perComponent (bool): Trueなら、valueを要素ごとの値の並びとして使う。既定はFalse(全要素に同じ値)。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。

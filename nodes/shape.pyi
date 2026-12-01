@@ -16,10 +16,18 @@ from typing import Iterable
 
 
 class Shape(DagNode):
-    """MayaのDAGのShapeノードに共通する操作を扱うクラス。"""
-    def setParent(self, parent: Transform | str | None = ..., *, relative: bool = ..., add: bool = ..., fast: bool = ..., check: bool = ...) -> None:
-        """このシェイプを別のTransformの下へ移す。``add=True`` なら、今の親はそのままにして親を加える(インスタンス)。
+    """MayaのDAGのShapeノードに共通する操作を扱うクラス。
 
+    Examples:
+        >>> import mlib
+        >>> shape = mlib.getNode("pCubeShape1")
+        >>> shape.getTransform()
+        >>> shape.scaleGeometry(2.0, worldSpace=False)
+    """
+    def setParent(self, parent: Transform | str | None = ..., *, relative: bool = ..., add: bool = ..., fast: bool = ..., check: bool = ...) -> None:
+        """このシェイプを別のTransformの下へ移す。
+
+        ``add=True`` なら、今の親はそのままにして親を加える(インスタンス)。
         ``cmds.parent(shape, transform, shape=True, relative=True)`` と同じ(``add=True`` は ``add=True`` も付ける)。
         引数は :meth:`Transform.setParent <mlib.nodes.transform.Transform.setParent>` と同じ。
         シェイプは常にローカルの形のまま移る(relativeの値によらない)。そのため、ワールドでの位置は新しい親に合わせて変わる。

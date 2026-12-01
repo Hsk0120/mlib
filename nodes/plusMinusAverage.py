@@ -9,4 +9,10 @@ class PlusMinusAverage(ShadingDependNode):
     専用のメソッドは持たない。入力・出力・演算の種類などは、アトリビュート(Plug)で読み書きする
     (``node.getPlug("input1").set(...)``・``plug.connect(...)``・``node.getPlug("output").get()``。
     enumは ``Plug.getEnumNames(current=True)`` と、Mayaのフィールド名を渡す ``Plug.set("Divide")`` で名前でも扱える)。
+
+    Examples:
+        >>> node = mlib.createNode("plusMinusAverage", name="sum_PMA")
+        >>> node.getPlug("operation").set("Average")
+        >>> node.getPlug("input1D[0]").connect(mlib.getPlug("pCube1.translateY"))
+        >>> node.getPlug("output1D").get()
     """

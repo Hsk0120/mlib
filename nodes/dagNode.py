@@ -166,6 +166,13 @@ class DagNode(Node):
 
     どちらの場合もMayaのMDagPathは古いパスを返し続ける。そのため、パスを使う取得は
     空文字列や削除前の名前を返さず、RuntimeErrorにする。
+
+    Examples:
+        >>> import mlib
+        >>> group = mlib.getNode("arm_grp")
+        >>> group.getChildren(allDescendents=True, type="joint")
+        >>> group.getParent()
+        >>> group.setDisplayType("reference")
     """
 
     def getSetsAndMembers(self, *, renderableOnly=False):
@@ -202,8 +209,9 @@ class DagNode(Node):
         return result
 
     def getSkinClusters(self, *, asInfluence=False):
-        """このノードに関係するSkinClusterを取得する。``asInfluence=True`` なら、このノードをインフルエンスに持つものを取得する。
+        """このノードに関係するSkinClusterを取得する。
 
+        ``asInfluence=True`` なら、このノードをインフルエンスに持つものを取得する。
         既定(``asInfluence=False``)では、このノードのジオメトリを変形しているSkinClusterを返す。
         Shapeから呼ぶと自身を、Transform(Jointを含む)から呼ぶと直下のShape(中間オブジェクトを除く)を調べる。
         子のTransformより下は調べない。ヒストリを上流へたどり、出力先がそのShapeになっているSkinClusterだけを返す。
@@ -737,7 +745,7 @@ class DagNode(Node):
             intermediates (bool): Trueなら中間オブジェクトも含める。既定はFalse。
                 含めなかった中間オブジェクトの下は調べない。
             allDescendents (bool): Trueなら子孫すべて、Falseなら直接の子だけを取得する。既定はFalse。
-            sortBy (str): 並べる順。``"depthFirst"`` (深さ優先。既定)か ``"breadthFirst"`` (幅優先)。
+            sortBy (Literal["depthFirst", "breadthFirst"]): 並べる順。``"depthFirst"`` は深さ優先、``"breadthFirst"`` は幅優先。既定は ``"depthFirst"``。
                 兄弟どうしはDAGの子の順に並ぶ。
             leaves (bool): Trueなら、末端のTransform(子にTransformを持たないもの)を、下の階層まで
                 たどって取得する。Shapeを持っていても末端として扱う。shapes=Trueとは同時に指定できない。既定はFalse。
@@ -885,7 +893,7 @@ class DagNode(Node):
         GUIのない環境では黒を返す場合がある。描画更新を強制せず、表示設定は変更しない。
 
         Args:
-            kind (str): どの状態の色か。既定は ``"dormant"``。
+            kind (Literal["dormant", "active", "hilite", "override"]): どの状態の色か。既定は ``"dormant"``。
 
                 - ``"dormant"``: 選択していないときの色。
                 - ``"active"``: 選択しているときの色。
@@ -1066,7 +1074,7 @@ class DagNode(Node):
         Undoには記録しない。
 
         Args:
-            displayType (str): ``"normal"``・``"template"``・``"reference"`` のどれか。
+            displayType (Literal["normal", "template", "reference"]): 表示の種類。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 

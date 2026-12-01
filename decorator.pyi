@@ -247,7 +247,7 @@ def undoChunk(name: str | None = ...) -> ContextDecorator:
     """
     ...
 
-def undoTransaction(name: str | None = ...) -> GeneratorContextManager[Any]:
+def undoTransaction(name: str | None = ...) -> GeneratorContextManager[None]:
     """ブロックの中で例外が起きたら、Undoを1回実行して変更を戻そうとする。
 
     ``with undoTransaction(name)`` と ``@undoTransaction(name)`` のどちらでも使える。
@@ -269,25 +269,34 @@ def undoTransaction(name: str | None = ...) -> GeneratorContextManager[Any]:
     Args:
         name (str | None): Undoキューのチャンク名。既定はNoneで、Mayaの既定の表示になる。
 
+    Yields:
+        None: 値を渡さない。
+
     Raises:
         TypeError: nameが文字列でもNoneでもない場合(ブロックに入るとき)。
     """
     ...
 
-def nativeUnits() -> GeneratorContextManager[Any]:
+def nativeUnits() -> GeneratorContextManager[None]:
     """ブロックの中だけ、距離と角度のUIの単位をcmとradにする。
 
     OpenMayaのsetUIUnitで変える。例外が起きても、始める前の単位に戻す。
     時間の単位とシーンの値は変えない。単位の切り替えそのものは、Undoに記録しない。
+
+    Yields:
+        None: 値を渡さない。
     """
     ...
 
-def preservedSelection() -> GeneratorContextManager[Any]:
+def preservedSelection() -> GeneratorContextManager[None]:
     """今の選択を覚えておき、ブロックが終わったら元に戻す。
 
     コンポーネントの選択も含めて覚える。終わるときに、まだシーンにあるものだけを
     cmds.selectで選択し直す。例外が起きたときも元に戻す。
     ブロック全体を1つのUndoチャンクにまとめる。ブロックの中で行った変更は元に戻さない。
+
+    Yields:
+        None: 値を渡さない。
     """
     ...
 

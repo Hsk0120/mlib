@@ -4,4 +4,11 @@ from .transform import Transform
 
 
 class Place3dTexture(Transform):
-    """Mayaのplace3dTextureノードを扱うクラス。値の設定と接続はPlugで行う。"""
+    """Mayaのplace3dTextureノードを扱うクラス。値の設定と接続はPlugで行う。
+
+    Examples:
+        >>> import mlib
+        >>> placement = mlib.createNode("place3dTexture")
+        >>> placement.setTranslation((0.0, 2.0, 0.0))
+        >>> placement.getPlug("worldInverseMatrix[0]").get()
+    """

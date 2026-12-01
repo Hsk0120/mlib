@@ -12,5 +12,11 @@ class Translate(Vector):
     om2のMVectorを継承しているので、``MFnTransform.setTranslation`` などへそのまま渡せる。
     位置をマトリクスで変換するときは、:meth:`mlib.maths.matrix.Matrix.transformPoint` か
     ``om2.MPoint(t) * m`` を使う(``t * m`` は平行移動を含まない、方向の変換になる)。
+
+    Examples:
+        >>> import mlib
+        >>> offset = mlib.Translate(0.0, 1.0, 0.0)
+        >>> position = mlib.getNode("pCube1").getTranslation(worldSpace=True) + offset
+        >>> mlib.getNode("pCube1").setTranslation(position, worldSpace=True)
     """
     __slots__: tuple

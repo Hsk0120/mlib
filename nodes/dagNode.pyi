@@ -109,6 +109,13 @@ class DagNode(Node):
 
     どちらの場合もMayaのMDagPathは古いパスを返し続ける。そのため、パスを使う取得は
     空文字列や削除前の名前を返さず、RuntimeErrorにする。
+
+    Examples:
+        >>> import mlib
+        >>> group = mlib.getNode("arm_grp")
+        >>> group.getChildren(allDescendents=True, type="joint")
+        >>> group.getParent()
+        >>> group.setDisplayType("reference")
     """
     def getSetsAndMembers(self, *, renderableOnly: bool = ...) -> list[tuple[ObjectSet, list[Components] | None]]:
         """保持するDAGパスについて、所属セットと対象コンポーネントを取得する。
@@ -129,8 +136,9 @@ class DagNode(Node):
         """
         ...
     def getSkinClusters(self, *, asInfluence: bool = ...) -> SkinClusters:
-        """このノードに関係するSkinClusterを取得する。``asInfluence=True`` なら、このノードをインフルエンスに持つものを取得する。
+        """このノードに関係するSkinClusterを取得する。
 
+        ``asInfluence=True`` なら、このノードをインフルエンスに持つものを取得する。
         既定(``asInfluence=False``)では、このノードのジオメトリを変形しているSkinClusterを返す。
         Shapeから呼ぶと自身を、Transform(Jointを含む)から呼ぶと直下のShape(中間オブジェクトを除く)を調べる。
         子のTransformより下は調べない。ヒストリを上流へたどり、出力先がそのShapeになっているSkinClusterだけを返す。
@@ -464,7 +472,7 @@ class DagNode(Node):
             RuntimeError: stepが正で、保持するDAGパスが無効な場合。
         """
         ...
-    def getChildren(self, *, shapes: bool = ..., intermediates: bool = ..., allDescendents: bool = ..., sortBy: str = ..., leaves: bool = ..., includeSelf: bool = ..., underWorld: bool = ..., type: str | Iterable[str] | None = ...) -> Nodes[DagNode]:
+    def getChildren(self, *, shapes: bool = ..., intermediates: bool = ..., allDescendents: bool = ..., sortBy: Literal["depthFirst", "breadthFirst"] = ..., leaves: bool = ..., includeSelf: bool = ..., underWorld: bool = ..., type: str | Iterable[str] | None = ...) -> Nodes[DagNode]:
         """子、または子孫を取得する。
 
         このオブジェクトが持つDAGパスから下へたどる。結果のパスは、たどった道筋のまま作り、
@@ -475,7 +483,7 @@ class DagNode(Node):
             intermediates (bool): Trueなら中間オブジェクトも含める。既定はFalse。
                 含めなかった中間オブジェクトの下は調べない。
             allDescendents (bool): Trueなら子孫すべて、Falseなら直接の子だけを取得する。既定はFalse。
-            sortBy (str): 並べる順。``"depthFirst"`` (深さ優先。既定)か ``"breadthFirst"`` (幅優先)。
+            sortBy (Literal["depthFirst", "breadthFirst"]): 並べる順。``"depthFirst"`` は深さ優先、``"breadthFirst"`` は幅優先。既定は ``"depthFirst"``。
                 兄弟どうしはDAGの子の順に並ぶ。
             leaves (bool): Trueなら、末端のTransform(子にTransformを持たないもの)を、下の階層まで
                 たどって取得する。Shapeを持っていても末端として扱う。shapes=Trueとは同時に指定できない。既定はFalse。
@@ -575,14 +583,14 @@ class DagNode(Node):
             RuntimeError: この形状に番号が無い、またはMayaが照会できない場合。
         """
         ...
-    def getDrawColor(self, *, kind: str = ...) -> tuple[float, float, float, float] | None:
+    def getDrawColor(self, *, kind: Literal["dormant", "active", "hilite", "override"] = ...) -> tuple[float, float, float, float] | None:
         """DAGノードの描画色を、選択の状態ごとに取得する。
 
         API 1.0のMFnDagNodeが返す色。ビューポートや表示状態によって値が変わり、
         GUIのない環境では黒を返す場合がある。描画更新を強制せず、表示設定は変更しない。
 
         Args:
-            kind (str): どの状態の色か。既定は ``"dormant"``。
+            kind (Literal["dormant", "active", "hilite", "override"]): どの状態の色か。既定は ``"dormant"``。
 
                 - ``"dormant"``: 選択していないときの色。
                 - ``"active"``: 選択しているときの色。
@@ -704,7 +712,7 @@ class DagNode(Node):
             RuntimeError: ノードが無効な場合。
         """
         ...
-    def setDisplayType(self, displayType: str, *, fast: bool = ..., check: bool = ...) -> None:
+    def setDisplayType(self, displayType: Literal["normal", "template", "reference"], *, fast: bool = ..., check: bool = ...) -> None:
         """描画のオーバーライドで表示の種類を設定する。
 
         表示の種類は通常・テンプレート・リファレンスの3つ。
@@ -721,7 +729,7 @@ class DagNode(Node):
         Undoには記録しない。
 
         Args:
-            displayType (str): ``"normal"``・``"template"``・``"reference"`` のどれか。
+            displayType (Literal["normal", "template", "reference"]): 表示の種類。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 

@@ -8,24 +8,32 @@ from ..core.fastWrite import set_plug
 from ..decorator import _require_bool
 from ..maths import EulerRotate, Scale, Shear, Translate, Vector
 from .compoundPlug import CompoundPlug
-from typing import Iterable
+from typing import Iterable, Literal
 from mlib.maths.quaternion import Quaternion
 
 _VALUE_TYPES: dict
 
 
 class Double3Plug(CompoundPlug):
-    """3成分のアトリビュートを扱うPlug。チャンネルの値を読み書きし、マトリクスでの変換はしない。"""
-    def get(self, *, unit: str | None = ..., timeUnit: str | None = ..., uiUnits: bool = ..., time: float | om2.MTime | None = ...) -> Vector | Translate | EulerRotate | Scale | Shear | tuple[float, float, float]:
+    """3成分のアトリビュートを扱うPlug。チャンネルの値を読み書きし、マトリクスでの変換はしない。
+
+    Examples:
+        >>> import mlib
+        >>> translate = mlib.getNode("pCube1").getPlug("translate")
+        >>> translate.set((0.0, 1.0, 0.0))
+        >>> translate.get()
+        >>> mlib.getNode("pCube1").getPlug("rotate").get(unit="rad")
+    """
+    def get(self, *, unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] | None = ..., uiUnits: bool = ..., time: float | om2.MTime | None = ...) -> Vector | Translate | EulerRotate | Scale | Shear | tuple[float, float, float]:
         """3成分のチャンネルの値を取得する。
 
         このアトリビュートの値だけを返し、jointOrientなどほかのアトリビュートとは合成しない。
 
         Args:
-            unit (str | None): 角度の子の数値の単位。None(既定)は度(rotateはEulerRotateで返す)。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None): 角度の子の数値の単位。None(既定)は度(rotateはEulerRotateで返す)。
                 rotateでunitを指定すると、EulerRotateではなく、指定した単位の数値のtupleを返す。
                 ``"deg"`` / ``"rad"`` と、``"degree"`` などの別名を受け付ける。uiUnits=Trueとは同時に指定できない。
-            timeUnit (str | None): Plug共通の時間の単位の指定。3成分の子は時間を持たないので、正しい指定か確かめるだけ。既定はNone。
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"] | None): Plug共通の時間の単位の指定。3成分の子は時間を持たないので、正しい指定か確かめるだけ。既定はNone。
             uiUnits (bool): Trueなら、現在のUIの単位の数値のtupleを返す。既定はFalseで、数学の値の型で返す。
             time (float | om2.MTime | None): 評価する時刻。数値はUI時間単位のフレーム。Noneは現在の評価コンテキスト。
                 現在フレームは動かさない。timeUnitは返す値の換算用で、評価時刻には適用しない。
@@ -52,7 +60,7 @@ class Double3Plug(CompoundPlug):
 
         """
         ...
-    def set(self, value: Iterable[float] | EulerRotate | Quaternion, *, unit: str | None = ..., timeUnit: str | None = ..., uiUnits: bool = ..., fast: bool = ..., check: bool = ..., safe: bool = ...) -> int | None:
+    def set(self, value: Iterable[float] | EulerRotate | Quaternion, *, unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] | None = ..., uiUnits: bool = ..., fast: bool = ..., check: bool = ..., safe: bool = ...) -> int | None:
         """このアトリビュートの3成分だけを書き込む。
 
         マトリクスを通して姿勢を変えることはしない。3成分の値と、書き込めるかどうかを確かめてから
@@ -64,9 +72,9 @@ class Double3Plug(CompoundPlug):
                 rotateでは、OpenMayaの基底の型の回転も受け付け、ノードのrotateOrderへ揃える。
                 数値の並びは、ノードのrotateOrderの回転として読む。角度の子の数値は、既定では度。
                 EulerRotate・Quaternionは自分の単位(rad)を持つので、unitにかかわらず換算しない。
-            unit (str | None): 角度の子(rotate・jointOrient・rotateAxisなど)の数値の単位。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None): 角度の子(rotate・jointOrient・rotateAxisなど)の数値の単位。
                 None(既定)は度、``"rad"`` はラジアン(``"degree"`` などの別名も使える)。角度以外の子では使わない。
-            timeUnit (str | None): Plug共通の時間の単位の指定。3成分の子は時間を持たないので、正しい指定か確かめるだけ。既定はNone。
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"] | None): Plug共通の時間の単位の指定。3成分の子は時間を持たないので、正しい指定か確かめるだけ。既定はNone。
             uiUnits (bool): Trueなら、UIの単位の数値の並びを指定する。数学の値の型やunitとは同時に指定できない。既定はFalse。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、値が有限か(NaN・無限大でないか)と、書き込めるか(ロック・入力の接続・書き込めない定義が無いか)。

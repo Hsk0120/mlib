@@ -17,7 +17,7 @@ from ..core.nodeEdit import require_editable
 from ..core.object import Object
 from ..decorator import _edit_context, _pick_alias, _require_bool, preservedSelection, undoChunk
 from ..maths import easing
-from ..util import _MIRROR_PLANES, _UNSET, _finite, _mirror_axis, _PointGrid, _world_space
+from ..util import _MIRROR_PLANES, _UNSET, _finite, _mirror_axis, _PointGrid, _require_number, _world_space
 from .dagNode import DagNode
 from .geometryFilter import GeometryFilter
 from .joint import Joint, _unlocked_influences
@@ -92,6 +92,12 @@ class SkinCluster(GeometryFilter):
 
     - influenceObjects()が返す並びの順番(物理的な順番)。
     - weights[]へ書き込むときに使う論理番号。
+
+    Examples:
+        >>> skin = mlib.getNode("body_geo").getSkinClusters()[0]
+        >>> skin.getInfluences()
+        >>> skin.getWeights("spine1_jnt", components="body_geo.vtx[0:10]")
+        >>> skin.pruneWeights(0.01)
     """
 
     _LAYER_TOKENS = ("ngskin", "ngst", "ngskintools", "skinlayer", "skinninglayer", "layerdata")
@@ -249,7 +255,7 @@ class SkinCluster(GeometryFilter):
         _require_bool(normalize, "normalize")
         uv_sets = None
         if uvSpace is not None:
-            if not isinstance(uvSpace, (tuple, list)):
+            if not isinstance(uvSpace, (list, tuple)):
                 raise TypeError("uvSpaceはコピー元と先のUVセット名の組で指定してください")
             if len(uvSpace) != 2:
                 raise ValueError("uvSpaceは2つのUVセット名で指定してください")
@@ -292,7 +298,7 @@ class SkinCluster(GeometryFilter):
         1回のUndoにまとめる。OpenMayaにはミラーのAPIが無いため、fast引数は持たない。
 
         Args:
-            plane (str | int): 鏡映面の指定。次のどれかで指定する。
+            plane (Literal["x", "y", "z", "X", "Y", "Z", "YZ", "ZY", "XZ", "ZX", "XY", "YX", "yz", "zy", "xz", "zx", "xy", "yx"] | int): 鏡映面の指定。次のどれかで指定する。
                 既定の ``"YZ"`` (``"x"`` と同じ)は、X軸方向の左右反転になる。
 
                 - 鏡映面: ``"YZ"``・``"XZ"``・``"XY"``。文字の順番と大文字・小文字は問わない。
@@ -300,9 +306,9 @@ class SkinCluster(GeometryFilter):
                 - 番号: 0・1・2。
             positiveToNegative (bool): Trueなら、面の正の側(YZならX>0)から負の側へ写す。
                 Falseなら、負の側から正の側へ写す(``mirrorInverse=True``)。
-            surfaceAssociation (str): 頂点の対応の付け方。``"closestPoint"``・``"rayCast"``・``"closestComponent"`` のどれか。
-            influenceAssociation (str | Sequence[str]): インフルエンスの対応の付け方を、優先する順に1〜3個指定する。
-                ``"closestJoint"``・``"closestBone"``・``"label"``・``"name"``・``"oneToOne"`` から選ぶ。
+            surfaceAssociation (Literal["closestPoint", "rayCast", "closestComponent"]): 頂点の対応の付け方。既定は ``"closestPoint"``。
+            influenceAssociation (Literal["closestJoint", "closestBone", "label", "name", "oneToOne"] | Sequence[Literal["closestJoint", "closestBone", "label", "name", "oneToOne"]]): インフルエンスの対応の付け方を、
+                優先する順に1〜3個指定する。
                 ジョイントのラベル(side/type)を設定してあれば、``("label", "closestJoint")`` が確実。
                 既定が :meth:`copyWeightsTo` (``("name", "closestJoint")``)と違うのは、ミラーでは左右のインフルエンスの名前が
                 違うため、名前では対応を付けられないから。
@@ -382,9 +388,7 @@ class SkinCluster(GeometryFilter):
         self._raise_if_layers()
         _require_bool(check, "check")
         with _edit_context("mlibSkinClusterPruneWeights", fast):
-            if isinstance(threshold, bool) or not isinstance(threshold, (int, float)):
-                raise TypeError(f"thresholdは数値で指定してください: {type(threshold).__name__}")
-            threshold = float(threshold)
+            threshold = float(_require_number(threshold, "threshold"))
             if not math.isfinite(threshold) or threshold < 0.0:
                 raise ValueError(f"thresholdは0以上の有限な数値で指定してください: {threshold}")
             _require_bool(normalize, "normalize")
@@ -643,8 +647,7 @@ class SkinCluster(GeometryFilter):
             NotImplementedError: 出力がMeshでない場合。
         """
         self._raise_if_layers()
-        if isinstance(threshold, bool) or not isinstance(threshold, (int, float)):
-            raise TypeError("thresholdは数値で指定してください")
+        _require_number(threshold, "threshold")
         if not math.isfinite(threshold) or not 0.0 <= threshold <= 1.0:
             raise ValueError("thresholdは0以上1以下の有限な数値で指定してください")
         if isinstance(iterations, bool) or not isinstance(iterations, int):
@@ -707,8 +710,7 @@ class SkinCluster(GeometryFilter):
             ``cmds.skinCluster(addInfluence=..., weight=...)`` に0より大きい値を渡すと、Undoで登録は戻っても、
             登録されていない番号にウェイトが残る(Mayaの動き)。そのため、追加とウェイトの設定を分けている。
         """
-        if isinstance(weight, bool) or not isinstance(weight, (int, float)):
-            raise TypeError(f"weightは数値で指定してください: {type(weight).__name__}")
+        _require_number(weight, "weight")
         if not (math.isfinite(weight) and 0.0 <= weight <= 1.0):
             raise ValueError(f"weightは0以上1以下の有限な値で指定してください: {weight}")
         _require_bool(lockWeights, "lockWeights")
@@ -738,8 +740,9 @@ class SkinCluster(GeometryFilter):
                 cmds.setAttr(f"{name}.lockInfluenceWeights", True)
 
     def removeInfluences(self, influences=None, *, unused=False, transferToParent=_UNSET, requireAncestor=_UNSET, repair=False):
-        """インフルエンスの登録を外す(1つでも複数でもよい)。ノードそのものは削除しない。
+        """インフルエンスの登録を外す(1つでも複数でもよい)。
 
+        ノードそのものは削除しない。
         ``influences`` に渡したインフルエンスを、階層の深いものから順に外す。親子のjointを一緒に渡してもよい。
         ``unused=True`` なら、ウェイトを持たない(使っていない)インフルエンスをすべて外す。
         Skin Toolsのレイヤーがある場合はunused=Trueを拒否する(無効なレイヤーで使っている可能性があるため)。
@@ -1006,9 +1009,7 @@ class SkinCluster(GeometryFilter):
         self._require_valid("値の取得")
         if not self._geometry_path.hasFn(om2.MFn.kMesh):
             raise NotImplementedError("getInfluenceVerticesはMeshだけに対応しています")
-        if isinstance(threshold, bool) or not isinstance(threshold, (int, float)):
-            raise TypeError(f"thresholdは数値で指定してください: {type(threshold).__name__}")
-        threshold = float(threshold)
+        threshold = float(_require_number(threshold, "threshold"))
         if not math.isfinite(threshold) or threshold < 0.0:
             raise ValueError(f"thresholdは0以上の有限な数値で指定してください: {threshold}")
         physical = self._require_influences(influence)
@@ -1376,8 +1377,7 @@ class SkinCluster(GeometryFilter):
             if len(values) != len(vertex_indices):
                 raise ValueError(f"ブレンドウェイトを{len(vertex_indices)}個指定してください: {len(values)}個")
             for value in values:
-                if isinstance(value, bool) or not isinstance(value, (int, float)):
-                    raise TypeError(f"ブレンドウェイトは数値で指定してください: {type(value).__name__}")
+                _require_number(value, "ブレンドウェイト")
                 if not (math.isfinite(value) and 0.0 <= value <= 1.0):
                     raise ValueError(f"ブレンドウェイトは0〜1の有限な値で指定してください: {value}")
             if not vertex_indices:
@@ -1505,7 +1505,7 @@ class SkinCluster(GeometryFilter):
             nameMap (dict[str, str] | None): 名前空間を除いた名前の対応表。既定はNone。
             replace (Iterable[tuple[str, str]] | None): 順に当てる文字列の置き換え。既定はNone。
             namespaceMap (dict[str, str] | None): 名前空間の対応。既定はNone。
-            method (str): 頂点の対応付けの方法。``"index"`` (既定)か ``"position"``。
+            method (Literal["index", "position"]): 頂点の対応付けの方法。既定は ``"index"``。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。``MFnSkinCluster.setWeights`` を使う。
             check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、ウェイト(``weightList`` の要素)とDQブレンドウェイトへ書き込めるか(ロック・入力の接続が無いか)。
 
@@ -1578,7 +1578,7 @@ class SkinCluster(GeometryFilter):
             nameMap (dict[str, str] | None): 名前空間を除いた名前の対応表。既定はNone。
             replace (Iterable[tuple[str, str]] | None): 順に当てる文字列の置き換え。既定はNone。
             namespaceMap (dict[str, str] | None): 名前空間の対応。既定はNone。
-            method (str): 頂点の対応付けの方法。``"index"`` (既定)か ``"position"``。
+            method (Literal["index", "position"]): 頂点の対応付けの方法。既定は ``"index"``。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。:meth:`setWeightsData` の ``check`` と同じ。
 
@@ -1932,11 +1932,12 @@ class SkinCluster(GeometryFilter):
                 scaled = [value / largest for value in row] if largest else list(row)
                 total = math.fsum(scaled)
                 normalized.append([value / total for value in scaled] if total else scaled)
-            self.setWeights(influences, normalized, rows=True, normalize=False, fast=fast, check=check)
+            self.setWeights(influences, normalized, normalize=False, rows=True, fast=fast, check=check)
 
     def getMaxInfluences(self, *, maintain=False):
-        """maxInfluencesの設定値を取得する。``maintain=True`` なら、その数を保つ設定(maintainMaxInfluences)かを取得する。
+        """maxInfluencesの設定値を取得する。
 
+        ``maintain=True`` なら、その数を保つ設定(maintainMaxInfluences)かを取得する。
         :meth:`setMaxInfluences` の ``count`` と ``maintain`` に対応する。
 
         Args:
@@ -1956,8 +1957,9 @@ class SkinCluster(GeometryFilter):
         return self.getPlug("maxInfluences").get()
 
     def setMaxInfluences(self, count, *, maintain=None, prune=False, fast=False, check=False):
-        """最大インフルエンス数の設定を変える。必要なら、先頭のMeshの0でない列の数も制限する。
+        """最大インフルエンス数の設定を変える。
 
+        必要なら、先頭のMeshの0でない列の数も制限する。
         Skin Toolsのレイヤーがある場合はRuntimeErrorにする。レイヤーをベイクまたは削除してから実行する。
         maxInfluencesとmaintainMaxInfluencesはPlugで設定し、skinClusterの編集コマンドでのバインドし直しは使わない。
 
@@ -2015,7 +2017,8 @@ class SkinCluster(GeometryFilter):
         """スキニングの方法(skinningMethod)か、ウェイトの正規化の方法(normalizeWeights)を名前で取得する。
 
         Args:
-            kind (str): ``"skinning"`` (既定)はスキニングの方法、``"normalize"`` はウェイトの正規化の方法。
+            kind (Literal["skinning", "normalize"]): ``"skinning"`` はスキニングの方法、``"normalize"`` はウェイトの正規化の方法。
+                既定は ``"skinning"``。
 
         Returns:
             str: ``kind="skinning"`` では ``"classicLinear"``・``"dualQuaternion"``・``"weightBlended"`` のどれか。
@@ -2035,9 +2038,10 @@ class SkinCluster(GeometryFilter):
         fast引数は持たない(1つのsetAttrで、OpenMayaで書いても速くならないため)。
 
         Args:
-            value (str): ``kind="skinning"`` では ``"classicLinear"``・``"dualQuaternion"``・``"weightBlended"`` のどれか。
+            value (Literal["classicLinear", "dualQuaternion", "weightBlended", "none", "interactive", "post"]): ``kind="skinning"`` では ``"classicLinear"``・``"dualQuaternion"``・``"weightBlended"`` のどれか。
                 ``kind="normalize"`` では ``"none"``・``"interactive"``・``"post"`` のどれか。
-            kind (str): ``"skinning"`` (既定)はスキニングの方法、``"normalize"`` はウェイトの正規化の方法。
+            kind (Literal["skinning", "normalize"]): ``"skinning"`` はスキニングの方法、``"normalize"`` はウェイトの正規化の方法。
+                既定は ``"skinning"``。
 
         Returns:
             None: 値を返さない。
@@ -2080,7 +2084,7 @@ class SkinCluster(GeometryFilter):
                     require_unlocked(dependency.findPlug(attribute, False).elementByLogicalIndex(index))
             for node in unused:
                 with _unlocked_influences([self]):
-                    plans, snapshot = self._influence_removal_plans([node._full_name()], False)
+                    plans, snapshot = self._influence_removal_plans([node._full_name()], transfer_to_parent=False)
                     self._apply_influence_removals(plans, snapshot)
             return Nodes._wrap(unused)
 
@@ -4288,6 +4292,12 @@ class SkinCluster(GeometryFilter):
 
 
 class SkinClusters(Nodes):
-    """複数のSkinClusterをまとめて持つクラス。重複を除き、入れた順に持つ。"""
+    """複数のSkinClusterをまとめて持つクラス。重複を除き、入れた順に持つ。
+
+    Examples:
+        >>> skins = mlib.ls(type="skinCluster")
+        >>> skins.pruneWeights(0.01)
+        >>> skins.getInfluences()
+    """
 
     item_class = SkinCluster

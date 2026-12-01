@@ -53,8 +53,8 @@ def bindSkin(
         nameMap (dict[str, str] | None): ファイルのインフルエンスの名前(名前空間を除いたもの)の対応表。既定はNone。
         replace (Iterable[tuple[str, str]] | None): ファイルのインフルエンスの名前へ、順に当てる文字列の置換。既定はNone。
         namespaceMap (dict[str, str] | None): ファイルのインフルエンスの名前空間の対応。既定はNone。
-        method (str): ファイルの頂点をどう対応付けるか。``"index"`` (既定)は頂点番号、
-            ``"position"`` は最も近い位置で対応付ける。
+        method (Literal["index", "position"]): ファイルの頂点をどう対応付けるか。``"index"`` は頂点番号、
+            ``"position"`` は最も近い位置で対応付ける。既定は ``"index"``。
         **kwargs (object): ``cmds.skinCluster`` のそのほかのフラグ(``bindMethod``・``dropoffRate``・
             ``name`` など)。長い名前・短い名前のどちらでもよい。
             ``toSelectedBones``・``normalizeWeights`` を指定すると、既定値の代わりにその値を使う。

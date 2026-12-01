@@ -16,7 +16,7 @@ from ..core.nodeEdit import require_editable
 from ..decorator import _edit_context, _require_bool, undoChunk
 from ..maths.vector import Vector
 from ..plugs.plug import Plug
-from ..util import _UNSET, _mirror_axis
+from ..util import _UNSET, _mirror_axis, _require_number
 from .geometryFilter import GeometryFilter
 from .node import Node, Nodes
 
@@ -49,14 +49,31 @@ def _weight_item(weight):
         TypeError: 数値でない(boolを含む)場合。
         ValueError: 有限でない、範囲外、または0.001刻みで表せない場合。
     """
-    if isinstance(weight, bool) or not isinstance(weight, (int, float)):
-        raise TypeError(f"weightは数値で指定してください: {type(weight).__name__}")
+    _require_number(weight, "weight")
     if not math.isfinite(weight):
         raise ValueError(f"weightは有限な数値で指定してください: {weight}")
     scaled = weight * 1000.0 + _ITEM_OFFSET
     if scaled < 0 or scaled > _MAX_INDEX or abs(scaled - round(scaled)) > 1e-6:
         raise ValueError(f"weightは-5以上で、0.001の倍数で指定してください: {weight}")
     return round(scaled)
+
+
+def _is_number(value):
+    """値が実数(boolを除く)かを返す。
+
+    保存データや変位の検査で、数値でない値を例外の型を変えずにValueErrorにするために使う。
+
+    Args:
+        value (object): 確かめる値。
+
+    Returns:
+        bool: 実数(boolを除く)ならTrue。
+    """
+    try:
+        _require_number(value, "value")
+    except TypeError:
+        return False
+    return True
 
 
 def _data_weight_item(weight):
@@ -177,8 +194,7 @@ def _vertex_values(weights, count, *, check=True):
             raise TypeError(f"頂点番号はintで指定してください: {type(index).__name__}")
         if not 0 <= index < count:
             raise IndexError(f"頂点番号が範囲外です: {index}")
-        if isinstance(value, bool) or not isinstance(value, (int, float)):
-            raise TypeError(f"weightは数値で指定してください: {type(value).__name__}")
+        _require_number(value, "weight")
         if check and not math.isfinite(value):
             raise ValueError(f"weightは有限な数値で指定してください: {value}")
         values[index] = float(value)
@@ -212,7 +228,7 @@ def _delta_values(deltas, count):
             offset = tuple(delta)
         except TypeError:
             raise TypeError(f"deltaは3つの数値で指定してください: {type(delta).__name__}") from None
-        if len(offset) != 3 or any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in offset):
+        if len(offset) != 3 or not all(_is_number(v) for v in offset):
             raise ValueError(f"deltaは3つの数値で指定してください: {delta}")
         if not all(math.isfinite(v) for v in offset):
             raise ValueError(f"deltaは有限な数値で指定してください: {delta}")
@@ -233,8 +249,7 @@ def _tolerance(value):
         TypeError: 数値でない場合。
         ValueError: 負または有限でない場合。
     """
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise TypeError(f"toleranceは数値で指定してください: {type(value).__name__}")
+    _require_number(value, "tolerance")
     if not math.isfinite(value) or value < 0:
         raise ValueError(f"toleranceは0以上の有限な数値で指定してください: {value}")
     return float(value)
@@ -307,7 +322,7 @@ def _require_sparse(value, count):
     for index, weight in zip(value["indices"], value["values"]):
         if type(index) is not int or not 0 <= index < count:
             raise ValueError(f"blendShapeのターゲットのデータの頂点番号が範囲外です: {index}")
-        if isinstance(weight, bool) or not isinstance(weight, (int, float)) or not math.isfinite(weight):
+        if not _is_number(weight) or not math.isfinite(weight):
             raise ValueError(f"blendShapeのターゲットのデータの頂点ウェイトが不正です: {weight}")
 
 
@@ -334,7 +349,7 @@ def _validated_target(target, counts, report):
         raise ValueError(f"blendShapeのターゲットのデータのターゲット名が不正です: {name}")
     _data_index(target.get("index"), "ターゲットの番号")
     value = target.get("weight")
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+    if not _is_number(value) or not math.isfinite(value):
         raise ValueError(f"ターゲット{name!r}のウェイトの値が不正です: {value}")
     if target.get("driver") is not None and not isinstance(target["driver"], dict):
         raise ValueError(f"ターゲット{name!r}のドライバーが不正です")
@@ -375,7 +390,7 @@ def _validated_target(target, counts, report):
                 raise ValueError(f"ターゲット{name!r}のデルタが不正です")
             if any(type(i) is not int or not 0 <= i < counts[bi] for i in indices):
                 raise ValueError(f"ターゲット{name!r}のデルタの頂点番号が範囲外です")
-            if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) for v in offsets):
+            if not all(_is_number(v) and math.isfinite(v) for v in offsets):
                 raise ValueError(f"ターゲット{name!r}のデルタの値が不正です")
     return target if usable else None
 
@@ -403,6 +418,13 @@ class BlendShape(GeometryFilter):
     Note:
         ターゲットを取り除くには :meth:`removeTarget` を使う。``getPlug("weight").removeElement(i)`` は
         ウェイトの要素だけを消し、エイリアスと ``inputTarget[].inputTargetGroup[i]`` は残ってしまう。
+
+    Examples:
+        >>> import mlib
+        >>> blendShape = mlib.getNode("face_blendShape")
+        >>> weight = blendShape.addTarget("smile_L_geo", name="smile_L")
+        >>> blendShape.getTargetDeltas("smile_L")
+        >>> blendShape.mirrorTarget("smile_L", axis="x")
     """
 
     def __contains__(self, name):
@@ -515,8 +537,9 @@ class BlendShape(GeometryFilter):
         cmds.blendShape(self._full_name(), edit=True, geometry=node._full_name())
 
     def addTarget(self, geometry, *, name=None, base=None, index=None, fullWeight=1.0, inBetween=None, relative=False):
-        """指定したベースへターゲット形状を追加する。``inBetween`` を渡すと、すでにあるターゲットへin-betweenを追加する。
+        """指定したベースへターゲット形状を追加する。
 
+        ``inBetween`` を渡すと、すでにあるターゲットへin-betweenを追加する。
         ターゲットの追加(既定):
 
         - 省略したときはgetBaseGeometryの先頭へ、空いている次の番号・fullWeight=1.0で追加する。
@@ -621,8 +644,9 @@ class BlendShape(GeometryFilter):
             return self.getPlug("weight")[index]
 
     def removeTarget(self, target, *, inBetween=None):
-        """ターゲットを完全に取り除く。``inBetween`` にウェイトを渡すと、そのウェイトのin-betweenだけを取り除く。
+        """ターゲットを完全に取り除く。
 
+        ``inBetween`` にウェイトを渡すと、そのウェイトのin-betweenだけを取り除く。
         ターゲット形状がすでに削除されていてもよい。
         既定では ``cmds.blendShape(edit=True, remove=True, target=...)`` と同じく、次のものを取り除く
         (Maya標準の ``blendShapeDeleteTargetGroup`` を使う)。
@@ -734,7 +758,9 @@ class BlendShape(GeometryFilter):
         return result
 
     def getTargetWeights(self, target=None, *, base=None):
-        """ターゲットの頂点マスクを、頂点番号の順に取得する。``target=None`` なら、ベースのbaseWeightsを取得する。
+        """ターゲットの頂点マスクを、頂点番号の順に取得する。
+
+        ``target=None`` なら、ベースのbaseWeightsを取得する。
 
         - ターゲット: 頂点マスクは ``inputTargetGroup[i].targetWeights`` の値。
         - ベース(``target=None``): ``inputTarget[].baseWeights`` の値。ターゲットに共通するマスクを保持する。
@@ -764,8 +790,9 @@ class BlendShape(GeometryFilter):
         return self._read_vertex_weights(f"{self._group_path(bi, index)}.targetWeights", self._vertex_count(bi))
 
     def setTargetWeights(self, target, weights, *, base=None, fast=False, check=False):
-        """ターゲットの頂点マスクを設定する。``target`` にNoneを渡すと、ベースのbaseWeightsを設定する。
+        """ターゲットの頂点マスクを設定する。
 
+        ``target`` にNoneを渡すと、ベースのbaseWeightsを設定する。
         ターゲットの頂点マスクは ``inputTargetGroup[i].targetWeights``、ベースは ``inputTarget[].baseWeights`` の値。
         値は0〜1に制限しない。互いのウェイトとweightListは変更しない。
         baseWeightsのMaya版による変形への作用の違いは :meth:`getTargetWeights` を参照。
@@ -897,8 +924,9 @@ class BlendShape(GeometryFilter):
         return Vertices(self._base_shape(bi), [vertex for vertex, offset in zip(indices, offsets) if om2.MVector(offset).length() > limit])
 
     def resetTargetVertices(self, target, vertices=None, *, base=None, fullWeight=1.0, disconnect=False, tolerance=None, fast=False, check=False):
-        """指定した頂点の変位を0に戻す。``tolerance`` を渡すと、デルタの長さがしきい値以下の頂点を項目のデータから取り除く。
+        """指定した頂点の変位を0に戻す。
 
+        ``tolerance`` を渡すと、デルタの長さがしきい値以下の頂点を項目のデータから取り除く。
         ``vertices`` と ``tolerance`` のどちらか1つを指定する。
 
         - ``vertices``: 指定した頂点の変位を0に戻す。変位を持たない頂点だけを指定した場合は、何も変えない。
@@ -947,8 +975,9 @@ class BlendShape(GeometryFilter):
             self._remove_vertex_deltas(self._item_path(bi, index, item), remove, disconnect, fast=fast, check=check)
 
     def mirrorTarget(self, target, *, axis="x", positiveToNegative=_UNSET, base=None, flip=False, symmetrySpace="object", symmetryEdge=None):
-        """ターゲットの片側の変形を、反対側へミラーする。``flip=True`` なら、ターゲットの変形を左右反転する。
+        """ターゲットの片側の変形を、反対側へミラーする。
 
+        ``flip=True`` なら、ターゲットの変形を左右反転する。
         ``cmds.blendShape(edit=True, mirrorTarget=...)``(``flip=True`` では ``flipTarget=...``)を使う。
         既定では対称の頂点をオブジェクト空間の座標で探す。
         topology指定では基準エッジから対応を求め、基準エッジ情報もノードに保存する。
@@ -1199,7 +1228,7 @@ class BlendShape(GeometryFilter):
             nameMap (dict[str, str] | None): 名前空間を除いた名前の対応表。既定はNone。
             replace (Iterable[tuple[str, str]] | None): 順に当てはめる文字列の置き換え。既定はNone。
             namespaceMap (dict[str, str] | None): 名前空間の対応。既定はNone。
-            mode (str): ``"replace"`` または ``"empty"``。既定は ``"replace"``。
+            mode (Literal["replace", "empty"]): 既存のターゲットの扱い(上の説明を参照)。既定は ``"replace"``。
 
         Returns:
             ValidationReport: 見つからなかったドライバー(``missing``)と、書けずに飛ばしたもの(``skipped``)。
@@ -1228,7 +1257,7 @@ class BlendShape(GeometryFilter):
         plan = self._plan_targets(data, mapping, report)
         if not report.valid:
             raise ValueError(f"{self.getName()}のblendShapeのターゲットを復元できません: {'; '.join(report.errors)}")
-        with _edit_context("mlibBlendShapeSetTargetsData", False, transaction=True):
+        with _edit_context("mlibBlendShapeSetTargetsData", fast=False, transaction=True):
             self._apply_targets(data, plan, report)
         report.warn("BlendShape")
         return report
@@ -1264,7 +1293,7 @@ class BlendShape(GeometryFilter):
             nameMap (dict[str, str] | None): 名前空間を除いた名前の対応表。既定はNone。
             replace (Iterable[tuple[str, str]] | None): 順に当てはめる文字列の置き換え。既定はNone。
             namespaceMap (dict[str, str] | None): 名前空間の対応。既定はNone。
-            mode (str): ``"replace"`` または ``"empty"``。既定は ``"replace"``。
+            mode (Literal["replace", "empty"]): 既存のターゲットの扱い(:meth:`setTargetsData` と同じ)。既定は ``"replace"``。
 
         Returns:
             ValidationReport: :meth:`setTargetsData` の結果。
@@ -1971,7 +2000,7 @@ class BlendShape(GeometryFilter):
             for item, payload in saved.items():
                 path = self._item_path(bi, index, item)
                 if item in self._item_indices(bi, index):
-                    self._release_input(path, True)
+                    self._release_input(path, disconnect=True)
                 offsets = payload["offsets"]
                 self._write_deltas(path, payload["indices"], [offsets[i : i + 3] for i in range(0, len(offsets), 3)])
             weights = _dense(entry["targetWeights"], self._vertex_count(bi))

@@ -13,6 +13,7 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from .. import logger
+from ..decorator import _require_bool
 
 __all__ = ["getDiagnostics", "status"]
 
@@ -125,9 +126,7 @@ def _is_available(package):
     if not callable(query):
         raise TypeError("is_availableは呼び出せるオブジェクトにしてください")
     available = query()
-    if not isinstance(available, bool):
-        raise TypeError("is_available()はboolを返してください")
-    return available
+    return _require_bool(available, "is_available()の戻り値")
 
 
 def _require_dependencies(name, locations):

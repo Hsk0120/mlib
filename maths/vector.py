@@ -326,6 +326,11 @@ class Vector(om2.MVector):
     ``==`` は、MVector系か3個の数値のtuple/listと、成分が完全に一致するかを比べる。派生クラスの型が違っても等しくなることがある。
     MPointなど、それ以外のOpenMayaの型との比較はFalseになる。そのほかの型は相手の比較に任せ、どちらも判断しなければFalseになる。
     左辺がOpenMayaの型の比較は、OpenMaya側でTypeErrorになることがある。
+
+    Examples:
+        >>> aim = mlib.Vector(1.0, 2.0, 0.0).unit()
+        >>> side = aim ^ mlib.Vector.fromAxis("y")
+        >>> aim.angleTo(side)
     """
 
     __slots__ = ()
@@ -515,7 +520,7 @@ class Vector(om2.MVector):
         operand = _vector_operand(other)
         if operand is not None:
             return _MVector.__eq__(self, operand)
-        return _foreign_comparison(other, False)
+        return _foreign_comparison(other, result=False)
 
     def __ne__(self, other):
         """``__eq__`` の否定を返す。
@@ -530,7 +535,7 @@ class Vector(om2.MVector):
         operand = _vector_operand(other)
         if operand is not None:
             return _MVector.__ne__(self, operand)
-        return _foreign_comparison(other, True)
+        return _foreign_comparison(other, result=True)
 
     def __add__(self, other):
         """MVector系との成分ごとの加算を返す。
@@ -911,7 +916,7 @@ class Vector(om2.MVector):
         Scale・Shearをマトリクスとして鏡映するときは、Matrix.mirrorを使う。
 
         Args:
-            axis (str | int): 反転する軸。``"x"``・``"y"``・``"z"``、ミラー面の ``"YZ"``・``"XZ"``・``"XY"``、
+            axis (Literal["x", "y", "z", "X", "Y", "Z", "YZ", "ZY", "XZ", "ZX", "XY", "YX", "yz", "zy", "xz", "zx", "xy", "yx"] | int): 反転する軸。``"x"``・``"y"``・``"z"``、ミラー面の ``"YZ"``・``"XZ"``・``"XY"``、
                 または0/1/2で指定する。x⇔YZ、y⇔XZ、z⇔XYが同じ意味になる。文字の順序と大文字・小文字は問わない。既定は ``"x"``。
             pivot (Iterable[float]): ミラーの中心。値と同じ単位で指定する。方向のベクトルには原点を使う。既定は ``(0.0, 0.0, 0.0)``。
 
@@ -1248,8 +1253,9 @@ class Vector(om2.MVector):
         return _MVector.__mul__(self, other) / sine
 
     def slerp(self, other, t, *, spin=0):
-        """別のベクトルとの間を補間する。向きは球面線形補間、長さは線形補間にする。
+        """別のベクトルとの間を補間する。
 
+        向きは球面線形補間、長さは線形補間にする。
         2つのベクトルが作る平面の中で、自身の向きをotherの向きへ、角度のtの割合だけ回す
         (回す角度は ``(なす角 + 2pi * spin) * t``)。長さは ``|自身| + (|other| - |自身|) * t`` になる。
         2つが平行・反平行で平面が決まらないときは、自身の成分のうち絶対値が最も小さい座標軸と自身との外積を軸にして、その周りに回す。

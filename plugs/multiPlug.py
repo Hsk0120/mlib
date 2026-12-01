@@ -61,6 +61,13 @@ class MultiPlug(Plug):
     欠けている番号の要素は、取得しただけでは作られず、set・connectしたときに作られる。
     maya.cmdsへは ``str(multi)`` で渡す。要素がコンパウンドアトリビュートのPlugでも文字列にして渡す。
     mlib.selectにはそのまま渡せる。
+
+    Examples:
+        >>> import mlib
+        >>> multi = mlib.createNode("plusMinusAverage").getPlug("input1D")
+        >>> multi[3].set(2.0)
+        >>> multi.getIndices()
+        >>> 3 in multi
     """
 
     def __getitem__(self, index):
@@ -138,9 +145,9 @@ class MultiPlug(Plug):
         値を平らにならさない。
 
         Args:
-            unit (str | None): 各要素のgetへ渡す角度の単位。None(既定)は度、``"rad"`` はラジアン。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None): 各要素のgetへ渡す角度の単位。None(既定)は度、``"rad"`` はラジアン。
                 uiUnits=Trueとは同時に指定できない。
-            timeUnit (str | None): 各要素のgetへ渡す時間の単位。None(既定)は現在のUIの時間単位でのフレーム、
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"] | None): 各要素のgetへ渡す時間の単位。None(既定)は現在のUIの時間単位でのフレーム、
                 ``"sec"`` は秒。uiUnits=Trueとは同時に指定できない。
             uiUnits (bool): 各要素のgetへ渡す。TrueならUIの単位。
                 既定はFalseで、角度は度、距離はcm、時間はフレームになる。
@@ -217,8 +224,9 @@ class MultiPlug(Plug):
         return self._mplug.evaluateNumElements() if evaluate else self._mplug.numElements()
 
     def getElement(self, index=None, *, physical=False):
-        """要素を取得する。番号を渡すとその要素、省略したときは、すでにある要素をすべて返す。
+        """要素を取得する。
 
+        番号を渡すとその要素、省略したときは、すでにある要素をすべて返す。
         値の評価も、要素の作成もしない。
 
         - ``getElement(index)``: 論理番号で要素を1つ取得する(``multi[index]`` と同じ)。

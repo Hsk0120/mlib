@@ -7,7 +7,12 @@ from mlib.nodes.node import Node
 
 
 class Cluster(GeometryFilter):
-    """Mayaのclusterデフォーマを扱うクラス。"""
+    """Mayaのclusterデフォーマを扱うクラス。
+
+    Examples:
+        >>> cluster = mlib.createDeformer("cluster", "body_geo.vtx[0:20]", name="chest_cluster")
+        >>> handle = cluster.getWeightedNode()
+    """
     def getWeightedNode(self) -> Node | None:
         """このクラスターのハンドル(Transform)を取得する。
 

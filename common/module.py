@@ -15,6 +15,12 @@ class Module(_VersionedItem):
     Autodesk製品(Bifrost・MayaUSD・Arnoldなど)や ``maya/modules/*.mod`` は、
     プラグインとは別に「モジュール」として登録される。モジュールは版と場所を持つ。
     名前は、``.mod`` の ``+`` 行に書いたモジュール名(``"Bifrost"`` など)で指定する。
+
+    Examples:
+        >>> import mlib
+        >>> module = mlib.Module("Bifrost")
+        >>> if module.isRegistered():
+        ...     print(module.getPath(), module.getVersion(text=True))
     """
 
     def __eq__(self, other):
@@ -44,7 +50,7 @@ class Module(_VersionedItem):
         Returns:
             str: 型名とモジュール名を含む文字列。
         """
-        return f"Module({self._name!r})"
+        return f"{type(self).__name__}({self._name!r})"
 
     def isRegistered(self):
         """Mayaがこのモジュールを認識しているか判定する。

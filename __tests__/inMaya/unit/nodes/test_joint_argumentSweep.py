@@ -166,7 +166,7 @@ def _expect_angles(attr):
                 return
             return
         expected = list(value)
-        if call.kwargs.get("unit") == "rad":
+        if call.kwargs.get("unit") in ("rad", "radian", "radians"):
             expected = _degrees(expected)
         case.assertSequenceAlmostEqual(actual, expected, places=4)
 

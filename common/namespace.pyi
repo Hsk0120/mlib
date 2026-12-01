@@ -32,7 +32,15 @@ def _require_name(value: str | Namespace, name: str):
 
 
 class Namespace:
-    """Mayaの名前空間(namespace)を表すオブジェクト。"""
+    """Mayaの名前空間(namespace)を表すオブジェクト。
+
+    Examples:
+        >>> import mlib
+        >>> namespace = mlib.Namespace.create("character")
+        >>> namespace.exists()
+        >>> namespace.getNodes(type="joint")
+        >>> namespace.rename("hero")
+    """
     def __init__(self, name: str | Namespace = ...) -> None:
         """名前空間の名前を決まった形に揃えて、オブジェクトを作る。
 
@@ -91,8 +99,9 @@ class Namespace:
         ...
     @classmethod
     def create(cls, name: str | Namespace, *, parent: str | Namespace = ...) -> Namespace:
-        """指定した名前空間を作る。すでにあれば作らず、そのオブジェクトを返す。
+        """指定した名前空間を作る。
 
+        すでにあれば作らず、そのオブジェクトを返す。
         カレントの名前空間は変えない。/ は : と同じ区切りとして扱う。
         cmds.namespaceを使い、Undoが有効なら1つのチャンクに記録する。fast引数は無い。
 
@@ -113,10 +122,9 @@ class Namespace:
         ...
     @property
     def name(self) -> str:
-        """揃えた形の、名前空間の絶対名を返す。
+        """str: 揃えた形の、名前空間の絶対名。
 
-        Returns:
-            str: 先頭が : の、持っている名前。
+        先頭が : の、持っている名前。
         """
         ...
     def exists(self) -> bool:
@@ -127,8 +135,9 @@ class Namespace:
         """
         ...
     def getParent(self, *, all: bool = ...) -> Namespace | list[Namespace] | None:
-        """親の名前空間を返す。ルートの親は ``None``。
+        """親の名前空間を返す。
 
+        ルートの親は ``None``。
         ``all=True`` なら、祖先(親・親の親…ルートまで)を近い順にすべて返す
         (:meth:`DagNode.getParent(all=True) <mlib.nodes.dagNode.DagNode.getParent>` と同じ考え方)。
 

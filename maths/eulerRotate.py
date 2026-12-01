@@ -103,6 +103,12 @@ class EulerRotate(om2.MEulerRotation):
     スライスは成分のtupleを返し、反復はXYZの順。
     ``==`` は回転順序も含めて、成分が完全に一致するときだけTrue。ほかの型との比較は
     :class:`~mlib.maths.vector.Vector` と同じ扱い。表示は度、中の値はrad。
+
+    Examples:
+        >>> import mlib
+        >>> rotation = mlib.EulerRotate(0.0, 90.0, 0.0, order="zxy", unit="deg")
+        >>> rotation.asDegrees()
+        >>> rotation.mirror("x").asQuaternion()
     """
 
     __slots__ = ()
@@ -329,7 +335,7 @@ class EulerRotate(om2.MEulerRotation):
         """
         if isinstance(other, _MEuler):
             return _MEuler.__eq__(self, other)
-        return _foreign_comparison(other, False)
+        return _foreign_comparison(other, result=False)
 
     def __ne__(self, other):
         """``__eq__`` の否定を返す。
@@ -343,7 +349,7 @@ class EulerRotate(om2.MEulerRotation):
         """
         if isinstance(other, _MEuler):
             return _MEuler.__ne__(self, other)
-        return _foreign_comparison(other, True)
+        return _foreign_comparison(other, result=True)
 
     def __add__(self, other):
         """om2の ``+`` の結果をEulerRotateで返す。
@@ -640,13 +646,12 @@ class EulerRotate(om2.MEulerRotation):
 
     @property
     def orderName(self):
-        """回転順序の名前(``"xyz"`` など)を取得・設定する。
+        """str: 回転順序の名前(``"xyz"`` など)。
+
+        小文字の回転順序名。
 
         設定するときは、名前(大文字と小文字は区別しない)とom2の番号のどちらも使える。
         成分は並べ替えない。対応していない値はValueErrorになる。
-
-        Returns:
-            str: 小文字の回転順序名。
         """
         return ORDER_NAMES[self.order]
 
@@ -693,8 +698,9 @@ class EulerRotate(om2.MEulerRotation):
         ミラーの決まりはMatrixと同じ。
 
         Args:
-            axis (str | int): 反転する軸 ``"x"``・``"y"``・``"z"``、ミラーの面 ``"YZ"``・``"XZ"``・``"XY"``
-                (x⇔YZ、y⇔XZ、z⇔XY。文字の順番や大文字・小文字は問わない)、または0/1/2。既定は ``"x"``。
+            axis (Literal["x", "y", "z", "X", "Y", "Z", "YZ", "ZY", "XZ", "ZX", "XY", "YX", "yz", "zy", "xz", "zx", "xy", "yx"] | int): 反転する軸 ``"x"``・``"y"``・``"z"``、ミラーの面 ``"YZ"``・``"XZ"``・``"XY"``
+                (x⇔YZ、y⇔XZ、z⇔XY。文字の順番や大文字・小文字は問わず、``"Yz"`` のように混ぜてもよい)、
+                または0/1/2。既定は ``"x"``。
 
         Returns:
             EulerRotate: 同じ型の新しい回転。回転順序はそのまま保つ。
@@ -721,7 +727,7 @@ class EulerRotate(om2.MEulerRotation):
 
         Args:
             ndigits (int | None): 小数点以下の桁数。負の値なら整数の部分を丸める。Noneなら整数に丸める。既定はNone。
-            unit (str): 丸める単位。既定は ``"deg"`` で度、``"rad"`` ならラジアン
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"]): 丸める単位。既定は ``"deg"`` で度、``"rad"`` ならラジアン
                 (``"degree"`` / ``"radians"`` などの別名も使える)。
 
         Returns:
@@ -854,8 +860,9 @@ class EulerRotate(om2.MEulerRotation):
         return EulerRotate._wrap(_MEuler.reorder(self, *args))
 
     def asVector(self, *args):
-        """XYZの角度の成分を、radのVectorとして返す。回転順序は含まない。
+        """XYZの角度の成分を、radのVectorとして返す。
 
+        回転順序は含まない。
         自身と入力の値は変えない。引数や、0の値の扱いはOpenMayaと同じ。
 
         Args:

@@ -35,6 +35,12 @@ class ShadingEngine(ObjectSet):
         engine = ShadingEngine(cmds.sets(renderable=True, noSurfaceShader=True, empty=True, name="red_SG"))
         engine.setShader(shader)        # shader.outColor -> red_SG.surfaceShader
         engine.assign(mlib.getNode("pCube1"))  # 形状全体。フェースはFace/Facesや "pCube1.f[0:3]"
+
+    Examples:
+        >>> engine = mlib.getNode("red_SG")
+        >>> engine.setShader(mlib.createNode("lambert", name="red_MAT"))
+        >>> engine.assign(mlib.getNode("pCube1"))
+        >>> engine.getShader()
     """
     @overload
     def getShader(self, *, kind: str = ..., asPlug: Literal[True]) -> Plug | None: ...
@@ -42,7 +48,9 @@ class ShadingEngine(ObjectSet):
     def getShader(self, *, kind: str = ..., asPlug: Literal[False] = ...) -> Node | None: ...
     @overload
     def getShader(self, *, kind: str = ..., asPlug: bool = ...) -> Node | Plug | None:
-        """接続しているシェーダーのノードを取得する。``asPlug=True`` なら、シェーダーの出力アトリビュートを取得する。
+        """接続しているシェーダーのノードを取得する。
+
+        ``asPlug=True`` なら、シェーダーの出力アトリビュートを取得する。
 
         Args:
             kind (str): シェーダーの種類。surface・volume・displacementのどれか。既定はsurface。

@@ -56,6 +56,12 @@ class NameMapping:
     3. ``namespaceMap``: 名前空間を入れ替える。キー ``""`` は名前空間の無いノードを表す。
 
     ``NameMapping()`` は名前を変えない。
+
+    Examples:
+        >>> from mlib.json import NameMapping
+        >>> mapping = NameMapping(replacements=[("_L_", "_R_")], namespaceMap={"chrA": "chrB"})
+        >>> mapping.convert("chrA:arm_L_jnt")
+        'chrB:arm_R_jnt'
     """
     def __init__(self, nameMap: dict[str, str] | None = ..., *, replacements: Iterable[tuple[str, str]] | None = ..., namespaceMap: dict[str, str] | None = ...) -> None:
         """対応づけの規則を持たせる。

@@ -4,7 +4,7 @@
 import maya.api.OpenMaya as om2
 from .. import logger
 from ..util import _required_time_unit
-from typing import Callable
+from typing import Callable, Literal
 from mlib.nodes.node import Node
 
 _SCENE_EVENTS: tuple
@@ -52,6 +52,12 @@ class Callbacks:
             cb.addSceneCallback("afterOpen", refresh)
             cb.addEventCallback("timeChanged", refresh)
             ...  # with を抜けると解除する
+
+    Examples:
+        >>> callbacks = mlib.Callbacks()
+        >>> callbacks.addSceneCallback("afterOpen", refresh)
+        >>> callbacks.addTimeChangeCallback(onTimeChanged)
+        >>> callbacks.remove()
     """
     def __init__(self) -> None:
         """何も登録していない空のグループを作る。"""
@@ -122,7 +128,7 @@ class Callbacks:
             ValueError: Mayaに無いイベント名の場合。
         """
         ...
-    def addTimeChangeCallback(self, callback: Callable, *, timeUnit: str = ...) -> int:
+    def addTimeChangeCallback(self, callback: Callable, *, timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] = ...) -> int:
         """現在時刻が変わったときのコールバックを登録する。
 
         ``om2.MDGMessage.addTimeChangeCallback`` を使う。``callback(time)`` の形で、変わった後の時刻を渡して呼ぶ。
@@ -130,7 +136,7 @@ class Callbacks:
 
         Args:
             callback (Callable): ``callback(time)`` の形で呼ぶ処理。timeはfloat。
-            timeUnit (str): timeの単位。``"frame"``(既定。現在のUIの時間単位のフレーム)か ``"sec"``。
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): timeの単位。``"frame"``(既定。現在のUIの時間単位のフレーム)か ``"sec"``。
 
         Returns:
             int: 登録したコールバックの識別子。

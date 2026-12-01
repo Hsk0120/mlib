@@ -645,12 +645,12 @@ def getFoo(self, worldSpace=_UNSET, *, ws=_UNSET):
   内部名と function set の取得・関数内 import の理由コメント(L050〜L052)・関数・メソッド・クラスの名前の形(L053)・
   モジュール直下の名前の形(L054)・mlib の中の import の別名(L055)・クラスの親は1つ(L056)・例外の文言と Undo チャンク名・
   fast の受け取り(L060〜L064)・docstring の見出し・Raises の並び・1行目・fast の固定文・用語・公開定数の
-  説明・`Args:` の名前と位置引数の順・残った `TODO`(L070〜L077。L077 は情報)・
+  説明・`Args:` の名前と位置引数の順・docstring が無い・`TODO` が残る(L070〜L077)・docstring の補いと後追い(L078・L079・L082・L111〜L119。`_tools/check_mlib_docstrings.py`)・コードの書き方(L120〜L126。`_tools/check_mlib_code.py`)・
   Python 3.7 で動く書き方と property の getter(L080・L081)・上書きと同じ名前のメソッドの引数(L090・L094〜L096。mlib 全体を対象にしたときだけ。L095 は情報)・
   docstring とコメントの文章の書き方・`cmds` の長いフラグ名・例外の文言の最後の値・bool と既定値の説明の言い方・文字列の連結・モジュール直下の関数の並び(L100〜L110。`_tools/check_mlib_text.py`)。
   空白・空行・import 順・encoding・pathlib・未使用名は ruff が見るので、同じ検査を二重に持たない。
   `--fix` が直すのはクラス内メンバーの順だけで、並べ替えた後の空行は `ruff format` が直す。
-  `--format`(`--check` を付けない `format_mlib.bat` が使う)は、L100〜L102・L104〜L110(L109 は一部)を直してから `--check` と同じ検査をする。
+  `--format`(`--check` を付けない `format_mlib.bat` が使う)は、L100〜L102・L104〜L110(L109 は一部)・docstring の補い(L076〜L079・L082・L111)・コードの書き方(L120〜L123)を直してから `--check` と同じ検査をする。
   入力 assert の修正は `--fix-asserts TypeError|ValueError <ファイル> --line <行>` で対象を明示し、例外型を推測しない。
 
 ## docstring とコメント
@@ -681,11 +681,29 @@ def getFoo(self, worldSpace=_UNSET, *, ws=_UNSET):
 - 引数は署名の順に、self/cls を除く公開引数・単位・既定動作・別名を書く。値を返さない処理も `None: 値を返さない。`、必ず例外を送出する処理は `NoReturn`。
   `L076` が名前の食い違いと位置引数の順を検査する(内部の `def`・`__init__` も対象。docstring は型スタブにも出る)。
   `self`・`cls`・`*args`・`**kwargs` は書いても省いてもよく、短縮名を元の名前の直後へ置くためキーワード専用引数の順は問わない。
-- docstring が無い `def` には `check_mlib_layout.py --template-docstrings <ファイル>` で雛形を入れられる。
-  署名から `Args:` の名前と並び、本文から `Returns:`/`Yields:`/`Raises:` を決め、`fast`・`ws`・値を返さない
-  `Returns:` は固定文で完成させる。書けない説明は `TODO` で残り、埋め忘れは `L077`(情報)に出る。
-  `TODO` は型として読まれない形(引数は型を省き、戻り値はコロンを書かない)にしてあるので、型スタブの生成と
-  Sphinx のビルドは止まらない。既存の docstring は書き換えない。
+- docstring の補いと後追い(2026-12-02。`_tools/check_mlib_docstrings.py`。範囲は公開の def で、`core/`・`_` で始まるモジュール・テストは除く):
+  - docstring が無い公開の `def` には、`format_mlib.bat` が雛形を入れる(上書きのメソッドなら、雛形でなく上書き元の docstring を写す)。
+    property の setter と、クラスの docstring に `Args:` を書いた `__init__` は対象外。手で入れるときは `check_mlib_layout.py --template-docstrings <ファイル>`。
+  - 足りない `Args:` の行は、引数の表の決まり文句 → 上書き元の同じ引数の行 → `TODO説明を書く。既定はX。` の順で足す(L076)。
+    引数があるのに `Args:` が無い公開の def も報告する。名前を変えた引数(同じ位置で1つずつ食い違う)は、行の名前だけを直す。
+  - `Returns:`・`Yields:` を本文に合わせる(L078): 値を返さないなら `None: 値を返さない。`、値を渡さない yield なら `None: 値を渡さない。`、
+    値を返す・yield するのに無ければ `TODO` で足す。None を返す道があるなら型に None を書く(L116)。
+  - 本文で直接 raise する型が `Raises:` に無ければ、決まった順の位置へ `TODO` で足す(L079)。`Raises:` の説明は条件(「〜場合。」「〜とき。」「〜と同じ。」)で書く(L112)。
+  - `TODO` が残っていたら `--check` は `[NG]`(L077)。`TODO` は型として読まれない形なので、型スタブの生成と Sphinx のビルドは止まらない。
+  - 1行目は1文(L111)。2文目以降は次の段落へ移す(`format_mlib.bat` が直す)。
+  - property の docstring は「型: 説明。」で始める(`"""Shape: このコンポーネントを持つシェイプ。"""`。L082)。「〜を返す。」と `Returns:` の形は直す。
+  - 選べる値が決まった `str` の引数は `Literal[...]` で書く(L117)。実行で受ける値(別名・大文字)もすべて並べる
+    (`unit` は `Literal["deg", "degree", "degrees", "rad", "radian", "radians"]`、`timeUnit` は `Literal["frame", "frames", "sec", "second", "seconds"]`。引数の表が決める)。
+    例を挙げるだけの説明には「など」「例えば」を書く。本体が `x not in _CONSTANT` で確かめる選択肢と値を揃える(L118)。
+  - `TypeError("xはTで指定してください")` と `Args:` の型を揃える(L113)。
+  - Examples の `>>>` は、mlib にあるメソッドと署名にあるキーワードだけを使う(L114)。`:meth:` などの参照先は mlib にあること(L115)。
+  - 公開クラスの docstring には `Examples:` と `>>>` の使用例を書く(例外クラスは除く。L119)。
+- コードの書き方(2026-12-02。`_tools/check_mlib_code.py`):
+  - `__repr__` のクラス名は `type(self).__name__` で書く(L120。直書きを直す)。
+  - mlib の関数・メソッドへ True・False を位置で渡さない(`_edit_context("x", fast=False)`。L121)。`worldSpace`(`ws`)・`state` は位置でよい。
+  - 呼び出しのキーワード引数は、呼ぶ先の署名の順に並べる(L122)。`isinstance` の型は組み込みの型を決まった順に先へ並べる(`(int, float)`・`(list, tuple)`。L123)。
+  - 数値・bool の入力の検査は補助関数で書く(L124): `util._require_number`(実数。bool は除く)・`util._finite`(有限な実数を float に)・`decorator._require_bool`。
+  - 使われていない非公開の関数・クラス・定数を残さない(L125)。本体に `TODO`・`FIXME` のコメントを残さない(L126)。
 - `fast`/`safe`/`get` 等で返却・副作用が変わる場合は条件ごとに書く。fast を持たない書き込みは「fast引数は持たない」と理由を書く。
 - 固定文:
   - `fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。`

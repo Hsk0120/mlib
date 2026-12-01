@@ -60,6 +60,11 @@ class ScalarGraph:
       直接行う(Undoなし。途中で失敗しても元に戻さない)。
     - containerを持ち主にした場合、Container.createNodeにはfastが無い。そのため、fast=Trueは
       何も変更する前にNotImplementedErrorにする。
+
+    Examples:
+        >>> graph = mlib.ScalarGraph(createNode=mlib.createNode)
+        >>> total = graph.sum("armLength", "upperArm_jnt.translateX", "lowerArm_jnt.translateX")
+        >>> ratio = graph.multiply("armStretch", total, 10.0, operation=2)
     """
 
     # __init__で設定する所有先と生成関数。

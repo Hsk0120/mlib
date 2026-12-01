@@ -102,6 +102,11 @@ class Selection:
     - トポロジーやUVセットを変えた後は、同じ要素を指し続けるとは限らない。
     - Mayaの選択へ戻すには :meth:`select` を使う。削除された対象の扱いはmissingで選ぶ。
     - maya.cmdsへ直接渡すとき、コンパウンドアトリビュートとマルチアトリビュートのPlugは文字列にする必要がある。
+
+    Examples:
+        >>> selection = mlib.Selection.capture()
+        >>> joints = selection.getNodes(type="joint")
+        >>> selection.select()
     """
     def __init__(self, items=...) -> None:
         """指定した対象を持つ選択を作る。

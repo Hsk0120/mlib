@@ -7,7 +7,7 @@ import maya.cmds as cmds
 from ..core import geometryEdit
 from ..core.shapeBuild import finish_shape, require_name, resolve_parent
 from ..decorator import _pick_alias, _require_bool, nativeUnits, preservedSelection, undoTransaction
-from ..util import _UNSET
+from ..util import _UNSET, _require_number
 from typing import Iterable, Sequence
 from mlib.nodes.node import Node
 from mlib.nodes.nurbsCurve import NurbsCurve

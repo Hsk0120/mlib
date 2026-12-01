@@ -50,7 +50,7 @@ def createShadingEngine(shader=None, *, name=_UNSET, n=_UNSET):
         # 作ってから見つからないと分かって空のセットを残さないよう、先にシェーダーを解決する。
         source = Plug._resolve_input(shader) if isinstance(shader, Plug) or (isinstance(shader, str) and "." in shader) else Node._resolve_input(shader)
     # setsの1回だけのとき(shaderもnameも無いとき)は、チャンクを開かない。
-    with _edit_context("mlibCreateShadingEngine", False, single=source is None and not name):
+    with _edit_context("mlibCreateShadingEngine", fast=False, single=source is None and not name):
         created = cmds.sets(**flags)
         if name:
             # setsのnameフラグはRedo時に名前空間を失うため、renameに任せる。

@@ -164,6 +164,12 @@ class Component(Object):
     - 番号を複数持つ要素(``cv[u][v]``・``pt[s][t][u]``・``vtxFace[v][f]``)は、具体的なクラスが ``index_size`` を2以上にし、
       ``_element_count``・``_multi_indices``・``_flat_indices`` を定義する。持っている :attr:`index` は、要素を一列に並べたときの
       通し番号になり、``==``・ハッシュ・:attr:`Components.indices` もこの通し番号を使う。複数の番号は :meth:`getMultiIndex` で取得する。
+
+    Examples:
+        >>> import mlib
+        >>> vertex = mlib.getNode("pCubeShape1").getVertices([3])[0]
+        >>> vertex.index
+        >>> vertex.getName(full=True)
     """
     shape_type: Optional[str] = ...
     component_type: Optional[str] = ...
@@ -230,19 +236,17 @@ class Component(Object):
         ...
     @property
     def shape(self) -> Shape:
-        """このコンポーネントを持つシェイプを返す。
+        """Shape: このコンポーネントを持つシェイプ。
 
-        Returns:
-            Shape: 作ったときに渡したのと同じオブジェクト。コピーは作らず、まだ有効かも調べ直さない。
+        作ったときに渡したのと同じオブジェクト。コピーは作らず、まだ有効かも調べ直さない。
         """
         ...
     @property
     def index(self) -> int:
-        """Mayaでのコンポーネントの番号を返す。
+        """int: Mayaでのコンポーネントの番号。
 
-        Returns:
-            int: 0から始まる番号。今のトポロジーで範囲の中にあるかは調べ直さない。
-                カーブのCVはOpenMayaの番号で、周期カーブの末尾ではcmdsで使う番号と違うことがある。
+        0から始まる番号。今のトポロジーで範囲の中にあるかは調べ直さない。
+        カーブのCVはOpenMayaの番号で、周期カーブの末尾ではcmdsで使う番号と違うことがある。
         """
         ...
     def getName(self, *, full: bool = ..., removeNamespace: bool = ...) -> str:
@@ -453,6 +457,13 @@ class Components:
       ``del``・``+=`` も使える。足せるのは同じシェイプ・同じ種類のコンポーネントで、すでにある要素は足さない。
       形状は変えず、この集まりが持つ番号の並びだけを変える。
       ``==`` を定義しているので、listと同じくハッシュ値を持たない(dictのキーやsetの要素にできない)。
+
+    Examples:
+        >>> import mlib
+        >>> shape = mlib.getNode("pCubeShape1")
+        >>> vertices = shape.getVertices([0, 1, 2])
+        >>> vertices.append(shape.getVertices([5])[0])
+        >>> vertices.getNames(compact=True)
     """
     def __iter__(self) -> Iterator[Component]: ...
     @overload
@@ -598,19 +609,17 @@ class Components:
         ...
     @property
     def shape(self) -> Shape:
-        """この集まりを持つシェイプを返す。
+        """Shape: この集まりを持つシェイプ。
 
-        Returns:
-            Shape: 作ったときに渡したのと同じオブジェクト。コピーは作らず、まだ有効かも調べ直さない。
+        作ったときに渡したのと同じオブジェクト。コピーは作らず、まだ有効かも調べ直さない。
         """
         ...
     @property
     def indices(self) -> tuple[int, ...]:
-        """持っているMayaでの番号を、変更できないtupleで返す。
+        """tuple[int, ...]: 持っているMayaでの番号(変更できないtuple)。
 
-        Returns:
-            tuple[int, ...]: 初めて出てきた順に並び、重なりを除いた番号。持っているtupleそのものを返し、
-                コピーは作らない。今の範囲の中にあるかも調べ直さない。カーブのCVはOpenMayaの番号で持つ。
+        初めて出てきた順に並び、重なりを除いた番号。持っているtupleそのものを返し、
+        コピーは作らない。今の範囲の中にあるかも調べ直さない。カーブのCVはOpenMayaの番号で持つ。
         """
         ...
     def sort(self, *, key: Callable[[Component], object] | None = ..., reverse: bool = ...) -> None:
@@ -634,7 +643,9 @@ class Components:
         """
         ...
     def append(self, value: Component) -> None:
-        """後ろへコンポーネントを1つ足す。すでに持っている要素なら何もしない。
+        """後ろへコンポーネントを1つ足す。
+
+        すでに持っている要素なら何もしない。
 
         Args:
             value (Component): 同じシェイプ・同じ種類のコンポーネント。
@@ -647,8 +658,9 @@ class Components:
         """
         ...
     def extend(self, values: Components | Iterable[Component]) -> None:
-        """後ろへコンポーネントの並びを足す。すでに持っている要素は足さない。
+        """後ろへコンポーネントの並びを足す。
 
+        すでに持っている要素は足さない。
         すべての値を確かめてから足すので、例外が起きたときは何も変わらない。
 
         Args:
@@ -662,7 +674,9 @@ class Components:
         """
         ...
     def insert(self, index: int, value: Component) -> None:
-        """位置へコンポーネントを1つ入れる。すでに持っている要素なら何もしない。
+        """位置へコンポーネントを1つ入れる。
+
+        すでに持っている要素なら何もしない。
 
         Args:
             index (int): この集まりの中での位置(Pythonのlistと同じ)。
@@ -676,7 +690,9 @@ class Components:
         """
         ...
     def remove(self, value: Component) -> None:
-        """コンポーネントを1つ取り除く。形状は変えない。
+        """コンポーネントを1つ取り除く。
+
+        形状は変えない。
 
         Args:
             value (Component): 取り除くコンポーネント。
@@ -689,7 +705,9 @@ class Components:
         """
         ...
     def pop(self, index: int = ...) -> Component:
-        """位置の要素を取り除いて返す。形状は変えない。
+        """位置の要素を取り除いて返す。
+
+        形状は変えない。
 
         Args:
             index (int): この集まりの中での位置。既定は最後の要素。
@@ -719,7 +737,9 @@ class Components:
         """
         ...
     def count(self, value: Component) -> int:
-        """コンポーネントを持っている数を返す。同じ要素は1つしか持たないので、0か1になる。
+        """コンポーネントを持っている数を返す。
+
+        同じ要素は1つしか持たないので、0か1になる。
 
         Args:
             value (Component): 数えるコンポーネント。
@@ -729,7 +749,9 @@ class Components:
         """
         ...
     def clear(self) -> None:
-        """要素をすべて取り除く。形状は変えない。
+        """要素をすべて取り除く。
+
+        形状は変えない。
 
         Returns:
             None: 値を返さない。

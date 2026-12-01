@@ -94,7 +94,7 @@ def extra_children(name, flags, numeric, count, *, deferred, child_names, child_
         raise ValueError("子の名前の数が型と合っていません")
     limits = {key: flags[key] for key in ("minValue", "maxValue", "softMinValue", "softMaxValue") if key in flags}
     for value in [*limits.values(), deferred]:
-        if isinstance(value, (tuple, list)) and len(value) != count:
+        if isinstance(value, (list, tuple)) and len(value) != count:
             raise ValueError("子の値の数が型と合っていません")
     children = []
     for index, child_name in enumerate(names):
@@ -102,9 +102,9 @@ def extra_children(name, flags, numeric, count, *, deferred, child_names, child_
         if shorts:
             child_flags["shortName"] = shorts[index]
         for key, value in limits.items():
-            child_flags[key] = value[index] if isinstance(value, (tuple, list)) else value
+            child_flags[key] = value[index] if isinstance(value, (list, tuple)) else value
         if deferred is not None:
-            child_flags["defaultValue"] = deferred[index] if isinstance(deferred, (tuple, list)) else deferred
+            child_flags["defaultValue"] = deferred[index] if isinstance(deferred, (list, tuple)) else deferred
         children.append((child_name, sub_type or (numeric.group(1) if numeric else "double"), child_flags))
     return children
 

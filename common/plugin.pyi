@@ -14,6 +14,11 @@ class Plugin(_VersionedItem):
     """名前で指すMayaのプラグイン(.mll/.py/.so)。作るときには、存在するかを確かめない。
 
     名前は、拡張子を除いたプラグインファイル名(``"matrixNodes"`` など)で指定する。
+
+    Examples:
+        >>> plugin = mlib.Plugin("matrixNodes")
+        >>> plugin.load(skipExisting=True)
+        >>> plugin.isLoaded()
     """
     def __eq__(self, other: object) -> bool | types.NotImplementedType:
         """プラグイン名で、同じプラグインか判定する。

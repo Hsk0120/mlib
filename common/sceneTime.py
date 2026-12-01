@@ -1,14 +1,13 @@
 """シーンの現在時刻と、再生範囲・アニメーション範囲を扱う。"""
 
 import contextlib
-import math
 
 import maya.cmds as cmds
 import maya.mel as mel
 
 from ..core.attributeType import _from_seconds, _to_seconds
 from ..decorator import _require_bool
-from ..util import _required_time_unit
+from ..util import _finite, _required_time_unit
 from .environment import Environment
 
 
@@ -26,12 +25,7 @@ def _finite_time(value, name):
         TypeError: 数値でない場合。
         ValueError: 有限でない場合。
     """
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise TypeError(f"{name}は数値で指定してください: {type(value).__name__}")
-    value = float(value)
-    if not math.isfinite(value):
-        raise ValueError(f"{name}は有限な数値で指定してください")
-    return value
+    return _finite(value, name)
 
 
 def _to_ui(value, unit):
@@ -150,6 +144,13 @@ class Time:
             for frame in range(int(start), int(end) + 1):
                 Time.setCurrent(frame)
                 ...  # 各フレームの値を読む
+
+    Examples:
+        >>> import mlib
+        >>> start, end = mlib.Time.getRange()
+        >>> with mlib.Time.preserved():
+        ...     mlib.Time.setCurrent(end)
+        >>> mlib.Time.getCurrent(timeUnit="sec")
     """
 
     def __new__(cls, *args, **kwargs):
@@ -165,7 +166,7 @@ class Time:
         """現在時刻を取得する。
 
         Args:
-            timeUnit (str): 戻り値の単位。``"frame"`` (現在のUI時間単位)または ``"sec"``。既定は ``"frame"``。
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): 戻り値の単位。``"frame"`` (現在のUI時間単位)または ``"sec"``。既定は ``"frame"``。
 
         Returns:
             float: 現在時刻。
@@ -184,7 +185,7 @@ class Time:
 
         Args:
             value (float): 新しい時刻。
-            timeUnit (str): valueの単位。``"frame"`` または ``"sec"``。既定は ``"frame"``。
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): valueの単位。``"frame"`` または ``"sec"``。既定は ``"frame"``。
             update (bool): Trueなら、変えた時刻でシーンを評価し直す。直後に値を読める。既定はTrue。
 
         Returns:
@@ -195,8 +196,7 @@ class Time:
             ValueError: valueが有限でない、またはtimeUnitが未対応の単位名の場合。
         """
         unit = _required_time_unit(timeUnit)
-        if not isinstance(update, bool):
-            raise TypeError("updateはboolで指定してください")
+        _require_bool(update, "update")
         cmds.currentTime(_to_ui(_finite_time(value, "value"), unit), update=update)
 
     @staticmethod
@@ -215,7 +215,7 @@ class Time:
             animation (bool): Trueなら、アニメーション範囲(レンジスライダーの両端。
                 ``animationStartTime``・``animationEndTime``)を返す。既定はFalse。
             selected (bool): Trueなら、タイムスライダーで選んだ範囲を返す。既定はFalse。
-            timeUnit (str): 戻り値の単位。``"frame"`` (現在のUI時間単位)または ``"sec"``。既定は ``"frame"``。
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): 戻り値の単位。``"frame"`` (現在のUI時間単位)または ``"sec"``。既定は ``"frame"``。
 
         Returns:
             tuple[float, float] | None: (開始, 終了)。``selected=True`` では、範囲を選んでいない場合、
@@ -255,7 +255,7 @@ class Time:
             start (float): 開始。
             end (float): 終了。startより大きい値(同じ値にすると、Mayaが範囲を1フレーム広げるため)。
             animation (bool): Trueなら、アニメーション範囲(レンジスライダーの両端)を変える。既定はFalse。
-            timeUnit (str): start・endの単位。``"frame"`` または ``"sec"``。既定は ``"frame"``。
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): start・endの単位。``"frame"`` または ``"sec"``。既定は ``"frame"``。
 
         Returns:
             None: 値を返さない。

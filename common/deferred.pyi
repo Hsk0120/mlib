@@ -6,7 +6,12 @@ from typing import Callable
 
 
 class Deferred:
-    """maya.utilsの遅延実行を、共通の入口にまとめる。"""
+    """maya.utilsの遅延実行を、共通の入口にまとめる。
+
+    Examples:
+        >>> import mlib
+        >>> mlib.Deferred.call(mlib.select, "pCube1")
+    """
     @staticmethod
     def call(callback: Callable, *args: object, **kwargs: object) -> None:
         """Pythonの関数の呼び出しを、maya.utils.executeDeferredへ渡す。

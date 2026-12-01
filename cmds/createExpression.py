@@ -24,8 +24,8 @@ def createExpression(string, *, name=_UNSET, n=_UNSET, alwaysEvaluate=_UNSET, ae
         n (str | None): nameの短縮名。nameと同時には指定できない。
         alwaysEvaluate (bool | None): Trueなら、入力が変わらなくても毎回評価する。既定はMayaに任せる(True)。
         ae (bool): alwaysEvaluateの短縮名。alwaysEvaluateと同時には指定できない。
-        unitConversion (str | None): 単位の換算。``"all"``・``"none"``・``"angularOnly"`` のどれか。既定はMayaに任せる(``"all"``)。
-        uc (str): unitConversionの短縮名。unitConversionと同時には指定できない。
+        unitConversion (Literal["all", "none", "angularOnly"] | None): 単位の換算。既定はMayaに任せる(``"all"``)。
+        uc (Literal["all", "none", "angularOnly"]): unitConversionの短縮名。unitConversionと同時には指定できない。
 
     Returns:
         Node: 作ったexpressionノード。
@@ -59,7 +59,7 @@ def createExpression(string, *, name=_UNSET, n=_UNSET, alwaysEvaluate=_UNSET, ae
             raise ValueError(f"unitConversionは{'・'.join(_UNIT_CONVERSIONS)}のどれかで指定してください: {conversion}")
         flags["unitConversion"] = conversion
     # 名前を付けるときは作成と改名の2回になるので、1回のUndoにまとめる。
-    with _edit_context("mlibCreateExpression", False, single=not name):
+    with _edit_context("mlibCreateExpression", fast=False, single=not name):
         try:
             created = cmds.expression(**flags)
         except RuntimeError as exc:

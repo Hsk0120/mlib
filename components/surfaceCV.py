@@ -39,6 +39,12 @@ class SurfaceCV(PointComponent):
       cmdsへ渡す名前では、末尾で重なっているCVを、先頭側の同じCVの番号に直す。
       座標を書き込むと、重なっているCVも同じ位置になる。
     - 座標の取得・書き込み・反転は :class:`~mlib.components.pointComponent.PointComponent` と同じ。
+
+    Examples:
+        >>> import mlib
+        >>> cv = mlib.getNode("nurbsPlaneShape1").getCVs([(1, 2)])[0]
+        >>> cv.getMultiIndex()
+        >>> cv.setPosition(0.5, axis="y", relative=True)
     """
 
     shape_type = "nurbsSurface"
@@ -109,6 +115,12 @@ class SurfaceCVs(PointComponents):
 
     CVを1つずつ取り出したり、座標をまとめて扱ったりする。
     番号の指定には、通し番号と ``(u, v)`` を混ぜて使える。名前は範囲にまとめない。
+
+    Examples:
+        >>> import mlib
+        >>> cvs = mlib.getNode("nurbsPlaneShape1").getCVs([0, (1, 1), (2, 3)])
+        >>> cvs.getPosition(worldSpace=True)
+        >>> cvs.setPosition((0.0, 1.0, 0.0), relative=True)
     """
 
     component_class = SurfaceCV

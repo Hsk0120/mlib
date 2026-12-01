@@ -13,6 +13,12 @@ class ScriptJobs:
     """複数のscriptJobを、使う側(所有者)ごとにまとめて管理するクラス。
 
     オブジェクトが破棄されても、監視は自動では解除されない。
+
+    Examples:
+        >>> import mlib
+        >>> jobs = mlib.ScriptJobs()
+        >>> jobs.add("selection", event="SelectionChanged", callback=lambda: print("changed"))
+        >>> jobs.stop()
     """
     def __init__(self) -> None:
         """空の監視グループを作る。
@@ -45,13 +51,16 @@ class ScriptJobs:
             bool: 監視が1つ以上あり、そのすべてが登録されたままならTrue。
         """
         ...
-    def stop(self):
+    def stop(self) -> None:
         """このグループの監視をすべて解除する。
 
         解除できた監視だけをグループから取り除く。
         解除中に例外が出ても、警告を出して残りの監視の解除を続ける。
         解除できなかった監視はグループに残るので、あとでstop()を呼び直せる。
         ほかのグループの監視は解除しない。
+
+        Returns:
+            None: 値を返さない。
 
         Raises:
             RuntimeError: 1つ以上の監視を解除できなかった場合。最初の原因の例外を__cause__に持つ。

@@ -2,7 +2,12 @@
 
 
 class Deferred:
-    """maya.utilsの遅延実行を、共通の入口にまとめる。"""
+    """maya.utilsの遅延実行を、共通の入口にまとめる。
+
+    Examples:
+        >>> import mlib
+        >>> mlib.Deferred.call(mlib.select, "pCube1")
+    """
 
     @staticmethod
     def call(callback, *args, **kwargs):

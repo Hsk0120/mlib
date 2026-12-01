@@ -21,6 +21,13 @@ class Container(Node):
 
     :class:`~mlib.nodes.dagContainer.DagContainer` は同じ名前のメソッドを持ち、このクラスのメソッドを呼ぶ
     (クラスの親は1つにする決まりのため、DagContainerはTransformだけを親にする)。
+
+    Examples:
+        >>> import mlib
+        >>> container = mlib.createContainer(name="arm_graph")
+        >>> node = container.createNode("multiplyDivide", name="arm_mdv")
+        >>> container.publishAndBind("scale", node.getPlug("input1X"))
+        >>> container.getMembers()
     """
 
     def getExternalConnections(self):
@@ -87,8 +94,9 @@ class Container(Node):
             cmds.container(self._full_name(), edit=True, addNode=names)
 
     def removeMembers(self, *members, all=False, force=False):
-        """ノードをメンバーから外す。``all=True`` なら、直接入っているメンバーをすべて外す。
+        """ノードをメンバーから外す。
 
+        ``all=True`` なら、直接入っているメンバーをすべて外す。
         変える前に、指定したノードがすべてメンバーかを確かめる。メンバーでないノードがあれば、
         force=Trueでもエラーにする。ノードそのものは削除しない。
         containerが入れ子になっている場合、外したノードはふつう親のcontainerのメンバーになる。

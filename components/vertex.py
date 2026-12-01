@@ -10,7 +10,14 @@ from .uv import UVs
 
 
 class Vertex(PointComponent):
-    """メッシュの頂点1つを表すクラス。番号は0から始まる。"""
+    """メッシュの頂点1つを表すクラス。番号は0から始まる。
+
+    Examples:
+        >>> import mlib
+        >>> vertex = mlib.Vertex(mlib.getNode("pSphereShape1"), 0)
+        >>> vertex.getPosition(worldSpace=True)
+        >>> vertex.getConnected(componentType="edge")
+    """
 
     shape_type = "mesh"
     component_type = "vtx"
@@ -55,7 +62,7 @@ class Vertex(PointComponent):
         - ``"face"``: この頂点に触れている面(``MItMeshVertex.getConnectedFaces``。:meth:`getFaces` と同じ)。
 
         Args:
-            componentType (str): 取得する種類。``"vertex"``・``"edge"``・``"face"``。既定は ``"vertex"``。
+            componentType (Literal["vertex", "edge", "face"]): 取得する種類。既定は ``"vertex"``。
 
         Returns:
             Vertices | Edges | Faces: ``componentType`` に合う集まり。番号の小さい順に並び、重なりは無い。
@@ -223,6 +230,12 @@ class Vertices(PointComponents):
     """同じメッシュにある頂点の集まりを表すクラス。
 
     座標の取得、一部の取り出し、ミラーができる。
+
+    Examples:
+        >>> import mlib
+        >>> vertices = mlib.getNode("pSphereShape1").getVertices([0, 1, 2])
+        >>> vertices.grow()
+        >>> vertices.getFaces()
     """
 
     component_class = Vertex

@@ -31,7 +31,7 @@ def createContainer(members: Node | str | Iterable[Node | str] | None = ..., *, 
     Args:
         members (Node | str | Iterable[Node | str] | None): 作ったあとに所属させるノード。Noneと空の並びは空のまま。既定はNone。
             同じ並びに名前とNodeは混ぜられない。
-        name (str | None): 付けたい名前。ほかのノードと重なる場合は、Mayaが重ならない名前に変える。
+        name (str | None): 付けたい名前(``"arm_graph"`` のような任意の文字列)。ほかのノードと重なる場合は、Mayaが重ならない名前に変える。
             Noneなら ``"container"``(``dag=True`` では ``"dagContainer"``)。既定はNone。
         n (str | None): nameの短縮名。nameと同時には指定できない。
         dag (bool): TrueならDAGコンテナを作る。既定はFalse。

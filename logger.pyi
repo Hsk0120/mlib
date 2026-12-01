@@ -83,9 +83,19 @@ def _install_exception_formatter() -> bool:
 
 
 class MayaHandler(logging.Handler):
-    """詳しいログをScript Editorへ、警告以上の本文をビューポートへ出すハンドラー。"""
+    """詳しいログをScript Editorへ、警告以上の本文をビューポートへ出すハンドラー。
+
+    Examples:
+        >>> import logging
+        >>> from mlib.logger import MayaHandler
+        >>> log = logging.getLogger("myTool")
+        >>> log.handlers.append(MayaHandler())
+        >>> log.warning("ウェイトが0の頂点があります")
+    """
     def emit(self, record: logging.LogRecord) -> None:
-        """ログをScript Editorへ出す。必要ならビューポートにも出す。
+        """ログをScript Editorへ出す。
+
+        必要ならビューポートにも出す。
 
         - Script Editorには、標準のloggingのFormatter・exc_info・stack_infoを使って出す。
         - WARNING以上では、例外のトレースを含まない本文をビューポートにも表示する。

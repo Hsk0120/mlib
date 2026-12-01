@@ -24,6 +24,12 @@ class CompoundPlug(Plug):
     子は、定義順に0から数えた番号か、ロング名・ショート名で取得する。
     この番号はMultiPlugの論理番号とは別のもの。get()は子の値を定義順に並べたtupleを返す。
     maya.cmdsへは ``str(plug)`` で渡す。mlib.selectにはそのまま渡せる。
+
+    Examples:
+        >>> plug = mlib.getPlug("pCube1.translate")
+        >>> plug.set((1.0, 2.0, 3.0))
+        >>> plug.get()
+        >>> plug.getChildren()
     """
 
     _child_readers = None  #: 子の値を直接読む関数の列。初回の内部単位get()で子の定義から選ぶ。
@@ -106,9 +112,9 @@ class CompoundPlug(Plug):
         各子のgetが返す形のまま入れる。
 
         Args:
-            unit (str | None): 角度の子の数値の単位。None(既定)は度、``"rad"`` はラジアン。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"] | None): 角度の子の数値の単位。None(既定)は度、``"rad"`` はラジアン。
                 :meth:`Plug.get` と同じ名前を受け付ける。uiUnits=Trueとは同時に指定できない。
-            timeUnit (str | None): 時間の子の数値の単位。None(既定)は現在のUIの時間単位でのフレーム、
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"] | None): 時間の子の数値の単位。None(既定)は現在のUIの時間単位でのフレーム、
                 ``"sec"`` は秒。:meth:`Plug.get` と同じ名前を受け付ける。uiUnits=Trueとは同時に指定できない。
             uiUnits (bool): 各子のgetへ渡す。TrueならUIの単位。
                 既定はFalseで、角度は度、距離はcm、時間はフレームになる。

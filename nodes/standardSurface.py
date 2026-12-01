@@ -12,4 +12,12 @@ _SurfaceBase = PaintableShadingDependNode if "paintableShadingDependNode" in _in
 
 # 型検査では両方の候補に共通する基底として扱う。
 class StandardSurface(ShadingDependNode if TYPE_CHECKING else _SurfaceBase):
-    """Mayaの継承型に対応するStandardSurface。値と接続はPlugで操作する。"""
+    """Mayaの継承型に対応するStandardSurface。値と接続はPlugで操作する。
+
+    Examples:
+        >>> import mlib
+        >>> shader = mlib.createNode("standardSurface", name="skin_mtl")
+        >>> shader.getPlug("baseColor").set((0.8, 0.6, 0.5))
+        >>> shader.getPlug("specularRoughness").set(0.4)
+        >>> mlib.createShadingEngine(shader).assign("body_geo")
+    """

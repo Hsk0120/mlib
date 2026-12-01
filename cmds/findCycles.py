@@ -6,6 +6,7 @@ import maya.cmds as cmds
 
 from ..core.object import Object
 from ..decorator import _require_bool
+from ..util import _require_number
 
 #: cycleCheckの結果を経路ごとに分ける区切り。アトリビュートの名前には現れない文字を使う。
 _SEPARATOR = "|<mlibCycle>|"
@@ -49,8 +50,7 @@ def findCycles(targets=None, *, dag=False, timeLimit=None, firstOnly=False):
     _require_bool(firstOnly, "firstOnly")
     flags = {"list": True, "secondary": True, "dag": dag, "firstCycleOnly": firstOnly, "listSeparator": _SEPARATOR}
     if timeLimit is not None:
-        if isinstance(timeLimit, bool) or not isinstance(timeLimit, (int, float)):
-            raise TypeError(f"timeLimitは数値かNoneで指定してください: {type(timeLimit).__name__}")
+        _require_number(timeLimit, "timeLimit")
         if not math.isfinite(timeLimit) or timeLimit <= 0:
             raise ValueError(f"timeLimitは0より大きい有限な秒数で指定してください: {timeLimit}")
         flags["timeLimit"] = f"{float(timeLimit)}sec"

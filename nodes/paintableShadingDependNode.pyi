@@ -6,4 +6,11 @@ from .shadingDependNode import ShadingDependNode
 
 
 class PaintableShadingDependNode(ShadingDependNode):
-    """MayaのpaintableShadingDependNodeノードを扱うクラス。値の設定と接続はPlugで行う。"""
+    """MayaのpaintableShadingDependNodeノードを扱うクラス。値の設定と接続はPlugで行う。
+
+    Examples:
+        >>> import mlib
+        >>> shader = mlib.createNode("lambert", name="body_mtl")
+        >>> shader.isType("paintableShadingDependNode")
+        >>> shader.getPlug("color").set((0.5, 0.5, 0.5))
+    """

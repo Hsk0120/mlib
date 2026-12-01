@@ -22,7 +22,7 @@ def createPoly(kind: Literal["cylinder"], *, height: float = ..., h: float = ...
 @overload
 def createPoly(kind: Literal["plane"], *, width: float = ..., w: float = ..., height: float = ..., h: float = ..., subdivisions: Sequence[int] = ..., axis: Sequence[float] = ..., ax: Sequence[float] = ..., name: str | None = ..., n: str | None = ..., parent: Node | str | None = ..., constructionHistory: bool = ..., ch: bool = ..., createUVs: int = ..., cuv: int = ...) -> Mesh: ...
 @overload
-def createPoly(kind: str, *, width: float = ..., w: float = ..., height: float = ..., h: float = ..., depth: float = ..., d: float = ..., radius: float = ..., r: float = ..., subdivisions: Sequence[int] = ..., axis: Sequence[float] = ..., ax: Sequence[float] = ..., roundCap: bool = ..., rcp: bool = ..., name: str | None = ..., n: str | None = ..., parent: Node | str | None = ..., constructionHistory: bool = ..., ch: bool = ..., createUVs: int = ..., cuv: int = ...) -> Mesh:
+def createPoly(kind: Literal["cube", "sphere", "cylinder", "plane"], *, width: float = ..., w: float = ..., height: float = ..., h: float = ..., depth: float = ..., d: float = ..., radius: float = ..., r: float = ..., subdivisions: Sequence[int] = ..., axis: Sequence[float] = ..., ax: Sequence[float] = ..., roundCap: bool = ..., rcp: bool = ..., name: str | None = ..., n: str | None = ..., parent: Node | str | None = ..., constructionHistory: bool = ..., ch: bool = ..., createUVs: int = ..., cuv: int = ...) -> Mesh:
     """原点を中心とするポリゴンの立方体・球・円柱・平面を作り、そのシェイプを返す。
 
     作る形は ``kind`` で選ぶ。形ごとに使える引数と既定値は次のとおり。その形で使えない引数を指定するとTypeError。
@@ -45,7 +45,7 @@ def createPoly(kind: str, *, width: float = ..., w: float = ..., height: float =
     subdivisionsは複数の分割数をまとめたmlib独自の引数のため、短縮名は無い。
 
     Args:
-        kind (str): 作る形。``"cube"``・``"sphere"``・``"cylinder"``・``"plane"`` のどれか。
+        kind (Literal["cube", "sphere", "cylinder", "plane"]): 作る形。
         width (float): 幅(cm)。cube・planeだけ。
         w (float): widthの短縮名。widthと同時には指定できない。
         height (float): 高さ(cm)。cube・cylinder・planeだけ。

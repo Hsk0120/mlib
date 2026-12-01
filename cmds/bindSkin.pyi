@@ -6,7 +6,7 @@ import maya.cmds as cmds
 from ..core.object import Object
 from ..decorator import _pick_alias, undoChunk, undoTransaction
 from ..util import _UNSET
-from typing import Iterable
+from typing import Iterable, Literal
 from mlib.nodes.node import Node
 from mlib.nodes.skinCluster import SkinCluster
 import os
@@ -15,7 +15,7 @@ _DEFAULT_FLAGS: tuple
 _REJECTED_FLAGS: frozenset
 _FILE_FLAGS: tuple
 
-def bindSkin(influences: Node | str | Iterable[Node | str] | None, geometry: str | Node, *, maximumInfluences: int | None = ..., mi: int | None = ..., weightsFile: str | os.PathLike | None = ..., nameMap: dict[str, str] | None = ..., replace: Iterable[tuple[str, str]] | None = ..., namespaceMap: dict[str, str] | None = ..., method: str = ..., **kwargs: object) -> SkinCluster:
+def bindSkin(influences: Node | str | Iterable[Node | str] | None, geometry: str | Node, *, maximumInfluences: int | None = ..., mi: int | None = ..., weightsFile: str | os.PathLike | None = ..., nameMap: dict[str, str] | None = ..., replace: Iterable[tuple[str, str]] | None = ..., namespaceMap: dict[str, str] | None = ..., method: Literal["index", "position"] = ..., **kwargs: object) -> SkinCluster:
     """形状を指定したインフルエンスへバインドする。
 
     MayaのBind Skinと同じく ``cmds.skinCluster`` でバインドする。既定では、指定したjointだけを
@@ -49,8 +49,8 @@ def bindSkin(influences: Node | str | Iterable[Node | str] | None, geometry: str
         nameMap (dict[str, str] | None): ファイルのインフルエンスの名前(名前空間を除いたもの)の対応表。既定はNone。
         replace (Iterable[tuple[str, str]] | None): ファイルのインフルエンスの名前へ、順に当てる文字列の置換。既定はNone。
         namespaceMap (dict[str, str] | None): ファイルのインフルエンスの名前空間の対応。既定はNone。
-        method (str): ファイルの頂点をどう対応付けるか。``"index"`` (既定)は頂点番号、
-            ``"position"`` は最も近い位置で対応付ける。
+        method (Literal["index", "position"]): ファイルの頂点をどう対応付けるか。``"index"`` は頂点番号、
+            ``"position"`` は最も近い位置で対応付ける。既定は ``"index"``。
         **kwargs (object): ``cmds.skinCluster`` のそのほかのフラグ(``bindMethod``・``dropoffRate``・
             ``name`` など)。長い名前・短い名前のどちらでもよい。
             ``toSelectedBones``・``normalizeWeights`` を指定すると、既定値の代わりにその値を使う。

@@ -81,6 +81,12 @@ class NameMapping:
     3. ``namespaceMap``: 名前空間を入れ替える。キー ``""`` は名前空間の無いノードを表す。
 
     ``NameMapping()`` は名前を変えない。
+
+    Examples:
+        >>> from mlib.json import NameMapping
+        >>> mapping = NameMapping(replacements=[("_L_", "_R_")], namespaceMap={"chrA": "chrB"})
+        >>> mapping.convert("chrA:arm_L_jnt")
+        'chrB:arm_R_jnt'
     """
 
     def __init__(self, nameMap=None, *, replacements=None, namespaceMap=None):
@@ -106,7 +112,7 @@ class NameMapping:
         Returns:
             str: ``NameMapping(nameMap=..., replacements=..., namespaceMap=...)`` の形式。
         """
-        return f"NameMapping(nameMap={self._name_map!r}, replacements={list(self._replace)!r}, namespaceMap={self._namespace_map!r})"
+        return f"{type(self).__name__}(nameMap={self._name_map!r}, replacements={list(self._replace)!r}, namespaceMap={self._namespace_map!r})"
 
     def convert(self, name):
         """ノード名(DAGパスの1要素)を変換する。

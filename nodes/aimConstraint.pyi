@@ -8,13 +8,20 @@ from ..decorator import _edit_context, _require_bool
 from ..maths import EulerRotate
 from ..util import _angle_unit, _to_radians
 from .constraint import Constraint
-from typing import Sequence
+from typing import Literal, Sequence
 from mlib.plugs.plug import Plug
 
 
 
 class AimConstraint(Constraint):
-    """オブジェクトをターゲットの方向へ向ける、aimConstraintのクラス。"""
+    """オブジェクトをターゲットの方向へ向ける、aimConstraintのクラス。
+
+    Examples:
+        >>> import mlib
+        >>> constraint = mlib.getNode("pCube1").addConstraint(mlib.getNode("locator1"), type="aim")
+        >>> constraint.setRestRotate((0.0, 90.0, 0.0))
+        >>> constraint.getRestRotate().asDegrees()
+    """
     def getRotateConnections(self) -> list[tuple[Plug, Plug]]:
         """回転の出力から直接つながっている接続を取得する。
 
@@ -32,7 +39,7 @@ class AimConstraint(Constraint):
                 度の3つの値は ``getRestRotate().asDegrees()`` で取得する。
         """
         ...
-    def setRestRotate(self, value: Sequence[float] | EulerRotate, *, unit: str = ..., fast: bool = ..., check: bool = ...) -> None:
+    def setRestRotate(self, value: Sequence[float] | EulerRotate, *, unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] = ..., fast: bool = ..., check: bool = ...) -> None:
         """Rest Rotateだけを設定する。
 
         追従の状態や、コンストレイントされる側の回転は直接変えない。
@@ -41,7 +48,7 @@ class AimConstraint(Constraint):
             value (Sequence[float] | EulerRotate): XYZの3つの値。EulerRotateの代わりに、元になっているOpenMayaの型も
                 受け付ける。EulerRotateは自分の単位(rad)を持つので、unitに関係なく換算しない。回転順序が
                 constraintRotateOrderと違う場合は、同じ回転になる値へ直して書く。
-            unit (str): 3つの数値の角度の単位。``"deg"`` は度、``"rad"`` はラジアン。既定は ``"deg"``。
+            unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"]): 3つの数値の角度の単位。``"deg"`` は度、``"rad"`` はラジアン。既定は ``"deg"``。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 

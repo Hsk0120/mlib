@@ -1,13 +1,20 @@
 """点の並びに近い3次B-splineの制御点を求める(外部の数値計算ライブラリは使わない)。"""
 
 import math
-import numbers
+
+from ..util import _require_number
 
 
 class CurveFit:
     """3次カーブを点の並びへ当てはめる(フィットする)。
 
     ノットは等間隔で両端を固定した形(clamped knot)にし、正則化した最小二乗法で求める。
+
+    Examples:
+        >>> import mlib
+        >>> points = [(0.0, 0.0, 0.0), (1.0, 2.0, 0.0), (3.0, 2.5, 0.0), (5.0, 0.0, 0.0)]
+        >>> cvs = mlib.CurveFit.fit(points, 6)
+        >>> mlib.CurveFit.basis(6, 0.5)
     """
 
     @staticmethod
@@ -27,8 +34,7 @@ class CurveFit:
         """
         if type(count) is not int:
             raise TypeError(f"countはintで指定してください: {count}")
-        if isinstance(parameter, bool) or not isinstance(parameter, numbers.Real):
-            raise TypeError(f"parameterは数値で指定してください: {parameter}")
+        _require_number(parameter, "parameter")
         if count < 4 or not 0 <= parameter <= 1:
             raise ValueError("countは4以上、parameterは0〜1で指定してください")
         if parameter == 1:
