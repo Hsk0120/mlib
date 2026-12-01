@@ -122,7 +122,7 @@ WRITER_OPERATORS = ("__rshift__", "__lshift__", "__floordiv__")
 
 #: 網羅の番人が拾っても Undo 検査の対象にしない API と理由。
 EXCLUDED = {
-    "Node.setDgTimingEnabled": "2026-11-19承認の限定操作。通常Undo対象外。test_interop_nativeOperationsが対応条件・更新結果・Undo履歴を検証する。",
+    "Node.setGlobalDgTimingEnabled": "2026-11-19承認の限定操作。通常Undo対象外。test_interop_nativeOperationsが対応条件・更新結果・Undo履歴を検証する。",
     "Camera.setView": "2026-11-19承認の限定操作。通常Undo対象外。test_interop_nativeOperationsが対応条件・更新結果・Undo履歴を検証する。",
     "Camera.setPoint": "2026-11-19承認の限定操作。通常Undo対象外。test_interop_nativeOperationsが対応条件・更新結果・Undo履歴を検証する。",
     "Camera.copyViewFrom": "2026-11-19承認の限定操作。通常Undo対象外。test_interop_nativeOperationsが対応条件・更新結果・Undo履歴を検証する。",
@@ -131,7 +131,7 @@ EXCLUDED = {
     "SkinCluster.setMoveJointsMode": "2026-11-19承認の限定操作。通常Undo対象外。test_interop_nativeOperationsが対応条件・更新結果・Undo履歴を検証する。",
     "Reference.setReferenceLocked": "2026-11-19承認の限定操作。通常Undo対象外。test_interop_nativeOperationsが対応条件・更新結果・Undo履歴を検証する。",
     "Reference.cleanEdits": "2026-11-19承認の限定操作。通常Undo対象外。test_interop_nativeOperationsが対応条件・更新結果・Undo履歴を検証する。",
-    "Node.setDgTimer": "診断用のDG計測の開始・停止。通常Undoの対象外で、専用テストがUndo履歴・設定の不変を検証する。",
+    "Node.setNodeDgTimingEnabled": "診断用のDG計測の開始・停止。通常Undoの対象外で、専用テストがUndo履歴・設定の不変を検証する。",
     "Node.resetDgTimer": "診断用のDG計測結果の消去。通常Undoの対象外で、専用テストがUndo履歴・設定の不変を検証する。",
     "DagContainer.addMembers": "Containerの同名メソッドを呼ぶだけ(クラスの親は1つにする決まりのため、DagContainerはTransformだけを親にする)。Undoは Container のケースで確かめる。",
     "DagContainer.removeMembers": "Containerの同名メソッドを呼ぶだけ(クラスの親は1つにする決まりのため、DagContainerはTransformだけを親にする)。Undoは Container のケースで確かめる。",
@@ -200,7 +200,7 @@ EXCLUDED = {
     "Callbacks.addTimeChangeCallback": "MMessage のコールバックの登録。シーンを変更せず Maya の Undo 対象外。",
     "Callbacks.addAttributeChangedCallback": "MMessage のコールバックの登録。シーンを変更せず Maya の Undo 対象外。",
     "Callbacks.remove": "MMessage のコールバックの解除。シーンを変更せず Maya の Undo 対象外。",
-    "Plugin.removeUnknown": "未知のプラグインの要求の削除。unknownPlugin は Maya の Undo 対象外。",
+    "Plugin.removeUnknownPluginRecords": "未知のプラグインの要求の削除。unknownPlugin は Maya の Undo 対象外。",
 }
 
 

@@ -2,7 +2,7 @@
 
 対象: ``a >> b``(connectTo、接続先を返す)・``a << b``(connect、自身を返す)・``a // b``(disconnect、接続先を返す)、
 通常のUndo経路のみ(1回のUndoで戻る)、不正入力の例外型、``getConnections`` の ``pcls`` 廃止と戻り値のクラス、
-``Plug`` から ``getNextAvailable`` が無くなったこと(マルチアトリビュートは :class:`mlib.plugs.MultiPlug`)。
+``Plug`` から ``getNextAvailableElement`` が無くなったこと(マルチアトリビュートは :class:`mlib.plugs.MultiPlug`)。
 期待値は maya.cmds の接続照会で独立に求める。
 """
 
@@ -257,28 +257,28 @@ class GetConnectionsSpecTest(_ConnectionSpecCase):
 
 
 class NextAvailableLocationSpecTest(_ConnectionSpecCase):
-    """getNextAvailableはMultiPlugだけが持つ。"""
+    """getNextAvailableElementはMultiPlugだけが持つ。"""
 
     def test_plug_has_no_get_next_available(self):
-        """非マルチアトリビュートのPlugにはgetNextAvailableが無い(AttributeError)。マルチアトリビュート全体のMultiPlugにはある。"""
+        """非マルチアトリビュートのPlugにはgetNextAvailableElementが無い(AttributeError)。マルチアトリビュート全体のMultiPlugにはある。"""
         tx = self.a.getPlug("tx")
-        self.assertFalse(hasattr(tx, "getNextAvailable"))
+        self.assertFalse(hasattr(tx, "getNextAvailableElement"))
         with self.assertRaises(AttributeError):
-            tx.getNextAvailable()
-        self.assertFalse(hasattr(self.a.getPlug("t"), "getNextAvailable"))
-        self.assertNotIn("getNextAvailable", plugs.Plug.__dict__)
-        self.assertIn("getNextAvailable", plugs.MultiPlug.__dict__)
+            tx.getNextAvailableElement()
+        self.assertFalse(hasattr(self.a.getPlug("t"), "getNextAvailableElement"))
+        self.assertNotIn("getNextAvailableElement", plugs.Plug.__dict__)
+        self.assertIn("getNextAvailableElement", plugs.MultiPlug.__dict__)
         net = self.make("network")
         cmds.addAttr(net.getName(full=True), longName="vals", attributeType="double", multi=True)
         values = net.getPlug("vals")
         self.assertIsInstance(values, plugs.MultiPlug)
-        self.assertEqual(values.getNextAvailable().getIndex(), 0)
+        self.assertEqual(values.getNextAvailableElement().getIndex(), 0)
         element = values[0]
-        self.assertFalse(hasattr(element, "getNextAvailable"))
+        self.assertFalse(hasattr(element, "getNextAvailableElement"))
         # Plug(node, mplug) でマルチアトリビュートを包んだ場合も MultiPlug になり、同じ入口を持つ。
         wrapped = plugs.Plug(net, values.mplug())
         self.assertIsInstance(wrapped, plugs.MultiPlug)
-        self.assertEqual(wrapped.getNextAvailable(unusedIndexOnly=True).getIndex(), 0)
+        self.assertEqual(wrapped.getNextAvailableElement(unusedIndexOnly=True).getIndex(), 0)
         self.assertIsInstance(values.mplug(), om2.MPlug)
 
 

@@ -148,7 +148,7 @@ class Double3Plug(CompoundPlug):
             TypeError: OpenMayaの数学値をUI数値として指定した場合。
         """
         ...
-    def _set_components(self, value: Iterable[float] | om2.MEulerRotation | om2.MQuaternion) -> tuple[float, float, float]:
+    def _prepare_components(self, value: Iterable[float] | om2.MEulerRotation | om2.MQuaternion) -> tuple[float, float, float]:
         """3成分の値を確かめる。rotateでは回転順序をノードに揃える。
 
         シーンへは書き込まない。角度の数値は、呼び出し元でradへ換算済みのものを受け取る。

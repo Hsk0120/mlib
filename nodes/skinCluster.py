@@ -128,7 +128,7 @@ class SkinCluster(GeometryFilter):
         self._skin_fn = oma2.MFnSkinCluster(self.mnode())
 
     @property
-    def _mesh_path(self):
+    def _geometry_path(self):
         """先頭のジオメトリのMDagPath。最初に使ったときに取得して覚える。
 
         Returns:
@@ -144,7 +144,7 @@ class SkinCluster(GeometryFilter):
         return self._mesh_dag
 
     @property
-    def _mesh(self):
+    def _geometry_name(self):
         """先頭のジオメトリの名前(フルパス)。最初に使ったときに取得して覚える。
 
         Returns:
@@ -154,7 +154,7 @@ class SkinCluster(GeometryFilter):
             IndexError: ジオメトリが無い場合。
         """
         if self._mesh_name is None:
-            _ = self._mesh_path  # 名前とパスを一緒に取得して覚える。
+            _ = self._geometry_path  # 名前とパスを一緒に取得して覚える。
         return self._mesh_name
 
     def mfn(self):
@@ -259,8 +259,8 @@ class SkinCluster(GeometryFilter):
                     raise TypeError("UVセット名はstrで指定してください")
                 if not uv_set:
                     raise ValueError("UVセット名は空でない文字列で指定してください")
-            self._require_copy_uv_set(self._mesh_path, uv_sets[0])
-        destination = self._copy_destination(target, uv_set=None if uv_sets is None else uv_sets[1])
+            self._require_copy_uv_set(self._geometry_path, uv_sets[0])
+        destination = self._get_or_bind_copy_destination(target, uv_set=None if uv_sets is None else uv_sets[1])
         destination._raise_if_layers()
         if destination.getUuid() == self.getUuid():
             raise ValueError("コピー元とコピー先は別のskinClusterで指定してください")
@@ -657,9 +657,9 @@ class SkinCluster(GeometryFilter):
             self._geometry_view(geometryIndex).smoothWeights(threshold=threshold, iterations=iterations, vertices=vertices, obeyMaxInfluences=obeyMaxInfluences)
             return
         self._require_valid("ウェイトのスムーズ")
-        if not self._mesh_path.hasFn(om2.MFn.kMesh):
+        if not self._geometry_path.hasFn(om2.MFn.kMesh):
             raise NotImplementedError("smoothWeightsはMeshだけに対応しています")
-        vertex_indices = self._vertex_indices(vertices)
+        vertex_indices = self._requested_point_indices(vertices)
         if vertex_indices is not None and not vertex_indices:
             return
         self._require_skin_unlocked("weightList")
@@ -674,7 +674,7 @@ class SkinCluster(GeometryFilter):
                 # 何も選んでいないときは、Mayaがメッシュ全体をならす。
                 cmds.select(clear=True)
             else:
-                cmds.select(Vertices(Node._wrap_dag_path(self._mesh_path), vertex_indices).getNames(full=True, compact=True), replace=True)
+                cmds.select(Vertices(Node._wrap_dag_path(self._geometry_path), vertex_indices).getNames(full=True, compact=True), replace=True)
             cmds.skinCluster(self._full_name(), edit=True, **flags)
 
     @undoChunk("mlibSkinClusterAddInfluences")
@@ -1004,7 +1004,7 @@ class SkinCluster(GeometryFilter):
         from ..components.vertex import Vertices
 
         self._require_valid("値の取得")
-        if not self._mesh_path.hasFn(om2.MFn.kMesh):
+        if not self._geometry_path.hasFn(om2.MFn.kMesh):
             raise NotImplementedError("getInfluenceVerticesはMeshだけに対応しています")
         if isinstance(threshold, bool) or not isinstance(threshold, (int, float)):
             raise TypeError(f"thresholdは数値で指定してください: {type(threshold).__name__}")
@@ -1016,7 +1016,7 @@ class SkinCluster(GeometryFilter):
             raise ValueError(f"インフルエンスを1つ指定してください: {len(physical)}個")
         path = self._skin_fn.influenceObjects()[physical[0]]
         selection, weights = self._skin_fn.getPointsAffectedByInfluence(path)
-        mesh = self._mesh_node()
+        mesh = self._geometry_node()
         indices = set()
         position = 0
         for item in range(selection.length()):
@@ -1027,7 +1027,7 @@ class SkinCluster(GeometryFilter):
                 if dag_path.node() == mesh and weights[position] > threshold:
                     indices.add(element)
                 position += 1
-        return Vertices(Node._wrap_dag_path(self._mesh_path), sorted(indices))
+        return Vertices(Node._wrap_dag_path(self._geometry_path), sorted(indices))
 
     def setInfluencesLocked(self, influences, state=True, *, fast=False, check=False):
         """インフルエンスのウェイトのロック(lockInfluenceWeights)を設定する。
@@ -1159,7 +1159,7 @@ class SkinCluster(GeometryFilter):
             if geometryIndex is not None:
                 return self._geometry_view(geometryIndex).getWeights(component=component, nonzero=nonzero)
             _require_bool(nonzero, "nonzero")
-            index = self._single_vertex_index(component)
+            index = self._single_point_index(component)
             paths = self._skin_fn.influenceObjects()
             row = self._read_rows([index], range(len(paths)))[0]
             return {Node._wrap_dag_path(path): value for path, value in zip(paths, row) if not nonzero or value != 0.0}
@@ -1171,10 +1171,10 @@ class SkinCluster(GeometryFilter):
             return self._geometry_view(geometryIndex).getWeights(influences, components=components, rows=rows)
         _require_bool(rows, "rows")
         physical_indices = self._require_influences(influences)
-        vertex_indices = self._vertex_indices(components)
+        vertex_indices = self._requested_point_indices(components)
         if vertex_indices is None:
-            all_components, _ = self._all_vertices()
-            flat = self._skin_fn.getWeights(self._mesh_path, all_components, om2.MIntArray(physical_indices))
+            all_components, _ = self._all_points_component_and_count()
+            flat = self._skin_fn.getWeights(self._geometry_path, all_components, om2.MIntArray(physical_indices))
             if not rows:
                 return flat
             width = len(physical_indices)
@@ -1268,7 +1268,7 @@ class SkinCluster(GeometryFilter):
                     raise TypeError(f"componentを指定する形では、インフルエンスからウェイトへのマッピングを渡してください: {type(influences).__name__}")
                 if not influences:
                     raise ValueError("インフルエンスを1つ以上指定してください")
-                index = self._single_vertex_index(component)
+                index = self._single_point_index(component)
                 self.setWeights(list(influences.keys()), list(influences.values()), components=[index], normalize=normalize, fast=fast, check=check)
             return
         if isinstance(influences, Mapping):
@@ -1323,7 +1323,7 @@ class SkinCluster(GeometryFilter):
             RuntimeError: ノードが無効(削除済み)な場合。
         """
         self._require_valid("値の取得")
-        vertex_indices = self._vertex_indices(components)
+        vertex_indices = self._requested_point_indices(components)
         if vertex_indices is None:
             vertex_indices = list(self._weight_point_indices())
         if not vertex_indices:
@@ -1331,7 +1331,7 @@ class SkinCluster(GeometryFilter):
         # 照会は番号の昇順の成分で行い、指定順へ並べ直す。
         ordered = sorted(vertex_indices)
         component = self._point_component(ordered)
-        values = dict(zip(ordered, self._skin_fn.getBlendWeights(self._mesh_path, component)))
+        values = dict(zip(ordered, self._skin_fn.getBlendWeights(self._geometry_path, component)))
         return [values[index] for index in vertex_indices]
 
     def setBlendWeights(self, weights, *, components=None, fast=False, check=False):
@@ -1364,7 +1364,7 @@ class SkinCluster(GeometryFilter):
         _require_bool(check, "check")
         with _edit_context("mlibSkinClusterSetBlendWeights", fast):
             self._require_valid("ブレンドウェイトの設定")
-            vertex_indices = self._vertex_indices(components)
+            vertex_indices = self._requested_point_indices(components)
             if vertex_indices is None:
                 vertex_indices = list(self._weight_point_indices())
             if isinstance(weights, (str, bytes)):
@@ -1390,7 +1390,7 @@ class SkinCluster(GeometryFilter):
             if fast:
                 pairs = sorted(zip(vertex_indices, values))
                 component = self._point_component([index for index, _ in pairs])
-                self._skin_fn.setBlendWeights(self._mesh_path, component, om2.MDoubleArray([float(value) for _, value in pairs]))
+                self._skin_fn.setBlendWeights(self._geometry_path, component, om2.MDoubleArray([float(value) for _, value in pairs]))
                 return
             name = self._full_name()
             for start, first, count in self._consecutive_runs(vertex_indices):
@@ -1440,20 +1440,20 @@ class SkinCluster(GeometryFilter):
         from ..json.nodeRef import NodeRef
 
         self._require_valid("値の取得")
-        component, count = self._all_vertices()
+        component, count = self._all_points_component_and_count()
         paths = self._skin_fn.influenceObjects()
         width = len(paths)
         # Maya 2022の周期サーフェスでは列指定なしの取得が末尾の行を欠くため、物理番号を明示する。
-        flat = list(self._skin_fn.getWeights(self._mesh_path, component, om2.MIntArray(range(width)))) if count else []
+        flat = list(self._skin_fn.getWeights(self._geometry_path, component, om2.MIntArray(range(width)))) if count else []
         indices, values = [], []
         for start in range(0, count * width, width):
             row = flat[start : start + width]
             used = [index for index, value in enumerate(row) if value != 0.0]
             indices.append(used)
             values.append([row[index] for index in used])
-        blend = list(self._skin_fn.getBlendWeights(self._mesh_path, component)) if count else []
+        blend = list(self._skin_fn.getBlendWeights(self._geometry_path, component)) if count else []
         data = {
-            "geometry": NodeRef.capture(self._mesh_path)._to_data(),
+            "geometry": NodeRef.capture(self._geometry_path)._to_data(),
             "vertexCount": count,
             "influences": [NodeRef.capture(path)._to_data() for path in paths],
             "influenceLocks": [self._influence_locked(path) for path in paths],
@@ -1468,7 +1468,7 @@ class SkinCluster(GeometryFilter):
             },
             "ngSkinLayers": self._capture_ngskin_layers(paths),
         }
-        if not self._mesh_path.hasFn(om2.MFn.kMesh):
+        if not self._geometry_path.hasFn(om2.MFn.kMesh):
             # 周期サーフェスではweightList番号が飛ぶため、行位置とは分けて保存する。
             data["pointIndices"] = self._weight_point_indices()
         return data
@@ -1646,7 +1646,7 @@ class SkinCluster(GeometryFilter):
         from .mesh import Mesh
 
         self._require_valid("補正形状の作成")
-        if not self._mesh_path.hasFn(om2.MFn.kMesh):
+        if not self._geometry_path.hasFn(om2.MFn.kMesh):
             raise NotImplementedError("invertShapeはMeshだけに対応しています")
         if name is not None and not isinstance(name, str):
             raise TypeError("nameは文字列かNoneで指定してください")
@@ -1658,14 +1658,14 @@ class SkinCluster(GeometryFilter):
         if not isinstance(target, Mesh):
             raise TypeError(f"sculptedはメッシュで指定してください: {Object._input_name(sculpted)}")
         sculpted_points = om2.MFnMesh(target.mpath()).getPoints(om2.MSpace.kObject)
-        count = om2.MFnMesh(self._mesh_path).numVertices
+        count = om2.MFnMesh(self._geometry_path).numVertices
         if len(sculpted_points) != count:
             raise ValueError(f"sculptedの頂点数は{len(sculpted_points)}です。{count}が必要です")
         points = self._inverted_points(sculpted_points)
         if name is None:
             name = f"{target.getParent().getName().split('|')[-1]}_inverted"
         with undoChunk("mlibSkinClusterInvertShape"):
-            transform = om2.MFnDagNode(self._mesh_path.transform()).fullPathName()
+            transform = om2.MFnDagNode(self._geometry_path.transform()).fullPathName()
             # 名前空間の付いた名前で複製すると、Redoで今の名前空間に作り直されるため、複製してから名前を変える。
             duplicate = cmds.duplicate(transform, returnRootsOnly=True)[0]
             duplicate = cmds.rename(cmds.ls(duplicate, long=True)[0], name)
@@ -1708,19 +1708,19 @@ class SkinCluster(GeometryFilter):
         """
         self._raise_if_layers()
         self._require_valid("ウェイトの再配分")
-        if not self._mesh_path.hasFn(om2.MFn.kMesh):
+        if not self._geometry_path.hasFn(om2.MFn.kMesh):
             raise NotImplementedError("redistributeWeightsはMeshだけに対応しています")
         with undoChunk("mlibSkinClusterRedistributeWeights"):
             if not isinstance(curve, str):
                 raise TypeError(f"curveはstrで指定してください: {type(curve).__name__}")
             if curve not in easing.CURVES:
                 raise ValueError(f"対応していないイージングの曲線です: {curve}")
-            num_vertices = om2.MFnMesh(self._mesh_path).numVertices
+            num_vertices = om2.MFnMesh(self._geometry_path).numVertices
             # 循環参照の回避: componentsはnodesを参照するため、使う時点で読み込む。
             from ..components.vertex import Vertex, Vertices
 
             if isinstance(vertices, Vertices):
-                if vertices.shape.mnode() != self._mesh_node():
+                if vertices.shape.mnode() != self._geometry_node():
                     raise ValueError("頂点はこのskinClusterの最初のメッシュのものを指定してください")
                 vertices = vertices.indices
             elif isinstance(vertices, Vertex):
@@ -1729,7 +1729,7 @@ class SkinCluster(GeometryFilter):
             for item in vertices:
                 vertex = item
                 if isinstance(item, Vertex):
-                    if item.shape.mnode() != self._mesh_node():
+                    if item.shape.mnode() != self._geometry_node():
                         raise ValueError("頂点はこのskinClusterの最初のメッシュのものを指定してください")
                     vertex = item.index
                 # 既存番号入力のint変換を維持し、新しい頂点参照だけを所有者検証する。
@@ -1748,7 +1748,7 @@ class SkinCluster(GeometryFilter):
                 component_fn = om2.MFnSingleIndexedComponent()
                 component = component_fn.create(om2.MFn.kMeshVertComponent)
                 component_fn.addElement(vertex)
-                row = list(self._skin_fn.getWeights(self._mesh_path, component, all_indices))
+                row = list(self._skin_fn.getWeights(self._geometry_path, component, all_indices))
                 total = sum(row)
                 if total <= 0.0:
                     raise ValueError(f"頂点{vertex}に再配分するウェイトがありません")
@@ -1806,7 +1806,7 @@ class SkinCluster(GeometryFilter):
         with _edit_context("mlibSkinClusterTransferWeights", fast):
             _require_bool(add, "add")
             self._raise_if_layers()
-            vertex_indices = self._vertex_indices(vertices)
+            vertex_indices = self._requested_point_indices(vertices)
 
             pairs = []
             for item in sourceTargetPairs:
@@ -2127,7 +2127,7 @@ class SkinCluster(GeometryFilter):
         report = ValidationReport()
         count = len(self._weight_point_indices())
         if method == "index" and saved["vertexCount"] != count:
-            report._add_error(f"保存された頂点数({saved['vertexCount']})が{self._mesh}の頂点数({count})と合っていません。method='position'を使います")
+            report._add_error(f"保存された頂点数({saved['vertexCount']})が{self._geometry_name}の頂点数({count})と合っていません。method='position'を使います")
         if method == "index" and saved["pointIndices"] is not None and saved["pointIndices"] != self._weight_point_indices():
             report._add_error("保存したCV番号の並びが対象形状と違います。method='position'を使います")
         if method == "position" and not saved["positions"]:
@@ -2181,9 +2181,9 @@ class SkinCluster(GeometryFilter):
         if vertices:
             if fast:
                 # NURBSはsetWeightsと同じ経路で、生値をweightListの論理番号へ直接書く。
-                if self._mesh_path.hasFn(om2.MFn.kMesh):
+                if self._geometry_path.hasFn(om2.MFn.kMesh):
                     component = self._point_component(vertices)
-                    self._skin_fn.setWeights(self._mesh_path, component, om2.MIntArray(range(len(paths))), om2.MDoubleArray(values), False)
+                    self._skin_fn.setWeights(self._geometry_path, component, om2.MIntArray(range(len(paths))), om2.MDoubleArray(values), False)
                 else:
                     self._set_weight_values_fast(values, len(paths), vertices, logical)
             else:
@@ -2246,13 +2246,13 @@ class SkinCluster(GeometryFilter):
                 rows[source] = row
             row = rows[source]
             if row is None:
-                if self._mesh_path.hasFn(om2.MFn.kMesh):
-                    point_name = f"{self._mesh}.vtx[{vertex}]"
-                elif self._mesh_path.hasFn(om2.MFn.kNurbsCurve):
-                    point_name = f"{self._mesh}.cv[{vertex}]"
+                if self._geometry_path.hasFn(om2.MFn.kMesh):
+                    point_name = f"{self._geometry_name}.vtx[{vertex}]"
+                elif self._geometry_path.hasFn(om2.MFn.kNurbsCurve):
+                    point_name = f"{self._geometry_name}.cv[{vertex}]"
                 else:
-                    u, v = divmod(vertex, om2.MFnNurbsSurface(self._mesh_path).numCVsInV)
-                    point_name = f"{self._mesh}.cv[{u}][{v}]"
+                    u, v = divmod(vertex, om2.MFnNurbsSurface(self._geometry_path).numCVsInV)
+                    point_name = f"{self._geometry_name}.cv[{u}][{v}]"
                 report._add_skipped(point_name, "存在しないインフルエンスだけにウェイトがあります")
                 continue
             vertices.append(vertex)
@@ -2273,11 +2273,11 @@ class SkinCluster(GeometryFilter):
         if blend is None or not len(sources):
             return
         values = [blend[source] for source in sources]
-        component, _ = self._all_vertices()
-        if list(self._skin_fn.getBlendWeights(self._mesh_path, component)) == values:
+        component, _ = self._all_points_component_and_count()
+        if list(self._skin_fn.getBlendWeights(self._geometry_path, component)) == values:
             return
         if fast:
-            self._skin_fn.setBlendWeights(self._mesh_path, component, om2.MDoubleArray(values))
+            self._skin_fn.setBlendWeights(self._geometry_path, component, om2.MDoubleArray(values))
         else:
             self.setBlendWeights(values)
 
@@ -2320,7 +2320,7 @@ class SkinCluster(GeometryFilter):
         Returns:
             list[dict] | None: レイヤーごとの辞書。ngSkinTools2を使えない、またはレイヤーが無ければNone。
         """
-        if not self._mesh_path.hasFn(om2.MFn.kMesh):
+        if not self._geometry_path.hasFn(om2.MFn.kMesh):
             return None
         found = _layer_api(self._full_name())
         if found is None:
@@ -2369,7 +2369,7 @@ class SkinCluster(GeometryFilter):
             None: 値を返さない。
         """
         name = self._full_name()
-        if not self._mesh_path.hasFn(om2.MFn.kMesh):
+        if not self._geometry_path.hasFn(om2.MFn.kMesh):
             if saved_layers:
                 report._add_skipped(f"{self.getName()}のngSkinToolsのレイヤー", "NURBSにはレイヤーを書き込みません")
             return
@@ -2448,7 +2448,7 @@ class SkinCluster(GeometryFilter):
             om2.MPointArray: _weight_point_indicesと同じ順の位置。
         """
         try:
-            index = self._skin_fn.indexForOutputShape(self._mesh_path.node())
+            index = self._skin_fn.indexForOutputShape(self._geometry_path.node())
             fn = self._dependency_fn()
             element = fn.findPlug("input", False).elementByLogicalIndex(index)
             data = element.child(fn.attribute("inputGeometry")).asMObject()
@@ -2456,7 +2456,7 @@ class SkinCluster(GeometryFilter):
                 return self._geometry_points(data)
         except RuntimeError:
             pass
-        return self._geometry_points(self._mesh_path)
+        return self._geometry_points(self._geometry_path)
 
     def _geometry_points(self, geometry):
         """形状データの位置を、ウェイトを持つ点の順へ並べる。
@@ -2467,9 +2467,9 @@ class SkinCluster(GeometryFilter):
         Returns:
             om2.MPointArray: 独立した頂点/CVのオブジェクト空間位置。
         """
-        if self._mesh_path.hasFn(om2.MFn.kMesh):
+        if self._geometry_path.hasFn(om2.MFn.kMesh):
             points = om2.MFnMesh(geometry).getPoints(om2.MSpace.kObject)
-        elif self._mesh_path.hasFn(om2.MFn.kNurbsCurve):
+        elif self._geometry_path.hasFn(om2.MFn.kNurbsCurve):
             points = om2.MFnNurbsCurve(geometry).cvPositions(om2.MSpace.kObject)
         else:
             points = om2.MFnNurbsSurface(geometry).cvPositions(om2.MSpace.kObject)
@@ -2653,11 +2653,11 @@ class SkinCluster(GeometryFilter):
             list[tuple[float, float, float]]: 頂点番号順の補正形状の位置(cm)。
         """
         dependency = self._dependency_fn()
-        geometry_index = oma2.MFnGeometryFilter(self.mnode()).indexForOutputShape(self._mesh_path.node())
+        geometry_index = oma2.MFnGeometryFilter(self.mnode()).indexForOutputShape(self._geometry_path.node())
         input_plug = dependency.findPlug("input", False).elementByLogicalIndex(geometry_index)
         input_plug = input_plug.child(dependency.attribute("inputGeometry"))
         input_points = om2.MFnMesh(input_plug.asMObject()).getPoints()
-        original = cmds.deformableShape(self._mesh_path.fullPathName(), originalGeometry=True) or []
+        original = cmds.deformableShape(self._geometry_path.fullPathName(), originalGeometry=True) or []
         original = original[0].split(".")[0] if original and original[0] else ""
         if original:
             selection = om2.MSelectionList()
@@ -2674,8 +2674,8 @@ class SkinCluster(GeometryFilter):
         skin_matrices = [
             self._plug_matrix(bind_pre.elementByLogicalIndex(index)) * self._plug_matrix(matrices.elementByLogicalIndex(index)) for index in logical
         ]
-        components, count = self._all_vertices()
-        weights, width = self._skin_fn.getWeights(self._mesh_path, components)
+        components, count = self._all_points_component_and_count()
+        weights, width = self._skin_fn.getWeights(self._geometry_path, components)
         weights = list(weights)
         identity = om2.MMatrix()
         result = []
@@ -2784,13 +2784,13 @@ class SkinCluster(GeometryFilter):
             return f"{name}.pt[*][*][*]"
         return name
 
-    def _mesh_node(self):
+    def _geometry_node(self):
         """オブジェクトを作ったときの、先頭のジオメトリのMObjectを返す。
 
         Returns:
-            om2.MObject: _mesh_pathが指すノード。
+            om2.MObject: _geometry_pathが指すノード。
         """
-        path = self._mesh_path
+        path = self._geometry_path
         return path.node()
 
     def _geometry_dag_path(self, name):
@@ -2811,7 +2811,7 @@ class SkinCluster(GeometryFilter):
     def _geometry_view(self, geometry_index):
         """指定した番号の形状を対象にした、このskinClusterの写しを返す。
 
-        ウェイトの処理は ``_mesh_path`` の形状を対象にするため、それだけを差し替えた写しで処理する。
+        ウェイトの処理は ``_geometry_path`` の形状を対象にするため、それだけを差し替えた写しで処理する。
         Mayaのskinクラスタは、変形するすべての形状で ``weightList`` を共有するので、
         差し替えるのは頂点の数・番号の確かめと、OpenMayaへ渡す形状だけでよい。
 
@@ -2819,7 +2819,7 @@ class SkinCluster(GeometryFilter):
             geometry_index (int): 対象の形状の論理番号。
 
         Returns:
-            SkinCluster: 先頭の形状なら自身、それ以外は ``_mesh_path`` を差し替えた写し。
+            SkinCluster: 先頭の形状なら自身、それ以外は ``_geometry_path`` を差し替えた写し。
 
         Raises:
             TypeError: geometry_indexがintでない場合。
@@ -2829,7 +2829,7 @@ class SkinCluster(GeometryFilter):
         fn = oma2.MFnGeometryFilter(self.mnode())
         self._require_geometry_index(fn, geometry_index)
         path = fn.getPathAtIndex(geometry_index)
-        if path.node() == self._mesh_path.node():
+        if path.node() == self._geometry_path.node():
             return self
         # Node.__new__は名前から型を選び直すため通さず、同じ状態を持つ写しを作る。
         view = object.__new__(type(self))
@@ -2852,7 +2852,7 @@ class SkinCluster(GeometryFilter):
             raise IndexError("このskinClusterに出力ジオメトリがありません")
         return om2.MFnDagNode(geometries[0]).fullPathName()
 
-    def _influence_index(self, joint):
+    def _physical_influence_index(self, joint):
         """登録されているインフルエンスの名前・UUIDと比べて、物理的な番号を取得する。
 
         Args:
@@ -2862,9 +2862,9 @@ class SkinCluster(GeometryFilter):
             int | None: influenceObjects()のリストの中の位置。UUIDかpartialの名前が一致する候補のうち、
                 最初のものの物理的な番号を返し、weights[]の論理番号は返さない。登録されていなければNone。
         """
-        return self._influence_indices((joint,), self._skin_fn.influenceObjects())[0]
+        return self._physical_influence_indices((joint,), self._skin_fn.influenceObjects())[0]
 
-    def _all_vertices(self):
+    def _all_points_component_and_count(self):
         """先頭の形状の独立した頂点/CVのcomponentと、点の数を作る。
 
         Returns:
@@ -2882,7 +2882,7 @@ class SkinCluster(GeometryFilter):
         Raises:
             NotImplementedError: Mesh・NURBS以外の場合。
         """
-        path = self._mesh_path
+        path = self._geometry_path
         if path.hasFn(om2.MFn.kMesh):
             return list(range(om2.MFnMesh(path).numVertices))
         if path.hasFn(om2.MFn.kNurbsCurve):
@@ -2905,13 +2905,13 @@ class SkinCluster(GeometryFilter):
         Returns:
             om2.MObject: 頂点またはCVのコンポーネント。
         """
-        if self._mesh_path.hasFn(om2.MFn.kNurbsSurface):
-            count_v = om2.MFnNurbsSurface(self._mesh_path).numCVsInV
+        if self._geometry_path.hasFn(om2.MFn.kNurbsSurface):
+            count_v = om2.MFnNurbsSurface(self._geometry_path).numCVsInV
             fn = om2.MFnDoubleIndexedComponent()
             component = fn.create(om2.MFn.kSurfaceCVComponent)
             fn.addElements([divmod(index, count_v) for index in indices])
             return component
-        kind = om2.MFn.kMeshVertComponent if self._mesh_path.hasFn(om2.MFn.kMesh) else om2.MFn.kCurveCVComponent
+        kind = om2.MFn.kMeshVertComponent if self._geometry_path.hasFn(om2.MFn.kMesh) else om2.MFn.kCurveCVComponent
         fn = om2.MFnSingleIndexedComponent()
         component = fn.create(kind)
         fn.addElements(list(indices))
@@ -2931,15 +2931,15 @@ class SkinCluster(GeometryFilter):
         from ..components.cv import CV, CVs
         from ..components.surfaceCV import SurfaceCV, SurfaceCVs
 
-        surface = self._mesh_path.hasFn(om2.MFn.kNurbsSurface)
+        surface = self._geometry_path.hasFn(om2.MFn.kNurbsSurface)
         if surface:
-            fn = om2.MFnNurbsSurface(self._mesh_path)
+            fn = om2.MFnNurbsSurface(self._geometry_path)
             count_u, count_v = fn.numCVsInU, fn.numCVsInV
             independent_u = count_u - fn.degreeInU if fn.formInU == om2.MFnNurbsSurface.kPeriodic else count_u
             independent_v = count_v - fn.degreeInV if fn.formInV == om2.MFnNurbsSurface.kPeriodic else count_v
             expected = (SurfaceCV, SurfaceCVs)
         else:
-            fn = om2.MFnNurbsCurve(self._mesh_path)
+            fn = om2.MFnNurbsCurve(self._geometry_path)
             count_u, count_v = fn.numCVs, 1
             independent_u = count_u - fn.degree if fn.form == om2.MFnNurbsCurve.kPeriodic else count_u
             independent_v = 1
@@ -2949,7 +2949,7 @@ class SkinCluster(GeometryFilter):
         def collect(value):
             """指定順にCV番号をresultへ集める。"""
             if isinstance(value, expected):
-                if value.shape.mnode() != self._mesh_path.node():
+                if value.shape.mnode() != self._geometry_path.node():
                     raise ValueError("CVはこのskinClusterの対象の形状(既定は先頭の形状)から指定してください")
                 result.extend(value.indices if isinstance(value, Components) else [value.index])
             elif isinstance(value, (Component, Components)):
@@ -2968,7 +2968,7 @@ class SkinCluster(GeometryFilter):
                         raise TypeError("対象形状のCV名を指定してください")
                     if path.node().hasFn(om2.MFn.kTransform):
                         path.extendToShape()
-                    if path.node() != self._mesh_path.node():
+                    if path.node() != self._geometry_path.node():
                         raise ValueError("CVはこのskinClusterの対象の形状(既定は先頭の形状)から指定してください")
                     component_fn = om2.MFnDoubleIndexedComponent(component) if surface else om2.MFnSingleIndexedComponent(component)
                     if component_fn.isComplete:
@@ -3028,7 +3028,7 @@ class SkinCluster(GeometryFilter):
                 raise TypeError(f"インフルエンスを指定してください: コンポーネントかアトリビュートの名前'{name}'が渡されました。{hint}")
         physical_indices: List[int] = []
         seen = set()
-        for name, index in zip(names, self._influence_indices(names, self._skin_fn.influenceObjects())):
+        for name, index in zip(names, self._physical_influence_indices(names, self._skin_fn.influenceObjects())):
             if index is None:
                 raise ValueError(f"'{name}'は{self.getName()}のインフルエンスではありません")
             if index in seen:
@@ -3037,7 +3037,7 @@ class SkinCluster(GeometryFilter):
             physical_indices.append(index)
         return physical_indices
 
-    def _vertex_indices(self, vertices):
+    def _requested_point_indices(self, vertices):
         """頂点の指定を、先頭のMeshの頂点番号のリストへ変える。シーンは変えない。
 
         Args:
@@ -3054,14 +3054,14 @@ class SkinCluster(GeometryFilter):
         """
         if vertices is None:
             return None
-        if self._mesh_path.hasFn(om2.MFn.kNurbsCurve) or self._mesh_path.hasFn(om2.MFn.kNurbsSurface):
+        if self._geometry_path.hasFn(om2.MFn.kNurbsCurve) or self._geometry_path.hasFn(om2.MFn.kNurbsSurface):
             return self._cv_indices(vertices)
         # componentsはnodesを読み込むため、循環importを避けて使う時点で読み込む。
         from ..components.component import Component, Components
         from ..components.vertex import Vertex, Vertices
 
-        mesh = self._mesh_node()
-        num_vertices = om2.MFnMesh(self._mesh_path).numVertices
+        mesh = self._geometry_node()
+        num_vertices = om2.MFnMesh(self._geometry_path).numVertices
         result = []
 
         def collect(value):
@@ -3134,7 +3134,7 @@ class SkinCluster(GeometryFilter):
             indices.extend(range(num_vertices) if component_fn.isComplete else component_fn.getElements())
         return indices
 
-    def _single_vertex_index(self, vertex):
+    def _single_point_index(self, vertex):
         """1頂点の指定を頂点番号へ変換する。
 
         Args:
@@ -3150,7 +3150,7 @@ class SkinCluster(GeometryFilter):
         """
         if vertex is None:
             raise TypeError("頂点を指定してください(Noneは指定できません)")
-        indices = self._vertex_indices(vertex)
+        indices = self._requested_point_indices(vertex)
         # vertexがNoneでなければ頂点番号のlistが返る。
         assert indices is not None
         if len(indices) != 1:
@@ -3174,7 +3174,7 @@ class SkinCluster(GeometryFilter):
             return [[] for _ in vertex_indices]
         ordered = sorted(vertex_indices)
         component = self._point_component(ordered)
-        flat = list(self._skin_fn.getWeights(self._mesh_path, component, om2.MIntArray(physical_indices)))
+        flat = list(self._skin_fn.getWeights(self._geometry_path, component, om2.MIntArray(physical_indices)))
         width = len(physical_indices)
         position = {vertex: i for i, vertex in enumerate(ordered)}
         return [flat[position[vertex] * width : (position[vertex] + 1) * width] for vertex in vertex_indices]
@@ -3274,7 +3274,7 @@ class SkinCluster(GeometryFilter):
         columns = list(physical_indices) + [i for i in others if i in changed]
         return [row[i] for row in results for i in columns], columns
 
-    def _copy_destination(self, target, uv_set=None):
+    def _get_or_bind_copy_destination(self, target, uv_set=None):
         """copyWeightsToの転送先のSkinClusterを決める。すでにあるものを使うか、新しくバインドする。
 
         Args:
@@ -3292,7 +3292,7 @@ class SkinCluster(GeometryFilter):
         node = target if isinstance(target, Node) else Node(target)
         if isinstance(node, SkinCluster):
             if uv_set is not None:
-                self._require_copy_uv_set(node._mesh_path, uv_set)
+                self._require_copy_uv_set(node._geometry_path, uv_set)
             return node
         description = f"{node.getType()} '{node.getName()}'"
         if not isinstance(node, DagNode) or node.isType("joint"):
@@ -3302,7 +3302,7 @@ class SkinCluster(GeometryFilter):
             raise ValueError(f"ジオメトリが複数のskinClusterで変形されています: {description}")
         if skins:
             if uv_set is not None:
-                self._require_copy_uv_set(skins[0]._mesh_path, uv_set)
+                self._require_copy_uv_set(skins[0]._geometry_path, uv_set)
             return skins[0]
         if not self._has_geometry(node.mpath()):
             raise TypeError(f"copyWeightsToにはskinClusterかジオメトリを指定してください: シェイプのない{description}")
@@ -3415,7 +3415,7 @@ class SkinCluster(GeometryFilter):
         Args:
             joints (Iterable): 指定順のinfluence参照。
             weights (Iterable): 頂点順のV*K値、またはbroadcast時の共通K値。
-            vertices (object): :meth:`_vertex_indices` が受け付ける頂点指定。Noneは全頂点。
+            vertices (object): :meth:`_requested_point_indices` が受け付ける頂点指定。Noneは全頂点。
             broadcast (bool): TrueならK個の値を全対象頂点へ適用する。
 
         Returns:
@@ -3429,7 +3429,7 @@ class SkinCluster(GeometryFilter):
         if isinstance(weights, (str, bytes)):
             raise TypeError("weightsは数値の並びで指定してください(文字列は指定できません)")
         values = [float(value) for value in weights]
-        vertex_indices = self._vertex_indices(vertices)
+        vertex_indices = self._requested_point_indices(vertices)
         if vertex_indices is None:
             vertex_indices = self._weight_point_indices()
         count, width = len(vertex_indices), len(physical_indices)
@@ -3501,7 +3501,7 @@ class SkinCluster(GeometryFilter):
             return
         skin_fn = self._skin_fn
         physical = {skin_fn.indexForInfluenceObject(path): index for index, path in enumerate(skin_fn.influenceObjects())}
-        mesh_path = self._mesh_path
+        mesh_path = self._geometry_path
         if (
             mesh_path is not None
             and mesh_path.hasFn(om2.MFn.kMesh)
@@ -3657,7 +3657,7 @@ class SkinCluster(GeometryFilter):
             runs.append((column, index, 1))
         return runs
 
-    def _influence_indices(self, requested_influences, available_influences):
+    def _physical_influence_indices(self, requested_influences, available_influences):
         """インフルエンスの名前を物理的な番号へ変える。
 
         1回の操作の中では、UUIDと名前の検索表を作り直さずに使い回す。
@@ -3697,7 +3697,7 @@ class SkinCluster(GeometryFilter):
         """先頭のMeshの頂点の行をchangeで変え、値が変わった頂点・列だけを書き込む。
 
         Args:
-            vertices: 対象の頂点の指定(:meth:`_vertex_indices` と同じ)。Noneならすべての頂点。
+            vertices: 対象の頂点の指定(:meth:`_requested_point_indices` と同じ)。Noneならすべての頂点。
             change (Callable): ``change(row, vertex, free, locked)`` が新しい行を返す。Noneなら変えない。
                 freeはロックしていない物理番号のlist、lockedはロックした物理番号のset。
             fast (bool): TrueならUndoなしのOpenMaya更新。
@@ -3706,7 +3706,7 @@ class SkinCluster(GeometryFilter):
         Returns:
             None: 値を返さない。
         """
-        vertex_indices = self._vertex_indices(vertices)
+        vertex_indices = self._requested_point_indices(vertices)
         if vertex_indices is None:
             vertex_indices = self._weight_point_indices()
         paths = self._skin_fn.influenceObjects()
@@ -3880,7 +3880,7 @@ class SkinCluster(GeometryFilter):
         if repair:
             if target is not None:
                 # 既存の祖先移送は先頭mesh専用。未対応形状の拒否を修復より前に行う。
-                om2.MFnMesh(self._mesh_path)
+                om2.MFnMesh(self._geometry_path)
             self._weight_cleanup_plan(check_layers=False)
         return source, target
 
@@ -3938,7 +3938,7 @@ class SkinCluster(GeometryFilter):
                 {logical[source]: logical[target] for source, target in moves.items()},
                 [logical[source] for source, target in follow.items() if target is None],
                 [logical[index] for index in range(len(paths)) if index not in follow],
-                self._all_vertices()[1],
+                self._all_points_component_and_count()[1],
                 fast=fast,
             )
             if moves and not layered:
@@ -3987,7 +3987,7 @@ class SkinCluster(GeometryFilter):
         """
         if snapshot is None:
             columns = sorted(set(moves).union(moves.values()))
-            values = list(self._skin_fn.getWeights(self._mesh_path, self._all_vertices()[0], om2.MIntArray(columns)))
+            values = list(self._skin_fn.getWeights(self._geometry_path, self._all_points_component_and_count()[0], om2.MIntArray(columns)))
         else:
             columns, values = snapshot
         width = len(columns)
@@ -4075,8 +4075,8 @@ class SkinCluster(GeometryFilter):
         """
         sources = {self._require_influences(source._full_name())[0] for source, _ in pairs}
         columns = sorted(sources.union(self._require_influences(target)[0] for _, target in pairs))
-        component, _count = self._all_vertices()
-        values = list(self._skin_fn.getWeights(self._mesh_path, component, om2.MIntArray(columns)))
+        component, _count = self._all_points_component_and_count()
+        values = list(self._skin_fn.getWeights(self._geometry_path, component, om2.MIntArray(columns)))
         # 非有限値は総和へ伝わるため、全要素を個別に調べず総和と最小値で判定する。
         if not math.isfinite(sum(values)) or (values and min(values) < 0):
             raise ValueError("ウェイトは0以上の有限な数値で指定してください")

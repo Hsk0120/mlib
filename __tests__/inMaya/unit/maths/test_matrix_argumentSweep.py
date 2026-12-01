@@ -405,7 +405,7 @@ METHODS = (
         writes=False,
     ),
     Method(
-        "hasNonUniformScale",
+        "hasNonUniformScaleOrShear",
         _matrix,
         values={"tolerance": (0.0, 1e-10, 1.9, 2.1, 1000.0)},
         replace=("tolerance",),

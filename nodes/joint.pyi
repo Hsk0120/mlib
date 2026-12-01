@@ -1287,8 +1287,8 @@ class Joints(Nodes[Joint]):
     def getDgTimer(self, metric: int | None = ..., *, kind: str = ..., timerType: int = ...) -> list[float | list[tuple[str, float]] | int]:
         """各要素の :meth:`~mlib.nodes.node.Node.getDgTimer` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def setDgTimer(self, state: bool = ...) -> list[None]:
-        """各要素の :meth:`~mlib.nodes.node.Node.setDgTimer` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
+    def setNodeDgTimingEnabled(self, state: bool = ...) -> list[None]:
+        """各要素の :meth:`~mlib.nodes.node.Node.setNodeDgTimingEnabled` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def resetDgTimer(self) -> list[None]:
         """各要素の :meth:`~mlib.nodes.node.Node.resetDgTimer` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""

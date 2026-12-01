@@ -225,7 +225,7 @@ class ObjectSet(Node):
         """
         ...
     @staticmethod
-    def _member_names(members: om2.MSelectionList) -> list[Node | Plug | Components]:
+    def _resolve_members(members: om2.MSelectionList) -> list[Node | Plug | Components]:
         """選択リストを :meth:`getMembers` と同じ形のリストへ変換する。
 
         Args:

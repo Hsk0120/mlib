@@ -3,7 +3,7 @@
 対象: ``getType()`` がMayaの型名を返すこと(旧 ``getDataType`` の契約)、
 ``getRange(soft=, uiUnits=)``・``getDefault(uiUnits=)``、``getEnumNames(value=, name=, current=)``、
 ``getAlias()``・``getMulti()``・``getIndex()``、``setLocked``・``setFlags(locked=, children=)``(``lock``/``unlock`` は無い)、
-廃止した名前(``getDataType``・``getPlugName``・``lock``・``getEnumFieldName``・``getNextAvailable`` 等)が
+廃止した名前(``getDataType``・``getPlugName``・``lock``・``getEnumFieldName``・``getNextAvailableElement`` 等)が
 無いこと。期待値は maya.cmds / OpenMaya で独立に求める。
 """
 
@@ -129,7 +129,7 @@ class RemovedNamesSpecTest(_ValueSpecCase):
         """旧名はAttributeError。クラス辞書にも無い。"""
         tx = self.node.getPlug("tx")
         values = self.add("vals", attributeType="double", multi=True)
-        for name in ("getDataType", "getPlugName", "getEnumFieldName", "getNextAvailable", "getNextAvailableIndex"):
+        for name in ("getDataType", "getPlugName", "getEnumFieldName", "getNextAvailableElement", "getNextAvailableIndex"):
             with self.subTest(name=name):
                 self.assertFalse(hasattr(tx, name))
                 self.assertFalse(hasattr(plugs.Plug, name))
@@ -139,8 +139,8 @@ class RemovedNamesSpecTest(_ValueSpecCase):
             with self.subTest(array=name):
                 self.assertFalse(hasattr(values, name))
                 self.assertFalse(hasattr(plugs.MultiPlug, name))
-        self.assertTrue(hasattr(values, "getNextAvailable"))
-        self.assertTrue(hasattr(plugs.MultiPlug, "getNextAvailable"))
+        self.assertTrue(hasattr(values, "getNextAvailableElement"))
+        self.assertTrue(hasattr(plugs.MultiPlug, "getNextAvailableElement"))
         self.assertIs(plugs.Plug.setLocked, plugs.Plug.__dict__["setLocked"])
 
     def test_removed_keyword_arguments(self):

@@ -1,9 +1,9 @@
-"""MultiPlug.getNextAvailable(start, *, checkLocked, checkChildren, vacant=False) の約束を固定する。
+"""MultiPlug.getNextAvailableElement(startIndex, *, checkLocked, checkChildren, unusedIndexOnly=False) の約束を固定する。
 
 戻り値は常に要素のPlugで、番号は ``getIndex()`` で取る(``asPlug`` 引数は無い)。
 
-3 つの探索規則(``getNextAvailable()`` = 最後の接続要素の次から入力・ロック・子の入力を避ける、
-``getNextAvailable(vacant=True)`` = 既存番号に無い最初の番号、``appendMessage`` = 最大番号+1)の違いと、
+3 つの探索規則(``getNextAvailableElement()`` = 最後の接続要素の次から入力・ロック・子の入力を避ける、
+``getNextAvailableElement(unusedIndexOnly=True)`` = 既存番号に無い最初の番号、``appendMessage`` = 最大番号+1)の違いと、
 ``connect(nextAvailable=True)``(0 から探す)との差、フラグの組合せ、不正入力の例外型、
 旧 ``getNextAvailableIndex`` が無いことを確かめる。期待値は maya.cmds(``getAttr multiIndices``・
 ``listConnections``)で独立に求める。
@@ -65,105 +65,106 @@ class _MultiSpecCase(unittest.TestCase):
         cmds.connectAttr(self.sn + "." + src_attr, f"{self.name}.{attr}[{index}]")
 
     def assertVacant(self, index, attr="vals"):
-        """vacantの結果が「既存番号に無く、それより小さい番号はすべて既存」であることを確かめる。"""
+        """unusedIndexOnlyの結果が「既存番号に無く、それより小さい番号はすべて既存」であることを確かめる。"""
         existing = self.existing(attr)
         self.assertNotIn(index, existing)
         self.assertTrue(all(i in existing for i in range(index)))
 
 
 class DefaultSearchSpecTest(_MultiSpecCase):
-    """既定(vacant=False): 最後の接続要素の次から、入力接続・ロック・子の入力を避ける。"""
+    """既定(unusedIndexOnly=False): 最後の接続要素の次から、入力接続・ロック・子の入力を避ける。"""
 
     def test_empty_multi(self):
-        """空のマルチアトリビュートは0。vacantも0。appendMessageは0。"""
-        self.assertEqual(self.values.getNextAvailable().getIndex(), 0)
-        self.assertEqual(self.values.getNextAvailable(unusedIndexOnly=True).getIndex(), 0)
-        self.assertEqual(self.values.getNextAvailable(startIndex=5).getIndex(), 5)
-        self.assertEqual(self.values.getNextAvailable(5, unusedIndexOnly=True).getIndex(), 5)
+        """空のマルチアトリビュートは0。unusedIndexOnlyも0。appendMessageは0。"""
+        self.assertEqual(self.values.getNextAvailableElement().getIndex(), 0)
+        self.assertEqual(self.values.getNextAvailableElement(unusedIndexOnly=True).getIndex(), 0)
+        self.assertEqual(self.values.getNextAvailableElement(startIndex=5).getIndex(), 5)
+        self.assertEqual(self.values.getNextAvailableElement(5, unusedIndexOnly=True).getIndex(), 5)
         self.assertEqual(self.existing(), [])
 
     def test_values_do_not_block_default_search(self):
-        """値を持つだけの要素は既定では候補になり、vacantでは避ける。"""
+        """値を持つだけの要素は既定では候補になり、unusedIndexOnlyでは避ける。"""
         cmds.setAttr(self.name + ".vals[0]", 1.0)
         cmds.setAttr(self.name + ".vals[2]", 2.0)
         self.assertEqual(self.existing(), [0, 2])
-        self.assertEqual(self.values.getNextAvailable().getIndex(), 0)
-        self.assertEqual(self.values.getNextAvailable(startIndex=2).getIndex(), 2)
-        self.assertEqual(self.values.getNextAvailable(unusedIndexOnly=True).getIndex(), 1)
-        self.assertVacant(self.values.getNextAvailable(unusedIndexOnly=True).getIndex())
-        self.assertEqual(self.values.getNextAvailable(startIndex=2, unusedIndexOnly=True).getIndex(), 3)
-        self.assertEqual(self.values.getNextAvailable(startIndex=1, unusedIndexOnly=True).getIndex(), 1)
+        self.assertEqual(self.values.getNextAvailableElement().getIndex(), 0)
+        self.assertEqual(self.values.getNextAvailableElement(startIndex=2).getIndex(), 2)
+        self.assertEqual(self.values.getNextAvailableElement(unusedIndexOnly=True).getIndex(), 1)
+        self.assertVacant(self.values.getNextAvailableElement(unusedIndexOnly=True).getIndex())
+        self.assertEqual(self.values.getNextAvailableElement(startIndex=2, unusedIndexOnly=True).getIndex(), 3)
+        self.assertEqual(self.values.getNextAvailableElement(startIndex=1, unusedIndexOnly=True).getIndex(), 1)
 
     def test_starts_after_last_connected_and_skips_gaps(self):
         """start<0は最後の接続要素の次から。途中の空き(2〜4)は飛ばす。start指定は途中の空きも返す。"""
         self.connect("tx", 1)
         self.connect("ty", 5)
-        self.assertEqual(self.values.getNextAvailable().getIndex(), 6)
-        self.assertEqual(self.values.getNextAvailable(-1).getIndex(), 6)
-        self.assertEqual(self.values.getNextAvailable(startIndex=-7).getIndex(), 6)
-        self.assertEqual(self.values.getNextAvailable(startIndex=0).getIndex(), 0)
-        self.assertEqual(self.values.getNextAvailable(startIndex=1).getIndex(), 2)
-        self.assertEqual(self.values.getNextAvailable(startIndex=5).getIndex(), 6)
-        self.assertEqual(self.values.getNextAvailable(unusedIndexOnly=True).getIndex(), 0)
-        self.assertEqual(self.values.getNextAvailable(startIndex=1, unusedIndexOnly=True).getIndex(), 2)
+        self.assertEqual(self.values.getNextAvailableElement().getIndex(), 6)
+        self.assertEqual(self.values.getNextAvailableElement(-1).getIndex(), 6)
+        self.assertEqual(self.values.getNextAvailableElement(startIndex=-7).getIndex(), 6)
+        self.assertEqual(self.values.getNextAvailableElement(startIndex=0).getIndex(), 0)
+        self.assertEqual(self.values.getNextAvailableElement(startIndex=1).getIndex(), 2)
+        self.assertEqual(self.values.getNextAvailableElement(startIndex=5).getIndex(), 6)
+        self.assertEqual(self.values.getNextAvailableElement(unusedIndexOnly=True).getIndex(), 0)
+        self.assertEqual(self.values.getNextAvailableElement(startIndex=1, unusedIndexOnly=True).getIndex(), 2)
         self.assertEqual(self.existing(), [1, 5])
         # 接続先として実際に使える番号であることをcmdsで確かめる。
-        index = self.values.getNextAvailable().getIndex()
+        index = self.values.getNextAvailableElement().getIndex()
         cmds.connectAttr(self.sn + ".tz", f"{self.name}.vals[{index}]")
-        self.assertEqual(self.values.getNextAvailable().getIndex(), 7)
+        self.assertEqual(self.values.getNextAvailableElement().getIndex(), 7)
 
     def test_output_connections_do_not_block(self):
         """出力接続だけの要素は入力できるので候補になる。既定の開始位置はnumConnectedElementsに基づく。"""
         cmds.setAttr(self.name + ".vals[3]", 1.0)
         cmds.connectAttr(self.name + ".vals[3]", self.sn + ".tx")
-        self.assertEqual(self.values.getNextAvailable(startIndex=3).getIndex(), 3)
-        self.assertEqual(self.values.getNextAvailable().getIndex(), 4)
-        self.assertEqual(self.values.getNextAvailable(startIndex=3, unusedIndexOnly=True).getIndex(), 4)
+        self.assertEqual(self.values.getNextAvailableElement(startIndex=3).getIndex(), 3)
+        self.assertEqual(self.values.getNextAvailableElement().getIndex(), 4)
+        self.assertEqual(self.values.getNextAvailableElement(startIndex=3, unusedIndexOnly=True).getIndex(), 4)
 
     def test_check_locked(self):
-        """checkLocked=Trueはロックされた要素を避け、Falseは避けない。vacantは既存番号で判断する。"""
+        """checkLocked=Trueはロックされた要素を避け、Falseは避けない。unusedIndexOnlyは既存番号で判断する。"""
         self.connect("tx", 0)
         cmds.setAttr(self.name + ".vals[1]", lock=True)
-        self.assertEqual(self.values.getNextAvailable().getIndex(), 2)
-        self.assertEqual(self.values.getNextAvailable(checkLocked=False).getIndex(), 1)
-        self.assertEqual(self.values.getNextAvailable(startIndex=1).getIndex(), 2)
-        self.assertEqual(self.values.getNextAvailable(startIndex=1, checkLocked=False).getIndex(), 1)
-        self.assertEqual(self.values.getNextAvailable(unusedIndexOnly=True).getIndex(), len(self.existing()))
-        self.assertVacant(self.values.getNextAvailable(unusedIndexOnly=True).getIndex())
+        self.assertEqual(self.values.getNextAvailableElement().getIndex(), 2)
+        self.assertEqual(self.values.getNextAvailableElement(checkLocked=False).getIndex(), 1)
+        self.assertEqual(self.values.getNextAvailableElement(startIndex=1).getIndex(), 2)
+        self.assertEqual(self.values.getNextAvailableElement(startIndex=1, checkLocked=False).getIndex(), 1)
+        self.assertEqual(self.values.getNextAvailableElement(unusedIndexOnly=True).getIndex(), len(self.existing()))
+        self.assertVacant(self.values.getNextAvailableElement(unusedIndexOnly=True).getIndex())
         self.assertEqual(
-            self.values.getNextAvailable(unusedIndexOnly=True, checkLocked=False).getIndex(), self.values.getNextAvailable(unusedIndexOnly=True).getIndex()
+            self.values.getNextAvailableElement(unusedIndexOnly=True, checkLocked=False).getIndex(),
+            self.values.getNextAvailableElement(unusedIndexOnly=True).getIndex(),
         )
 
     def test_locked_multi(self):
-        """マルチアトリビュート全体のロックは既定でRuntimeError。checkLocked=Falseとvacant=Trueは例外にしない。"""
+        """マルチアトリビュート全体のロックは既定でRuntimeError。checkLocked=FalseとunusedIndexOnly=Trueは例外にしない。"""
         cmds.setAttr(self.name + ".vals", lock=True)
         with self.assertRaises(RuntimeError):
-            self.values.getNextAvailable()
+            self.values.getNextAvailableElement()
         with self.assertRaises(RuntimeError):
-            self.values.getNextAvailable(startIndex=3)
-        self.assertEqual(self.values.getNextAvailable(checkLocked=False).getIndex(), 0)
-        self.assertEqual(self.values.getNextAvailable(unusedIndexOnly=True).getIndex(), 0)
-        self.assertEqual(self.values.getNextAvailable(unusedIndexOnly=True, checkLocked=True).getIndex(), 0)
+            self.values.getNextAvailableElement(startIndex=3)
+        self.assertEqual(self.values.getNextAvailableElement(checkLocked=False).getIndex(), 0)
+        self.assertEqual(self.values.getNextAvailableElement(unusedIndexOnly=True).getIndex(), 0)
+        self.assertEqual(self.values.getNextAvailableElement(unusedIndexOnly=True, checkLocked=True).getIndex(), 0)
 
     def test_check_children(self):
         """checkChildren=Trueはコンパウンドアトリビュートである要素の子の入力・ロックも避け、Falseは要素自身だけを見る。"""
         pairs = self.net.getPlug("pairs")
         cmds.connectAttr(self.sn + ".tx", self.name + ".pairs[0].px")
         cmds.setAttr(self.name + ".pairs[1].py", lock=True)
-        self.assertEqual(pairs.getNextAvailable(startIndex=0).getIndex(), 2)
-        self.assertEqual(pairs.getNextAvailable(startIndex=0, checkChildren=False).getIndex(), 0)
-        self.assertEqual(pairs.getNextAvailable(startIndex=0, checkLocked=False).getIndex(), 1)
-        self.assertEqual(pairs.getNextAvailable(startIndex=0, checkLocked=False, checkChildren=False).getIndex(), 0)
-        self.assertEqual(pairs.getNextAvailable(unusedIndexOnly=True).getIndex(), len(self.existing("pairs")))
-        self.assertVacant(pairs.getNextAvailable(unusedIndexOnly=True).getIndex(), "pairs")
+        self.assertEqual(pairs.getNextAvailableElement(startIndex=0).getIndex(), 2)
+        self.assertEqual(pairs.getNextAvailableElement(startIndex=0, checkChildren=False).getIndex(), 0)
+        self.assertEqual(pairs.getNextAvailableElement(startIndex=0, checkLocked=False).getIndex(), 1)
+        self.assertEqual(pairs.getNextAvailableElement(startIndex=0, checkLocked=False, checkChildren=False).getIndex(), 0)
+        self.assertEqual(pairs.getNextAvailableElement(unusedIndexOnly=True).getIndex(), len(self.existing("pairs")))
+        self.assertVacant(pairs.getNextAvailableElement(unusedIndexOnly=True).getIndex(), "pairs")
 
     def test_returns_element_plug(self):
         """既定で番号ではなく要素Plugを返す(番号はgetIndex())。要素は作成されない。asPlug引数は無い。"""
         self.connect("tx", 0)
         for vacant in (False, True):
             with self.subTest(vacant=vacant):
-                index = self.values.getNextAvailable(unusedIndexOnly=vacant).getIndex()
-                plug = self.values.getNextAvailable(unusedIndexOnly=vacant)
+                index = self.values.getNextAvailableElement(unusedIndexOnly=vacant).getIndex()
+                plug = self.values.getNextAvailableElement(unusedIndexOnly=vacant)
                 self.assertIsInstance(plug, plugs.Plug)
                 self.assertNotIsInstance(plug, plugs.MultiPlug)
                 self.assertEqual(plug.getIndex(), index)
@@ -171,20 +172,20 @@ class DefaultSearchSpecTest(_MultiSpecCase):
                 self.assertEqual(plug.getName(full=True), f"{self.name}.vals[{index}]")
         self.assertEqual(self.existing(), [0])
         with self.assertRaises(TypeError):
-            self.values.getNextAvailable(asPlug=True)
+            self.values.getNextAvailableElement(asPlug=True)
 
 
 class ComparisonSpecTest(_MultiSpecCase):
     """appendMessage・connect(nextAvailable=True)との探索規則の対比。"""
 
     def test_append_message_uses_max_plus_one(self):
-        """appendMessageは最大番号+1(穴を再利用しない)。getNextAvailable()は最後の接続の次、vacantは0から。"""
+        """appendMessageは最大番号+1(穴を再利用しない)。getNextAvailableElement()は最後の接続の次、unusedIndexOnlyは0から。"""
         msgs = self.net.getPlug("msgs")
         other = self.make("transform")
         cmds.connectAttr(self.sn + ".message", self.name + ".msgs[4]")
-        self.assertEqual(msgs.getNextAvailable().getIndex(), 5)
-        self.assertEqual(msgs.getNextAvailable(unusedIndexOnly=True).getIndex(), 0)
-        self.assertEqual(msgs.getNextAvailable(startIndex=0).getIndex(), 0)
+        self.assertEqual(msgs.getNextAvailableElement().getIndex(), 5)
+        self.assertEqual(msgs.getNextAvailableElement(unusedIndexOnly=True).getIndex(), 0)
+        self.assertEqual(msgs.getNextAvailableElement(startIndex=0).getIndex(), 0)
         index = msgs.appendMessage(other)
         self.assertEqual(index, 5)
         self.assertEqual(cmds.listConnections(self.name + ".msgs[5]", plugs=True), [other.getName() + ".message"])
@@ -192,31 +193,31 @@ class ComparisonSpecTest(_MultiSpecCase):
         cmds.removeMultiInstance(self.name + ".msgs[4]", b=True)
         self.assertEqual(self.existing("msgs"), [5])
         self.assertEqual(msgs.appendMessage(self.src), 6)
-        self.assertEqual(msgs.getNextAvailable(startIndex=0).getIndex(), 0)
-        self.assertEqual(msgs.getNextAvailable(unusedIndexOnly=True).getIndex(), 0)
-        self.assertEqual(msgs.getNextAvailable().getIndex(), 7)
+        self.assertEqual(msgs.getNextAvailableElement(startIndex=0).getIndex(), 0)
+        self.assertEqual(msgs.getNextAvailableElement(unusedIndexOnly=True).getIndex(), 0)
+        self.assertEqual(msgs.getNextAvailableElement().getIndex(), 7)
 
     def test_connect_next_available_matches_get_next_available(self):
-        """connect(nextAvailable=True)はgetNextAvailable()と同じ要素(最後の接続の次)を選ぶ(Mayaの規則と同じ)。"""
+        """connect(nextAvailable=True)はgetNextAvailableElement()と同じ要素(最後の接続の次)を選ぶ(Mayaの規則と同じ)。"""
         self.connect("tx", 3)
-        self.assertEqual(self.values.getNextAvailable().getIndex(), 4)
+        self.assertEqual(self.values.getNextAvailableElement().getIndex(), 4)
         target = self.values.connect(self.src.getPlug("ty"), nextAvailable=True)
         self.assertEqual(target.getIndex(), 4)
-        self.assertEqual(self.values.getNextAvailable(startIndex=0).getIndex(), 0)
-        self.assertEqual(self.values.getNextAvailable().getIndex(), 5)
-        self.assertEqual(self.values.getNextAvailable(unusedIndexOnly=True).getIndex(), 0)
+        self.assertEqual(self.values.getNextAvailableElement(startIndex=0).getIndex(), 0)
+        self.assertEqual(self.values.getNextAvailableElement().getIndex(), 5)
+        self.assertEqual(self.values.getNextAvailableElement(unusedIndexOnly=True).getIndex(), 0)
 
     def test_vacant_matches_cmds_multi_indices(self):
-        """vacantの結果はcmds.getAttr(multiIndices)に無く、それより小さい番号は全て既存。"""
+        """unusedIndexOnlyの結果はcmds.getAttr(multiIndices)に無く、それより小さい番号は全て既存。"""
         for index in (0, 1, 2, 5, 8):
             cmds.setAttr(f"{self.name}.vals[{index}]", float(index))
         self.connect("tx", 3)
         self.assertEqual(self.existing(), [0, 1, 2, 3, 5, 8])
-        self.assertEqual(self.values.getNextAvailable(unusedIndexOnly=True).getIndex(), 4)
-        self.assertVacant(self.values.getNextAvailable(unusedIndexOnly=True).getIndex())
+        self.assertEqual(self.values.getNextAvailableElement(unusedIndexOnly=True).getIndex(), 4)
+        self.assertVacant(self.values.getNextAvailableElement(unusedIndexOnly=True).getIndex())
         for start, expected in ((0, 4), (4, 4), (5, 6), (8, 9), (20, 20)):
             with self.subTest(start=start):
-                self.assertEqual(self.values.getNextAvailable(startIndex=start, unusedIndexOnly=True).getIndex(), expected)
+                self.assertEqual(self.values.getNextAvailableElement(startIndex=start, unusedIndexOnly=True).getIndex(), expected)
                 self.assertNotIn(expected, self.existing())
 
 
@@ -224,55 +225,55 @@ class ArgumentSpecTest(_MultiSpecCase):
     """不正入力・上限・旧名。"""
 
     def test_type_errors(self):
-        """startはbool以外の整数、checkLocked/checkChildren/vacantはbool限定。"""
+        """startIndexはbool以外の整数、checkLocked/checkChildren/unusedIndexOnlyはbool限定。"""
         for start in (True, "0", 1.5, None):
             with self.subTest(start=repr(start)):
                 with self.assertRaises(TypeError):
-                    self.values.getNextAvailable(start)
+                    self.values.getNextAvailableElement(start)
         for flag in ("checkLocked", "checkChildren", "vacant"):
             with self.subTest(flag=flag):
                 with self.assertRaises(TypeError):
-                    self.values.getNextAvailable(**{flag: 1})
+                    self.values.getNextAvailableElement(**{flag: 1})
         with self.assertRaises(TypeError):
-            self.values.getNextAvailable(0, True, True, True)
+            self.values.getNextAvailableElement(0, True, True, True)
 
     def test_index_limit(self):
         """上限(2147483647)を超えるstartはIndexError。上限そのものは返せる。"""
         limit = 2147483647
-        self.assertEqual(self.values.getNextAvailable(startIndex=limit).getIndex(), limit)
-        self.assertEqual(self.values.getNextAvailable(startIndex=limit, unusedIndexOnly=True).getIndex(), limit)
+        self.assertEqual(self.values.getNextAvailableElement(startIndex=limit).getIndex(), limit)
+        self.assertEqual(self.values.getNextAvailableElement(startIndex=limit, unusedIndexOnly=True).getIndex(), limit)
         for vacant in (False, True):
             with self.subTest(vacant=vacant):
                 with self.assertRaises(IndexError):
-                    self.values.getNextAvailable(startIndex=limit + 1, unusedIndexOnly=vacant)
+                    self.values.getNextAvailableElement(startIndex=limit + 1, unusedIndexOnly=vacant)
         self.assertEqual(self.existing(), [])
 
     def test_invalid_plug(self):
         """削除済みのアトリビュートはRuntimeError。"""
         cmds.deleteAttr(self.name, attribute="vals")
         with self.assertRaises(RuntimeError):
-            self.values.getNextAvailable()
+            self.values.getNextAvailableElement()
         with self.assertRaises(RuntimeError):
-            self.values.getNextAvailable(unusedIndexOnly=True)
+            self.values.getNextAvailableElement(unusedIndexOnly=True)
 
     def test_old_name_is_removed(self):
-        """getNextAvailableIndexは無い。非マルチアトリビュートのPlugにgetNextAvailableは無い。"""
+        """getNextAvailableIndexは無い。非マルチアトリビュートのPlugにgetNextAvailableElementは無い。"""
         self.assertFalse(hasattr(self.values, "getNextAvailableIndex"))
         self.assertFalse(hasattr(plugs.MultiPlug, "getNextAvailableIndex"))
         with self.assertRaises(AttributeError):
             self.values.getNextAvailableIndex()
         with self.assertRaises(AttributeError):
-            self.values[0].getNextAvailable()
+            self.values[0].getNextAvailableElement()
         with self.assertRaises(AttributeError):
-            self.src.getPlug("tx").getNextAvailable()
+            self.src.getPlug("tx").getNextAvailableElement()
 
     def test_does_not_record_undo_or_create_elements(self):
         """探索は読み取りで、Undoに記録せず要素も作らない。"""
         self.connect("tx", 2)
         cmds.flushUndo()
-        self.values.getNextAvailable()
-        self.values.getNextAvailable(startIndex=10)
-        self.values.getNextAvailable(unusedIndexOnly=True)
+        self.values.getNextAvailableElement()
+        self.values.getNextAvailableElement(startIndex=10)
+        self.values.getNextAvailableElement(unusedIndexOnly=True)
         self.assertTrue(cmds.undoInfo(query=True, undoQueueEmpty=True))
         self.assertEqual(self.existing(), [2])
 

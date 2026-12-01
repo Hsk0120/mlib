@@ -158,7 +158,7 @@ def _expect_element(case, call):
 
 
 def _expect_next(case, call):
-    """vacant なら、すでにある番号に無い番号。そうでなければ、入力の接続・ロックを避けた要素。"""
+    """unusedIndexOnly なら、すでにある番号に無い番号。そうでなければ、入力の接続・ロックを避けた要素。"""
     index = call.result.getIndex()
     name = _full(call.target)
     start = call.kwargs.get("startIndex", -1)
@@ -232,7 +232,7 @@ class MultiPlugArgumentSweepTest(_SweepCase):
             expect=_expect_element,
         ),
         Method(
-            "getNextAvailable",
+            "getNextAvailableElement",
             _attr("cmp"),
             values={"startIndex": START_VALUES},
             replace=("startIndex",),

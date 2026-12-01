@@ -121,7 +121,7 @@ class SkinCluster(GeometryFilter):
         """
         ...
     @property
-    def _mesh_path(self) -> om2.MDagPath:
+    def _geometry_path(self) -> om2.MDagPath:
         """先頭のジオメトリのMDagPath。最初に使ったときに取得して覚える。
 
         Returns:
@@ -132,7 +132,7 @@ class SkinCluster(GeometryFilter):
         """
         ...
     @property
-    def _mesh(self) -> str:
+    def _geometry_name(self) -> str:
         """先頭のジオメトリの名前(フルパス)。最初に使ったときに取得して覚える。
 
         Returns:
@@ -1548,11 +1548,11 @@ class SkinCluster(GeometryFilter):
             str: ``vtx[*]``・``cv[*]``・``cv[*][*]``・``pt[*][*][*]`` のどれかを付けた名前。それ以外の型はShapeの名前。
         """
         ...
-    def _mesh_node(self) -> om2.MObject:
+    def _geometry_node(self) -> om2.MObject:
         """オブジェクトを作ったときの、先頭のジオメトリのMObjectを返す。
 
         Returns:
-            om2.MObject: _mesh_pathが指すノード。
+            om2.MObject: _geometry_pathが指すノード。
         """
         ...
     def _geometry_dag_path(self, name: str) -> om2.MDagPath:
@@ -1568,7 +1568,7 @@ class SkinCluster(GeometryFilter):
     def _geometry_view(self, geometry_index: int) -> SkinCluster:
         """指定した番号の形状を対象にした、このskinClusterの写しを返す。
 
-        ウェイトの処理は ``_mesh_path`` の形状を対象にするため、それだけを差し替えた写しで処理する。
+        ウェイトの処理は ``_geometry_path`` の形状を対象にするため、それだけを差し替えた写しで処理する。
         Mayaのskinクラスタは、変形するすべての形状で ``weightList`` を共有するので、
         差し替えるのは頂点の数・番号の確かめと、OpenMayaへ渡す形状だけでよい。
 
@@ -1576,7 +1576,7 @@ class SkinCluster(GeometryFilter):
             geometry_index (int): 対象の形状の論理番号。
 
         Returns:
-            SkinCluster: 先頭の形状なら自身、それ以外は ``_mesh_path`` を差し替えた写し。
+            SkinCluster: 先頭の形状なら自身、それ以外は ``_geometry_path`` を差し替えた写し。
 
         Raises:
             TypeError: geometry_indexがintでない場合。
@@ -1593,7 +1593,7 @@ class SkinCluster(GeometryFilter):
             IndexError: ジオメトリが無い場合。
         """
         ...
-    def _influence_index(self, joint: str) -> int | None:
+    def _physical_influence_index(self, joint: str) -> int | None:
         """登録されているインフルエンスの名前・UUIDと比べて、物理的な番号を取得する。
 
         Args:
@@ -1604,7 +1604,7 @@ class SkinCluster(GeometryFilter):
                 最初のものの物理的な番号を返し、weights[]の論理番号は返さない。登録されていなければNone。
         """
         ...
-    def _all_vertices(self) -> tuple[om2.MObject, int]:
+    def _all_points_component_and_count(self) -> tuple[om2.MObject, int]:
         """先頭の形状の独立した頂点/CVのcomponentと、点の数を作る。
 
         Returns:
@@ -1655,7 +1655,7 @@ class SkinCluster(GeometryFilter):
             ValueError: 空・未登録・重複の場合。
         """
         ...
-    def _vertex_indices(self, vertices: Vertex | Vertices | int | str | Iterable | None) -> list[int] | None:
+    def _requested_point_indices(self, vertices: Vertex | Vertices | int | str | Iterable | None) -> list[int] | None:
         """頂点の指定を、先頭のMeshの頂点番号のリストへ変える。シーンは変えない。
 
         Args:
@@ -1689,7 +1689,7 @@ class SkinCluster(GeometryFilter):
             RuntimeError: 名前を解決できない場合。
         """
         ...
-    def _single_vertex_index(self, vertex: Vertex | int | str) -> int:
+    def _single_point_index(self, vertex: Vertex | int | str) -> int:
         """1頂点の指定を頂点番号へ変換する。
 
         Args:
@@ -1769,7 +1769,7 @@ class SkinCluster(GeometryFilter):
                 指定した列の後に、値が変わった指定していない列を、物理的な順番で続ける。
         """
         ...
-    def _copy_destination(self, target: str | Node, uv_set: str | None = ...) -> SkinCluster:
+    def _get_or_bind_copy_destination(self, target: str | Node, uv_set: str | None = ...) -> SkinCluster:
         """copyWeightsToの転送先のSkinClusterを決める。すでにあるものを使うか、新しくバインドする。
 
         Args:
@@ -1850,7 +1850,7 @@ class SkinCluster(GeometryFilter):
         Args:
             joints (Iterable): 指定順のinfluence参照。
             weights (Iterable): 頂点順のV*K値、またはbroadcast時の共通K値。
-            vertices (object): :meth:`_vertex_indices` が受け付ける頂点指定。Noneは全頂点。
+            vertices (object): :meth:`_requested_point_indices` が受け付ける頂点指定。Noneは全頂点。
             broadcast (bool): TrueならK個の値を全対象頂点へ適用する。
 
         Returns:
@@ -1951,7 +1951,7 @@ class SkinCluster(GeometryFilter):
                 例えば[0, 1, 3, 2]は[(0, 0, 2), (2, 3, 1), (3, 2, 1)]。
         """
         ...
-    def _influence_indices(self, requested_influences: Iterable[str], available_influences: om2.MDagPathArray) -> list[int | None]:
+    def _physical_influence_indices(self, requested_influences: Iterable[str], available_influences: om2.MDagPathArray) -> list[int | None]:
         """インフルエンスの名前を物理的な番号へ変える。
 
         1回の操作の中では、UUIDと名前の検索表を作り直さずに使い回す。
@@ -1969,7 +1969,7 @@ class SkinCluster(GeometryFilter):
         """先頭のMeshの頂点の行をchangeで変え、値が変わった頂点・列だけを書き込む。
 
         Args:
-            vertices: 対象の頂点の指定(:meth:`_vertex_indices` と同じ)。Noneならすべての頂点。
+            vertices: 対象の頂点の指定(:meth:`_requested_point_indices` と同じ)。Noneならすべての頂点。
             change (Callable): ``change(row, vertex, free, locked)`` が新しい行を返す。Noneなら変えない。
                 freeはロックしていない物理番号のlist、lockedはロックした物理番号のset。
             fast (bool): TrueならUndoなしのOpenMaya更新。
@@ -2425,8 +2425,8 @@ class SkinClusters(Nodes[SkinCluster]):
     def getDgTimer(self, metric: int | None = ..., *, kind: str = ..., timerType: int = ...) -> list[float | list[tuple[str, float]] | int]:
         """各要素の :meth:`~mlib.nodes.node.Node.getDgTimer` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def setDgTimer(self, state: bool = ...) -> list[None]:
-        """各要素の :meth:`~mlib.nodes.node.Node.setDgTimer` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
+    def setNodeDgTimingEnabled(self, state: bool = ...) -> list[None]:
+        """各要素の :meth:`~mlib.nodes.node.Node.setNodeDgTimingEnabled` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def resetDgTimer(self) -> list[None]:
         """各要素の :meth:`~mlib.nodes.node.Node.resetDgTimer` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""

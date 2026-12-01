@@ -388,7 +388,7 @@ METHODS = (
         expect=_expect_trim_curve,
     ),
     Method(
-        "isPointInTrimmedRegion",
+        "isParamTrimmedAway",
         _make_trimmed,
         args=(0.5, 0.5),
         values={"u": (0.5, 0.05, 0.0, 1.0, 1), "v": (0.5, 0.05, 0.95, 0)},

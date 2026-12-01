@@ -512,35 +512,35 @@ class JointDisconnectInverseScaleTest(_ErrorCase):
 
 
 class MeshClosestVertexTest(_ErrorCase):
-    """Mesh.getClosestVertices(点1つ)。docstring と食い違う成分数の誤り・データの無いメッシュは扱わない。"""
+    """Mesh.getClosestVertexIndices(点1つ)。docstring と食い違う成分数の誤り・データの無いメッシュは扱わない。"""
 
     def setUp(self):
         super().setUp()
         self.mesh = mlib.getNode(cmds.listRelatives(self.cube("mesh"), shapes=True, fullPath=True)[0])
 
     def test_errors(self):
-        """getClosestVerticesは点の型やworldSpaceが不正ならTypeError、成分がNaN・無限大ならValueError。"""
-        self.assertEqual(self.mesh.getVertices(self.mesh.getClosestVertices([(0.5, 0.5, 0.5)])[0]).index, 3)
+        """getClosestVertexIndicesは点の型やworldSpaceが不正ならTypeError、成分がNaN・無限大ならValueError。"""
+        self.assertEqual(self.mesh.getVertices(self.mesh.getClosestVertexIndices([(0.5, 0.5, 0.5)])[0]).index, 3)
         for point in ("abc", object(), ("a", 0, 0)):
             with self.subTest(point=point):
                 with self.assertRaises(TypeError):
-                    self.mesh.getClosestVertices([point])
+                    self.mesh.getClosestVertexIndices([point])
         for flags in (dict(worldSpace=1), dict(ws="yes"), dict(worldSpace=True, ws=True)):
             with self.subTest(flags=flags):
                 with self.assertRaises(TypeError):
-                    self.mesh.getClosestVertices([(0, 0, 0)], **flags)
+                    self.mesh.getClosestVertexIndices([(0, 0, 0)], **flags)
         for point in ((float("nan"), 0, 0), (0, float("inf"), 0)):
             with self.subTest(point=point):
                 with self.assertRaises(ValueError):
-                    self.mesh.getClosestVertices([point])
+                    self.mesh.getClosestVertexIndices([point])
 
     def test_mesh_without_vertices(self):
-        """頂点の無いメッシュのgetClosestVerticesはValueError。"""
+        """頂点の無いメッシュのgetClosestVertexIndicesはValueError。"""
         parent = om2.MSelectionList().add(self.make("transform", "emptyMesh")).getDependNode(0)
         shape = om2.MFnMesh().create([], [], [], parent=parent)
         empty = mlib.getNode(om2.MFnDagNode(shape).fullPathName())
         with self.assertRaises(ValueError):
-            empty.getClosestVertices([(0, 0, 0)])
+            empty.getClosestVertexIndices([(0, 0, 0)])
 
 
 class _Case(NamespaceCase):

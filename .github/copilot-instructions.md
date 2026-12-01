@@ -366,7 +366,7 @@ def getFoo(self, worldSpace=_UNSET, *, ws=_UNSET):
 - 既定値の食い違いの決定(2026-11-27): 取得と設定でふつうの空間が分かれるもの・取り違えると結果が大きく違うものは、省けない引数にする
   (`Camera.getPoint`・`setPoint`・`getDirection` の `worldSpace`、`Transform.setRotateOrder` の `preserve`)。「指定なし」は `None` で書く
   (`createGroup(nodes=None)`・`createContainer(members=None)`・`Nodes(nodes=None)`・`Selection(items=None)`。空の並びも受ける)。
-  オン・オフと別の操作は別のメソッドにする(`setDgTimer(state=True)` と `resetDgTimer()`)。理由があって違うまま残す既定値は、
+  オン・オフと別の操作は別のメソッドにする(`setNodeDgTimingEnabled(state=True)` と `resetDgTimer()`)。理由があって違うまま残す既定値は、
   `_tools/check_mlib_arguments.py` の表の `defaultAllowed`・`reason` に書いてある。
 - 親子でないクラスの同じ名前の公開メソッドは引数名を揃える。対象が違って意味の無い引数は置かず、違いは `_tools/check_mlib_layout.py` の許可表に
   理由を書く: 上書きは `OVERRIDE_ALLOWED`(L090)、同じ名前の公開メソッドは `SIBLING_ALLOWED`(L094)、同じ名前の引数の型は `ARGUMENT_ALLOWED`

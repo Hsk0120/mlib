@@ -18,7 +18,7 @@ class SurfaceQueriesTest(NamespaceCase):
         fn = surface.mfn()
         self.flushUndo()
         self.assertEqual(surface.getKnots(), (list(fn.knotsInU()), list(fn.knotsInV())))
-        self.assertFalse(surface.isPointInTrimmedRegion(0.5, 0.5))
+        self.assertFalse(surface.isParamTrimmedAway(0.5, 0.5))
         for second in (False, True):
             actual = surface.getAtParam(0.5, 0.5, secondOrder=second, resultType="derivatives")
             expected = fn.getDerivativesAtParam(0.5, 0.5, secondOrder=second)
@@ -33,7 +33,7 @@ class SurfaceQueriesTest(NamespaceCase):
         with self.assertRaises(ValueError):
             surface.getRayIntersection((0, 0, 0), (0, 0, 0))
         with self.assertRaises(ValueError):
-            surface.isPointInTrimmedRegion(100, 0)
+            surface.isParamTrimmedAway(100, 0)
         with self.assertRaises(TypeError):
             surface.getAtParam(0.5, 0.5, secondOrder=1, resultType="derivatives")
 
@@ -46,8 +46,8 @@ class SurfaceQueriesTest(NamespaceCase):
         self.assertAlmostEqual(surface.mfn().area(), 36)
         self.assertTrue(surface.mfn().isPointInTrimmedRegion(0.5, 0.5))
         self.assertFalse(surface.mfn().isPointInTrimmedRegion(0.05, 0.05))
-        self.assertFalse(surface.isPointInTrimmedRegion(0.5, 0.5))
-        self.assertTrue(surface.isPointInTrimmedRegion(0.05, 0.05))
+        self.assertFalse(surface.isParamTrimmedAway(0.5, 0.5))
+        self.assertTrue(surface.isParamTrimmedAway(0.05, 0.05))
         cmds.setAttr(name + ".translate", 2, 3, 4)
         cmds.setAttr(name + ".scale", 2, 3, 4)
         expected = surface.mfn().getDerivativesAtParam(0.5, 0.5, space=om2.MSpace.kWorld, secondOrder=True)

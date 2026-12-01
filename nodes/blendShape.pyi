@@ -1103,7 +1103,7 @@ class BlendShape(GeometryFilter):
             RuntimeError: 接続中でdisconnect=Falseの場合。
         """
         ...
-    def _remove_vertices(self, path: str, remove: set[int], disconnect: bool, *, fast: bool = ..., check: bool = ...):
+    def _remove_vertex_deltas(self, path: str, remove: set[int], disconnect: bool, *, fast: bool = ..., check: bool = ...):
         """項目のデータから指定した頂点を取り除く。該当が無ければ何も変えない。
 
         Args:

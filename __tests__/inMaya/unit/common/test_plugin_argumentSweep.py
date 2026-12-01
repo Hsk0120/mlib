@@ -58,7 +58,7 @@ def _unknown(case):
     """未知のプラグインを2つ記録し、クラスメソッドを呼ぶ対象を返す。"""
     for name in FAKE:
         cmds.requires(name, "1.0")
-    return _host("Plugin", removeUnknown=Plugin.removeUnknown, ensureNodePlugin=Plugin.ensureNodePlugin)
+    return _host("Plugin", removeUnknownPluginRecords=Plugin.removeUnknownPluginRecords, ensureNodePlugin=Plugin.ensureNodePlugin)
 
 
 def _registered(case):
@@ -163,7 +163,7 @@ METHODS = (
     Method("unload", _loaded, invalid={"force": (1, "yes", None)}, expect=_expect_unload, state=_state, undoable=False),
     Method("getVersion", _loaded, invalid={"text": (1, "yes", None)}, expect=_expect_version, state=_state),
     Method(
-        "removeUnknown",
+        "removeUnknownPluginRecords",
         _unknown,
         skipCalling={"defaults": "names=None の結果は Maya の未知のプラグインの一覧の順で、シーンを作り直すと順が変わる"},
         values={"names": (None, FAKE[0], [FAKE[0]], FAKE, list(FAKE))},

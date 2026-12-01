@@ -1,7 +1,7 @@
 """マルチアトリビュート・名前・genericの仕様テスト。
 
 - 「次に使える要素」は ``cmds.connectAttr(nextAvailable=True)`` と同じ規則(``connectTo(nextAvailable=True)`` と
-  ``MultiPlug.getNextAvailable()`` の既定)。同じ初期状態をcmdsとmlibで作り、選ばれた番号を突き合わせる。
+  ``MultiPlug.getNextAvailableElement()`` の既定)。同じ初期状態をcmdsとmlibで作り、選ばれた番号を突き合わせる。
 - ``MultiPlug.getElement(i)`` は未作成の要素も参照を返す。
 - ``Plug.getName()`` は論理番号を省かない。``getAttrName()`` は無く、代わりに、アトリビュート部分
   (``getName().partition(".")[2]``)を ``getPlug`` へ戻せる。
@@ -64,7 +64,7 @@ class NextAvailableParityTest(_Case):
         raise AssertionError(f"cmds did not connect: {attr}")
 
     def test_matches_cmds(self):
-        """connectTo(nextAvailable=True)・getNextAvailable()は各初期状態でcmdsと同じ番号を選ぶ。"""
+        """connectTo(nextAvailable=True)・getNextAvailableElement()は各初期状態でcmdsと同じ番号を選ぶ。"""
         for index, (label, setup) in enumerate(self.SETUPS):
             for fast in (False, True):
                 with self.subTest(case=label, fast=fast):
@@ -74,7 +74,7 @@ class NextAvailableParityTest(_Case):
                     setup(ours, self.feeder.getName(full=True))
                     expected = self.chosen_by_cmds(reference)
                     multi = mlib.getPlug(ours)
-                    self.assertEqual(multi.getNextAvailable().getIndex(), expected)
+                    self.assertEqual(multi.getNextAvailableElement().getIndex(), expected)
                     element = self.source.getPlug("sx").connectTo(multi, nextAvailable=True, fast=fast)
                     self.assertEqual(element.getIndex(), expected)
 
@@ -98,12 +98,12 @@ class NextAvailableParityTest(_Case):
         self.assertEqual(element.getIndex(), 2)
 
     def test_vacant_is_separate_rule(self):
-        """vacant=Trueは値を持つ要素も避ける別の探索(Mayaの規則ではない)。"""
+        """unusedIndexOnly=Trueは値を持つ要素も避ける別の探索(Mayaの規則ではない)。"""
         attr = self.add_multi(self.node, "values")
         cmds.setAttr(attr + "[0]", 1)
         multi = mlib.getPlug(attr)
-        self.assertEqual(multi.getNextAvailable().getIndex(), 0)
-        self.assertEqual(multi.getNextAvailable(unusedIndexOnly=True).getIndex(), 1)
+        self.assertEqual(multi.getNextAvailableElement().getIndex(), 0)
+        self.assertEqual(multi.getNextAvailableElement(unusedIndexOnly=True).getIndex(), 1)
 
     def test_undo_once(self):
         """nextAvailableの接続は1回のUndoで戻る。fastはUndoに積まない。"""

@@ -321,22 +321,22 @@ class MatrixTest(_Case):
         self.assertEqual(tuple(m), before)
 
     def test_predicates(self):
-        """isIdentityとhasNonUniformScaleはtoleranceに従って判定し、負のtoleranceとゼロスケールはValueError、文字列のtoleranceはTypeErrorになる。"""
+        """isIdentityとhasNonUniformScaleOrShearはtoleranceに従って判定し、負のtoleranceとゼロスケールはValueError、文字列のtoleranceはTypeErrorになる。"""
         self.assertTrue(Matrix().isIdentity())
         almost = Matrix()
         almost[1, 2] = 1e-12
         self.assertTrue(almost.isIdentity())
         self.assertFalse(almost.isIdentity(tolerance=0.0))
         self.assertFalse(Matrix.compose(translate=(0, 0, 1e-6)).isIdentity())
-        self.assertFalse(Matrix.compose(rotate=(0.3, 0.2, 0.1), scale=(2, 2, 2)).hasNonUniformScale())
-        self.assertFalse(Matrix.compose(scale=(2, 2, -2)).hasNonUniformScale())
-        self.assertTrue(Matrix.compose(scale=(2, 2, 2.001)).hasNonUniformScale())
-        self.assertFalse(Matrix.compose(scale=(2, 2, 2.001)).hasNonUniformScale(tolerance=0.01))
-        self.assertTrue(Matrix.compose(shear=(0.1, 0, 0)).hasNonUniformScale())
+        self.assertFalse(Matrix.compose(rotate=(0.3, 0.2, 0.1), scale=(2, 2, 2)).hasNonUniformScaleOrShear())
+        self.assertFalse(Matrix.compose(scale=(2, 2, -2)).hasNonUniformScaleOrShear())
+        self.assertTrue(Matrix.compose(scale=(2, 2, 2.001)).hasNonUniformScaleOrShear())
+        self.assertFalse(Matrix.compose(scale=(2, 2, 2.001)).hasNonUniformScaleOrShear(tolerance=0.01))
+        self.assertTrue(Matrix.compose(shear=(0.1, 0, 0)).hasNonUniformScaleOrShear())
         for call, error in (
             (lambda: Matrix().isIdentity(-1), ValueError),
-            (lambda: Matrix().hasNonUniformScale("a"), TypeError),
-            (lambda: Matrix.compose(scale=(0, 1, 1)).hasNonUniformScale(), ValueError),
+            (lambda: Matrix().hasNonUniformScaleOrShear("a"), TypeError),
+            (lambda: Matrix.compose(scale=(0, 1, 1)).hasNonUniformScaleOrShear(), ValueError),
         ):
             with self.subTest(error=error):
                 with self.assertRaises(error):

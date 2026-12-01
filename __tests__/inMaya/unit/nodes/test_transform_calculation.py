@@ -110,7 +110,7 @@ class ExplicitFastTest(unittest.TestCase):
         normal = mlib.createNode("transform")
         plug = direct.getPlug("translate")
         cls = type(plug)
-        original = cls._set_components
+        original = cls._prepare_components
         called = []
 
         def prepare(instance, value):
@@ -121,7 +121,7 @@ class ExplicitFastTest(unittest.TestCase):
             return original(instance, value)
 
         cmds.flushUndo()
-        with patch.object(cls, "_set_components", prepare):
+        with patch.object(cls, "_prepare_components", prepare):
             plug.set((1, 2, 3), fast=True)
         self.assertEqual(called, [True])
         self.assertFalse(cmds.undoInfo(query=True, undoQueueEmpty=True))

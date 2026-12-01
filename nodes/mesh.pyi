@@ -412,11 +412,11 @@ class Mesh(_ControlPointShape):
             ValueError: axisが不正な場合、またはtoleranceが正の有限な数値でない場合。
         """
         ...
-    def getClosestVertices(self, points: Iterable[Sequence[float] | om2.MPoint | om2.MVector], worldSpace: bool = ..., *, ws: bool = ...) -> list[int]:
+    def getClosestVertexIndices(self, points: Iterable[Sequence[float] | om2.MPoint | om2.MVector], worldSpace: bool = ..., *, ws: bool = ...) -> list[int]:
         """点ごとに、いちばん近い頂点の番号を取得する。
 
         頂点の位置に等間隔の格子を作って探す(面の上でいちばん近い点ではない)。
-        点1つの頂点は ``mesh.getVertices(mesh.getClosestVertices([point])[0])`` で取得できる。
+        点1つの頂点は ``mesh.getVertices(mesh.getClosestVertexIndices([point])[0])`` で取得できる。
 
         Args:
             points (Iterable[Sequence[float] | om2.MPoint | om2.MVector]): 位置(cm)の並び。
@@ -547,7 +547,7 @@ class Mesh(_ControlPointShape):
     def getClosestPoint(self, point: Sequence[float] | om2.MPoint | om2.MVector, worldSpace: bool = ..., *, resultType: str = ..., uvSet: str | None = ..., ws: bool = ...) -> tuple[Vector, int] | Vector | tuple[float, float]:
         """指定した位置にいちばん近い、メッシュの面の上の点を取得する。``resultType`` で、その点の法線かUVを選べる。
 
-        - ``"point"`` (既定): ``MFnMesh.getClosestPoint`` を使う。頂点だけを比べる :meth:`getClosestVertices` と違い、
+        - ``"point"`` (既定): ``MFnMesh.getClosestPoint`` を使う。頂点だけを比べる :meth:`getClosestVertexIndices` と違い、
           面の内部・エッジの上の点も返す。
         - ``"normal"``: いちばん近い点を含む三角形の、3つの面頂点の法線(ハードエッジ・ソフトエッジを反映した、表示に使う法線)を、
           その点の重心座標で補間して長さ1にする。``MFnMesh.getClosestNormal`` が返す面の法線ではない。

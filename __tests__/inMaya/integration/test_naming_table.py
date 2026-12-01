@@ -49,7 +49,7 @@ REMOVED = {
         "getDataType",
         "getPlugName",
         "getEnumFieldName",
-        "getNextAvailable",
+        "getNextAvailableElement",
         "isArray",
         "isElement",
         "getArray",
@@ -94,7 +94,7 @@ MERGED_NODE = (
     (Node, ("getNodeName",), "getName", ("short", "removeNamespace")),
     (Node, ("isParentOf",), "isAncestorOf", ("direct",)),
     (Node, ("getAnimatablePlugs",), "getPlugs", ("writable", "animatable")),
-    (Node, ("setDgTimerEnabled",), "setDgTimer", ()),
+    (Node, ("setDgTimerEnabled",), "setNodeDgTimingEnabled", ()),
     (Node, ("getDgCallbacks", "getDgTimerState"), "getDgTimer", ("kind", "timerType")),
     (DagNode, ("show", "hide"), "setVisibility", ("fast", "check")),
     (DagNode, ("getParents",), "getParent", ("instances", "indirect")),
@@ -202,12 +202,12 @@ class RemovedNamesTest(unittest.TestCase):
                         self.assertFalse(hasattr(plural, name), f"{plural.__name__}.{name} remains")
 
     def test_multi_plug_owns_next_available(self):
-        """getNextAvailable は MultiPlug だけに定義され、Plug・CompoundPlug には無い。"""
-        self.assertIn("getNextAvailable", MultiPlug.__dict__)
-        self.assertFalse(hasattr(Plug, "getNextAvailable"))
-        self.assertFalse(hasattr(CompoundPlug, "getNextAvailable"))
+        """getNextAvailableElement は MultiPlug だけに定義され、Plug・CompoundPlug には無い。"""
+        self.assertIn("getNextAvailableElement", MultiPlug.__dict__)
+        self.assertFalse(hasattr(Plug, "getNextAvailableElement"))
+        self.assertFalse(hasattr(CompoundPlug, "getNextAvailableElement"))
         self.assertFalse(hasattr(MultiPlug, "getNextAvailableIndex"))
-        parameters = inspect.signature(MultiPlug.getNextAvailable).parameters
+        parameters = inspect.signature(MultiPlug.getNextAvailableElement).parameters
         self.assertIn("unusedIndexOnly", parameters)
         self.assertEqual(parameters["unusedIndexOnly"].kind, inspect.Parameter.KEYWORD_ONLY)
         self.assertIs(parameters["unusedIndexOnly"].default, False)
@@ -501,7 +501,7 @@ class SourceTextTest(unittest.TestCase):
     """
 
     OLD_NAMES = sorted(
-        set(functools.reduce(operator.iadd, (list(names) for names in REMOVED.values()), [])) - {"create", "reset", "lock", "mute", "getNextAvailable"}
+        set(functools.reduce(operator.iadd, (list(names) for names in REMOVED.values()), [])) - {"create", "reset", "lock", "mute", "getNextAvailableElement"}
     )
 
     def test_no_old_definitions_in_sources(self):

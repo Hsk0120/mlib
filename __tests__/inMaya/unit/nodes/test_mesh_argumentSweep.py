@@ -758,7 +758,7 @@ METHODS = (
         limit=200,
     ),
     Method(
-        "getClosestVertices",
+        "getClosestVertexIndices",
         _make_cube,
         args=([(0.6, 0.6, 0.6)],),
         values={"points": ([(0.6, 0.6, 0.6)], [om2.MPoint(-1.0, 0.0, 0.2)], [om2.MVector(0.4, -0.6, 0.6), Vector(5.0, 5.0, 5.0)], list(POINT_VALUES), [])},

@@ -860,7 +860,7 @@ class Matrix(om2.MMatrix):
             ValueError: toleranceが負・有限でない場合。
         """
         ...
-    def hasNonUniformScale(self, tolerance: float = ...) -> bool:
+    def hasNonUniformScaleOrShear(self, tolerance: float = ...) -> bool:
         """XYZで違うスケール、またはシアーを含むか判定する。
 
         MTransformationMatrixの規約で分解して調べる。スケールの絶対値の差か、シアーの成分が

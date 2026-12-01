@@ -260,11 +260,11 @@ class MultiPlug(Plug):
             raise IndexError("物理番号がマルチアトリビュートの範囲外です")
         return Plug(self._node, self._mplug.elementByPhysicalIndex(index))
 
-    def getNextAvailable(self, startIndex=-1, *, checkLocked=True, checkChildren=True, unusedIndexOnly=False):
+    def getNextAvailableElement(self, startIndex=-1, *, checkLocked=True, checkChildren=True, unusedIndexOnly=False):
         """次に使える、マルチアトリビュートの要素のPlugを探す。
 
         要素を作ったり、予約したりはしない。論理番号は、戻り値の
-        :meth:`~mlib.plugs.plug.Plug.getIndex` で取得する(``multi.getNextAvailable().getIndex()``)。
+        :meth:`~mlib.plugs.plug.Plug.getIndex` で取得する(``multi.getNextAvailableElement().getIndex()``)。
         番号を返す指定(``asPlug`` 引数)は無い。
 
         既定(``unusedIndexOnly=False``)は、``cmds.connectAttr(nextAvailable=True)`` と同じ決まりで探す。
@@ -292,10 +292,10 @@ class MultiPlug(Plug):
            * - 呼び方
              - 開始
              - 避けるもの
-           * - ``getNextAvailable()``
+           * - ``getNextAvailableElement()``
              - 最後の接続要素の次(startIndex<0)
              - 入力接続・ロック・子の入力
-           * - ``getNextAvailable(unusedIndexOnly=True)``
+           * - ``getNextAvailableElement(unusedIndexOnly=True)``
              - 0(startIndex<0)
              - 既存番号(値・接続のある要素)
            * - ``appendMessage(node)``

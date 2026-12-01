@@ -120,12 +120,12 @@ def _make_plain_plural(case):
 
 
 class _Static:
-    """静的メソッド setDgTimingEnabled を、表から呼べるメソッドにする薄い入口(引数の網羅は本体の関数へそのまま渡す)。"""
+    """静的メソッド setGlobalDgTimingEnabled を、表から呼べるメソッドにする薄い入口(引数の網羅は本体の関数へそのまま渡す)。"""
 
-    def setDgTimingEnabled(self, state=True):
-        return mlib.Node.setDgTimingEnabled(state)
+    def setGlobalDgTimingEnabled(self, state=True):
+        return mlib.Node.setGlobalDgTimingEnabled(state)
 
-    setDgTimingEnabled.__doc__ = mlib.Node.setDgTimingEnabled.__doc__
+    setGlobalDgTimingEnabled.__doc__ = mlib.Node.setGlobalDgTimingEnabled.__doc__
 
 
 def _make_static(case):
@@ -884,7 +884,7 @@ CHILD_NAMES = Lazy(lambda case: (_child(case).getName(full=True), _grand(case).g
 
 
 def _node_count(case, target):
-    """Maya の診断の状態を変えるだけのメソッド(setDgTimer など)は、シーンのノードの数だけを比べる。"""
+    """Maya の診断の状態を変えるだけのメソッド(setNodeDgTimingEnabled など)は、シーンのノードの数だけを比べる。"""
     return [len(cmds.ls())]
 
 
@@ -893,7 +893,7 @@ def _known(reason, *patterns):
 
 
 METHODS = (
-    Method("setDgTimingEnabled", _make_static, expect=None, state=_node_count),
+    Method("setGlobalDgTimingEnabled", _make_static, expect=None, state=_node_count),
     Method(
         "getDgTimer",
         _make_plain,
@@ -905,7 +905,7 @@ METHODS = (
         expect=_expect_dg_timer,
         limit=READ_LIMIT,
     ),
-    Method("setDgTimer", _make_plain, args=(True,), expect=_expect_set_dg_timer, state=_node_count),
+    Method("setNodeDgTimingEnabled", _make_plain, args=(True,), expect=_expect_set_dg_timer, state=_node_count),
     Method("resetDgTimer", _make_plain, state=_node_count),
     Method("getType", _make_node, expect=_expect_get_type, plural=_make_plural),
     Method(
@@ -1336,7 +1336,7 @@ class _SweepCase(ArgumentSweepCase):
 
     def tearDown(self):
         self._cleanup()
-        mlib.Node.setDgTimingEnabled(False)
+        mlib.Node.setGlobalDgTimingEnabled(False)
         super().tearDown()
 
 

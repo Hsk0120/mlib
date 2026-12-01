@@ -296,13 +296,13 @@ class MathsErrorTest(unittest.TestCase):
     """maths の tolerance・軸・単位・ベクトルの拒否。例外の後は自身を変えない。"""
 
     def test_tolerance_type(self):
-        """isGimbalLocked・hasNonUniformScale・isZero の tolerance が数値でなければ TypeError。"""
+        """isGimbalLocked・hasNonUniformScaleOrShear・isZero の tolerance が数値でなければ TypeError。"""
         rotation = EulerRotate(0.1, 0.2, 0.3)
         matrix = Matrix()
         vector = Vector(1.0, 2.0, 3.0)
         calls = (
             ("EulerRotate.isGimbalLocked", rotation.isGimbalLocked),
-            ("Matrix.hasNonUniformScale", matrix.hasNonUniformScale),
+            ("Matrix.hasNonUniformScaleOrShear", matrix.hasNonUniformScaleOrShear),
             ("Vector.isZero", vector.isZero),
         )
         for name, call in calls:

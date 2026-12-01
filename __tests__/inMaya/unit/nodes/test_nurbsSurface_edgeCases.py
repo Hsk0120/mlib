@@ -40,9 +40,9 @@ class NurbsSurfaceErrorTest(NamespaceCase):
             self.surface.getClosestPoint((float("nan"), 0, 0))
 
     def test_type_errors(self):
-        """isPointInTrimmedRegion・getRayIntersection・isPointOnSurface は、引数の型が違えば TypeError。"""
+        """isParamTrimmedAway・getRayIntersection・isPointOnSurface は、引数の型が違えば TypeError。"""
         with self.assertRaises(TypeError):
-            self.surface.isPointInTrimmedRegion("a", 0.5)
+            self.surface.isParamTrimmedAway("a", 0.5)
         with self.assertRaises(TypeError):
             self.surface.getRayIntersection("abc", (0, 1, 0))
         with self.assertRaises(TypeError):

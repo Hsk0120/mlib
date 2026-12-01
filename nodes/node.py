@@ -840,10 +840,10 @@ class Node(Object):
         plug.set(value)
 
     @staticmethod
-    def setDgTimingEnabled(state=True):
+    def setGlobalDgTimingEnabled(state=True):
         """Maya全体のDG時間計測を有効・無効にする。
 
-        個々のノードの計測の開始・停止(:meth:`setDgTimer`)とは別の、全体の設定。診断操作のためUndoには記録されない。
+        個々のノードの計測の開始・停止(:meth:`setNodeDgTimingEnabled`)とは別の、全体の設定。診断操作のためUndoには記録されない。
         計測結果のリセットやUndo設定の変更は行わない。fast引数は持たない(診断設定のため)。
 
         Args:
@@ -970,11 +970,11 @@ class Node(Object):
             return list(zip(names, values))
         return self._dependency_fn().dgTimer(metric, timerType)
 
-    def setDgTimer(self, state=True):
+    def setNodeDgTimingEnabled(self, state=True):
         """このノードのDG計測を開始・停止する。たまった計測結果を消すのは :meth:`resetDgTimer`。
 
         診断用の計測の状態を変えるだけなので、Undoには記録しない。Undoの設定は変えない。
-        計測には実行の負荷があり、全体の計測の設定(:meth:`setDgTimingEnabled`)や評価の方式によって、記録される項目が違う。
+        計測には実行の負荷があり、全体の計測の設定(:meth:`setGlobalDgTimingEnabled`)や評価の方式によって、記録される項目が違う。
         fast引数は持たない(シーンの値の編集ではないため)。
 
         Args:
@@ -988,8 +988,8 @@ class Node(Object):
             RuntimeError: ノードが無効な場合。
 
         Examples:
-            >>> node.setDgTimer()          # 計測を始める
-            >>> node.setDgTimer(False)     # 計測を止める
+            >>> node.setNodeDgTimingEnabled()          # 計測を始める
+            >>> node.setNodeDgTimingEnabled(False)     # 計測を止める
         """
         _require_bool(state, "state")
         self._require_valid("DG計測状態の変更")

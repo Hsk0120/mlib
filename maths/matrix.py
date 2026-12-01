@@ -1210,7 +1210,7 @@ class Matrix(om2.MMatrix):
         limit = _checked_tolerance(tolerance)
         return all(abs(_GET(self, index) - (1.0 if index % 5 == 0 else 0.0)) <= limit for index in range(16))
 
-    def hasNonUniformScale(self, tolerance=1e-10):
+    def hasNonUniformScaleOrShear(self, tolerance=1e-10):
         """XYZで違うスケール、またはシアーを含むか判定する。
 
         MTransformationMatrixの規約で分解して調べる。スケールの絶対値の差か、シアーの成分が

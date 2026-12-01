@@ -938,13 +938,13 @@ class BlendShape(GeometryFilter):
                 path = self._item_path(bi, index, item)
                 indices, offsets = self._read_deltas(path)
                 remove = {vertex for vertex, offset in zip(indices, offsets) if om2.MVector(offset).length() <= limit}
-                self._remove_vertices(path, remove, disconnect, fast=fast, check=check)
+                self._remove_vertex_deltas(path, remove, disconnect, fast=fast, check=check)
             return
         with _edit_context("mlibBlendShapeResetTargetVertices", fast):
             _require_bool(disconnect, "disconnect")
             bi, index, item = self._resolve_item(target, base, fullWeight)
             remove = set(self._vertex_indices(vertices, bi))
-            self._remove_vertices(self._item_path(bi, index, item), remove, disconnect, fast=fast, check=check)
+            self._remove_vertex_deltas(self._item_path(bi, index, item), remove, disconnect, fast=fast, check=check)
 
     def mirrorTarget(self, target, *, axis="x", positiveToNegative=_UNSET, base=None, flip=False, symmetrySpace="object", symmetryEdge=None):
         """ターゲットの片側の変形を、反対側へミラーする。``flip=True`` なら、ターゲットの変形を左右反転する。
@@ -1760,7 +1760,7 @@ class BlendShape(GeometryFilter):
         else:
             cmds.disconnectAttr(sources[0].name(), self._attr(f"{path}.inputGeomTarget"))
 
-    def _remove_vertices(self, path, remove, disconnect, *, fast=False, check=False):
+    def _remove_vertex_deltas(self, path, remove, disconnect, *, fast=False, check=False):
         """項目のデータから指定した頂点を取り除く。該当が無ければ何も変えない。
 
         Args:

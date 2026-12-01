@@ -42,16 +42,16 @@ class NodeApiTest(unittest.TestCase):
         return node
 
     def test_multi_plug_next_available_set_and_remove_element(self):
-        """getNextAvailable(vacant=True)は空いている最初の番号(startがあればそれ以降)を返し、removeElementは無い番号でIndexError。"""
+        """getNextAvailableElement(unusedIndexOnly=True)は空いている最初の番号(startIndexがあればそれ以降)を返し、removeElementは無い番号でIndexError。"""
         self.create_transform("mlibNodeApiMultiNextAvailSource")
         target = self.create_transform("mlibNodeApiMultiNextAvailTarget")
         multi_plug = target.addAttr("samples", attributeType="double", multi=True)
 
-        self.assertEqual(multi_plug.getNextAvailable(unusedIndexOnly=True).getIndex(), 0)
+        self.assertEqual(multi_plug.getNextAvailableElement(unusedIndexOnly=True).getIndex(), 0)
 
         multi_plug[0].set(0)
-        self.assertEqual(multi_plug.getNextAvailable(unusedIndexOnly=True).getIndex(), 1)
-        self.assertEqual(multi_plug.getNextAvailable(startIndex=5, unusedIndexOnly=True).getIndex(), 5)
+        self.assertEqual(multi_plug.getNextAvailableElement(unusedIndexOnly=True).getIndex(), 1)
+        self.assertEqual(multi_plug.getNextAvailableElement(startIndex=5, unusedIndexOnly=True).getIndex(), 5)
 
         element = multi_plug[1]
         element.set(2)
@@ -241,34 +241,34 @@ class MultiPlugSpecTest(_PlugSpecCase):
             self.array.getIndices(True)
 
     def test_get_next_available_index(self):
-        """getNextAvailable(vacant=True)は既存番号に無い最初の番号。負数は0から。要素を作らない。"""
+        """getNextAvailableElement(unusedIndexOnly=True)は既存番号に無い最初の番号。負数は0から。要素を作らない。"""
         self.array[0].set(1)
         self.array[1].set(1)
         self.array[3].set(1)
-        self.assertEqual(self.array.getNextAvailable(unusedIndexOnly=True).getIndex(), 2)
-        self.assertEqual(self.array.getNextAvailable(3, unusedIndexOnly=True).getIndex(), 4)
-        self.assertEqual(self.array.getNextAvailable(10, unusedIndexOnly=True).getIndex(), 10)
-        self.assertEqual(self.array.getNextAvailable(-1, unusedIndexOnly=True).getIndex(), 2)
+        self.assertEqual(self.array.getNextAvailableElement(unusedIndexOnly=True).getIndex(), 2)
+        self.assertEqual(self.array.getNextAvailableElement(3, unusedIndexOnly=True).getIndex(), 4)
+        self.assertEqual(self.array.getNextAvailableElement(10, unusedIndexOnly=True).getIndex(), 10)
+        self.assertEqual(self.array.getNextAvailableElement(-1, unusedIndexOnly=True).getIndex(), 2)
         self.assertEqual(self.indices(self.net_name + ".vals"), [0, 1, 3])
 
     def test_get_next_available_for_connections(self):
-        """getNextAvailableは入力接続とロックを避ける。既定は最後の接続要素の次から探す。"""
+        """getNextAvailableElementは入力接続とロックを避ける。既定は最後の接続要素の次から探す。"""
         source = self.make("transform").getName(full=True)
-        self.assertEqual(self.array.getNextAvailable().getIndex(), 0)
+        self.assertEqual(self.array.getNextAvailableElement().getIndex(), 0)
         cmds.connectAttr(source + ".tx", self.net_name + ".vals[2]")
-        self.assertEqual(self.array.getNextAvailable().getIndex(), 3)
-        self.assertEqual(self.array.getNextAvailable(0).getIndex(), 0)
+        self.assertEqual(self.array.getNextAvailableElement().getIndex(), 3)
+        self.assertEqual(self.array.getNextAvailableElement(0).getIndex(), 0)
         cmds.setAttr(self.net_name + ".vals[0]", 1.0)
         cmds.setAttr(self.net_name + ".vals[0]", lock=True)
-        self.assertEqual(self.array.getNextAvailable(0).getIndex(), 1)
-        self.assertEqual(self.array.getNextAvailable(0, checkLocked=False).getIndex(), 0)
-        element = self.array.getNextAvailable()
+        self.assertEqual(self.array.getNextAvailableElement(0).getIndex(), 1)
+        self.assertEqual(self.array.getNextAvailableElement(0, checkLocked=False).getIndex(), 0)
+        element = self.array.getNextAvailableElement()
         self.assertEqual(element.getName(full=True), self.net_name + ".vals[3]")
         with self.assertRaises(AttributeError):
-            self.array[2].getNextAvailable()
+            self.array[2].getNextAvailableElement()
         cmds.setAttr(self.net_name + ".vals", lock=True)
         with self.assertRaises(RuntimeError):
-            self.array.getNextAvailable()
+            self.array.getNextAvailableElement()
 
     def test_remove_element_undo_and_fast(self):
         """removeElementは接続ごと要素を消して自身を返し、1回のUndoで戻る。fastは記録しない。"""

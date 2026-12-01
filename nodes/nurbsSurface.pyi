@@ -244,7 +244,7 @@ class NurbsSurface(_ControlPointShape):
             RuntimeError: 曲面が無効、またはMayaが境界の取得を拒否した場合。
         """
         ...
-    def isPointInTrimmedRegion(self, u: float, v: float) -> bool:
+    def isParamTrimmedAway(self, u: float, v: float) -> bool:
         """指定パラメーターがトリムで切り落とされた領域か判定する。
 
         Args:

@@ -118,17 +118,17 @@ class NativeFollowupTest(NamespaceCase):
         self.assertTrue(fn.rtRefractedColor())
 
     def test_dg_timing_does_not_change_undo_setting(self):
-        """setDgTimingEnabledはUndoに残らずUndoの設定も変えず、bool以外はTypeErrorになる。"""
+        """setGlobalDgTimingEnabledはUndoに残らずUndoの設定も変えず、bool以外はTypeErrorになる。"""
         state = cmds.undoInfo(query=True, state=True)
         self.flushUndo()
         try:
-            Node.setDgTimingEnabled(True)
+            Node.setGlobalDgTimingEnabled(True)
             self.assertEqual(cmds.undoInfo(query=True, undoName=True), "")
             self.assertEqual(cmds.undoInfo(query=True, state=True), state)
         finally:
-            Node.setDgTimingEnabled(False)
+            Node.setGlobalDgTimingEnabled(False)
         with self.assertRaises(TypeError):
-            Node.setDgTimingEnabled(1)
+            Node.setGlobalDgTimingEnabled(1)
 
     def test_normal_table_changes_values_without_splitting_ids(self):
         """setNormalsは通常の経路でNotImplementedError、fast=Trueでは法線の番号を変えずに値だけを書き、Undoに残らない。"""

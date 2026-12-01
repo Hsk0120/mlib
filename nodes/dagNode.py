@@ -197,7 +197,7 @@ class DagNode(Node):
             if not component.isNull() and not om2.MFnComponent(component).isEmpty:
                 selection = om2.MSelectionList()
                 selection.add((path, component))
-                members = ObjectSet._member_names(selection)
+                members = ObjectSet._resolve_members(selection)
             result.append((Node(set_object), members))
         return result
 

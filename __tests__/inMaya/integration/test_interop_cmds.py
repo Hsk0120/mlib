@@ -1026,7 +1026,7 @@ class PlugCreationSideEffectTest(_InteropCase):
             "connectedIndices": lambda: multi_plug.getIndices(connected=True),
             "get": multi_plug.get,
             "remove": lambda: multi_plug.removeElement(2),
-            "getNextAvailable": multi_plug.getNextAvailable,
+            "getNextAvailableElement": multi_plug.getNextAvailableElement,
             "Plug": lambda: Plug(network, multi_plug.mplug().elementByLogicalIndex(4)),
         }
         for label, call in calls.items():
@@ -1036,18 +1036,18 @@ class PlugCreationSideEffectTest(_InteropCase):
         self.assertEqual(self.existing(replacement.getPlug("values")), [])
 
     def test_message_multi_elements_exist_once_connected(self):
-        """message型のマルチアトリビュートのgetNextAvailableは、接続するまで同じ番号を返し、接続後は次の番号を返す。"""
+        """message型のマルチアトリビュートのgetNextAvailableElementは、接続するまで同じ番号を返し、接続後は次の番号を返す。"""
         network = self.create("network", "net")
         network.addAttr("links", attributeType="message", multi=True)
         multi_plug = network.getPlug("links")
-        first = multi_plug.getNextAvailable(startIndex=0)
+        first = multi_plug.getNextAvailableElement(startIndex=0)
         self.assertEqual(first.getName(full=True), network.getName() + ".links[0]")
         # message 型の要素は値を持たないため作成できず、接続するまでは同じ番号を返す。
         self.assertEqual(multi_plug.getElement(), [])
-        self.assertEqual(multi_plug.getNextAvailable(startIndex=0).getName(full=True), first.getName(full=True))
+        self.assertEqual(multi_plug.getNextAvailableElement(startIndex=0).getName(full=True), first.getName(full=True))
         self.create("network", "src").getPlug("message").connectTo(first)
         self.assertEqual([plug.getName(full=True) for plug in multi_plug.getElement()], [first.getName(full=True)])
-        self.assertEqual(multi_plug.getNextAvailable(startIndex=0).getName(full=True), network.getName() + ".links[1]")
+        self.assertEqual(multi_plug.getNextAvailableElement(startIndex=0).getName(full=True), network.getName() + ".links[1]")
 
 
 class PlugValidityTest(_InteropCase):
@@ -1082,7 +1082,7 @@ class PlugValidityTest(_InteropCase):
             lambda: compound.set((1, 2, 3)),
             multi_plug.getElement,
             lambda: multi_plug[2],
-            multi_plug.getNextAvailable,
+            multi_plug.getNextAvailableElement,
             lambda: compound[0],
             plug.reset,
             child.getParent,

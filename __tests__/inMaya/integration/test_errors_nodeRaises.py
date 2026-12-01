@@ -252,11 +252,11 @@ class MeshTest(_RaisesCase):
     """形状データの無いメッシュ・削除したメッシュ。"""
 
     def test_empty_and_deleted_mesh(self):
-        """形状の無いmeshのgetHoles・getClosestVerticesと、削除したmeshのgetHolesはRuntimeError。"""
+        """形状の無いmeshのgetHoles・getClosestVertexIndicesと、削除したmeshのgetHolesはRuntimeError。"""
         with self.subTest(case="empty getHoles"):
             self.assertFailsWithoutChange(RuntimeError, self.node("mesh").getHoles)
-        with self.subTest(case="empty getClosestVertices"):
-            self.assertFailsWithoutChange(RuntimeError, self.node("mesh").getClosestVertices, [(0, 0, 0)])
+        with self.subTest(case="empty getClosestVertexIndices"):
+            self.assertFailsWithoutChange(RuntimeError, self.node("mesh").getClosestVertexIndices, [(0, 0, 0)])
         with self.subTest(case="deleted getHoles"):
             mesh = self.kill(self.shape(self.cube()))
             self.assertFailsWithoutChange(RuntimeError, mesh.getHoles)
@@ -266,10 +266,10 @@ class NodeTest(_RaisesCase):
     """削除したノードの Node の照会、削除した要素を含む Nodes。"""
 
     def test_deleted_node(self):
-        """削除したtransform・multiplyDivideのgetDgTimer・setDgTimer・resetDgTimer・getContainer・getPlugs・hasUniqueNameはRuntimeError。"""
+        """削除したtransform・multiplyDivideのgetDgTimer・setNodeDgTimingEnabled・resetDgTimer・getContainer・getPlugs・hasUniqueNameはRuntimeError。"""
         cases = (
             ("getDgTimer", (), {"kind": "state"}),
-            ("setDgTimer", (True,), {}),
+            ("setNodeDgTimingEnabled", (True,), {}),
             ("resetDgTimer", (), {}),
             ("getDgTimer", (0,), {}),
             ("getDgTimer", (), {"kind": "callbacks"}),
@@ -313,7 +313,7 @@ class NurbsTest(_RaisesCase):
         ("getForm", (), {}),
         ("getPatchShaders", (), {}),
         ("getTrimBoundaryCurveData", (0, 0, 0), {}),
-        ("isPointInTrimmedRegion", (0.5, 0.5), {}),
+        ("isParamTrimmedAway", (0.5, 0.5), {}),
         ("getRayIntersection", ((0, 5, 0), (0, -1, 0)), {}),
         ("isPointOnSurface", ((0, 0, 0),), {}),
         ("getAtParam", (0.5, 0.5), {"resultType": "derivatives"}),

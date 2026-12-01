@@ -329,7 +329,7 @@ class UnknownPluginTest(NamespaceCase):
         super().tearDown()
 
     def test_list_and_remove(self):
-        """listUnknown・listUnknownNodes は cmds と一致し、removeUnknown は外した名前を返す。"""
+        """listUnknown・listUnknownNodes は cmds と一致し、removeUnknownPluginRecords は外した名前を返す。"""
         self.assertIn(_FAKE_PLUGIN, Plugin.listUnknown())
         self.assertEqual(Plugin.listUnknown(), cmds.unknownPlugin(query=True, list=True))
         nodes = [node for node in Plugin.listUnknownNodes() if node.getName(short=True).startswith(self.ns + ":")]
@@ -338,33 +338,33 @@ class UnknownPluginTest(NamespaceCase):
         self.assertEqual(sorted(node.getType() for node in nodes), ["unknown", "unknownDag"])
         expected = cmds.ls(type=["unknown", "unknownDag", "unknownTransform"], long=True)
         self.assertEqual([node.getName(full=True) for node in Plugin.listUnknownNodes()], expected)
-        self.assertEqual(Plugin.removeUnknown(_FAKE_PLUGIN), [_FAKE_PLUGIN])
+        self.assertEqual(Plugin.removeUnknownPluginRecords(_FAKE_PLUGIN), [_FAKE_PLUGIN])
         self.assertNotIn(_FAKE_PLUGIN, Plugin.listUnknown())
 
     def test_remove_duplicate_names_once(self):
         """同じ名前を重ねて渡しても、1回だけ外して1回だけ返す(タプルも受け付ける)。"""
-        self.assertEqual(Plugin.removeUnknown((_FAKE_PLUGIN, _FAKE_PLUGIN)), [_FAKE_PLUGIN])
+        self.assertEqual(Plugin.removeUnknownPluginRecords((_FAKE_PLUGIN, _FAKE_PLUGIN)), [_FAKE_PLUGIN])
         self.assertNotIn(_FAKE_PLUGIN, cmds.unknownPlugin(query=True, list=True) or [])
 
     def test_remove_all(self):
         """names=None は未知のプラグインをすべて外す。"""
         before = Plugin.listUnknown()
-        self.assertEqual(Plugin.removeUnknown(), before)
+        self.assertEqual(Plugin.removeUnknownPluginRecords(), before)
         self.assertEqual(Plugin.listUnknown(), [])
 
     def test_remove_is_not_recorded_for_undo(self):
-        """removeUnknown は docstring の通りUndoに記録されず、cmds.unknownPlugin の一覧からも消える。"""
+        """removeUnknownPluginRecords は docstring の通りUndoに記録されず、cmds.unknownPlugin の一覧からも消える。"""
         self.flushUndo()
-        Plugin.removeUnknown(_FAKE_PLUGIN)
+        Plugin.removeUnknownPluginRecords(_FAKE_PLUGIN)
         self.assertUndoEmpty()
         self.assertNotIn(_FAKE_PLUGIN, cmds.unknownPlugin(query=True, list=True) or [])
 
     def test_errors(self):
         """未知でない名前は ValueError で何も外さず、型の違いは TypeError。"""
-        self.assertRaises(ValueError, Plugin.removeUnknown, [_FAKE_PLUGIN, "mlibSpecNotUnknown"])
+        self.assertRaises(ValueError, Plugin.removeUnknownPluginRecords, [_FAKE_PLUGIN, "mlibSpecNotUnknown"])
         self.assertIn(_FAKE_PLUGIN, Plugin.listUnknown())
-        self.assertRaises(TypeError, Plugin.removeUnknown, 1)
-        self.assertRaises(TypeError, Plugin.removeUnknown, [_FAKE_PLUGIN, 2])
+        self.assertRaises(TypeError, Plugin.removeUnknownPluginRecords, 1)
+        self.assertRaises(TypeError, Plugin.removeUnknownPluginRecords, [_FAKE_PLUGIN, 2])
 
 
 if __name__ == "__main__":

@@ -75,7 +75,7 @@ class Plugin(_VersionedItem):
         """
         ...
     @classmethod
-    def removeUnknown(cls, names: str | list[str] | None = ...) -> list[str]:
+    def removeUnknownPluginRecords(cls, names: str | list[str] | None = ...) -> list[str]:
         """未知のプラグインの記録を、シーンから外す。
 
         ``cmds.unknownPlugin(name, remove=True)`` と同じ。外した記録は、保存するファイルの ``requires`` に

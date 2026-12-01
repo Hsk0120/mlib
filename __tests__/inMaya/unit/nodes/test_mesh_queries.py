@@ -552,12 +552,12 @@ class MeshQueryTest(_SkinCase):
         mesh = mlib.getNode(sphere).getShape()
         points = [(point.x, point.y, point.z) for point in mesh.getPoints()]
         queries = [(0.3, 0.9, -0.2), (5.0, 0.0, 0.0), (-0.1, -0.7, 0.6), (0.0, 0.0, 0.0)]
-        found = mesh.getClosestVertices(queries)
+        found = mesh.getClosestVertexIndices(queries)
         for query, index in zip(queries, found):
             best = min(_distance(point, query) for point in points)
             self.assertAlmostEqual(_distance(points[index], query), best)
-        self.assertEqual(mesh.getVertices(mesh.getClosestVertices([queries[0]])[0]).index, found[0])
-        self.assertRaises(ValueError, mesh.getClosestVertices, [(math.inf, 0, 0)])
+        self.assertEqual(mesh.getVertices(mesh.getClosestVertexIndices([queries[0]])[0]).index, found[0])
+        self.assertRaises(ValueError, mesh.getClosestVertexIndices, [(math.inf, 0, 0)])
 
 
 if __name__ == "__main__":

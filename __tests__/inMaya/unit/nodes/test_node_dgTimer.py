@@ -12,13 +12,13 @@ import mlib
 
 class NodeDgTimerTest(NamespaceCase):
     def test_state_results_reset_and_undo_queue(self):
-        """setDgTimer・resetDgTimerは値を返さずUndoに積まず、getDgTimerはMFnDependencyNodeのdgTimer・dgCallbacksと同じ値を返す。"""
+        """setNodeDgTimingEnabled・resetDgTimerは値を返さずUndoに積まず、getDgTimerはMFnDependencyNodeのdgTimer・dgCallbacksと同じ値を返す。"""
         node = mlib.getNode(cmds.createNode("multiplyDivide", name=self.ns + ":node"))
         fn = om2.MFnDependencyNode(node.mnode())
         undo_name = cmds.undoInfo(query=True, undoName=True)
         undo_state = cmds.undoInfo(query=True, state=True)
         try:
-            self.assertIsNone(node.setDgTimer(True))
+            self.assertIsNone(node.setNodeDgTimingEnabled(True))
             self.assertEqual(node.getDgTimer(kind="state"), om2.MFnDependencyNode.kTimerOn)
             for metric in range(om2.MFnDependencyNode.kTimerMetrics):
                 for kind in range(om2.MFnDependencyNode.kTimerTypes):
@@ -27,14 +27,14 @@ class NodeDgTimerTest(NamespaceCase):
             self.assertEqual(node.getDgTimer(kind="callbacks"), list(zip(names, values)))
             self.assertIsNone(node.resetDgTimer())
             self.assertEqual(node.getDgTimer(kind="state"), om2.MFnDependencyNode.kTimerOn)
-            self.assertIsNone(node.setDgTimer(False))
+            self.assertIsNone(node.setNodeDgTimingEnabled(False))
             self.assertEqual(node.getDgTimer(kind="state"), om2.MFnDependencyNode.kTimerOff)
             self.assertEqual(cmds.undoInfo(query=True, undoName=True), undo_name)
             self.assertEqual(cmds.undoInfo(query=True, state=True), undo_state)
         finally:
             fn.dgTimerOff()
         with self.assertRaises(TypeError):
-            node.setDgTimer(1)
+            node.setNodeDgTimingEnabled(1)
         with self.assertRaises(TypeError):
             node.getDgTimer(True)
         with self.assertRaises(ValueError):
@@ -49,7 +49,7 @@ class NodeDgTimerTest(NamespaceCase):
         try:
             for on in (True, False, True):
                 with self.subTest(on=on):
-                    node.setDgTimer(on)
+                    node.setNodeDgTimingEnabled(on)
                     state = node.getDgTimer(kind="state")
                     self.assertIs(type(state), int)
                     self.assertEqual(state, fn.dgTimerQueryState())
@@ -83,7 +83,7 @@ class NodeDgTimerTest(NamespaceCase):
         try:
             for on in (False, True):
                 with self.subTest(on=on):
-                    node.setDgTimer(on)
+                    node.setNodeDgTimingEnabled(on)
                     self.flushUndo()
                     self.assertIsNone(node.resetDgTimer())
                     self.assertUndoEmpty()
@@ -93,19 +93,19 @@ class NodeDgTimerTest(NamespaceCase):
             fn.dgTimerOff()
 
     def test_state_defaults_to_true(self):
-        """setDgTimer() は state の既定 True で計測を始める。bool 以外と、以前の reset 引数は TypeError で、状態は変わらない。"""
+        """setNodeDgTimingEnabled() は state の既定 True で計測を始める。bool 以外と、以前の reset 引数は TypeError で、状態は変わらない。"""
         node = mlib.getNode(cmds.createNode("multiplyDivide", name=self.ns + ":default"))
         fn = om2.MFnDependencyNode(node.mnode())
         try:
-            self.assertIsNone(node.setDgTimer())
+            self.assertIsNone(node.setNodeDgTimingEnabled())
             self.assertEqual(fn.dgTimerQueryState(), om2.MFnDependencyNode.kTimerOn)
-            node.setDgTimer(False)
+            node.setNodeDgTimingEnabled(False)
             before = fn.dgTimerQueryState()
             cases = (
-                ("state None", lambda: node.setDgTimer(None)),
-                ("state int", lambda: node.setDgTimer(1)),
-                ("removed reset", lambda: node.setDgTimer(reset=True)),
-                ("reset positional", lambda: node.setDgTimer(True, True)),
+                ("state None", lambda: node.setNodeDgTimingEnabled(None)),
+                ("state int", lambda: node.setNodeDgTimingEnabled(1)),
+                ("removed reset", lambda: node.setNodeDgTimingEnabled(reset=True)),
+                ("reset positional", lambda: node.setNodeDgTimingEnabled(True, True)),
                 ("reset with argument", lambda: node.resetDgTimer(True)),
             )
             for label, call in cases:
@@ -116,14 +116,14 @@ class NodeDgTimerTest(NamespaceCase):
             fn.dgTimerOff()
 
     def test_state_is_not_undone(self):
-        """setDgTimer・setDgTimingEnabledはUndoに載らず、直前の編集をUndoしても計測の状態は変わらない。"""
+        """setNodeDgTimingEnabled・setGlobalDgTimingEnabledはUndoに載らず、直前の編集をUndoしても計測の状態は変わらない。"""
         node = mlib.getNode(cmds.createNode("multiplyDivide", name=self.ns + ":undo"))
         fn = om2.MFnDependencyNode(node.mnode())
         global_state = cmds.dgtimer(query=True, on=True)
         try:
             cmds.setAttr(f"{node}.input1X", 2)
-            node.setDgTimer(True)
-            mlib.Node.setDgTimingEnabled(True)
+            node.setNodeDgTimingEnabled(True)
+            mlib.Node.setGlobalDgTimingEnabled(True)
             cmds.undo()
             self.assertEqual(cmds.getAttr(f"{node}.input1X"), 0)
             self.assertEqual(fn.dgTimerQueryState(), om2.MFnDependencyNode.kTimerOn)
@@ -131,13 +131,13 @@ class NodeDgTimerTest(NamespaceCase):
             cmds.redo()
             self.assertEqual(cmds.getAttr(f"{node}.input1X"), 2)
             self.assertEqual(fn.dgTimerQueryState(), om2.MFnDependencyNode.kTimerOn)
-            mlib.Node.setDgTimingEnabled(False)
+            mlib.Node.setGlobalDgTimingEnabled(False)
             self.assertFalse(cmds.dgtimer(query=True, on=True))
             with self.assertRaises(TypeError):
-                mlib.Node.setDgTimingEnabled(1)
+                mlib.Node.setGlobalDgTimingEnabled(1)
         finally:
             fn.dgTimerOff()
-            mlib.Node.setDgTimingEnabled(bool(global_state))
+            mlib.Node.setGlobalDgTimingEnabled(bool(global_state))
 
 
 if __name__ == "__main__":

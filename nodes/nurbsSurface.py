@@ -382,7 +382,7 @@ class NurbsSurface(_ControlPointShape):
             )
         return result
 
-    def isPointInTrimmedRegion(self, u, v):
+    def isParamTrimmedAway(self, u, v):
         """指定パラメーターがトリムで切り落とされた領域か判定する。
 
         Args:

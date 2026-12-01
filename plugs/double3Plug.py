@@ -153,7 +153,7 @@ class Double3Plug(CompoundPlug):
         _require_bool(uiUnits, "uiUnits")
         if uiUnits:
             value = self._ui_components(value)
-        values = self._set_components(value)
+        values = self._prepare_components(value)
         if check:
             # 確かめる指定のときは、どの子も書く前に、すべての子へ書き込めるかを確かめる。
             self._require_writable()
@@ -194,7 +194,7 @@ class Double3Plug(CompoundPlug):
             _require_bool(uiUnits, "uiUnits")
             if uiUnits:
                 value = self._ui_components(value)
-            values = self._set_components(value)
+            values = self._prepare_components(value)
         except NotImplementedError:
             raise
         except (RuntimeError, TypeError, ValueError):
@@ -219,7 +219,7 @@ class Double3Plug(CompoundPlug):
             raise TypeError("uiUnits=Trueには、数学の値型ではなく数値の成分を指定してください")
         return _convert_units(self._mplug, value, to_ui=False)
 
-    def _set_components(self, value):
+    def _prepare_components(self, value):
         """3成分の値を確かめる。rotateでは回転順序をノードに揃える。
 
         シーンへは書き込まない。角度の数値は、呼び出し元でradへ換算済みのものを受け取る。

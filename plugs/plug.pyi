@@ -1684,7 +1684,7 @@ class Plug(Object):
             lock (bool): Trueなら、接続したあとにロックする。Falseでも、もとのロックは戻す。既定はFalse。
             l (bool): lockの短縮名。lockとは同時に指定できない。
             nextAvailable (bool): Trueなら、マルチアトリビュート全体に対して、``cmds.connectAttr(nextAvailable=True)`` と
-                同じ決まりで要素を選ぶ(:meth:`MultiPlug.getNextAvailable` の既定と同じ)。接続のある最後の要素の次から、
+                同じ決まりで要素を選ぶ(:meth:`MultiPlug.getNextAvailableElement` の既定と同じ)。接続のある最後の要素の次から、
                 入力の接続・ロック・子の入力の接続が無い要素を探す。値を持つだけの要素も候補になり、途中の空きは使わない。
             na (bool): nextAvailableの短縮名。nextAvailableとは同時に指定できない。
             unlock (bool): Trueなら、接続先と、その上のコンパウンドアトリビュート・マルチアトリビュートのロックを一時的に外し、

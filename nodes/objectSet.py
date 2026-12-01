@@ -55,7 +55,7 @@ class ObjectSet(Node):
         if not dagOnly:
             if shadingOnly:
                 raise TypeError("shadingOnlyはdagOnly=Trueのときだけ指定できます")
-            return self._member_names(om2.MFnSet(self.mnode()).getMembers(flatten))
+            return self._resolve_members(om2.MFnSet(self.mnode()).getMembers(flatten))
         if flatten:
             raise TypeError("flattenとdagOnlyは同時に指定できません")
         self._require_valid("セットのDAGパスの取得")
@@ -232,7 +232,7 @@ class ObjectSet(Node):
             only_self = om2.MSelectionList(members)
             only_self.merge(others, om2.MSelectionList.kRemoveFromList)
             members.merge(only_self, om2.MSelectionList.kRemoveFromList)
-        return self._member_names(members)
+        return self._resolve_members(members)
 
     def isSubSet(self, other):
         """このセットに直接入っているものが、すべて別のセットにも直接入っているか調べる。
@@ -305,7 +305,7 @@ class ObjectSet(Node):
         return om2.MFnSet(node.mnode()).getMembers(False)
 
     @staticmethod
-    def _member_names(members):
+    def _resolve_members(members):
         """選択リストを :meth:`getMembers` と同じ形のリストへ変換する。
 
         Args:

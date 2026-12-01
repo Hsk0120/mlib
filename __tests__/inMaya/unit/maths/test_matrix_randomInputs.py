@@ -162,7 +162,7 @@ class MatrixRandomTest(unittest.TestCase):
                 self.assertClose(three.translate, (0, 0, 0))
                 self.assertClose([three.getElement(r, c) for r in range(3) for c in range(3)], [expected.getElement(r, c) for r in range(3) for c in range(3)])
                 uniform = abs(abs(scale[0]) - abs(scale[1])) < 1e-6 and abs(abs(scale[1]) - abs(scale[2])) < 1e-6
-                self.assertEqual(value.hasNonUniformScale(1e-6), not uniform or any(abs(s) > 1e-6 for s in shear))
+                self.assertEqual(value.hasNonUniformScaleOrShear(1e-6), not uniform or any(abs(s) > 1e-6 for s in shear))
 
     def test_component_setters_keep_other_parts(self):
         """rotate・scale・shear・translateへの代入は、その成分だけを置き換えてほかの成分を保つ。"""
