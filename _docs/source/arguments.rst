@@ -378,6 +378,10 @@
      - 位置でも渡せる
      - ``True``
      - オン・オフを設定する値。
+   * - :ref:`suspend <argument-suspend>`
+     - キーワード専用
+     - ``False``
+     - 入力の接続とIKを外して処理し、外したものを記録する(resume() で戻す)。
    * - :ref:`targets <argument-targets>`
      - 位置でも渡せる
      - メソッドごと
@@ -1485,6 +1489,18 @@ rotateAxis の値、または rotateAxis を対象にする指定。
 - 既定値: ``True``
 - 使う所(20): :meth:`BlendShape.targetEdit <mlib.nodes.blendShape.BlendShape.targetEdit>`、:meth:`Camera.setVerticalLocked <mlib.nodes.camera.Camera.setVerticalLocked>`、:meth:`DagNode.setShadingOverride <mlib.nodes.dagNode.DagNode.setShadingOverride>`、:meth:`DagNode.setVisibility <mlib.nodes.dagNode.DagNode.setVisibility>`、:meth:`Edge.setSmooth <mlib.components.edge.Edge.setSmooth>`、:meth:`Joint.setInfluenceLocked <mlib.nodes.joint.Joint.setInfluenceLocked>`、:meth:`Joint.setSegmentScaleCompensate <mlib.nodes.joint.Joint.setSegmentScaleCompensate>`、:meth:`Joints.setSegmentScaleCompensate <mlib.nodes.joint.Joints.setSegmentScaleCompensate>`、:meth:`Keyframe.setBreakdown <mlib.common.keyframe.Keyframe.setBreakdown>`、:meth:`Keyframes.setBreakdown <mlib.common.keyframe.Keyframes.setBreakdown>`、:meth:`Node.setGlobalDgTimingEnabled <mlib.nodes.node.Node.setGlobalDgTimingEnabled>`、:meth:`Node.setLocked <mlib.nodes.node.Node.setLocked>`、:meth:`Node.setNodeDgTimingEnabled <mlib.nodes.node.Node.setNodeDgTimingEnabled>`、:meth:`Nodes.setVisibility <mlib.nodes.node.Nodes.setVisibility>`、:meth:`Plug.setLocked <mlib.plugs.plug.Plug.setLocked>`、:meth:`Plug.setMuted <mlib.plugs.plug.Plug.setMuted>`、:meth:`Reference.setLoaded <mlib.nodes.reference.Reference.setLoaded>`、:meth:`Reference.setReferenceLocked <mlib.nodes.reference.Reference.setReferenceLocked>`、:meth:`SkinCluster.setInfluencesLocked <mlib.nodes.skinCluster.SkinCluster.setInfluencesLocked>`、:meth:`SkinCluster.setMoveJointsMode <mlib.nodes.skinCluster.SkinCluster.setMoveJointsMode>`
 
+.. _argument-suspend:
+
+``suspend``
+~~~~~~~~~~~
+
+入力の接続とIKを外して処理し、外したものを記録する(resume() で戻す)。
+
+- 受け方: キーワード専用
+- 既定値: ``False``
+- 型: ``bool``
+- 使う所(2): :meth:`DagPose.restore <mlib.nodes.dagPose.DagPose.restore>`、:meth:`SkinCluster.restoreBindPose <mlib.nodes.skinCluster.SkinCluster.restoreBindPose>`
+
 .. _argument-targets:
 
 ``targets``
@@ -1647,7 +1663,7 @@ Transform でなく、その Shape の色を扱う。
 - 受け方: キーワード専用
 - 既定値: ``False``
 - 型: ``bool``
-- 使う所(5): :meth:`Plug.connect <mlib.plugs.plug.Plug.connect>`、:meth:`Plug.delete <mlib.plugs.plug.Plug.delete>`、:meth:`Plug.disconnect <mlib.plugs.plug.Plug.disconnect>`、:meth:`Plug.insertInput <mlib.plugs.plug.Plug.insertInput>`、:meth:`Plug.setIfChanged <mlib.plugs.plug.Plug.setIfChanged>`
+- 使う所(7): :meth:`DagPose.restore <mlib.nodes.dagPose.DagPose.restore>`、:meth:`Plug.connect <mlib.plugs.plug.Plug.connect>`、:meth:`Plug.delete <mlib.plugs.plug.Plug.delete>`、:meth:`Plug.disconnect <mlib.plugs.plug.Plug.disconnect>`、:meth:`Plug.insertInput <mlib.plugs.plug.Plug.insertInput>`、:meth:`Plug.setIfChanged <mlib.plugs.plug.Plug.setIfChanged>`、:meth:`SkinCluster.restoreBindPose <mlib.nodes.skinCluster.SkinCluster.restoreBindPose>`
 
 .. _argument-unused:
 

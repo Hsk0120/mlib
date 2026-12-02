@@ -62,6 +62,15 @@ def _pose(case):
     return mlib.getNode(case.name("pose"))
 
 
+def _suspended_pose(case):
+    """j1 の rotateZ をアニメーションでつなぎ、suspend=True で戻した pose(resume() の対象)。"""
+    _scene(case)
+    cmds.setKeyframe(case.name("j1"), attribute="rotateZ", time=1, value=30.0)
+    pose = mlib.getNode(case.name("pose"))
+    pose.restore(suspend=True)
+    return pose
+
+
 def _bind_pose(case):
     _scene(case)
     return mlib.getNode(cmds.listConnections(case.name("skin") + ".bindPose", source=True, destination=False)[0])
@@ -192,6 +201,13 @@ def _expect_restore(case, call):
     case.assertAlmostEqual(cmds.getAttr(case.name("j1") + ".rotateZ"), 0.0 if restored else 30.0, places=4)
 
 
+def _expect_resume(case, call):
+    """アニメーションの接続がつなぎ直され、記録が消える。"""
+    case.assertTrue(cmds.listConnections(case.name("j1") + ".rotateZ", source=True, destination=False))
+    case.assertAlmostEqual(cmds.getAttr(case.name("j1") + ".rotateZ"), 30.0, places=4)
+    case.assertFalse(cmds.attributeQuery("mlibSuspendedRecords", node=case.name("pose"), exists=True))
+
+
 def _expect_reset(case, call):
     members = call.kwargs.get("members")
     names = [name for _index, name in _members_of(call.target)] if members is None else [_full(item) for item in _flatten(members)]
@@ -274,6 +290,7 @@ METHODS = (
         conflicts=(SPACE,),
         expect=_expect_restore,
     ),
+    Method("resume", _suspended_pose, expect=_expect_resume),
     Method(
         "reset",
         _pose,

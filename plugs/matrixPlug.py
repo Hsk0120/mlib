@@ -32,13 +32,46 @@ def _xform_tokens(mplug):
     """
     plug = mplug
     for _ in range(_SOURCE_LIMIT):
-        for line in plug.getSetAttrCmds(om2.MPlug.kAll, False):
+        for line in _set_attr_commands(plug, long_names=False):
             if '"xform"' in line:
                 return line.split('"xform"', 1)[1].strip().rstrip(";").split()
         if not plug.isDestination:
             break
         plug = plug.source()
     raise RuntimeError(f"xformのデータを読み取れません: {mplug.name()}")
+
+
+def _set_attr_commands(plug, long_names):
+    """Plugの値を、Mayaがファイルへ書くsetAttrの文字列で取得する。
+
+    リファレンスのノードの値は ``getSetAttrCmds`` が何も返さない(値はリファレンスのファイルにある)ので、
+    そのときは値を一時的なdagPoseのxformMatrixへ写して読む。一時的なノードはom2で作って消すので、
+    シーンにもUndoにも残らない。
+
+    Args:
+        plug (om2.MPlug): 読むPlug。
+        long_names (bool): Trueならアトリビュートをロング名で書く。
+
+    Returns:
+        list[str]: setAttrの文字列。入力の接続がある要素など、値を書かないときは空。
+    """
+    commands = plug.getSetAttrCmds(om2.MPlug.kAll, long_names)
+    if commands or plug.isDestination or not om2.MFnDependencyNode(plug.node()).isFromReferencedFile:
+        return commands
+    data = plug.asMObject()
+    if data.isNull() or not data.hasFn(om2.MFn.kMatrixData):
+        return commands
+    modifier = om2.MDGModifier()
+    temp = modifier.createNode("dagPose")
+    modifier.doIt()
+    try:
+        copy = om2.MFnDependencyNode(temp).findPlug("xformMatrix", False).elementByLogicalIndex(0)
+        copy.setMObject(data)
+        return copy.getSetAttrCmds(om2.MPlug.kAll, long_names)
+    finally:
+        modifier = om2.MDGModifier()
+        modifier.deleteNode(temp)
+        modifier.doIt()
 
 
 def _xform_arguments(value):

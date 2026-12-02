@@ -1,17 +1,281 @@
 """DAG階層の保存姿勢とバインドポーズを扱う。"""
 
+import json
 import math
 import shlex
 
 import maya.api.OpenMaya as om2
 import maya.cmds as cmds
 
+from .. import logger
 from ..core.nodeEdit import require_editable
 from ..core.object import Object
 from ..decorator import _pick_alias, _require_bool, nativeUnits, undoChunk, undoTransaction
 from ..maths import Matrix
+from ..plugs.matrixPlug import _set_attr_commands
 from ..util import _UNSET, _world_space
 from .node import Node, Nodes
+
+#: restore()がメンバーを戻すときに書く、Transformのアトリビュート。
+_RESTORE_ATTRIBUTES = (
+    "rotateOrder",
+    "translate",
+    "rotate",
+    "scale",
+    "shear",
+    "rotatePivot",
+    "rotatePivotTranslate",
+    "scalePivot",
+    "scalePivotTranslate",
+    "rotateAxis",
+)
+#: Jointのときだけ書くアトリビュート。
+_JOINT_RESTORE_ATTRIBUTES = ("jointOrient", "segmentScaleCompensate")
+#: 単位を変換するだけのノードの型。接続を外すとMayaが消すので、記録にはその先の接続元を使う。
+_CONVERSION_TYPES = (om2.MFn.kUnitConversion, om2.MFn.kUnitToTimeConversion, om2.MFn.kTimeToUnitConversion)
+#: suspend=Trueで外したものを記録するために、dagPoseへ足すアトリビュート(記録に出てくるノードのmessage)。
+_SUSPENDED_NODES = "mlibSuspendedNodes"
+#: suspend=Trueで外したものの記録(JSONの文字列)。
+_SUSPENDED_RECORDS = "mlibSuspendedRecords"
+
+
+def _restore_attributes(joint):
+    """メンバーを戻すときに書くアトリビュートの名前を返す。
+
+    Args:
+        joint (bool): TrueならJointだけのアトリビュートも含める。
+
+    Returns:
+        tuple[str, ...]: アトリビュートのロング名。
+    """
+    return _RESTORE_ATTRIBUTES + _JOINT_RESTORE_ATTRIBUTES if joint else _RESTORE_ATTRIBUTES
+
+
+def _find_plug(name, attribute):
+    """ノードの名前とアトリビュートのパスから、om2のPlugを取得する。
+
+    Args:
+        name (str): ノードの名前。
+        attribute (str): アトリビュートのパス。
+
+    Returns:
+        om2.MPlug: 見つけたPlug。
+    """
+    if "[" in attribute or "." in attribute:
+        return om2.MSelectionList().add(f"{name}.{attribute}").getPlug(0)
+    # rotatePivot・scalePivotは「ノード.名前」で選ぶとピボットのコンポーネントになるため、名前でアトリビュートを探す。
+    node = om2.MSelectionList().add(name).getDependNode(0)
+    return om2.MFnDependencyNode(node).findPlug(attribute, False)
+
+
+def _plug_path(plug):
+    """Plugの、ノード名を除いたアトリビュートのパスを返す(cmdsへ渡せる形)。
+
+    Args:
+        plug (om2.MPlug): 対象のPlug。
+
+    Returns:
+        str: ``worldMatrix[0]`` ・ ``input3D[0].input3Dx`` のようなロング名のパス。
+    """
+    return plug.partialName(includeNonMandatoryIndices=True, includeInstancedIndices=True, useLongNames=True)
+
+
+def _origin(plug):
+    """接続元を返す。単位を変換するだけのノードは、その入力の接続元までたどる。
+
+    Args:
+        plug (om2.MPlug): 接続先のPlug。
+
+    Returns:
+        om2.MPlug: 記録する接続元のPlug。
+    """
+    source = plug.source()
+    while any(source.node().hasFn(kind) for kind in _CONVERSION_TYPES):
+        upstream = om2.MFnDependencyNode(source.node()).findPlug("input", False)
+        if not upstream.isDestination:
+            break
+        source = upstream.source()
+    return source
+
+
+def _related_plugs(name, attribute):
+    """ロックを調べるPlugの名前を、親・自身・子の順に返す。
+
+    Args:
+        name (str): ノードの名前。
+        attribute (str): アトリビュートのパス。
+
+    Returns:
+        list[str]: Plugの名前。親から先に並ぶ(親のロックを外してから子のロックを調べるため)。
+    """
+    plug = _find_plug(name, attribute)
+    plugs = []
+    if plug.isChild:
+        plugs.append(f"{name}.{_plug_path(plug.parent())}")
+    plugs.append(f"{name}.{attribute}")
+    if plug.isCompound:
+        plugs.extend(f"{name}.{_plug_path(plug.child(i))}" for i in range(plug.numChildren()))
+    return plugs
+
+
+def _unlock(plugs):
+    """ロックされたPlugのロックを外す。
+
+    Args:
+        plugs (list[str]): 調べるPlugの名前。親から先に並べる。
+
+    Returns:
+        list[str]: ロックを外したPlugの名前。外した順に並ぶ(逆の順にかけ直す)。
+    """
+    unlocked = []
+    for plug in plugs:
+        if cmds.getAttr(plug, lock=True):
+            cmds.setAttr(plug, lock=False)
+            unlocked.append(plug)
+    return unlocked
+
+
+def _relock(plugs):
+    """_unlock()で外したロックを、逆の順にかけ直す。
+
+    Args:
+        plugs (list[str]): _unlock()の戻り値を並べたもの。
+
+    Returns:
+        None: 値を返さない。
+    """
+    for plug in reversed(plugs):
+        cmds.setAttr(plug, lock=True)
+
+
+def _leaf_values(name, attributes):
+    """アトリビュートの末端(コンパウンドなら子)の今の値を読む。
+
+    距離cm・角度radのUIの単位(``nativeUnits``)の中で呼ぶ。
+
+    Args:
+        name (str): ノードの名前。
+        attributes (Iterable[str]): アトリビュートのロング名。
+
+    Returns:
+        dict[str, tuple[str, object]]: 末端の名前から、(元のアトリビュートの名前, 値)への対応。
+    """
+    values = {}
+    for attribute in attributes:
+        for leaf in cmds.attributeQuery(attribute, node=name, listChildren=True) or [attribute]:
+            values[leaf] = (attribute, cmds.getAttr(f"{name}.{leaf}"))
+    return values
+
+
+def _same_value(left, right):
+    """記録する値が変わっていないかを比べる。
+
+    Args:
+        left (object): 前の値。
+        right (object): 後の値。
+
+    Returns:
+        bool: 同じならTrue。数値は1e-10までの差を同じとみなす。
+    """
+    if isinstance(left, float) or isinstance(right, float):
+        return math.isclose(left, right, rel_tol=0.0, abs_tol=1e-10)
+    return left == right
+
+
+def _disconnect_drivers(name, attributes):
+    """アトリビュート(とその子)への入力の接続を外し、外した接続の記録を返す。
+
+    Args:
+        name (str): ノードの名前。
+        attributes (Iterable[str]): アトリビュートのロング名。
+
+    Returns:
+        list[tuple]: (接続先のノード名, 接続先のアトリビュート, 接続元のノード名, 接続元のアトリビュート, None)。
+    """
+    records = []
+    for attribute in attributes:
+        plug = _find_plug(name, attribute)
+        targets = [plug] if plug.isDestination or not plug.isCompound else [plug.child(i) for i in range(plug.numChildren())]
+        for target in targets:
+            if not target.isDestination:
+                continue
+            origin = _origin(target)
+            path = _plug_path(target)
+            records.append((name, path, Node(origin.node())._full_name(), _plug_path(origin), None))
+            cmds.disconnectAttr(target.source().name(), f"{name}.{path}")
+    return records
+
+
+def _ik_handles(names):
+    """メンバーを関節に含むikHandleを返す。
+
+    Args:
+        names (list[str]): メンバーの完全パス。
+
+    Returns:
+        list[str]: ikHandleの完全パス。
+    """
+    targets = set(names)
+    handles = []
+    for handle in cmds.ls(type="ikHandle", long=True) or []:
+        joints = cmds.ikHandle(handle, query=True, jointList=True) or []
+        if targets.intersection(cmds.ls(joints, long=True) or []):
+            handles.append(handle)
+    return handles
+
+
+def _write_suspended(pose, records):
+    """外したものの記録を、dagPoseのアトリビュートへ足す。
+
+    記録に出てくるノードはmessageで接続して持つので、名前が変わっても戻せる。
+    すでに値の記録がある末端の値は、最初の記録を残して足さない。
+
+    Args:
+        pose (str): dagPoseの名前。
+        records (list[tuple]): (ノード名, アトリビュート, 接続元のノード名またはNone, 接続元のアトリビュートまたはNone,
+            値またはNone)。
+
+    Returns:
+        None: 値を返さない。
+    """
+    if not records:
+        return
+    if not cmds.attributeQuery(_SUSPENDED_NODES, node=pose, exists=True):
+        cmds.addAttr(pose, longName=_SUSPENDED_NODES, attributeType="message", multi=True)
+    if not cmds.attributeQuery(_SUSPENDED_RECORDS, node=pose, exists=True):
+        cmds.addAttr(pose, longName=_SUSPENDED_RECORDS, dataType="string")
+    nodes = _find_plug(pose, _SUSPENDED_NODES)
+    known = []
+    for index in nodes.getExistingArrayAttributeIndices():
+        element = nodes.elementByLogicalIndex(index)
+        if element.isDestination:
+            known.append((element.source().node(), index))
+    next_index = max(nodes.getExistingArrayAttributeIndices(), default=-1) + 1
+
+    def slot(name):
+        nonlocal next_index
+        obj = om2.MSelectionList().add(name).getDependNode(0)
+        for other, index in known:
+            if other == obj:
+                return index
+        index = next_index
+        next_index += 1
+        cmds.connectAttr(f"{name}.message", f"{pose}.{_SUSPENDED_NODES}[{index}]")
+        known.append((obj, index))
+        return index
+
+    stored = json.loads(cmds.getAttr(f"{pose}.{_SUSPENDED_RECORDS}") or "[]")
+    values = {(row[0], row[1]) for row in stored if row[2] is None}
+    for name, attribute, source, source_attribute, value in records:
+        target = slot(name)
+        if source is None:
+            if (target, attribute) in values:
+                continue
+            values.add((target, attribute))
+            stored.append([target, attribute, None, None, value])
+        else:
+            stored.append([target, attribute, slot(source), source_attribute, None])
+    cmds.setAttr(f"{pose}.{_SUSPENDED_RECORDS}", json.dumps(stored), type="string")
 
 
 def _restore_local_values(name, value, joint):
@@ -231,34 +495,41 @@ class DagPose(Node):
 
         return SkinClusters._wrap(nodes)
 
-    def restore(self, worldSpace=_UNSET, *, members=None, ws=_UNSET):
+    def restore(self, worldSpace=_UNSET, *, members=None, unlock=False, suspend=False, ws=_UNSET):
         """保存した姿勢へ戻す。
 
-        ``members`` を省くと、Mayaの ``dagPose -restore`` で全メンバーを戻す
+        ``members`` ・ ``unlock`` ・ ``suspend`` をどれも省くと、Mayaの ``dagPose -restore`` で全メンバーを戻す
         (Mayaのこのコマンドは、メンバーを指定しても全メンバーを戻す)。
 
-        ``members`` を渡すと、そのメンバーだけを戻す。保存したxformのデータ(xformMatrix)から、
-        rotateOrder・translate・rotate・scale・shear・ピボット4種・rotateAxisと、Jointなら
+        それ以外は、対象のメンバー(``members`` を省くと全メンバー)を1つずつ戻す。保存したxformのデータ
+        (xformMatrix)から、rotateOrder・translate・rotate・scale・shear・ピボット4種・rotateAxisと、Jointなら
         jointOrient・segmentScaleCompensateを書く。今の値と同じアトリビュートには書かないので、
         変えないアトリビュートのロックは妨げにならない。``worldSpace=True`` なら、そのうえで保存した
         ワールドマトリクスの位置へ置く(親から先に処理する)。
 
-        どちらの場合も、接続やロックを外すことはしない。
+        ``suspend=True`` なら、アニメーション・コンストレイント・リグのノードに動かされていても戻せるように、
+        書くアトリビュートとoffsetParentMatrixへの入力の接続を外し、メンバーを関節に含むikHandleの
+        ikBlendを0にする(接続されていれば外す)。外したものと、戻す前の値(接続されていなかった値)は
+        このノードに記録し、:meth:`resume` で元へ戻す。時間を変えても戻した姿勢のままになる。
+        記録はシーンに保存され、2回続けたときは最初の値を残す。
 
         Args:
             worldSpace (bool): Trueならワールド空間、Falseならローカル空間で戻す。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             members (Node | str | Iterable[Node | str] | None): 戻すメンバー。既定はNoneで、全メンバーを戻す。
+            unlock (bool): Trueなら、書くアトリビュート・offsetParentMatrix・ikBlendのロック(リファレンスの
+                ファイルでかけたロックを含む)を外してから戻し、終わったらかけ直す。既定はFalse。
+            suspend (bool): Trueなら、入力の接続とIKを外して戻し、外したものをこのノードに記録する。既定はFalse。
 
         Returns:
             None: 値を返さない。
 
         Raises:
-            TypeError: worldSpaceがbool以外の場合、membersに使えない型を指定した場合、
+            TypeError: worldSpace・unlock・suspendがbool以外の場合、membersに使えない型を指定した場合、
                 またはworldSpaceとwsを同時に指定した場合。
             ValueError: membersが空の場合、またはTransform以外かこのポーズのメンバー以外を含む場合。
             RuntimeError: 無効なノードの場合、membersの名前のノードが見つからない場合、
-                Mayaが姿勢を戻すのを拒否した場合、またはmembersで変える値のアトリビュートが
+                Mayaが姿勢を戻すのを拒否した場合、または変える値のアトリビュートや外す接続が
                 ロック・接続などで書き込めない場合(このときは何も変えない)。
 
         Examples:
@@ -266,26 +537,120 @@ class DagPose(Node):
             >>> pose = mlib.DagPose.fromSkinCluster(mlib.getNode("skinCluster1"))
             >>> mlib.getNode("joint2").getPlug("rotateZ").set(30)
             >>> pose.restore(members=["joint2"])
+            >>> pose.restore(worldSpace=True, unlock=True, suspend=True)
+            >>> pose.resume()
         """
         worldSpace = _pick_alias(worldSpace, ws, "worldSpace", "ws", default=False)
         ws = _world_space(worldSpace)
-        if members is None:
+        _require_bool(unlock, "unlock")
+        _require_bool(suspend, "suspend")
+        if members is None and not unlock and not suspend:
             with undoChunk("mlibDagPoseRestore"):
                 cmds.dagPose(self._pose_name(), restore=True, g=ws)
             return
-        self._pose_name()
-        names = self._transform_names(members)
+        pose = self._pose_name()
+        if members is None:
+            names = [node._full_name() for node in self.getMembers()]
+            if not names:
+                return
+        else:
+            names = self._transform_names(members)
         indices = [self.getMemberIndices(name) for name in names]
+        joints = [Node(name).isType("joint") for name in names]
         # 親から先に処理する(ワールド空間の位置は親の今の姿勢で決まるため)。
         order = sorted(range(len(names)), key=lambda i: names[i].count("|"))
         xforms = self.getPlug("xformMatrix")
-        with undoTransaction("mlibDagPoseRestore"):
+        with undoTransaction("mlibDagPoseRestore"), nativeUnits():
+            handles = _ik_handles(names) if suspend else []
+            unlocked = []
+            if unlock:
+                for name, joint in zip(names, joints):
+                    for attribute in (*_restore_attributes(joint), "offsetParentMatrix"):
+                        unlocked.extend(_unlock(_related_plugs(name, attribute)))
+                for handle in handles:
+                    unlocked.extend(_unlock(_related_plugs(handle, "ikBlend")))
+            records = []
+            before = {}
+            if suspend:
+                for name, joint in zip(names, joints):
+                    before[name] = _leaf_values(name, _restore_attributes(joint))
+                    records.extend(_disconnect_drivers(name, (*_restore_attributes(joint), "offsetParentMatrix")))
+                for handle in handles:
+                    records.extend(_disconnect_drivers(handle, ("ikBlend",)))
+                    blend = cmds.getAttr(f"{handle}.ikBlend")
+                    if blend != 0:
+                        records.append((handle, "ikBlend", None, None, blend))
+                        cmds.setAttr(f"{handle}.ikBlend", 0)
             for i in order:
-                node = Node(names[i])
-                with nativeUnits():
-                    _restore_local_values(names[i], xforms[indices[i]].get(), node.isType("joint"))
+                _restore_local_values(names[i], xforms[indices[i]].get(), joints[i])
                 if ws:
-                    node.setMatrix(self.getMatrix(names[i], worldSpace=True), worldSpace=True)
+                    Node(names[i]).setMatrix(self.getMatrix(names[i], worldSpace=True), worldSpace=True)
+            if suspend:
+                connected = {(record[0], record[1]) for record in records if record[2] is not None}
+                for name, values in before.items():
+                    after = _leaf_values(name, {attribute for attribute, _ in values.values()})
+                    for leaf, (attribute, value) in values.items():
+                        if (name, leaf) in connected or (name, attribute) in connected:
+                            continue
+                        if not _same_value(value, after[leaf][1]):
+                            records.append((name, leaf, None, None, value))
+                _write_suspended(pose, records)
+            _relock(unlocked)
+
+    def resume(self):
+        """``restore(suspend=True)`` で外したものを元へ戻す。
+
+        記録した入力の接続をつなぎ直し、ikBlendと、戻す前の値(接続されていなかった値)を書き戻してから、
+        このノードの記録を消す。記録の新しいものから順に戻すので、2回続けて外したときも最初の状態になる。
+        ロックされたアトリビュートは、一時的にロックを外して書き、かけ直す。
+        記録したノードが削除されていれば、その項目は飛ばして警告を出す。記録が無ければ何もしない。
+
+        Returns:
+            None: 値を返さない。
+
+        Raises:
+            RuntimeError: 無効なノードの場合、またはつなぎ直す先に別の接続がある場合(このときは何も変えない)。
+
+        Examples:
+            >>> import mlib
+            >>> pose = mlib.DagPose.fromSkinCluster(mlib.getNode("skinCluster1"))
+            >>> pose.restore(worldSpace=True, unlock=True, suspend=True)
+            >>> pose.resume()
+        """
+        pose = self._pose_name()
+        if not cmds.attributeQuery(_SUSPENDED_RECORDS, node=pose, exists=True):
+            return
+        nodes = _find_plug(pose, _SUSPENDED_NODES) if cmds.attributeQuery(_SUSPENDED_NODES, node=pose, exists=True) else None
+        names = {}
+        if nodes is not None:
+            for index in nodes.getExistingArrayAttributeIndices():
+                element = nodes.elementByLogicalIndex(index)
+                if element.isDestination:
+                    names[index] = Node(element.source().node())._full_name()
+        records = json.loads(cmds.getAttr(f"{pose}.{_SUSPENDED_RECORDS}") or "[]")
+        with undoTransaction("mlibDagPoseResume"):
+            for target, attribute, source, source_attribute, value in reversed(records):
+                if target not in names or (source is not None and source not in names):
+                    logger.warning("記録したノードが削除されているため、戻せません: %s", attribute)
+                    continue
+                plug = f"{names[target]}.{attribute}"
+                unlocked = _unlock(_related_plugs(names[target], attribute))
+                if source is None:
+                    # 値はradで記録している。接続はUIの単位で変換ノードの係数が決まるので、nativeUnitsの外でつなぐ。
+                    with nativeUnits():
+                        cmds.setAttr(plug, value)
+                else:
+                    origin = f"{names[source]}.{source_attribute}"
+                    current = _find_plug(names[target], attribute)
+                    if current.isDestination:
+                        if _origin(current) != _find_plug(names[source], source_attribute):
+                            raise RuntimeError(f"つなぎ直す先に別の接続があります: {plug}")
+                    else:
+                        cmds.connectAttr(origin, plug)
+                _relock(unlocked)
+            if nodes is not None:
+                cmds.deleteAttr(f"{pose}.{_SUSPENDED_NODES}")
+            cmds.deleteAttr(f"{pose}.{_SUSPENDED_RECORDS}")
 
     def reset(self, members=None):
         """保存した姿勢を、シーンの今の姿勢で上書きする。
@@ -640,7 +1005,7 @@ class DagPose(Node):
             ValueError: 有限でない数値を含む場合。
             RuntimeError: matrix型の1つのsetAttrで表せないデータの場合。
         """
-        commands = plug.getSetAttrCmds(om2.MPlug.kAll, True)
+        commands = _set_attr_commands(plug, long_names=True)
         if len(commands) != 1:
             raise RuntimeError(f"対応していないマトリクスのデータです: {plug.name()}")
         tokens = shlex.split(commands[0].strip().rstrip(";"))

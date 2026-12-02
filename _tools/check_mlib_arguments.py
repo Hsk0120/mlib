@@ -126,6 +126,7 @@ ARGUMENTS = {
     "force": Argument("障害があっても実行する(Maya の force と同じ意味)。", kind="keyword", default="False", type="bool"),
     "unlock": Argument("ロックを一時的に外してから処理する。", kind="keyword", default="False", type="bool"),
     "repair": Argument("不正なウェイトを直してから処理する。", kind="keyword", default="False", type="bool"),
+    "suspend": Argument("入力の接続とIKを外して処理し、外したものを記録する(resume() で戻す)。", kind="keyword", default="False", type="bool"),
     "worldSpace": Argument(
         "Trueならワールド空間、Falseならローカル(オブジェクト)空間。",
         kind="positional",

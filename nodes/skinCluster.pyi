@@ -556,33 +556,39 @@ class SkinCluster(GeometryFilter):
             RuntimeError: ポーズが接続されていない場合、ノードが無効な場合、またはMayaが更新を拒否した場合。
         """
         ...
-    def restoreBindPose(self, worldSpace: bool = ..., *, members: Node | str | Iterable[Node | str] | None = ..., ws: bool = ...) -> None:
+    def restoreBindPose(self, worldSpace: bool = ..., *, members: Node | str | Iterable[Node | str] | None = ..., unlock: bool = ..., suspend: bool = ..., ws: bool = ...) -> None:
         """接続しているポーズのメンバーを、保存した姿勢へ戻す。
 
         ``members`` を省くと、ポーズのすべてのメンバーを戻す。同じポーズを使っている別のskinClusterや、
-        インフルエンス以外のメンバーにも影響する。``members`` を渡すと、そのメンバーだけを戻す
-        (:meth:`DagPose.restore` の ``members`` と同じ)。ロックや入力の接続は外さない。
+        インフルエンス以外のメンバーにも影響する。``members`` を渡すと、そのメンバーだけを戻す。
+        ``unlock`` ・ ``suspend`` も :meth:`DagPose.restore` と同じで、``suspend=True`` で外したものは
+        ``skin.getBindPose().resume()`` で元へ戻す。
 
         Args:
             worldSpace (bool): Trueならワールド空間、Falseならローカル空間で戻す。既定はTrue。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
             members (Node | str | Iterable[Node | str] | None): 戻すメンバー。既定はNoneで、全メンバーを戻す。
+            unlock (bool): Trueなら、書くアトリビュート・offsetParentMatrix・ikBlendのロック(リファレンスの
+                ファイルでかけたロックを含む)を外してから戻し、終わったらかけ直す。既定はFalse。
+            suspend (bool): Trueなら、入力の接続とIKを外して戻し、外したものをバインドポーズに記録する。既定はFalse。
 
         Returns:
             None: 値を返さない。
 
         Raises:
-            TypeError: worldSpaceがboolでない場合、membersに使えない型を指定した場合、
+            TypeError: worldSpace・unlock・suspendがboolでない場合、membersに使えない型を指定した場合、
                 またはworldSpaceとwsを同時に指定した場合。
             ValueError: membersが空の場合、またはTransform以外かポーズのメンバー以外を含む場合。
             RuntimeError: ポーズが接続されていない場合、ノードが無効な場合、Mayaが戻すのを拒否した場合、
-                またはmembersで変える値のアトリビュートがロック・接続などで書き込めない場合。
+                または変える値のアトリビュートや外す接続がロック・接続などで書き込めない場合。
 
         Examples:
             >>> import mlib
             >>> skin = mlib.getNode("skinCluster1")
             >>> mlib.getNode("joint2").getPlug("rotateZ").set(30)
             >>> skin.restoreBindPose(members=["joint2"])
+            >>> skin.restoreBindPose(unlock=True, suspend=True)
+            >>> skin.getBindPose().resume()
         """
         ...
     def recacheBindMatrices(self) -> None:
@@ -2410,7 +2416,7 @@ class SkinClusters(Nodes[SkinCluster]):
     def resetBindPose(self) -> list[None]:
         """各要素の :meth:`~mlib.nodes.skinCluster.SkinCluster.resetBindPose` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def restoreBindPose(self, worldSpace: bool = ..., *, members: Node | str | Iterable[Node | str] | None = ..., ws: bool = ...) -> list[None]:
+    def restoreBindPose(self, worldSpace: bool = ..., *, members: Node | str | Iterable[Node | str] | None = ..., unlock: bool = ..., suspend: bool = ..., ws: bool = ...) -> list[None]:
         """各要素の :meth:`~mlib.nodes.skinCluster.SkinCluster.restoreBindPose` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def recacheBindMatrices(self) -> list[None]:

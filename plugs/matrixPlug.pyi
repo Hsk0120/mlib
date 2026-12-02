@@ -31,6 +31,22 @@ def _xform_tokens(mplug: om2.MPlug) -> list[str]:
     """
     ...
 
+def _set_attr_commands(plug: om2.MPlug, long_names: bool) -> list[str]:
+    """Plugの値を、Mayaがファイルへ書くsetAttrの文字列で取得する。
+
+    リファレンスのノードの値は ``getSetAttrCmds`` が何も返さない(値はリファレンスのファイルにある)ので、
+    そのときは値を一時的なdagPoseのxformMatrixへ写して読む。一時的なノードはom2で作って消すので、
+    シーンにもUndoにも残らない。
+
+    Args:
+        plug (om2.MPlug): 読むPlug。
+        long_names (bool): Trueならアトリビュートをロング名で書く。
+
+    Returns:
+        list[str]: setAttrの文字列。入力の接続がある要素など、値を書かないときは空。
+    """
+    ...
+
 def _xform_arguments(value: XformMatrix) -> list:
     """XformMatrixを、``cmds.setAttr`` の ``type="matrix"`` へ渡すxformのデータの引数にする。
 
