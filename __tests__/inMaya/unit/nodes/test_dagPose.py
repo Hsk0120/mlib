@@ -125,6 +125,66 @@ class DagPoseTest(unittest.TestCase):
         cmds.redo()
         self.assertTrue(cmds.objExists(name))
 
+    def test_restore_members_local(self):
+        """restore(members=)は指定したメンバーだけを戻し、jointOrient・rotateAxis・segmentScaleCompensateも戻し、Undo1回で戻る。"""
+        cmds.setAttr(self.child + ".jointOrient", 0, 0, 20)
+        cmds.setAttr(self.child + ".rotateAxis", 5, 0, 0)
+        cmds.setAttr(self.child + ".rotateOrder", 2)
+        pose = self.pose()
+        cmds.setAttr(self.root + ".rotateZ", 15)
+        cmds.setAttr(self.child + ".rotate", 10, 20, 30)
+        cmds.setAttr(self.child + ".jointOrient", 0, 0, 0)
+        cmds.setAttr(self.child + ".rotateAxis", 0, 0, 0)
+        cmds.setAttr(self.child + ".rotateOrder", 0)
+        cmds.setAttr(self.child + ".segmentScaleCompensate", False)
+        self.assertIsNone(pose.restore(members=[self.child]))
+        self.assertAlmostEqual(cmds.getAttr(self.root + ".rotateZ"), 15)
+        for attribute, expected in (("rotate", (0, 0, 0)), ("jointOrient", (0, 0, 20)), ("rotateAxis", (5, 0, 0))):
+            for value, target in zip(cmds.getAttr(f"{self.child}.{attribute}")[0], expected):
+                self.assertAlmostEqual(value, target, places=6)
+        self.assertEqual(cmds.getAttr(self.child + ".rotateOrder"), 2)
+        self.assertTrue(cmds.getAttr(self.child + ".segmentScaleCompensate"))
+        cmds.undo()
+        self.assertAlmostEqual(cmds.getAttr(self.child + ".rotateX"), 10)
+        self.assertEqual(cmds.getAttr(self.child + ".rotateOrder"), 0)
+
+    def test_restore_members_world_space(self):
+        """restore(members=, worldSpace=True)は、親が動いたままでも保存したワールドの位置へ置く。"""
+        pose = self.pose()
+        world = cmds.xform(self.child, query=True, worldSpace=True, translation=True)
+        cmds.setAttr(self.root + ".tx", 50)
+        cmds.setAttr(self.child + ".ty", 4)
+        pose.restore(members=self.child, worldSpace=True)
+        self.assertAlmostEqual(cmds.getAttr(self.root + ".tx"), 50)
+        for value, target in zip(cmds.xform(self.child, query=True, worldSpace=True, translation=True), world):
+            self.assertAlmostEqual(value, target, places=5)
+
+    def test_restore_members_locks(self):
+        """変えないアトリビュートのロックは妨げにならず、変える値がロックされていればRuntimeErrorで何も変えない。"""
+        pose = self.pose()
+        cmds.setAttr(self.child + ".scale", lock=True)
+        cmds.setAttr(self.child + ".ty", 4)
+        pose.restore(members=self.child)
+        self.assertAlmostEqual(cmds.getAttr(self.child + ".ty"), 0)
+        cmds.setAttr(self.child + ".ty", 4)
+        cmds.setAttr(self.child + ".rz", 30)
+        cmds.setAttr(self.child + ".ty", lock=True)
+        with self.assertRaises(RuntimeError):
+            pose.restore(members=self.child)
+        self.assertAlmostEqual(cmds.getAttr(self.child + ".rz"), 30)
+
+    def test_restore_members_validation(self):
+        """membersが空・メンバー以外・Transform以外ならValueErrorで、何も変えない。"""
+        pose = self.pose()
+        other = cmds.createNode("joint", name=self.ns + ":other")
+        material = cmds.createNode("lambert", name=self.ns + ":material")
+        cmds.setAttr(self.child + ".ty", 4)
+        for members in ([], other, [self.child, other], material):
+            with self.subTest(members=members):
+                with self.assertRaises(ValueError):
+                    pose.restore(members=members)
+        self.assertAlmostEqual(cmds.getAttr(self.child + ".ty"), 4)
+
     def test_create_validation(self):
         """createDagPoseは、対象が空のlistのときとnameが空文字のときにValueErrorになる。"""
         with self.assertRaises(ValueError):

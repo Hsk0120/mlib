@@ -187,7 +187,9 @@ def _expect_skins(case, call):
 
 
 def _expect_restore(case, call):
-    case.assertAlmostEqual(cmds.getAttr(case.name("j1") + ".rotateZ"), 0.0, places=4)
+    members = call.kwargs.get("members")
+    restored = members is None or _full(case.name("j1")) in [_full(item) for item in _flatten(members)]
+    case.assertAlmostEqual(cmds.getAttr(case.name("j1") + ".rotateZ"), 0.0 if restored else 30.0, places=4)
 
 
 def _expect_reset(case, call):
@@ -264,7 +266,14 @@ METHODS = (
     ),
     Method("getNotAtPose", _pose, expect=_expect_not_at_pose),
     Method("getSkinClusters", _bind_pose, expect=_expect_skins),
-    Method("restore", _pose, conflicts=(SPACE,), expect=_expect_restore),
+    Method(
+        "restore",
+        _pose,
+        values={"members": (None, _name("root"), _node("j1"), _names("root", "j1"), _nodes("j1"))},
+        invalid={"members": ([], _names("root", "grp"), *MEMBER_INVALID, object())},
+        conflicts=(SPACE,),
+        expect=_expect_restore,
+    ),
     Method(
         "reset",
         _pose,

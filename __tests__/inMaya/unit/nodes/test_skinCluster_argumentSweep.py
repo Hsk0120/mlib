@@ -405,7 +405,10 @@ def _expect_bind_pose(case, call):
 
 
 def _expect_restore(case, call):
-    case.assertSequenceAlmostEqual(cmds.getAttr(case.name("jL") + ".rotate")[0], (0.0, 0.0, 0.0), places=4)
+    members = call.kwargs.get("members")
+    restored = members is None or _full(case.name("jL")) in _joint_names(members)
+    expected = (0.0, 0.0, 0.0) if restored else (0.0, 30.0, 0.0)
+    case.assertSequenceAlmostEqual(cmds.getAttr(case.name("jL") + ".rotate")[0], expected, places=4)
 
 
 def _expect_unbind(case, call):
@@ -772,7 +775,14 @@ METHODS = (
     ),
     Method("getBindPose", _skin, expect=_expect_bind_pose),
     Method("resetBindPose", _skin_posed, expect=_expect_none),
-    Method("restoreBindPose", _skin_posed, conflicts=(SPACE,), expect=_expect_restore),
+    Method(
+        "restoreBindPose",
+        _skin_posed,
+        values={"members": (None, *JOINT_VALUES)},
+        invalid={"members": ([], _name("jFree"), MISSING_NAME, DELETED_NODE, 1.5, object())},
+        conflicts=(SPACE,),
+        expect=_expect_restore,
+    ),
     Method("recacheBindMatrices", _skin_posed, expect=_expect_none),
     Method("unbind", _skin, expect=_expect_unbind),
     Method("removeInvalidWeights", _skin_invalid, expect=_expect_invalid_removed),

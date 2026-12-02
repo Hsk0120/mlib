@@ -1040,7 +1040,7 @@ jointOrient の値、または jointOrient を対象にする指定。
 
 - 受け方: 位置でも渡せる
 - 既定値: ``None``
-- 使う所(3): :meth:`DagPose.reset <mlib.nodes.dagPose.DagPose.reset>`、:func:`createContainer <mlib.cmds.createContainer.createContainer>`、:func:`createDagPose <mlib.cmds.createDagPose.createDagPose>`
+- 使う所(5): :meth:`DagPose.reset <mlib.nodes.dagPose.DagPose.reset>`、:meth:`DagPose.restore <mlib.nodes.dagPose.DagPose.restore>`、:meth:`SkinCluster.restoreBindPose <mlib.nodes.skinCluster.SkinCluster.restoreBindPose>`、:func:`createContainer <mlib.cmds.createContainer.createContainer>`、:func:`createDagPose <mlib.cmds.createDagPose.createDagPose>`
 
 .. _argument-method:
 

@@ -7,14 +7,33 @@ import maya.api.OpenMaya as om2
 import maya.cmds as cmds
 from ..core.nodeEdit import require_editable
 from ..core.object import Object
-from ..decorator import _pick_alias, _require_bool, undoChunk, undoTransaction
+from ..decorator import _pick_alias, _require_bool, nativeUnits, undoChunk, undoTransaction
 from ..maths import Matrix
 from ..util import _UNSET, _world_space
 from .node import Node, Nodes
 from typing import Iterable, Literal
+from mlib.maths.xformMatrix import XformMatrix
 from mlib.nodes.skinCluster import SkinClusters
 from typing import overload
 
+
+def _restore_local_values(name: str, value: XformMatrix, joint: bool) -> None:
+    """保存したxformのデータのローカルの値を、Transformへ書く。今の値と同じアトリビュートには書かない。
+
+    距離cm・角度radのUIの単位(``nativeUnits``)の中で呼ぶ。
+
+    Args:
+        name (str): 書き込む先のTransformの完全パス。
+        value (XformMatrix): 保存したxformのデータ。
+        joint (bool): TrueならjointOrient・segmentScaleCompensateも書く。
+
+    Returns:
+        None: 値を返さない。
+
+    Raises:
+        RuntimeError: 変える値のアトリビュートがロック・接続などで書き込めない場合。
+    """
+    ...
 
 
 class DagPose(Node):
@@ -147,21 +166,41 @@ class DagPose(Node):
             RuntimeError: 無効なdagPoseの場合。
         """
         ...
-    def restore(self, worldSpace: bool = ..., *, ws: bool = ...) -> None:
+    def restore(self, worldSpace: bool = ..., *, members: Node | str | Iterable[Node | str] | None = ..., ws: bool = ...) -> None:
         """保存した姿勢へ戻す。
 
-        接続やロックを外すことはしない。
+        ``members`` を省くと、Mayaの ``dagPose -restore`` で全メンバーを戻す
+        (Mayaのこのコマンドは、メンバーを指定しても全メンバーを戻す)。
+
+        ``members`` を渡すと、そのメンバーだけを戻す。保存したxformのデータ(xformMatrix)から、
+        rotateOrder・translate・rotate・scale・shear・ピボット4種・rotateAxisと、Jointなら
+        jointOrient・segmentScaleCompensateを書く。今の値と同じアトリビュートには書かないので、
+        変えないアトリビュートのロックは妨げにならない。``worldSpace=True`` なら、そのうえで保存した
+        ワールドマトリクスの位置へ置く(親から先に処理する)。
+
+        どちらの場合も、接続やロックを外すことはしない。
 
         Args:
             worldSpace (bool): Trueならワールド空間、Falseならローカル空間で戻す。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
+            members (Node | str | Iterable[Node | str] | None): 戻すメンバー。既定はNoneで、全メンバーを戻す。
 
         Returns:
             None: 値を返さない。
 
         Raises:
-            TypeError: worldSpaceがbool以外の場合、またはworldSpaceとwsを同時に指定した場合。
-            RuntimeError: 無効なノードの場合、またはMayaが姿勢を戻すのを拒否した場合。
+            TypeError: worldSpaceがbool以外の場合、membersに使えない型を指定した場合、
+                またはworldSpaceとwsを同時に指定した場合。
+            ValueError: membersが空の場合、またはTransform以外かこのポーズのメンバー以外を含む場合。
+            RuntimeError: 無効なノードの場合、membersの名前のノードが見つからない場合、
+                Mayaが姿勢を戻すのを拒否した場合、またはmembersで変える値のアトリビュートが
+                ロック・接続などで書き込めない場合(このときは何も変えない)。
+
+        Examples:
+            >>> import mlib
+            >>> pose = mlib.DagPose.fromSkinCluster(mlib.getNode("skinCluster1"))
+            >>> mlib.getNode("joint2").getPlug("rotateZ").set(30)
+            >>> pose.restore(members=["joint2"])
         """
         ...
     def reset(self, members: Node | str | Iterable[Node | str] | None = ...) -> None:

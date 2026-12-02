@@ -870,30 +870,41 @@ class SkinCluster(GeometryFilter):
                 raise RuntimeError(f"{self._full_name()}にバインドポーズが接続されていません")
             pose.reset(self.getInfluences())
 
-    def restoreBindPose(self, worldSpace=_UNSET, *, ws=_UNSET):
-        """接続しているポーズのすべてのメンバーを、保存した姿勢へ戻す。
+    def restoreBindPose(self, worldSpace=_UNSET, *, members=None, ws=_UNSET):
+        """接続しているポーズのメンバーを、保存した姿勢へ戻す。
 
-        同じポーズを使っている別のskinClusterや、インフルエンス以外のメンバーにも影響する。
-        ロックや入力の接続は外さない。
+        ``members`` を省くと、ポーズのすべてのメンバーを戻す。同じポーズを使っている別のskinClusterや、
+        インフルエンス以外のメンバーにも影響する。``members`` を渡すと、そのメンバーだけを戻す
+        (:meth:`DagPose.restore` の ``members`` と同じ)。ロックや入力の接続は外さない。
 
         Args:
             worldSpace (bool): Trueならワールド空間、Falseならローカル空間で戻す。既定はTrue。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
+            members (Node | str | Iterable[Node | str] | None): 戻すメンバー。既定はNoneで、全メンバーを戻す。
 
         Returns:
             None: 値を返さない。
 
         Raises:
-            TypeError: worldSpaceがboolでない場合、またはworldSpaceとwsを同時に指定した場合。
-            RuntimeError: ポーズが接続されていない場合、ノードが無効な場合、またはMayaが戻すのを拒否した場合。
+            TypeError: worldSpaceがboolでない場合、membersに使えない型を指定した場合、
+                またはworldSpaceとwsを同時に指定した場合。
+            ValueError: membersが空の場合、またはTransform以外かポーズのメンバー以外を含む場合。
+            RuntimeError: ポーズが接続されていない場合、ノードが無効な場合、Mayaが戻すのを拒否した場合、
+                またはmembersで変える値のアトリビュートがロック・接続などで書き込めない場合。
+
+        Examples:
+            >>> import mlib
+            >>> skin = mlib.getNode("skinCluster1")
+            >>> mlib.getNode("joint2").getPlug("rotateZ").set(30)
+            >>> skin.restoreBindPose(members=["joint2"])
         """
         worldSpace = _pick_alias(worldSpace, ws, "worldSpace", "ws", default=True)
-        with undoChunk("mlibSkinClusterRestoreBindPose"):
-            ws = _world_space(worldSpace)
-            pose = self.getBindPose()
-            if pose is None:
-                raise RuntimeError(f"{self._full_name()}にバインドポーズが接続されていません")
-            pose.restore(worldSpace=ws)
+        ws = _world_space(worldSpace)
+        pose = self.getBindPose()
+        if pose is None:
+            raise RuntimeError(f"{self._full_name()}にバインドポーズが接続されていません")
+        # DagPose.restoreが1回のUndoにまとめるので、ここではチャンクを開かない。
+        pose.restore(worldSpace=ws, members=members)
 
     def recacheBindMatrices(self):
         """バインド時のマトリクスを読み直させる。
