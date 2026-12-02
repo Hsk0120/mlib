@@ -25,6 +25,7 @@ from .messagePlug import MessagePlug
 from .shortPlug import ShortPlug
 from .stringPlug import StringPlug
 from .timePlug import TimePlug
+from .xformMatrixPlug import XformMatrixPlug
 
 # 公開名と型対応は別の責務として明示する。
 __all__ = [
@@ -46,6 +47,7 @@ __all__ = [
     "ShortPlug",
     "StringPlug",
     "TimePlug",
+    "XformMatrixPlug",
 ]
 
 _WRAPPER_CLASSES = {

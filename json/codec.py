@@ -5,13 +5,15 @@
 単位を持たないため、om2の成分をそのまま書く。小数は丸めない。
 ``Transformation`` は ``"value"`` を成分の辞書にし、角度は度、回転順は名前で書く。既定値のままの
 rotateAxis・ピボット・jointOrient・inverseScaleは書かず、読むときに既定値で補う。
+``XformMatrix`` は、Mayaが保存するxformのデータと同じ並びの37個の値(内部単位。角度はラジアン、親のスケールは逆数、
+最後はsegmentScaleCompensateのbool)をそのまま書く。
 """
 
 import math
 
 import maya.api.OpenMaya as om2
 
-from ..maths import EulerRotate, Matrix, Quaternion, Scale, Shear, Transformation, Translate, Vector
+from ..maths import EulerRotate, Matrix, Quaternion, Scale, Shear, Transformation, Translate, Vector, XformMatrix
 from ..maths.eulerRotate import orderIndex
 
 #: 型名と、読み込むときに作るmlibのクラス。Vectorの派生クラスは、Vectorより先に判定する。
@@ -60,6 +62,9 @@ def _encode(value):
         return value
     if isinstance(value, om2.MTransformationMatrix):
         return {"type": "Transformation", "value": _encode_transformation(value)}
+    if isinstance(value, XformMatrix):
+        items = value._xform_values()
+        return {"type": "XformMatrix", "value": [*(_finite(item) for item in items[:-1]), items[-1]]}
     if isinstance(value, om2.MEulerRotation):
         rotate = value if isinstance(value, EulerRotate) else EulerRotate(value.x, value.y, value.z, value.order)
         return {"type": "EulerRotate", "value": [_finite(item) for item in rotate.asDegrees()], "order": rotate.orderName}
@@ -136,6 +141,8 @@ def _is_math(value):
     name = value.get("type")
     if name == "Transformation":
         return isinstance(value.get("value"), dict) and set(value) == {"type", "value"}
+    if name == "XformMatrix":
+        return isinstance(value.get("value"), list) and set(value) == {"type", "value"}
     if name not in _TYPE_NAMES or not isinstance(value.get("value"), list):
         return False
     expected = {"type", "value", "order"} if name == "EulerRotate" else {"type", "value"}
@@ -149,7 +156,7 @@ def _decode_math(value):
         value (dict): :func:`_is_math` がTrueの辞書。
 
     Returns:
-        Vector | Translate | Scale | Shear | Quaternion | EulerRotate | Matrix | Transformation: 新しい値。
+        Vector | Translate | Scale | Shear | Quaternion | EulerRotate | Matrix | Transformation | XformMatrix: 新しい値。
 
     Raises:
         ValueError: 成分の数が型と合わない場合、または回転順が正しくない場合。
@@ -157,6 +164,8 @@ def _decode_math(value):
     name, items = value["type"], value["value"]
     if name == "Transformation":
         return _decode_transformation(items)
+    if name == "XformMatrix":
+        return _decode_xform_matrix(items)
     sizes = {"Quaternion": 4, "Matrix": 16, "EulerRotate": 3}
     size = sizes.get(name, 3)
     if len(items) != size or not all(isinstance(item, (int, float)) and not isinstance(item, bool) for item in items):
@@ -197,6 +206,25 @@ def _encode_transformation(value):
         if default is None or any(abs(component - base) > 1e-12 for component, base in zip(items, default)):
             result[name] = items
     return result
+
+
+def _decode_xform_matrix(items):
+    """xformのデータの37個の値からXformMatrixを作る。
+
+    Args:
+        items (list): 36個の数と、segmentScaleCompensateのbool。
+
+    Returns:
+        XformMatrix: 新しい値。
+
+    Raises:
+        ValueError: 値の数が37でない場合、数でない値がある場合、最後がboolでない場合、回転順序が0〜5の整数でない場合、
+            または親のスケールの逆数に0がある場合。
+    """
+    numbers_ok = all(isinstance(item, (int, float)) and not isinstance(item, bool) for item in items[:-1])
+    if len(items) != 37 or not numbers_ok or not isinstance(items[-1], bool):
+        raise ValueError(f"XformMatrixのJSONは36個の数値とboolで指定してください: {items}")
+    return XformMatrix._from_xform(items)
 
 
 def _decode_transformation(items):

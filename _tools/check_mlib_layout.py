@@ -121,7 +121,7 @@ PREFIX_PAIRS = (("disconnect", "connect"), ("unlock", "lock"), ("hide", "show"),
 INFORMATIONAL = {"L023", "L041", "L095"}
 #: 上書きで引数を変えてよいもの(L090)。キーは ``"クラス.メソッド"``、値は理由。
 #: 基底の引数をすべて同じ形で持ち、キーワード専用で既定値つきの引数を足すだけの上書きは、表に書かなくてよい。
-OVERRIDE_ALLOWED = {}
+OVERRIDE_ALLOWED = {"XformMatrixPlug.get": "xformMatrixは常にxformのデータを持つので、xformの既定をTrueにしてXformMatrixを返す(Falseで基底と同じMatrix)"}
 #: 親子でないクラスで、同じ名前の公開メソッドの引数名が違ってよいもの(L094)。キーはメソッド名、値は ``{クラス名: 理由}``。
 #: 表に無いクラスどうしは、引数名の集まりが同じでなければならない。``"*"`` はその名前のメソッドすべて(名前だけが共通のもの)。
 SIBLING_ALLOWED = {

@@ -1304,6 +1304,10 @@ OVERLOADS = {
         [("point", "Vector"), ("normal", "Vector"), ("tangents", "tuple[Vector, Vector]"), ("matrix", "Matrix"), ("derivatives", "tuple[Vector, ...]")],
     ),
     "mlib.cmds.createNode:createNode": _create_node_overloads,
+    "mlib.plugs.matrixPlug:MatrixPlug.get": _flag_overloads("MatrixPlug.get", [({"xform": _TRUE}, "XformMatrix | None"), ({"xform": _FALSE}, "Matrix | None")]),
+    "mlib.plugs.xformMatrixPlug:XformMatrixPlug.get": _flag_overloads(
+        "XformMatrixPlug.get", [({"xform": ("Literal[True]", True)}, "XformMatrix | None"), ({"xform": ("Literal[False]", False)}, "Matrix | None")]
+    ),
     "mlib.nodes.skinCluster:SkinCluster.getWeights": _flag_overloads(
         "SkinCluster.getWeights",
         [

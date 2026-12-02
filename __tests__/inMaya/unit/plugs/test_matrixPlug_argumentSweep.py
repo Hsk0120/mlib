@@ -16,7 +16,7 @@ mlib.reload()
 from support.argumentSweep import ArgumentSweepCase
 from support.argumentTable import Method
 
-from mlib.maths import Matrix
+from mlib.maths import Matrix, XformMatrix
 
 #: 段1の時刻(MTime)の候補。
 MTIME = (om2.MTime(5.0, om2.MTime.uiUnit()),)
@@ -64,10 +64,15 @@ def _pair_of(name):
 
 
 def _expect_matrix(case, call):
-    """time を渡さなければ cmds.getAttr の16成分と同じ Matrix。"""
-    case.assertIsInstance(call.result, Matrix)
+    """time を渡さなければ cmds.getAttr の16成分と同じ。xform=True なら XformMatrix で、合成したマトリクスが同じ。"""
+    if call.kwargs.get("xform"):
+        case.assertIsInstance(call.result, XformMatrix)
+        matrix = call.result.matrix
+    else:
+        case.assertIsInstance(call.result, Matrix)
+        matrix = call.result
     if call.kwargs.get("time") is None:
-        case.assertSequenceAlmostEqual([call.result[i, j] for i in range(4) for j in range(4)], cmds.getAttr(_full(call.target)), places=6)
+        case.assertSequenceAlmostEqual([matrix[i, j] for i in range(4) for j in range(4)], cmds.getAttr(_full(call.target)), places=6)
 
 
 class MatrixPlugArgumentSweepTest(ArgumentSweepCase):

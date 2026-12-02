@@ -6,11 +6,13 @@
 単位を持たないため、om2の成分をそのまま書く。小数は丸めない。
 ``Transformation`` は ``"value"`` を成分の辞書にし、角度は度、回転順は名前で書く。既定値のままの
 rotateAxis・ピボット・jointOrient・inverseScaleは書かず、読むときに既定値で補う。
+``XformMatrix`` は、Mayaが保存するxformのデータと同じ並びの37個の値(内部単位。角度はラジアン、親のスケールは逆数、
+最後はsegmentScaleCompensateのbool)をそのまま書く。
 """
 
 import math
 import maya.api.OpenMaya as om2
-from ..maths import EulerRotate, Matrix, Quaternion, Scale, Shear, Transformation, Translate, Vector
+from ..maths import EulerRotate, Matrix, Quaternion, Scale, Shear, Transformation, Translate, Vector, XformMatrix
 from ..maths.eulerRotate import orderIndex
 from typing import Any
 
@@ -81,14 +83,14 @@ def _is_math(value: dict) -> bool:
     """
     ...
 
-def _decode_math(value: dict) -> Vector | Translate | Scale | Shear | Quaternion | EulerRotate | Matrix | Transformation:
+def _decode_math(value: dict) -> Vector | Translate | Scale | Shear | Quaternion | EulerRotate | Matrix | Transformation | XformMatrix:
     """型名付きの辞書から数学型を作る。
 
     Args:
         value (dict): :func:`_is_math` がTrueの辞書。
 
     Returns:
-        Vector | Translate | Scale | Shear | Quaternion | EulerRotate | Matrix | Transformation: 新しい値。
+        Vector | Translate | Scale | Shear | Quaternion | EulerRotate | Matrix | Transformation | XformMatrix: 新しい値。
 
     Raises:
         ValueError: 成分の数が型と合わない場合、または回転順が正しくない場合。
@@ -106,6 +108,21 @@ def _encode_transformation(value: om2.MTransformationMatrix) -> dict:
 
     Raises:
         ValueError: 成分がNaNか無限大の場合。
+    """
+    ...
+
+def _decode_xform_matrix(items: list) -> XformMatrix:
+    """xformのデータの37個の値からXformMatrixを作る。
+
+    Args:
+        items (list): 36個の数と、segmentScaleCompensateのbool。
+
+    Returns:
+        XformMatrix: 新しい値。
+
+    Raises:
+        ValueError: 値の数が37でない場合、数でない値がある場合、最後がboolでない場合、回転順序が0〜5の整数でない場合、
+            または親のスケールの逆数に0がある場合。
     """
     ...
 

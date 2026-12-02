@@ -18,6 +18,7 @@ from .messagePlug import MessagePlug
 from .shortPlug import ShortPlug
 from .stringPlug import StringPlug
 from .timePlug import TimePlug
+from .xformMatrixPlug import XformMatrixPlug
 
-__all__ = ['BoolPlug', 'CompoundPlug', 'Double3Plug', 'DoubleAnglePlug', 'DoubleLinearPlug', 'DoublePlug', 'EnumPlug', 'FloatPlug', 'LongPlug', 'MatrixPlug', 'MessagePlug', 'MultiPlug', 'Plug', 'Plugs', 'RampPlug', 'ShortPlug', 'StringPlug', 'TimePlug']
+__all__ = ['BoolPlug', 'CompoundPlug', 'Double3Plug', 'DoubleAnglePlug', 'DoubleLinearPlug', 'DoublePlug', 'EnumPlug', 'FloatPlug', 'LongPlug', 'MatrixPlug', 'MessagePlug', 'MultiPlug', 'Plug', 'Plugs', 'RampPlug', 'ShortPlug', 'StringPlug', 'TimePlug', 'XformMatrixPlug']
 _WRAPPER_CLASSES: dict

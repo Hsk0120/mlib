@@ -83,6 +83,19 @@ def _is_ramp(mplug: om2.MPlug) -> bool:
     """
     ...
 
+def _is_xform_matrix(mplug: om2.MPlug) -> bool:
+    """xformのデータを持つ ``xformMatrix`` (transformの派生か、dagPoseの要素)かを判定する。
+
+    Mayaの型名はふつうのマトリクスと同じ ``"matrix"`` なので、ノードの型とアトリビュートの名前で選ぶ。
+
+    Args:
+        mplug (om2.MPlug): 型名が ``"matrix"`` のアトリビュートのPlug。
+
+    Returns:
+        bool: transform(jointを含む派生)かdagPoseの ``xformMatrix`` ならTrue。
+    """
+    ...
+
 def _attribute_class(fn: om2.MFnDependencyNode, attribute_handle: om2.MObjectHandle, attribute: om2.MObject) -> int:
     """アトリビュートがノードにあるかと、静的なアトリビュートかを判定する。
 
@@ -304,6 +317,8 @@ class Plug(Object):
           定義から求め(:func:`mlib.core.attributeType.attributeType`)、maya.cmdsへは問い合わせない。
           そのため、まだ無いマルチアトリビュートの要素のPlugを作っても、要素は作られない。
         - generic/kAnyは今の値を読まず、基底のPlugにする。
+        - 型名が ``"matrix"`` でも、transform(jointを含む派生)とdagPoseの ``xformMatrix`` は、ノードの型と
+          アトリビュートの名前で :class:`~mlib.plugs.xformMatrixPlug.XformMatrixPlug` にする。
         - マトリクスなどの値の型は、get()を呼んだときに読み解く。そのため、Plugを作るときや接続を調べるときに、
           クラスを選ぶためのDGの評価は起きない。値の型が変わっても、同じPlugを使い続けられる。
 
@@ -2081,7 +2096,7 @@ class Plug(Object):
             Plug | None: 同じ接続の接続先。無ければNone。
         """
         ...
-    def _get_at_time(self, time: float | om2.MTime, unit: str | None, time_unit: str | None, ui_units: bool) -> Any:
+    def _get_at_time(self, time: float | om2.MTime, unit: str | None, time_unit: str | None, ui_units: bool, **options) -> Any:
         """現在時刻を動かさず、指定の評価コンテキストでgetを呼ぶ。
 
         Args:
@@ -2089,6 +2104,7 @@ class Plug(Object):
             unit (str | None): 返す角度の単位。
             time_unit (str | None): 返す時間の値の単位。
             ui_units (bool): Trueなら返す数値をUI単位へ換算する。
+            **options: getへそのまま渡す、派生クラスの追加の指定(MatrixPlugの ``transformation``)。
 
         Returns:
             object: 通常のgetと同じ型の値。

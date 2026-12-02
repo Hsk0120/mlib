@@ -7,6 +7,8 @@ import json as std_json
 import sys
 import unittest
 
+import maya.api.OpenMaya as om2
+
 import mlib
 
 mlib.reload()
@@ -76,6 +78,30 @@ class CodecTest(unittest.TestCase):
             _decode({"type": "Transformation", "value": {"translate": [1, 2]}})
         with self.assertRaises(ValueError):
             _decode({"type": "Transformation", "value": {"unknown": [1, 2, 3]}})
+
+    def test_xform_matrix_round_trip(self):
+        """XformMatrixは37個の値の並びで書き、長さ1でないクォータニオン・segmentScaleCompensate=Falseも同じ値に戻る。"""
+        value = mlib.XformMatrix(
+            rotateOrder=4,
+            translate=(1, 2, 3),
+            rotate=(0.1, 0.2, 0.3),
+            rotateAxis=om2.MQuaternion(0.1, 0.2, 0.3, 0.4),
+            jointOrient=om2.MQuaternion(0.0, 0.0, 0.38268343236508978, 0.92387953251128674),
+            inverseScale=(2, 3, 4),
+            segmentScaleCompensate=False,
+        )
+        data = _encode({"pose": value})
+        self.assertEqual(data["pose"]["type"], "XformMatrix")
+        self.assertEqual(len(data["pose"]["value"]), 37)
+        self.assertIs(data["pose"]["value"][-1], False)
+        restored = _decode(std_json.loads(std_json.dumps(data)))["pose"]
+        self.assertIs(type(restored), mlib.XformMatrix)
+        self.assertEqual(restored, value)
+        for bad in ([1.0] * 37, [1.0] * 36, [*([1.0] * 35), "a", True]):
+            with self.subTest(bad=len(bad)), self.assertRaises(ValueError):
+                _decode({"type": "XformMatrix", "value": bad})
+        with self.assertRaisesRegex(ValueError, "有限でない"):
+            _encode(mlib.XformMatrix._from_xform([*([1.0] * 7), float("nan"), *([1.0] * 28), True]))
 
     def test_plain_dicts_with_type_key_stay_dicts(self):
         """typeキーを持つ普通のdictはそのまま返し、数学型の形で値が合わないものはValueErrorになる。"""

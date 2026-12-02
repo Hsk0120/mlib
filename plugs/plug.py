@@ -151,6 +151,23 @@ def _is_ramp(mplug):
     return True
 
 
+def _is_xform_matrix(mplug):
+    """xformのデータを持つ ``xformMatrix`` (transformの派生か、dagPoseの要素)かを判定する。
+
+    Mayaの型名はふつうのマトリクスと同じ ``"matrix"`` なので、ノードの型とアトリビュートの名前で選ぶ。
+
+    Args:
+        mplug (om2.MPlug): 型名が ``"matrix"`` のアトリビュートのPlug。
+
+    Returns:
+        bool: transform(jointを含む派生)かdagPoseの ``xformMatrix`` ならTrue。
+    """
+    node = mplug.node()
+    if not (node.hasFn(om2.MFn.kTransform) or node.hasFn(om2.MFn.kDagPose)):
+        return False
+    return om2.MFnAttribute(mplug.attribute()).name == "xformMatrix"
+
+
 def _attribute_class(fn, attribute_handle, attribute):
     """アトリビュートがノードにあるかと、静的なアトリビュートかを判定する。
 
@@ -463,6 +480,8 @@ class Plug(Object):
           定義から求め(:func:`mlib.core.attributeType.attributeType`)、maya.cmdsへは問い合わせない。
           そのため、まだ無いマルチアトリビュートの要素のPlugを作っても、要素は作られない。
         - generic/kAnyは今の値を読まず、基底のPlugにする。
+        - 型名が ``"matrix"`` でも、transform(jointを含む派生)とdagPoseの ``xformMatrix`` は、ノードの型と
+          アトリビュートの名前で :class:`~mlib.plugs.xformMatrixPlug.XformMatrixPlug` にする。
         - マトリクスなどの値の型は、get()を呼んだときに読み解く。そのため、Plugを作るときや接続を調べるときに、
           クラスを選ぶためのDGの評価は起きない。値の型が変わっても、同じPlugを使い続けられる。
 
@@ -3342,7 +3361,7 @@ class Plug(Object):
             return None
         return self if self._has_input_from(source) else None
 
-    def _get_at_time(self, time, unit, time_unit, ui_units):
+    def _get_at_time(self, time, unit, time_unit, ui_units, **options):
         """現在時刻を動かさず、指定の評価コンテキストでgetを呼ぶ。
 
         Args:
@@ -3350,6 +3369,7 @@ class Plug(Object):
             unit (str | None): 返す角度の単位。
             time_unit (str | None): 返す時間の値の単位。
             ui_units (bool): Trueなら返す数値をUI単位へ換算する。
+            **options: getへそのまま渡す、派生クラスの追加の指定(MatrixPlugの ``transformation``)。
 
         Returns:
             object: 通常のgetと同じ型の値。
@@ -3374,8 +3394,8 @@ class Plug(Object):
         previous = context.makeCurrent()
         try:
             if elements is not None:
-                return {element.mplug().logicalIndex(): element.get(unit=unit, timeUnit=time_unit, uiUnits=ui_units) for element in elements}
-            return self.get(unit=unit, timeUnit=time_unit, uiUnits=ui_units)
+                return {element.mplug().logicalIndex(): element.get(unit=unit, timeUnit=time_unit, uiUnits=ui_units, **options) for element in elements}
+            return self.get(unit=unit, timeUnit=time_unit, uiUnits=ui_units, **options)
         finally:
             previous.makeCurrent()
 
@@ -4101,7 +4121,13 @@ class Plug(Object):
             return MultiPlug
         registry = Plug._registry
         if registry is not None:
-            resolved_class = registry.lookup(attributeType(mplug))
+            type_name = attributeType(mplug)
+            if type_name == "matrix" and _is_xform_matrix(mplug):
+                # XformMatrixPlugはPlugを継承するため循環importになる。
+                from .xformMatrixPlug import XformMatrixPlug
+
+                return XformMatrixPlug
+            resolved_class = registry.lookup(type_name)
             if resolved_class is not None:
                 return resolved_class
         if mplug.isCompound:
@@ -4183,6 +4209,9 @@ class Plug(Object):
             fixed = type(self)
         else:
             type_name = attributeType(mplug)
+            if type_name == "matrix" and _is_xform_matrix(mplug):
+                # 型名でなくノードの型とアトリビュートの名前で選んだクラスなので、そのまま覚える。
+                fixed = type(self)
         return om2.MPlug(mplug), self._attribute, self._attribute_handle, self._identity_path, self._identity_hash, fixed, type_name, mplug.isCompound
 
     @staticmethod
