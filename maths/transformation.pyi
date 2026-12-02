@@ -120,14 +120,16 @@ class Transformation(om2.MTransformationMatrix):
             rotatePivotTranslate (Iterable[float] | None): 回転ピボットの補正の移動(cm)。既定はNone。
             scalePivot (Iterable[float] | None): スケールピボット(cm)。既定はNone。
             scalePivotTranslate (Iterable[float] | None): スケールピボットの補正の移動(cm)。既定はNone。
-            inverseScale (Iterable[float] | None): 親のスケールを打ち消すための値。そのまま1/値を掛ける。既定はNone。
+            inverseScale (Iterable[float] | None): 親のスケールを打ち消すための値。そのまま1/値を掛けるため、0の成分は指定できない。
+                既定はNone。
 
         Returns:
             None: 値を返さない。
 
         Raises:
-            TypeError: 成分が数値の並びでない場合、または回転として読めない場合。
-            ValueError: 成分の数が合わない場合、マトリクスとして読めない場合、またはrotateOrderが0〜5でない場合。
+            TypeError: 成分が数値の並びでない場合、回転として読めない場合、またはrotateOrderが整数でない場合(boolを含む)。
+            ValueError: 成分の数が合わない場合、マトリクスとして読めない場合、rotateOrderが0〜5でない場合、
+                またはinverseScaleに0の成分がある場合。
         """
         ...
     def __eq__(self, other: object) -> bool:
@@ -245,7 +247,7 @@ class Transformation(om2.MTransformationMatrix):
     def inverseScale(self) -> Scale:
         """Scale: 親のスケールを打ち消すための値。
 
-        既定は1(打ち消さない)。
+        既定は1(打ち消さない)。:attr:`matrix` で1/値を掛けるため、0の成分は代入できない(ValueError)。
         """
         ...
     @inverseScale.setter

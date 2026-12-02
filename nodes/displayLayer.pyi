@@ -13,8 +13,8 @@ class DisplayLayer(Node):
     """MayaのdisplayLayerを扱うクラス。メンバーの管理と、カレントレイヤーの切り替えができる。
 
     Examples:
-        >>> layer = mlib.getNode("geo_layer")
-        >>> layer.addMembers("body_GEO", "head_GEO")
+        >>> layer = mlib.getNode(cmds.createDisplayLayer(name="geo_layer", empty=True))
+        >>> layer.addMembers("pCube1", "pSphere1")
         >>> layer.getMembers()
         >>> layer.setCurrent()
     """

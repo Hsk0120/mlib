@@ -33,6 +33,11 @@ class CV(PointComponent):
 
         Returns:
             str: 同じ位置を編集できるMayaのコンポーネント名。indexはAPIの番号のまま変わらない。
+
+        Raises:
+            TypeError: シェイプの種類がNurbsCurveでない場合。
+            IndexError: 持っている番号が、今のCVの範囲の外になった場合。
+            RuntimeError: シェイプが無効な場合。
         """
         ...
 

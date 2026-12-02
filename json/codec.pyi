@@ -51,7 +51,8 @@ def _decode(value: object) -> Any:
         object: 数学型へ戻した値。入力の辞書・listは変更しない。
 
     Raises:
-        ValueError: 型名付きの辞書の成分の数が型と合わない場合。
+        ValueError: 型名付きの辞書の成分の数が型と合わない場合、回転順が正しくない場合、
+            またはTransformationの辞書に知らない成分がある場合。
     """
     ...
 

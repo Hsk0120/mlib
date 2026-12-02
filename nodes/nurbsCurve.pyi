@@ -1,7 +1,6 @@
 # _tools/generate_mlib_stubs.py が mlib の docstring から生成した型スタブ。直接編集しない。
 """MayaのNURBSカーブシェイプを扱う。"""
 
-import math
 import numbers
 import maya.api.OpenMaya as om2
 import maya.cmds as cmds
@@ -315,8 +314,8 @@ class NurbsCurve(_ControlPointShape):
                 worldSpace=Trueでは、親の非均等スケール・シアーと、インスタンスのトランスフォームも反映する。
 
         Raises:
-            TypeError: endParamが数値でない場合、単位の型が不正な場合、worldSpaceがboolでない場合、
-                worldSpaceとwsを同時に指定した場合、またはendParamとtoleranceを同時に指定した場合。
+            TypeError: endParamが数値でない場合、toleranceが数値でない場合(boolを含む)、単位の型が不正な場合、
+                worldSpaceがboolでない場合、worldSpaceとwsを同時に指定した場合、またはendParamとtoleranceを同時に指定した場合。
             ValueError: toleranceが正の有限な値でない場合、endParamが有限でないか範囲外の場合、または単位の名前が対応していない場合。
             RuntimeError: カーブが無効な場合、またはMayaが評価を拒否した場合。
         """
@@ -390,15 +389,16 @@ class NurbsCurve(_ControlPointShape):
         Args:
             worldSpace (bool): Trueならワールド空間、Falseならローカル空間。既定はFalse。
             ws (bool): worldSpaceの短縮名。worldSpaceと同時には指定できない(TypeError)。
-            tolerance (float): 同じ位置とみなす距離の許容誤差(Maya APIの内部の距離単位)。正の値を指定する。既定は1e-06。
+            tolerance (float): 同じ位置とみなす距離の許容誤差(Maya APIの内部の距離単位)。正の有限な値を指定する。既定は1e-06。
 
         Returns:
             list[list[int]]: 2個以上のCVが重なっているグループだけを返す。グループの中は番号の小さい順、
                 グループどうしは先頭の番号の小さい順に並ぶ。ほかと重なっていないCVは含まない。
 
         Raises:
-            TypeError: worldSpaceがbool以外、またはworldSpaceとwsを同時に指定した場合。
-            ValueError: toleranceが正の値でない場合。
+            TypeError: worldSpaceがbool以外の場合、worldSpaceとwsを同時に指定した場合、またはtoleranceが数値でない場合(boolを含む)。
+            ValueError: toleranceが正の有限な値でない場合。
+            RuntimeError: 形状データを持たない空のシェイプの場合。
         """
         ...
     def getParamRange(self) -> tuple[float, float]:
@@ -581,8 +581,17 @@ class NurbsCurve(_ControlPointShape):
             RuntimeError: 形状データを持たない空のシェイプの場合。
         """
         ...
-    def _require_knot_edit(self):
-        """カーブデータ全体を置き換えられることを更新前に確かめる。"""
+    def _require_knot_edit(self) -> None:
+        """カーブデータ全体を置き換えられることを更新前に確かめる。
+
+        Returns:
+            None: 値を返さない。
+
+        Raises:
+            RuntimeError: 形状データを持たない空のシェイプの場合、またはカーブ・createがロックされている場合。
+            NotImplementedError: 参照のカーブの場合、createに入力の接続(ヒストリ)がある場合、
+                またはCVとその子のアトリビュートにロック・入力の接続がある場合。
+        """
         ...
     def _write_curve_data(self, fn: om2.MFnNurbsCurve):
         """検証済みの独立したカーブデータを1回のcmdsで書き込む。

@@ -137,7 +137,8 @@ class Joint(Transform):
 
     Examples:
         >>> import mlib
-        >>> joint = mlib.getNode("arm_L_jnt")
+        >>> chain = mlib.createJointChain([(2, 0, 0), (4, 0, -1), (6, 0, 0)], names=["arm_L_jnt", "elbow_L_jnt", "hand_L_jnt"])
+        >>> joint = chain[0]
         >>> joint.orient("xyz", secondaryAxisOrient="yup")
         >>> joint.setRadius(2.0)
         >>> joint.mirror("YZ", searchReplace=("_L_", "_R_"))
@@ -166,7 +167,7 @@ class Joint(Transform):
             None: 値を返さない。
 
         Raises:
-            TypeError: stateまたはfastがbool以外の場合。
+            TypeError: state・fast・checkがbool以外の場合。
             RuntimeError: ロックされている、または入力が接続されているなどで変更できない場合。
         """
         ...
@@ -359,8 +360,8 @@ class Joint(Transform):
         Args:
             source (object | None): 接続元のノード。Transformとして扱えるものを渡す。Noneなら直接の親を使う。
                 親が無ければ何も変えない。既定はNone。
-            force (bool): Trueなら、すでにある入力を置き換え、接続先のロックを一時的に外す。既定はFalse。
-                ロックを戻すやり方は :meth:`~mlib.plugs.plug.Plug.connect` と同じ。
+            force (bool): Trueなら、すでにある入力を置き換える。既定はFalse。
+                接続先のロックは外さない(:meth:`~mlib.plugs.plug.Plug.connect` のforceと同じ)。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
 
         Returns:
@@ -369,7 +370,8 @@ class Joint(Transform):
         Raises:
             TypeError: sourceがTransformとして扱えない場合、またはforce・fastがbool以外の場合。
             ValueError: 自身を接続元にした場合、または入力の指定が不正な場合。
-            RuntimeError: 対象が無効な場合、または名前の解決・接続・ロックの戻しに失敗した場合。
+            RuntimeError: 対象が無効な場合、inverseScaleがロックされている場合、ほかの入力があってforceがFalseの場合、
+                または名前の解決・接続に失敗した場合。
 
         Note:
             Jointsから呼んでも、source=Noneならそれぞれのジョイントの親を使う。
@@ -418,7 +420,7 @@ class Joint(Transform):
             None: 値を返さない。Jointsから呼ぶと、どのジョイントにも同じ値を設定する。
 
         Raises:
-            TypeError: valueが数値でない場合、またはfastがbool以外の場合。
+            TypeError: valueが数値でない場合、またはfast・checkがbool以外の場合。
             ValueError: valueが負の数、または有限でない場合。
             RuntimeError: Mayaが変更を拒否した場合。
         """
@@ -1097,7 +1099,7 @@ class Joints(Nodes[Joint]):
     def ungroup(self, *, world: bool = ...) -> list[Nodes[Transform]]:
         """各要素の :meth:`~mlib.nodes.transform.Transform.ungroup` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def getChildren(self, *, shapes: bool = ..., intermediates: bool = ..., allDescendents: bool = ..., sortBy: str = ..., leaves: bool = ..., includeSelf: bool = ..., underWorld: bool = ..., type: str | Iterable[str] | None = ...) -> list[Nodes[DagNode]]:
+    def getChildren(self, *, shapes: bool = ..., intermediates: bool = ..., allDescendents: bool = ..., sortBy: str = ..., leaves: bool = ..., includeSelf: bool = ..., underWorld: bool = ..., type: str | list[str] | tuple[str, ...] | None = ...) -> list[Nodes[DagNode]]:
         """各要素の :meth:`~mlib.nodes.transform.Transform.getChildren` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def getUnusedIntermediateShapes(self) -> list[Nodes[Shape]]:

@@ -97,13 +97,13 @@ def createDeformer(
 
     Examples:
         >>> import mlib
-        >>> cluster = mlib.createDeformer("cluster", "body_geo.vtx[0:20]", name="chest_cluster")
+        >>> cluster = mlib.createDeformer("cluster", "pCube1.vtx[0:3]", name="chest_cluster")
         >>> handle = cluster.getWeightedNode()
 
-        >>> ffd = mlib.createDeformer("lattice", "head_geo", divisions=(3, 4, 3), name="head_ffd")
+        >>> ffd = mlib.createDeformer("lattice", "pSphere1", divisions=(3, 4, 3), name="head_ffd")
         >>> lattice = ffd.getPlug("deformedLatticePoints").getConnections(input=True).getNode()
 
-        >>> wire = mlib.createDeformer("wire", "brow_geo", curves="brow_crv", dropoffDistance=3.0, name="brow_wire")
+        >>> wire = mlib.createDeformer("wire", "nurbsPlane1", curves="curve1", dropoffDistance=3.0, name="brow_wire")
     """
     kind = _require_choice(kind, "kind", tuple(_KIND_ARGUMENTS))
     given = {

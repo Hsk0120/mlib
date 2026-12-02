@@ -64,8 +64,9 @@ def _dump(data, path, format, version):
         pathlib.Path: 書き出したファイルの絶対パス。
 
     Raises:
-        TypeError: dataが辞書でない場合、pathがstr・os.PathLikeでない場合、またはJSONで書けない値を含む場合。
-        ValueError: 形式名・版が正しくない場合、またはNaN・無限大を含む場合。
+        TypeError: dataが辞書でない場合、pathがstr・os.PathLikeでない場合、formatが文字列でない・versionがintでない場合、
+            またはJSONで書けない値を含む場合。
+        ValueError: 形式名が空・版が1より小さい場合、またはNaN・無限大を含む場合。
         OSError: 書き出しに失敗した場合。
     """
     if not isinstance(data, dict):
@@ -224,6 +225,8 @@ class Header:
     def _from_data(cls, data):
         """ファイルのヘッダーの辞書から作る。
 
+        ``units`` に ``fps`` が無ければ、今のシーンのfpsを使う。
+
         Args:
             data (dict): ``_to_data`` の形の辞書。
 
@@ -231,7 +234,7 @@ class Header:
             Header: 新しいヘッダー。
 
         Raises:
-            ValueError: 必要なキーが無い場合、または単位に対応していない場合。
+            ValueError: 必要なキーが無い場合、値の型・値が正しくない場合、または単位に対応していない場合。
         """
         if not isinstance(data, dict) or not isinstance(data.get("units"), dict):
             raise ValueError("JSONのヘッダーは'units'を持つオブジェクトにしてください")

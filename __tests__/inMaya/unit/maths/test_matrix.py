@@ -6,6 +6,7 @@
 
 import sys
 import unittest
+from fractions import Fraction
 
 import maya.api.OpenMaya as om2
 import maya.cmds as cmds
@@ -175,6 +176,25 @@ class MatrixSpecTest(unittest.TestCase):
         for bad in (list(range(15)), ["a"] * 16, 5):
             with self.assertRaises(ValueError):
                 Matrix(bad)
+
+    def test_component_constructor_validation_keeps_value(self):
+        """成分の要素が数値でないとTypeErrorになり、作り直す前の値を変えない。int・bool・Fractionはfloatとして書く。"""
+        original = Matrix(translate=(1.0, 2.0, 3.0), scale=(2.0, 2.0, 2.0))
+        expected = list(original)
+        bad_inputs = (
+            {"translate": (1.0, "a", 3.0)},
+            {"translate": (1.0, 2.0, 3.0), "scale": (1.0, None, 1.0)},
+            {"translate": (1.0, 2.0, 3.0), "shear": ("0", 0.0, 0.0)},
+            {"scale": [1.0, 2.0, object()]},
+        )
+        for kwargs in bad_inputs:
+            with self.subTest(kwargs=kwargs):
+                with self.assertRaises(TypeError):
+                    original.__init__(**kwargs)
+                self.assertEqual(list(original), expected)
+        value = Matrix(translate=(1, True, Fraction(1, 2)), scale=[2, 3, 4])
+        self.assertEqual((value[12], value[13], value[14]), (1.0, 1.0, 0.5))
+        self.assertEqual((value[0], value[5], value[10]), (2.0, 3.0, 4.0))
 
     def test_inverse_and_inherited_methods(self):
         """inverseは特異ならValueError、adjoint・homogenize・transposeはom2と一致する。"""

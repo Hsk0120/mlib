@@ -80,11 +80,14 @@ class Scene(type(Path())):
         Mayaの ``file -prompt`` の設定は呼ぶ前の値へ戻す。
 
     Examples:
-        >>> scene = mlib.Scene.getCurrent()
+        >>> current = mlib.Scene.getCurrent()
+        >>> modified = mlib.Scene.isModified()
+        >>> scene = mlib.Scene("D:/assets/shot010.ma")
         >>> scene.stem
         'shot010'
-        >>> mlib.Scene("D:/assets/chair.ma").reference(namespace="chair")
-        >>> scene.with_name("shot010_v002.ma").save()
+        >>> scene.isCurrent()
+        False
+        >>> nextVersion = scene.with_name("shot010_v002.ma")
     """
     __slots__: tuple
     @classmethod
@@ -209,6 +212,7 @@ class Scene(type(Path())):
             TypeError: nodesが対応しない型の場合、Nodeと名前が混ざっている場合、またはforceがboolでない場合。
             ValueError: 拡張子が ``.ma`` でも ``.mb`` でもない場合、またはnodesが空の場合。
             OSError: ファイルがすでにあり、forceがFalseの場合(``FileExistsError``)。
-            RuntimeError: 今のシーンと同じファイルへ書き出そうとした場合。保存は :meth:`save` で行う。
+            RuntimeError: 今のシーンと同じファイルへ書き出そうとした場合(保存は :meth:`save` で行う)、
+                またはnodesの名前が見つからない・無効なノードの場合。
         """
         ...

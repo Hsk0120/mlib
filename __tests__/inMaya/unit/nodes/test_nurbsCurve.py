@@ -84,6 +84,23 @@ class ShapesConstraintsTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             shape.getCollocatedCVGroups(tolerance=0)
 
+    def test_nurbs_curve_tolerance_validation(self):
+        """getLength・getCollocatedCVGroupsのtoleranceは数値だけを受け、boolと文字列はTypeError、正の有限でない値はValueErrorになる。"""
+        shape = mlib.Node(cmds.curve(degree=1, point=[(0, 0, 0), (1, 0, 0)])).getShape()
+        calls = (
+            ("getLength", lambda tolerance: shape.getLength(tolerance=tolerance)),
+            ("getCollocatedCVGroups", lambda tolerance: shape.getCollocatedCVGroups(tolerance=tolerance)),
+        )
+        for name, call in calls:
+            for value in (True, False, "0.1", None, [0.1]):
+                with self.subTest(method=name, tolerance=value), self.assertRaises(TypeError):
+                    call(value)
+            for value in (0, 0.0, -1, float("nan"), float("inf")):
+                with self.subTest(method=name, tolerance=value), self.assertRaises(ValueError):
+                    call(value)
+        self.assertAlmostEqual(shape.getLength(tolerance=1), 1.0)
+        self.assertEqual(shape.getCollocatedCVGroups(tolerance=0.5), [])
+
 
 SQUARE = [(0, 0, 0), (1, 0, 0), (1, 0, 1), (0, 0, 1)]
 

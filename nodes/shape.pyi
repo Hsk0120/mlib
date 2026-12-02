@@ -7,6 +7,7 @@ import operator
 import maya.api.OpenMaya as om2
 import maya.cmds as cmds
 from ..core import geometryEdit
+from ..core.fastWrite import require_writable
 from ..decorator import _edit_context, _pick_alias, _require_bool
 from ..util import _UNSET, _world_space
 from .dagNode import DagNode
@@ -78,16 +79,20 @@ class Shape(DagNode):
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。Trueで使えるのは、ヒストリの無いメッシュとカーブだけ。
                 Falseなら、Maya標準のコマンドで書き込み、Undoが有効なら1回にまとめる。
             check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+                NURBSサーフェスでは、対象のCV(controlPoints。周期方向で一緒に動く重複CVを含む)を確かめる。
+                Falseなら、NURBSサーフェスの点のロックは確かめず、cmds.xformがロックした点を警告だけで飛ばす。
 
         Returns:
             None: 値を返さない。
 
         Raises:
-            TypeError: fast・checkや番号の型が正しくない場合、またはworldSpaceとwsを同時に指定した場合。
-            ValueError: 倍率・中心・空間の指定が正しくない場合、ワールドへの変換がほぼ特異(逆に戻せない)な場合、
+            TypeError: fast・check・worldSpaceや番号の型が正しくない場合、またはworldSpaceとwsを同時に指定した場合。
+            ValueError: 倍率・中心の指定が正しくない場合、ワールドへの変換がほぼ特異(逆に戻せない)な場合、
                 またはメッシュ・NURBS以外のShapeの場合。
             IndexError: 番号が範囲外の場合。
-            RuntimeError: Mayaが編集を拒否した場合。
+            RuntimeError: fastでないメッシュ・カーブで対象の点がロックされている場合(checkに関係なく確かめる)、
+                fastでShapeノードがロックされている場合、check=Trueで点へ書き込めない場合(NURBSサーフェスでは何も書かない)、
+                またはMayaが編集を拒否した場合。
             NotImplementedError: fastで、サーフェスやヒストリのある形状を指定した場合。
         """
         ...
@@ -109,6 +114,23 @@ class Shape(DagNode):
 
         Raises:
             RuntimeError: どれかが、ロックされているかリファレンスのノードの場合。
+        """
+        ...
+    def _require_surface_points_writable(self, surface: om2.MFnNurbsSurface, components: Iterable[tuple[int, int]]) -> None:
+        """NURBSサーフェスの指定したCV(controlPoints)とその子へ書き込めるかを確かめる。シーンは変えない。
+
+        上の階層を含むロック・入力の接続・書き込めないアトリビュートを調べる。
+        周期方向では、指定した独立CVと同じ位置に書かれる末尾の重複CVも調べる。
+
+        Args:
+            surface (om2.MFnNurbsSurface): このシェイプのfunction set。
+            components (Iterable[tuple[int, int]]): 確かめてある独立CVの(U, V)の番号。
+
+        Returns:
+            None: 値を返さない。
+
+        Raises:
+            RuntimeError: ロック・入力の接続・書き込み禁止がある場合。
         """
         ...
     def _set_parent_fast(self, target: Transform) -> None:

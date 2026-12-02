@@ -864,6 +864,16 @@ LS_SPECIAL = {
     "controlVertex": "CVs | Nodes",
 }
 
+# ls のノードでない値を返すフラグ。nodeTypes は型名の一覧、uuid・showType・showNamespace は(対象, 値)の組。
+LS_VALUE_FLAGS = [
+    (flag, returns)
+    for flags, returns in (
+        (("nodeTypes", "nt"), "list[str]"),
+        (("uuid", "uid", "showType", "st", "showNamespace", "sns"), "list[tuple[Node | Plug | Component, str]]"),
+    )
+    for flag in flags
+]
+
 
 def _ls_overloads(stub, node):
     """``ls`` の ``type`` ごとのオーバーロードを返す。
@@ -881,6 +891,11 @@ def _ls_overloads(stub, node):
     stub.annotation("Keyframes", "ls")
     params = stub._params(node.args, doc_types, "ls", {"selectedKeyframes": ("Literal[True]", False)})
     variants = [f"def ls({params}) -> Keyframes: ..."]
+    # ノードでない値を返すフラグ(長い名前と短縮名のそれぞれ)。type より先に置き、type と一緒に指定しても値の形にする。
+    for flag, returns in LS_VALUE_FLAGS:
+        stub.annotation(returns, "ls")
+        params = stub._params(node.args, doc_types, "ls", {flag: ("Literal[True]", False)})
+        variants.append(f"def ls({params}) -> {returns}: ...")
     for maya_type, returns in sorted(table.items()):
         stub.annotation(returns, "ls")
         params = stub._params(node.args, doc_types, "ls", {"type": (f'Literal["{maya_type}"]', False)})
@@ -902,7 +917,9 @@ def _ls_return(stub, _node):
         str: 戻り値の注釈。
     """
     return stub.annotation(
-        "Nodes | Joints | SkinClusters | Plugs | Vertices | Edges | Faces | UVs | CVs | Keyframes | list[Node | Plug | Component]", "ls(return)"
+        "Nodes | Joints | SkinClusters | Plugs | Vertices | Edges | Faces | UVs | CVs | Keyframes | list[Node | Plug | Component]"
+        " | list[str] | list[tuple[Node | Plug | Component, str]]",
+        "ls(return)",
     )
 
 

@@ -518,7 +518,8 @@ METHODS = (
         replace=("weights",),
         invalid={
             "target": TARGET_INVALID,
-            "weights": ([0.5] * 3, {50: 0.5}, {-1: 0.5}, [float("nan")] * VERTEX_COUNT, ["a"] * VERTEX_COUNT, "abc", 1.5, None, object()),
+            # 有限でない値はcheck=Trueのときだけ拒否するので、ここ(既定のcheck=False)には置かない。
+            "weights": ([0.5] * 3, {50: 0.5}, {-1: 0.5}, ["a"] * VERTEX_COUNT, "abc", 1.5, None, object()),
             "base": BASE_INVALID,
         },
         expect=_expect_set_target_weights,

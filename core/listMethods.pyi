@@ -14,6 +14,8 @@ class _ListMethods:
     - 同じ要素は1つしか持たない。すでにある要素を追加しても、何も変わらない。
 
     派生クラスは :meth:`_resolve_item` を実装する。
+    ``in``・:meth:`remove`・:meth:`index`・:meth:`count` は、要素へ解決できない値(無いノードやアトリビュートの名前、
+    型の合わない値)を、持っていない値として扱う(listと同じく ``in`` はFalse、``remove``・``index`` はValueError、``count`` は0)。
     """
     def __contains__(self, value: object) -> bool:
         """要素として持っているかを返す。
@@ -22,7 +24,7 @@ class _ListMethods:
             value (object): 調べる値。そのクラスの要素か、要素として解決できる名前など。
 
         Returns:
-            bool: 持っていればTrue。解決できない値・型の合わない値はFalse。
+            bool: 持っていればTrue。要素へ解決できない値(無いノードやアトリビュートの名前、型の合わない値)はFalse。
         """
         ...
     def __setitem__(self, index: int | slice, value: object | Iterable[object]):
@@ -35,7 +37,9 @@ class _ListMethods:
         Raises:
             IndexError: 番号が範囲の外の場合。
             TypeError: 要素の型が合わない場合。
-            ValueError: 置き換えた結果、同じ要素が2つになる場合。
+            ValueError: 置き換えた結果、同じ要素が2つになる場合、要素として解決できない値(空の名前など)の場合、
+                またはsliceの拡張スライスで要素の数が合わない場合。
+            AttributeError: Plugsで、名前に当たるアトリビュートが見つからない場合(``MissingAttributeError``)。
             RuntimeError: 解決できない値か、無効な要素の場合。
         """
         ...
@@ -70,6 +74,8 @@ class _ListMethods:
 
         Raises:
             TypeError: 要素の型が合わない場合。
+            ValueError: 空の名前や、アトリビュートが削除されたPlugなど、要素として解決できない値の場合。
+            AttributeError: Plugsで、名前に当たるアトリビュートが見つからない場合(``MissingAttributeError``)。
             RuntimeError: 解決できない値か、無効な要素の場合。
         """
         ...
@@ -86,6 +92,8 @@ class _ListMethods:
 
         Raises:
             TypeError: 要素の型が合わない場合。
+            ValueError: 空の名前や、アトリビュートが削除されたPlugなど、要素として解決できない値の場合。
+            AttributeError: Plugsで、名前に当たるアトリビュートが見つからない場合(``MissingAttributeError``)。
             RuntimeError: 解決できない値か、無効な要素の場合。
         """
         ...
@@ -101,6 +109,8 @@ class _ListMethods:
 
         Raises:
             TypeError: 要素の型が合わない場合。
+            ValueError: 空の名前や、アトリビュートが削除されたPlugなど、要素として解決できない値の場合。
+            AttributeError: Plugsで、名前に当たるアトリビュートが見つからない場合(``MissingAttributeError``)。
             RuntimeError: 解決できない値か、無効な要素の場合。
         """
         ...
@@ -114,7 +124,7 @@ class _ListMethods:
             None: 値を返さない。
 
         Raises:
-            ValueError: その要素を持っていない場合。
+            ValueError: その要素を持っていない場合(要素へ解決できない値の場合を含む)。
         """
         ...
     def pop(self, index: int = ...) -> Any:
@@ -142,7 +152,7 @@ class _ListMethods:
             int: 要素の位置。
 
         Raises:
-            ValueError: その範囲に要素が無い場合。
+            ValueError: その範囲に要素が無い場合(要素へ解決できない値の場合を含む)。
         """
         ...
     def count(self, value: object) -> int:
@@ -152,7 +162,7 @@ class _ListMethods:
             value (object): 数える要素。
 
         Returns:
-            int: 持っていれば1、無ければ0。
+            int: 持っていれば1、無ければ0(要素へ解決できない値も0)。
         """
         ...
     def clear(self) -> None:
@@ -179,6 +189,16 @@ class _ListMethods:
 
         Returns:
             list[object]: このクラスの要素の並び。
+        """
+        ...
+    def _find_item(self, value: object) -> Any:
+        """値を要素へ解決し、持っていればその要素を返す。
+
+        Args:
+            value (object): 探す値。
+
+        Returns:
+            object | None: 持っている要素。要素へ解決できない値(:attr:`_UNRESOLVED_ERRORS` になる値)か、持っていなければNone。
         """
         ...
     def _resolve_item(self, value: object) -> Any:

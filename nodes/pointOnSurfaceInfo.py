@@ -6,9 +6,8 @@ from .node import Node
 class PointOnSurfaceInfo(Node):
     """サーフェス上の点の情報を出力するpointOnSurfaceInfoを扱うクラス。
 
-    専用のメソッドは持たない。入力・出力・演算の種類などは、アトリビュート(Plug)で読み書きする
-    (``node.getPlug("input1").set(...)``・``plug.connect(...)``・``node.getPlug("output").get()``。
-    enumは ``Plug.getEnumNames(current=True)`` と、Mayaのフィールド名を渡す ``Plug.set("Divide")`` で名前でも扱える)。
+    専用のメソッドは持たない。入力・出力は、アトリビュート(Plug)で読み書きする
+    (``node.getPlug("parameterU").set(...)``・``plug.connect(...)``・``node.getPlug("position").get()``)。
 
     Examples:
         >>> import mlib

@@ -44,7 +44,9 @@ def createBlendShape(base, targets=(), *, name=_UNSET, n=_UNSET, frontOfChain=_U
 
     Examples:
         >>> import mlib
-        >>> blend = mlib.createBlendShape(body, [smile, frown], name="face_blendShape")
+        >>> smile = cmds.duplicate("pSphere1", name="smile")[0]
+        >>> frown = cmds.duplicate("pSphere1", name="frown")[0]
+        >>> blend = mlib.createBlendShape("pSphere1", [smile, frown], name="face_blendShape")
     """
     # nodesはcmdsを参照するため、循環importを避けて関数内で読み込む。
     from ..nodes.node import Node

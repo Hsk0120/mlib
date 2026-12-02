@@ -375,6 +375,7 @@ class Plug(Object):
 
         Raises:
             TypeError: destinationが対応していない型の場合。
+            ValueError: 空文字列か空のMPlugを渡した場合。
             AttributeError: 文字列で渡した名前のアトリビュート(またはノード)が見つからない場合(``MissingAttributeError``)。
             RuntimeError: すでに同じ接続がある・すでに入力がある・ロックされている・Plugが無効な場合、
                 またはマルチアトリビュート全体へ接続しようとした場合(:meth:`connect` と同じ)。
@@ -393,6 +394,7 @@ class Plug(Object):
 
         Raises:
             TypeError: sourceが対応していない型の場合。
+            ValueError: 空文字列か空のMPlugを渡した場合。
             AttributeError: 文字列で渡した名前のアトリビュート(またはノード)が見つからない場合(``MissingAttributeError``)。
             RuntimeError: すでに同じ接続がある・すでに入力がある・ロックされている・Plugが無効な場合
                 (:meth:`connect` と同じ)。
@@ -411,6 +413,7 @@ class Plug(Object):
 
         Raises:
             TypeError: destinationが対応していない型の場合。
+            ValueError: 空文字列か空のMPlugを渡した場合。
             AttributeError: 文字列で渡した名前のアトリビュート(またはノード)が見つからない場合(``MissingAttributeError``)。
             RuntimeError: 自身からdestinationへの接続が無い場合、またはPlugが無効な場合。
         """
@@ -516,7 +519,7 @@ class Plug(Object):
         """アトリビュート定義が標準・ローカル・拡張のどれに属するか取得する。
 
         Returns:
-            int: MFnDependencyNodeのkNormalAttr・kLocalDynamicAttr・kGlobalDynamicAttr定数。
+            int: MFnDependencyNodeのkNormalAttr・kLocalDynamicAttr・kExtensionAttr定数。
 
         Raises:
             RuntimeError: Plugが無効な場合。
@@ -1095,7 +1098,7 @@ class Plug(Object):
 
         Args:
             name (str | None): エイリアス名。Noneか空文字列なら解除する。既定はNone。
-            skipExisting (bool): Trueなら、すでに目的の状態のときは何もしない。既定はFalse。自身がすでに同じエイリアスを持っていれば、何も変えずに自身を返す(何度実行してもよい)。ほかのアトリビュートが使っているエイリアスは、既定と同じく例外にする。Falseでは、同じエイリアスを設定し直してもMayaのエラー(RuntimeError)になる。
+            skipExisting (bool): Trueなら、すでに目的の状態のときは何もしない。既定はFalse。自身がすでに同じエイリアスを持っていれば、何も変えない(何度実行してもよい)。ほかのアトリビュートが使っているエイリアスは、既定と同じく例外にする。Falseでは、同じエイリアスを設定し直してもMayaのエラー(RuntimeError)になる。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。対応していない操作は、更新する前に拒否する。
 
         Returns:
@@ -1130,6 +1133,7 @@ class Plug(Object):
                 または ``timeUnit="sec"`` で、time/tに数値でも数値の並びでもないもの
                 (``"1:10"`` のような範囲の文字列など)を指定した場合。
             ValueError: unit・timeUnitが対応していない単位名の場合、またはuiUnits=Trueと同時に指定した場合。
+            RuntimeError: ノードかアトリビュートが削除されている場合、またはMayaがキーの設定を拒否した場合。
         """
         ...
     def removeKey(self, *, time: float | Sequence[float] | None = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] = ...) -> None:
@@ -1298,7 +1302,7 @@ class Plug(Object):
             None: 値を返さない。
 
         Raises:
-            TypeError: stateがboolでもNoneでもない場合、またはfastがboolでない場合。
+            TypeError: stateがboolでもNoneでもない場合、またはleaves・fastがboolでない場合。
             RuntimeError: アトリビュートが無効な場合、またはMayaが更新を拒否した場合。
         """
         ...
@@ -1318,7 +1322,7 @@ class Plug(Object):
         Trueなら今の値で止め、Falseなら解除する。
 
         - アニメーションの無いチャンネルにTrueを指定しても、Mayaが警告を出すだけで何もしない
-          (muteノードは作られず、:meth:`isMuted` はFalseのまま)。例外にはせず、自身を返す。
+          (muteノードは作られず、:meth:`isMuted` はFalseのまま)。例外にはしない。
         - コンパウンドアトリビュートでは、入力の接続がある子だけが対象になる(``cmds.mute`` と同じ)。
 
         ``cmds.mute`` を使い、Undoが有効なら1つのチャンクに記録する。fast引数は無い。
@@ -1394,8 +1398,10 @@ class Plug(Object):
                 マトリクスや ``doubleArray`` などのデータ型の成分と、単位の無い値は換算しない。
 
         Raises:
-            TypeError: uiUnitsがboolでない場合、またはunit・timeUnitが文字列でもNoneでもない場合。
-            ValueError: unit・timeUnitが対応していない単位名の場合、またはuiUnits=Trueと同時に指定した場合。
+            TypeError: uiUnitsがboolでない場合、unit・timeUnitが文字列でもNoneでもない場合、
+                またはtimeが数値・MTime・Noneのどれでもない場合。
+            ValueError: unit・timeUnitが対応していない単位名の場合、uiUnits=Trueと同時に指定した場合、
+                またはtimeが有限でない場合。
             RuntimeError: アトリビュートが無効な場合、または値を読み取れない場合。
             NotImplementedError: 指定時刻の取得に対応しない型(cmdsで読むgeneric・messageなど)の場合。
 
@@ -1500,8 +1506,9 @@ class Plug(Object):
                 fastは子にもそのまま渡し、Undoには記録しない。
 
         Raises:
-            TypeError: マルチアトリビュート全体・文字列・messageなど、既定値を扱えないアトリビュートの場合。
-            RuntimeError: ロックや入力の接続などで変更できない場合。enumの既定値がフィールドの
+            TypeError: マルチアトリビュート全体・文字列・messageなど、既定値を扱えないアトリビュートの場合、
+                またはfast・checkがboolでない場合。
+            RuntimeError: アトリビュートが無効な場合、またはロックや入力の接続などで変更できない場合。enumの既定値がフィールドの
                 最小〜最大の外にある場合(``a=1:b=5`` の既定値0など)も、Mayaの設定どおり
                 書き込みを拒否してRuntimeErrorになる(値は変えない)。
 
@@ -1713,6 +1720,7 @@ class Plug(Object):
         Raises:
             TypeError: 接続元が指定されていない場合や対応していない型の場合、boolの引数(force・lock・nextAvailable・unlock・
                 skipExisting・fastと短縮名)がboolでない場合、または同じフラグの長い名前と短縮名を同時に指定した場合(値に関係なく)。
+            ValueError: 空文字列か空のMPlugを渡した場合。
             AttributeError: 文字列で渡した名前のアトリビュート(またはノード)が見つからない場合(``MissingAttributeError``)。
             RuntimeError: 次のどれかの場合。同じ接続がすでにある(skipExisting=Falseのとき)。自分自身へ接続しようとした。
                 forceなしで入力を置き換えようとした。ロックされている(unlock=Falseのとき)。接続やロックの復元に失敗した。
@@ -1750,6 +1758,7 @@ class Plug(Object):
         Raises:
             TypeError: sourceがboolなど対応していない型の場合、unlock・fast・nextAvailable(na)がboolでない場合、
                 またはnextAvailableとnaを同時に指定した場合(値に関係なく)。
+            ValueError: 空文字列か空のMPlugを渡した場合。
             AttributeError: 文字列で渡した名前のアトリビュート(またはノード)が見つからない場合(``MissingAttributeError``)。
             RuntimeError: 入力や指定した接続が無い場合、または切断やロックの復元に失敗した場合。
 
@@ -1801,12 +1810,13 @@ class Plug(Object):
         Raises:
             TypeError: 接続先が指定されていない場合や対応していない型の場合、またはfast・skipExistingがboolでない場合
                 (:meth:`connect` と同じ)。
+            ValueError: 空文字列か空のMPlugを渡した場合。
             AttributeError: 文字列で渡した名前のアトリビュート(またはノード)が見つからない場合(``MissingAttributeError``)。
             RuntimeError: 同じ接続がすでにある(skipExisting=Falseのとき)・forceなしで入力を置き換えようとした・
                 ロックされている・接続に失敗した場合、または接続元・接続先が削除されている場合(:meth:`connect` と同じ)。
         """
         ...
-    def insertInput(self, node: Node | str, inputAttribute: str, outputAttribute: str) -> None:
+    def insertInput(self, node: Node | str, inputAttribute: str, outputAttribute: str, *, unlock: bool = ...) -> None:
         """今の入力の接続の間に、ノードを挟む。
 
         ``入力元 → node.inputAttribute`` と ``node.outputAttribute → 自身`` の2つの接続にする。
@@ -1814,7 +1824,8 @@ class Plug(Object):
         - 入力元は、unitConversion系を飛ばした先のPlug(``getConnections(input=True, skipConversionNodes=True)``)。
           挟んだあとに変換ノードが要るかどうかは、Mayaが決める。
         - 入力の接続が無い場合は、``node.outputAttribute → 自身`` だけを接続する。
-        - 自身がロックされていれば、:meth:`connect` と同じく一時的に外して接続する。
+        - 既定ではロックを外さない。接続先(自身か ``node.inputAttribute``)がロックされていれば、:meth:`connect` の
+          既定(``unlock=False``)と同じく例外にする。
 
         cmdsで接続し、1回のUndoで戻せる。
 
@@ -1822,16 +1833,21 @@ class Plug(Object):
             node (Node | str): 挟むノード。
             inputAttribute (str): もとの入力元をつなぐ、nodeのアトリビュート名。
             outputAttribute (str): 自身へつなぐ、nodeのアトリビュート名。
+            unlock (bool): Trueなら、接続先(自身と ``node.inputAttribute``)と、その上のコンパウンドアトリビュート・
+                マルチアトリビュートのロックを一時的に外して接続し、逆の順にロックし直す(:meth:`connect` の ``unlock`` と同じ)。
+                接続元のロックは変えない。既定はFalse。
 
         Returns:
             None: 値を返さない。
 
         Raises:
-            TypeError: nodeが対応していない型の場合、またはinputAttribute・outputAttributeが文字列でない場合。
+            TypeError: nodeが対応していない型の場合、inputAttribute・outputAttributeが文字列でない場合、
+                またはunlockがboolでない場合。
             ValueError: inputAttribute・outputAttributeが空文字列の場合。
             AttributeError: nodeにその名前のアトリビュートが無い場合(``MissingAttributeError``)。
-            RuntimeError: 自身かnodeが無効な場合、
-                nodeの入力側にすでに入力の接続がある場合、またはMayaが接続を拒否した場合。
+            RuntimeError: 自身かnodeが無効な場合、nodeの名前に当たるノードが無い場合、
+                接続先がロックされている場合(unlock=Falseのとき)、nodeの入力側にすでに入力の接続がある場合、
+                またはMayaが接続を拒否した場合。
         """
         ...
     def _full_name(self) -> str:
@@ -2055,7 +2071,7 @@ class Plug(Object):
         """
         ...
     def _existing_connection_target(self, source: Plug, next_available: bool) -> Plug | None:
-        """safe=Trueの接続で、既にある同じ接続の接続先を返す。
+        """skipExisting=Trueの接続で、既にある同じ接続の接続先を返す。
 
         Args:
             source (Plug): 接続元。
@@ -2926,7 +2942,7 @@ class Plugs(_ListMethods):
     def connectTo(self, destination: Plug | om2.MPlug | str, *, skipExisting: bool = ..., fast: bool = ..., **kwargs) -> list[Plug]:
         """各要素の :meth:`~mlib.plugs.plug.Plug.connectTo` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def insertInput(self, node: Node | str, inputAttribute: str, outputAttribute: str) -> list[None]:
+    def insertInput(self, node: Node | str, inputAttribute: str, outputAttribute: str, *, unlock: bool = ...) -> list[None]:
         """各要素の :meth:`~mlib.plugs.plug.Plug.insertInput` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def asString(self) -> list[str]:

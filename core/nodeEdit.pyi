@@ -93,6 +93,9 @@ def rename_node(node: om2.MObject, name: str, ignore_shape: bool = ...) -> str:
 
     Returns:
         str: Mayaが決めたノード名。
+
+    Raises:
+        RuntimeError: ノードか、合わせて名前を変えるShapeが無効な場合、またはロックされているかリファレンスの場合。
     """
     ...
 
@@ -112,7 +115,7 @@ def create_node(node_type: str, flags: dict) -> om2.MObject:
             既存のノードを返す(cmdsに近づけた扱い)。
 
     Raises:
-        RuntimeError: Mayaが認識しないnodeTypeの場合、親がロックされているかリファレンスの場合、
+        RuntimeError: Mayaが認識しないnodeTypeの場合、親が見つからない場合、親がロックされているかリファレンスの場合、
             またはshared=Trueで同じ名前のノードの型が違う場合(cmdsは新しい連番の名前で作るが、fastは型を見て止める)。
         NotImplementedError: name・parent・skipSelect・shared以外のフラグを指定した場合。
     """

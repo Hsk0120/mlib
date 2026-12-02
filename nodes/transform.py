@@ -794,7 +794,7 @@ class Transform(DagNode):
             pivot (Iterable[float]): 拡大・縮小の中心。worldSpaceで選んだ空間での位置で、単位はcm。既定は原点。
             indices (Iterable[int | tuple[int, int]] | None): 対象の頂点またはCVの番号。どのShapeにも同じ番号を使う。
                 Noneならすべてが対象。サーフェスでは(U, V)の組で指定する。既定はNone。
-            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。Trueで使えるのは、ヒストリの無いメッシュと周期的でないカーブだけ。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。Trueで使えるのは、ヒストリの無いメッシュとカーブだけ。
                 Falseなら通常の方法で書き込み、Undoが有効なら1回にまとめる。
             check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
 
@@ -802,11 +802,13 @@ class Transform(DagNode):
             None: 値を返さない。
 
         Raises:
-            TypeError: fast・checkや番号の型が正しくない場合、またはworldSpaceとwsを同時に指定した場合。
-            ValueError: 倍率・中心・空間の指定が正しくない場合。
+            TypeError: worldSpace・fast・checkや番号の型が正しくない場合、またはworldSpaceとwsを同時に指定した場合。
+            ValueError: 倍率・中心の指定が正しくない場合、メッシュ・NURBS以外のShapeがある場合、
+                またはworldSpace=Trueでワールドへの変換がほぼ特異な場合。
             IndexError: 番号が範囲外の場合。
-            RuntimeError: Mayaが変更を拒否した場合。
-            NotImplementedError: 対応していないShapeの場合、またはfastで書き換えられる条件に合わない場合。
+            RuntimeError: 自身が無効な場合、fastでないメッシュ・カーブで対象の点がロックされている場合、
+                check=Trueで点へ書き込めない場合、またはMayaが変更を拒否した場合。
+            NotImplementedError: fastで、NURBSサーフェスや入力のヒストリがあるShapeがある場合。
         """
         worldSpace = _pick_alias(worldSpace, ws, "worldSpace", "ws", default=False)
         _require_bool(check, "check")
@@ -897,7 +899,7 @@ class Transform(DagNode):
         Raises:
             TypeError: worldSpace・pivotTranslateがboolでない場合、またはworldSpaceとwsを同時に指定した場合。
             ValueError: kindがrotateでもscaleでもない場合、またはpivotTranslate=Trueで補正に使うJointのinverseScaleに0がある場合。
-            RuntimeError: pivotTranslate=Trueで、ノードが無効な場合。
+            RuntimeError: ノードが無効な場合。
         """
         worldSpace = _pick_alias(worldSpace, ws, "worldSpace", "ws", default=False)
         ws = _world_space(worldSpace)
@@ -946,7 +948,7 @@ class Transform(DagNode):
         Raises:
             TypeError: preserve・pivotTranslate・fast・checkがboolでない場合、対象がJointの場合、worldSpaceとwsを同時に指定した場合、
                 pivotTranslate=Trueとpreserve・fastを同時に指定した場合、
-                またはpivotTranslate=Trueでvalueが数値の並びでない(成分に数値以外がある)場合。
+                またはvalueが数値の並びでない(成分に数値以外がある)場合。
             ValueError: kindが正しくない場合、座標の数や値(有限か)が正しくない場合、
                 またはpivotTranslate=Trueで、空間の変換が特異な場合・JointのinverseScaleに0がある場合。
             RuntimeError: ノードが無効な場合、変えるピボットや補正値(preserve=Trueのとき)の成分が
@@ -1092,6 +1094,8 @@ class Transform(DagNode):
             RuntimeError: ノードが無効な場合、またはMayaが処理を拒否した場合(ロックされたノードなど)。
 
         Examples:
+            >>> group = mlib.createGroup()
+            >>> child = mlib.createNode("transform", parent=group)
             >>> children = group.ungroup()
         """
         _require_bool(world, "world")
@@ -1114,15 +1118,16 @@ class Transform(DagNode):
             leaves (bool): Trueなら、子にTransformを持たないTransform(末端)だけを、下の階層までたどって取得する。既定はFalse。
             includeSelf (bool): Trueなら自身も対象にする。自身が末端のときに自身も取得したいときはTrueにする。既定はFalse。
             underWorld (bool): Trueなら、Shapeの下のアンダーワールドも調べる。既定はFalse。
-            type (str | Iterable[str] | None): 結果をMayaのノード型で絞る。派生した型も含む(例: ``type="joint"``)。
+            type (str | list[str] | tuple[str, ...] | None): 結果をMayaのノード型で絞る。派生した型も含む(例: ``type="joint"``)。
                 規則は :meth:`~mlib.nodes.dagNode.DagNode.getChildren` と同じ。既定はNone。
 
         Returns:
-            Nodes[DagNode]: DAGの子の順に並んだノード。当てはまるものが無ければ空の集まり。
+            Nodes[DagNode]: たどった順(sortByの順。兄弟どうしはDAGの子の順)に並んだノード。
+                当てはまるものが無い場合と、ノードそのものが無効な場合は空の集まり。
 
         Raises:
             TypeError: shapes・intermediates・allDescendents・leaves・includeSelf・underWorldがboolでない場合、
-                またはtypeが文字列・文字列の並び・Noneのどれでもない場合。
+                またはtypeが文字列・文字列のlistかtuple・Noneのどれでもない場合。
             ValueError: sortByが不正な場合、leavesとshapesを同時に指定した場合、
                 またはtypeに空文字列を指定した場合。
             RuntimeError: ノードは有効だが、保持するDAGパスが無効な場合。
@@ -1243,6 +1248,7 @@ class Transform(DagNode):
         Raises:
             TypeError: shapeがシェイプでない場合、またはfastがboolでない場合。
             RuntimeError: 自身かシェイプが無効な場合、シェイプがインスタンス化されている場合、
+                fastで、シェイプ・元の親・自身がロックされているかリファレンスのノードの場合、
                 またはMayaが親の変更を拒否した場合。
             NotImplementedError: fastで、自身に同じ名前の子がある場合。
         """
@@ -1499,12 +1505,14 @@ class Transform(DagNode):
 
         Raises:
             TypeError: indexがintでない場合、intermediates・allがboolでない場合、またはall=Trueとindexを同時に指定した場合。
+            RuntimeError: ノードが破棄されている場合。
         """
         _require_index(index)
         _require_bool(intermediates, "intermediates")
+        self._require_valid("Shapeの取得")
         # 複数形のオブジェクトを作る分だけ遅くなるので、1つのときは中身のlistを直接使う。
         # Shape以外の子はラッパーを作る前に除く(子の順と中間Shapeの扱いは同じ)。
-        shapes = self._direct_children(shapes=True, intermediates=intermediates, shapes_only=True) if self.isValid() else []
+        shapes = self._direct_children(shapes=True, intermediates=intermediates, shapes_only=True)
         if all is not False:
             _require_bool(all, "all")
             if index != 0:
@@ -1634,10 +1642,10 @@ class Transform(DagNode):
             None: 値を返さない。
 
         Raises:
-            TypeError: fastがboolでない場合、axisが文字列でもintでもない場合、またはworldSpaceとwsを同時に指定した場合。
+            TypeError: worldSpace・fast・checkがboolでない場合、axisが文字列でもintでもない場合、またはworldSpaceとwsを同時に指定した場合。
             ValueError: axis・pivotが正しくない場合、親のマトリクスが特異な場合、
                 または対応していないピボット・rotateAxisがある場合。
-            RuntimeError: ロックや入力の接続のために書き換えられない場合。
+            RuntimeError: ノードが無効な場合、またはロックや入力の接続のために書き換えられない場合。
 
         Note:
             setMatrix()と同じ制約があり、0でないピボットや、TransformのrotateAxisがあると、書き換える前に拒否する。
@@ -1782,9 +1790,10 @@ class Transform(DagNode):
             RuntimeError: ノードが無効な場合。
 
         Examples:
+            >>> node = mlib.getNode("pCube1")
             >>> value = node.getTransformation()
             >>> value.translate = (0, 5, 0)
-            >>> other.setTransformation(value)
+            >>> mlib.getNode("pSphere1").setTransformation(value)
         """
         self._require_valid("値の取得")
         result = Transformation(om2.MFnTransform(self.mnode()).transformation())
@@ -1941,6 +1950,7 @@ class Transform(DagNode):
                 (原因の成分と ``safe=True`` を案内する)。
 
         Examples:
+            >>> node = mlib.getNode("pCube1")
             >>> node.setTranslation((0, 1, 0), relative=True)            # 親の空間で上へ1cm
             >>> node.setTranslation((5, 0, 0), ws=True, relative=True)   # ワールドのX方向へ5cm
         """
@@ -2075,6 +2085,7 @@ class Transform(DagNode):
                 成分と、``safe=True`` を案内する)。
 
         Examples:
+            >>> node = mlib.getNode("pCube1")
             >>> node.setRotate((0, 90, 0), relative=True)             # 自身のY軸の周りに90度
             >>> node.setRotate((0, 0, 45), ws=True, relative=True)    # ワールドのZ軸の周りに45度
         """
@@ -2219,6 +2230,7 @@ class Transform(DagNode):
                 (原因の成分と ``safe=True`` を案内する)。
 
         Examples:
+            >>> node = mlib.getNode("pCube1")
             >>> node.setScale(2, relative=True)              # XYZとも2倍
             >>> node.setScale((1, 0.5, 1), relative=True)    # Yだけ半分
         """
@@ -2399,8 +2411,8 @@ class Transform(DagNode):
                 rotateに設定する予定の値はノードのrotateOrderの順、ほかの書き込み先はXYZの順。
 
         Raises:
-            TypeError: safe・get・checkがboolでない場合、valueがクォータニオンでも数値の並びでもない場合、rotateAxis・rotate・jointOrientがboolでない場合、
-                またはworldSpaceとwsを同時に指定した場合。
+            TypeError: safe・get・check・fast・preserve・worldSpaceがboolでない場合、valueがクォータニオンでも数値の並びでもない場合、
+                rotateAxis・rotate・jointOrientがboolでない場合、またはworldSpaceとwsを同時に指定した場合。
             ValueError: valueの値の数が4でない・有限でない場合、または回転の成分と空間の指定が対応していない組み合わせの場合。
                 preserve=TrueでrotateAxis以外を設定する場合、またはsafe=Trueで書き込む場合。
             RuntimeError: preserve=Trueの補正対象がロック・接続・リファレンス等で編集できない場合。
@@ -2690,9 +2702,9 @@ class Transform(DagNode):
             RuntimeError: ノードが無効な場合。
 
         Examples:
+            >>> node = mlib.getNode("pCube1")
             >>> node.setLimits(rotateZ=(-45, 90))
             >>> node.getLimits()["rotateZ"]
-            (-45.0, 90.0)
         """
         angle_unit = _angle_unit(unit)
         self._require_valid("リミットの取得")
@@ -2715,7 +2727,7 @@ class Transform(DagNode):
         """移動・回転・スケールの制限を、``cmds.transformLimits`` で設定する。
 
         ``setLimits(translateX=(0, 10), rotateZ=(-45, 90), scaleY=(None, 2))`` のように、チャンネルの名前
-        (``translateX``〜``scaleZ`` のロング名)に `` (最小, 最大)`` を渡す。
+        (``translateX``〜``scaleZ`` のロング名)に ``(最小, 最大)`` を渡す。
 
         - 片側を ``None`` にすると、その側の制限を無効にする(値は変えない)。
         - 値全体を ``None`` にすると、両側の制限を無効にする。
@@ -2928,6 +2940,7 @@ class Transform(DagNode):
             None: 値を返さない。
 
         Raises:
+            TypeError: parentがTransformでない場合。
             RuntimeError: リファレンス・ロック・循環・特異なマトリクスのために変えられない場合。
             NotImplementedError: Joint・インスタンス・親の追加の場合。
         """
@@ -3134,12 +3147,16 @@ class Transform(DagNode):
         """ワールドのscale/shear要求を、SSCを除いたチャンネル値へ変換する。
 
         Args:
-            value: 変換・設定する入力値。
-            ws: Trueならワールド空間、Falseならローカル空間。
-            shear: XY/XZ/YZのシアー成分。
+            value (Iterable[float]): 3つの成分。scaleならXYZ、shearならXY・XZ・YZ。
+            ws (bool): Trueならワールド空間、Falseならローカル空間。
+            shear (bool): Trueならshear、Falseならscaleとして扱う。
 
         Returns:
             list[float]: 書き込むチャンネルの値。Fractionなどの実数もfloatにする。
+
+        Raises:
+            TypeError: valueが並びでない場合、または成分に数値以外がある場合。
+            ValueError: 成分の数が3でない場合、または有限でない成分がある場合。
         """
         values = tuple(value)
         if len(values) != 3 or not all(math.isfinite(v) for v in values):
@@ -3535,8 +3552,8 @@ class Transform(DagNode):
             check (bool): Trueなら、書き込む前に、書き込めるかを確かめる。
 
         Returns:
-            Plug | int | None: Plug.setの戻り値。通常はPlug、safe=Trueは失敗数。
-                translate・rotate・scale・shearへ直接書けたときはNone。
+            int | None: safe=FalseならNone。safe=Trueなら失敗の数(成功は0)。
+                translate・rotate・scale・shearへ直接書けたときもNone。
         """
         if not safe and not check and self._write_channel_directly(name, value, fast):
             return None
@@ -3554,8 +3571,15 @@ class Transform(DagNode):
         """マトリクスからtranslate/rotate/scale/shearの設定値を計算する。シーンは更新しない。
 
         Args:
-            matrix: 変換または数値計算に使うマトリクス。
-            scale_reference: スケール補正の基準となるノードまたは値。
+            matrix (Matrix | om2.MMatrix): ローカル空間のマトリクス。
+            scale_reference (Iterable[float] | None): 最優先でスケールの符号を合わせる値
+                (:meth:`_decompose_like_channels` と同じ)。Noneなら今のscaleチャンネルの値に合わせる。
+
+        Returns:
+            dict[str, Translate | EulerRotate | Scale | Shear]: translate・rotate・scale・shearの値(距離はcm・角度はrad)。
+
+        Raises:
+            ValueError: マトリクスを分解できない場合。
         """
         source = Matrix(matrix)
         inv_scale = self._inverse_scale_values()

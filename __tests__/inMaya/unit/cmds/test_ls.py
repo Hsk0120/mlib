@@ -322,6 +322,89 @@ class LsSpecTest(_CmdsCase):
                 mlib.ls(self.ns + ":*", **kwargs)
 
 
+class LsValueFlagsTest(_CmdsCase):
+    """nodeTypes・uuid・showType・showNamespaceは、型名の一覧か(対象, 値)の組で返す。"""
+
+    def setUp(self):
+        """ジョイント・メッシュ・入れ子の名前空間のtransformを作る。"""
+        super().setUp()
+        self.joint = cmds.createNode("joint", name=self.name("j0"))
+        self.cube = cmds.polyCube(name=self.name("cube"), constructionHistory=False)[0]
+        cmds.namespace(add="inner", parent=self.ns)
+        self.inner = cmds.createNode("transform", name=self.name("inner:grp"))
+
+    def test_nodeTypes(self):
+        """nodeTypes・ntはcmds.lsと同じノード型名のlistを返す。"""
+        expected = cmds.ls(nodeTypes=True)
+        for flag in ("nodeTypes", "nt"):
+            result = mlib.ls(**{flag: True})
+            self.assertIs(type(result), list)
+            self.assertEqual(result, expected)
+            self.assertIn("joint", result)
+
+    def test_showType(self):
+        """showType・stは(対象, 型名)の組を返し、type="joint"でもJointsにしない。"""
+        for flag in ("showType", "st"):
+            result = mlib.ls(self.joint, self.cube, **{flag: True})
+            self.assertIs(type(result), list)
+            self.assertEqual([(item.getName(full=True), value) for item, value in result], [("|" + self.joint, "joint"), ("|" + self.cube, "transform")])
+            self.assertIsInstance(result[0][0], Node)
+        joints = mlib.ls(self.ns + ":*", type="joint", showType=True)
+        self.assertIs(type(joints), list)
+        self.assertEqual([(str(item), value) for item, value in joints], [(self.joint, "joint")])
+
+    def test_showNamespace(self):
+        """showNamespace・snsは(対象, 名前空間)の組を返す。"""
+        for flag in ("showNamespace", "sns"):
+            result = mlib.ls(self.joint, self.inner, **{flag: True})
+            self.assertEqual([value for _, value in result], [self.ns, self.ns + ":inner"])
+            self.assertEqual([item.getName(full=True) for item, _ in result], ["|" + self.joint, "|" + self.inner])
+
+    def test_uuid(self):
+        """uuid・uidは(対象, UUID)の組を返す。アトリビュートはそのノード、コンポーネントはシェイプのUUID。"""
+        shape = cmds.listRelatives(self.cube, shapes=True, fullPath=True)[0]
+        for flag in ("uuid", "uid"):
+            result = mlib.ls(self.joint, **{flag: True})
+            self.assertEqual(result, [(mlib.getNode(self.joint), cmds.ls(self.joint, uuid=True)[0])])
+            plugs = mlib.ls(self.cube + ".tx", **{flag: True})
+            self.assertIsInstance(plugs[0][0], Plug)
+            self.assertEqual(plugs[0][1], cmds.ls(self.cube, uuid=True)[0])
+        vertices = mlib.ls(self.cube + ".vtx[0:1]", uuid=True)
+        self.assertEqual([item.index for item, _ in vertices], [0, 1])
+        self.assertTrue(all(isinstance(item, Vertex) for item, _ in vertices))
+        self.assertEqual({value for _, value in vertices}, set(cmds.ls(shape, uuid=True)))
+
+    def test_components_and_selection(self):
+        """範囲のコンポーネントは1つずつに展開して同じ値を組にし、選択やtypeの絞り込みも使える。"""
+        result = mlib.ls(self.cube + ".vtx[0:2]", showType=True)
+        self.assertEqual([(item.index, value) for item, value in result], [(0, "float3"), (1, "float3"), (2, "float3")])
+        cmds.select(self.cube + ".vtx[1]", self.cube + ".f[0]", replace=True)
+        selected = mlib.ls(selection=True, type="vertex", showNamespace=True)
+        self.assertEqual([(type(item), item.index, value) for item, value in selected], [(Vertex, 1, self.ns)])
+        cmds.select(self.joint, self.cube, replace=True)
+        self.assertEqual([str(item) for item, _ in mlib.ls(selection=True, uuid=True)], [self.joint, self.cube])
+
+    def test_empty(self):
+        """見つからないときと空の並びは空のlistを返す。"""
+        for flag in ("uuid", "showType", "showNamespace"):
+            self.assertEqual(mlib.ls(self.name("missing*"), **{flag: True}), [])
+            self.assertEqual(mlib.ls([], **{flag: True}), [])
+
+    def test_false_keeps_collections(self):
+        """Falseを渡したときは、指定しないときと同じ集まりを返す。"""
+        for flag in ("nodeTypes", "uuid", "showType", "showNamespace"):
+            self.assertIsInstance(mlib.ls(self.ns + ":*", type="joint", **{flag: False}), Joints)
+
+    def test_invalid(self):
+        """2つ以上を同時にTrueにするとValueError、boolでなければTypeError。"""
+        for flags in (dict(uuid=True, showType=True), dict(uid=True, sns=True), dict(st=True, sns=True), dict(nodeTypes=True, uuid=True)):
+            with self.subTest(flags=flags), self.assertRaises(ValueError):
+                mlib.ls(self.joint, **flags)
+        for flag in ("nodeTypes", "uuid", "showType", "showNamespace", "uid"):
+            with self.subTest(flag=flag), self.assertRaises(TypeError):
+                mlib.ls(self.joint, **{flag: 1})
+
+
 class LsDeletedInputTest(_ContractCase):
     """位置引数の削除済みの対象はValueErrorにする。"""
 

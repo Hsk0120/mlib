@@ -5,7 +5,7 @@ import math
 import maya.api.OpenMaya as om2
 import maya.cmds as cmds
 from ..core.attributeType import _convert_angles, _convert_times, _convert_units, attributeType
-from ..core.fastWrite import require_writable
+from ..core.fastWrite import require_unlocked, require_writable
 from ..decorator import _edit_context, _require_bool
 from ..nodes.animCurve import AnimCurve
 from ..nodes.node import Node, Nodes
@@ -22,8 +22,10 @@ def _plug(value: Plug | om2.MPlug | str) -> Plug:
     文字列はPlugと同じ方法で探すため、``str(plug)`` が返す形
     (``grp1|dup.tx``、``bs.weight[0]``、エイリアス名、``cubeShape.pnts[1].pntx`` など)をそのまま渡せる。
 
-    - アトリビュートが見つからない場合や、名前が1つに決まらない場合はRuntimeError。
+    - アトリビュートが見つからない場合はAttributeError(``MissingAttributeError``)。
+    - 名前が1つに決まらない場合と、削除されたPlug・MPlugはRuntimeError。
     - アトリビュートを指さない文字列や、対応していない型はTypeError。
+    - マルチアトリビュート・コンパウンドアトリビュート・数値でない型と、空のMPlugはValueError。
 
     アトリビュートの型はアトリビュートの定義から判定する(:func:`mlib.core.attributeType.attributeType`)。
     そのため、確かめるときにシーンは変更しない。
@@ -99,7 +101,7 @@ class DrivenKey:
 
     Examples:
         >>> import mlib
-        >>> drivenKey = mlib.DrivenKey("face_ctrl.blink", "eyelid_jnt.rotateZ")
+        >>> drivenKey = mlib.DrivenKey("locator1.translateY", "joint2.rotateZ")
         >>> drivenKey.setKey(0.0, 0.0)
         >>> drivenKey.setKey(1.0, -45.0)
         >>> drivenKey.getCurves()
@@ -117,7 +119,7 @@ class DrivenKey:
             TypeError: Plug・MPlug・アトリビュート名のどれでもない場合。
             ValueError: スカラーでない場合、数値でない場合、または2つが同じアトリビュートの場合。
             AttributeError: アトリビュートが存在しない場合(``MissingAttributeError``)。
-            RuntimeError: ノードかアトリビュートが削除されている場合。
+            RuntimeError: ノードかアトリビュートが削除されている場合、または名前が複数のアトリビュートに一致する場合。
         """
         ...
     def __repr__(self) -> str:
@@ -145,7 +147,7 @@ class DrivenKey:
             TypeError: drivenがPlug・MPlug・アトリビュート名のどれでもない場合。
             ValueError: drivenがスカラーでない場合、または数値でない場合。
             AttributeError: drivenのアトリビュートが存在しない場合(``MissingAttributeError``)。
-            RuntimeError: drivenのPlugが削除されている場合。
+            RuntimeError: drivenのPlugが削除されている場合、または名前が複数のアトリビュートに一致する場合。
         """
         ...
     def getDriverPlug(self) -> Plug:
@@ -221,6 +223,8 @@ class DrivenKey:
                 ``"sec"`` は秒(``"seconds"`` などの別名でもよい)。時間以外のアトリビュートでは使わない。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
             check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+                fastでも通常でも、カーブがあればキーを書くカーブを、無ければ新しいカーブをつなぐ駆動先を確かめる
+                (ほかのドライバーのカーブがすでにつながっているときは、駆動先のロックだけ)。
 
         Returns:
             None: 値を返さない。
@@ -231,7 +235,8 @@ class DrivenKey:
             ValueError: 値が有限でない場合、float()で変換できない場合、unit・timeUnitが対応していない単位名の場合、
                 またはfastで、fixed・globalなど直接設定できない接線の型を指定した場合。
             RuntimeError: 対象にならない入力の接続がある場合、同じ組にカーブが複数ある場合、
-                駆動先がロックされている場合、またはMayaがキーの作成を拒否した場合。
+                駆動先がロックされている場合、check=Trueで駆動先かカーブへ書き込めない場合、
+                またはMayaがキーの作成を拒否した場合。
             NotImplementedError: fastで、この組のカーブが無く、駆動先にほかのドライバーのカーブがすでに
                 つながっている場合(MayaならblendWeightedを挟む)、または入力側の接線にstepnextを指定した場合。
                 どちらも、何も変更する前にエラーにする。
@@ -258,13 +263,32 @@ class DrivenKey:
             None: 値を返さない。
         """
         ...
+    def _require_key_writable(self, curves: list[AnimCurve], sources: list[Plug]) -> None:
+        """:meth:`setKey` の通常の経路で、check=Trueのとき、書き込む前に書き込めるかを確かめる。
+
+        fastの経路と同じ所を同じ例外で確かめる。この組のカーブがあれば、キーを格納するアトリビュートへ
+        書き込めるか。無ければ、新しいカーブをつなぐ駆動先へ書き込めるか(ロック・入力の接続・書込み禁止)。
+        駆動先にほかのドライバーのカーブがすでにある(blendWeightedを挟む)ときは、接続は今あるものなので、
+        駆動先のロックだけを確かめる。シーンは変えない。
+
+        Args:
+            curves (list[AnimCurve]): この組のカーブ(0個か1個)。
+            sources (list[Plug]): この組のカーブが無いときの、駆動先の今の接続元。無ければ空。
+
+        Returns:
+            None: 値を返さない。
+
+        Raises:
+            RuntimeError: 駆動先かカーブへ書き込めない場合。
+        """
+        ...
     def _set_key_fast(self, curves: list[AnimCurve], input: float, value: float, inTangentType: str, outTangentType: str, unit: str, timeUnit: str, check: bool = ...) -> None:
         """:meth:`setKey` のfastの処理。必要ならカーブを作ってつなぎ、OpenMayaでキーを書き込む。
 
         Args:
             curves (list[AnimCurve]): この組のカーブ(0個か1個)。
             input (float): カーブの横軸の値(ドライバーのUI単位)。
-            value (float): 駆動先の値。:meth:`setKey` のvalueと同じ単位。
+            value (float): 駆動先の値。:meth:`setKey` のdrivenValueと同じ単位。
             inTangentType (str): Mayaの入力側の接線の型。
             outTangentType (str): Mayaの出力側の接線の型。
             unit (str): 角度の値の単位。
@@ -273,5 +297,11 @@ class DrivenKey:
 
         Returns:
             None: 値を返さない。
+
+        Raises:
+            ValueError: 接線の型に対応していない場合、またはfixedを指定した場合。
+            RuntimeError: check=Trueで、駆動先かカーブへ書き込めない場合。
+            NotImplementedError: 入力側の接線にstepnextを指定した場合、または
+                この組のカーブが無く、駆動先にほかの入力がすでにある場合。
         """
         ...

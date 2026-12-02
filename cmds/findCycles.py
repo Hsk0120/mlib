@@ -17,7 +17,7 @@ def findCycles(targets=None, *, dag=False, timeLimit=None, firstOnly=False):
 
     ``cmds.cycleCheck(list=True, secondary=True)`` を1回実行し、見つかった経路ごとにPlugへ変換して返す。
     経路は ``cycleCheck`` が検出した順に並び、完全な循環とは限らない(部分経路も含む)。
-    1つのノードを通る単純な循環を流れの順に並べたいときは :meth:`Node.findCycles <mlib.targets.node.Node.findCycles>` を使う。
+    1つのノードを通る単純な循環を流れの順に並べたいときは :meth:`Node.findCycles <mlib.nodes.node.Node.findCycles>` を使う。
     シーンは変更しない。
 
     Args:
@@ -40,7 +40,7 @@ def findCycles(targets=None, *, dag=False, timeLimit=None, firstOnly=False):
         >>> import mlib
         >>> for path in mlib.findCycles(timeLimit=10.0):
         ...     print([plug._full_name() for plug in path])
-        >>> mlib.findCycles(["arm_ctrl", "arm_jnt"], dag=True, firstOnly=True)
+        >>> mlib.findCycles(["multiplyDivide1", "plusMinusAverage1"], dag=True, firstOnly=True)
     """
     # 循環参照の回避: plugsはcmdsのgetPlugを経由してnodesを参照するため、使う時点で読み込む。
     from ..plugs.plug import Plugs

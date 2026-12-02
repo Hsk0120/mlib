@@ -9,7 +9,7 @@ class MessagePlug(Plug):
     """messageアトリビュートを扱うPlug。値は持たず、接続の端として使う。
 
     Examples:
-        >>> plug = mlib.getPlug("rig_grp.message")
-        >>> plug.connectTo(mlib.getPlug("arm_ctrl.rigRoot"))
+        >>> plug = mlib.getPlug("group1.message")
+        >>> plug.connectTo(mlib.getNode("locator1").addAttr("rigRoot", type="message"))
         >>> plug.getConnections(output=True)
     """

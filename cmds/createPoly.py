@@ -94,8 +94,8 @@ def createPoly(
         TypeError: kindが文字列でない場合、その形で使えない引数を指定した場合、長い名前と短縮名を同時に指定した場合、
             または引数の型が正しくない場合。
         ValueError: kindが上のどれでもない場合、大きさが0以下か有限でない場合、分割数や軸が正しくない場合、
-            またはcreateUVsが負の場合。
-        RuntimeError: 親が無効な場合、またはMayaが作成を拒否した場合。
+            createUVsが負の場合、またはnameが空文字列か ``|`` を含む場合。
+        RuntimeError: 親が見つからないか1つに決まらない場合、親が無効な場合、またはMayaが作成を拒否した場合。
 
     Examples:
         >>> import mlib

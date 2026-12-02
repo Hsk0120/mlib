@@ -74,9 +74,12 @@ class Keyframe:
 
     Raises:
         TypeError: curveがAnimCurveでない場合。
-        IndexError: indexがキーの数の範囲にない場合。
+        IndexError: indexがキーの数の範囲にない場合(boolとint以外を含む)。
+        RuntimeError: curveが無効(削除済み)の場合。
 
     Examples:
+        >>> cmds.setKeyframe("pCube1", attribute="translateY", time=1, value=0)
+        >>> cmds.setKeyframe("pCube1", attribute="translateY", time=10, value=2)
         >>> curve = mlib.getNode("pCube1_translateY")
         >>> key = curve.getKeyframes(0)
         >>> key.getValue(readInput=True)
@@ -132,7 +135,7 @@ class Keyframe:
             float: 値、または入力の値。
 
         Raises:
-            TypeError: readInputがboolでない場合、readInput=Trueとunitを同時に指定した場合、またはunit・timeUnitが文字列でない場合。
+            TypeError: readInputがboolでない場合、readInput=Trueとunitを同時に指定した場合、またはunit・timeUnitが文字列・None以外の場合。
             ValueError: unit・timeUnitに対応していない単位名の場合。
             IndexError: 番号がキーの数の範囲から外れた場合。
             RuntimeError: カーブが無効(削除済み)の場合。
@@ -175,6 +178,7 @@ class Keyframe:
             TypeError: unitが文字列・None以外の場合。
             ValueError: unitに対応していない単位名の場合。
             IndexError: 番号がキーの数の範囲から外れた場合。
+            RuntimeError: カーブが無効(削除済み)の場合。
         """
         ...
     def setTangent(self, *, unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] = ..., fast: bool = ..., check: bool = ..., **kwargs) -> None:
@@ -198,7 +202,7 @@ class Keyframe:
                 ウェイト付きの接線でないカーブにinWeight・outWeightを指定した場合(weightedTangentsと一緒に指定した場合を除く)、
                 またはfastで正しくない値やglobal・知らない接線の型を指定した場合。
             IndexError: 番号がキーの数の範囲から外れた場合。
-            RuntimeError: check=Trueで、キーを格納するアトリビュートがロック・入力の接続などで書き込めない場合。
+            RuntimeError: カーブが無効(削除済み)の場合。check=Trueで、キーを格納するアトリビュートがロック・入力の接続などで書き込めない場合。
             NotImplementedError: fastで入力側の接線にstepnextを指定した場合。
         """
         ...
@@ -243,7 +247,7 @@ class Keyframe:
             None: 値を返さない。
 
         Raises:
-            TypeError: timeOffset・valueOffsetが数値でない(boolを含む)、またはunit・timeUnitが文字列でない場合。
+            TypeError: timeOffset・valueOffsetが数値でない(boolを含む)、またはunit・timeUnitが文字列・None以外の場合。
             ValueError: timeOffset・valueOffsetが有限でない場合、unit・timeUnitに対応していない単位名の場合、
                 または入力が隣のキーと同じか越える位置になる場合。
             IndexError: 番号がキーの数の範囲から外れた場合。
@@ -280,6 +284,7 @@ class Keyframe:
 
         Raises:
             TypeError: addがboolでない場合。
+            IndexError: キーの番号がキーの数の範囲から外れた場合。
             RuntimeError: カーブが無効(削除済み)の場合。
         """
         ...
@@ -300,6 +305,8 @@ class Keyframes:
         TypeError: Keyframeでないものを含む場合。
 
     Examples:
+        >>> cmds.setKeyframe("pCube1", attribute="translateY", time=1, value=0)
+        >>> cmds.setKeyframe("pCube1", attribute="translateY", time=10, value=2)
         >>> curve = mlib.getNode("pCube1_translateY")
         >>> keys = curve.getKeyframes(time=(1, 24))
         >>> keys.getValues()
@@ -321,6 +328,9 @@ class Keyframes:
 
         Returns:
             Keyframe: その位置のキー。
+
+        Raises:
+            IndexError: 位置が範囲外の場合。
         """
         ...
     def __contains__(self, item):
@@ -373,8 +383,10 @@ class Keyframes:
             list[float]: 値、または入力の値。
 
         Raises:
-            TypeError: readInputがboolでない場合、readInput=Trueとunitを同時に指定した場合、またはunit・timeUnitが文字列でない場合。
+            TypeError: readInputがboolでない場合、readInput=Trueとunitを同時に指定した場合、またはunit・timeUnitが文字列・None以外の場合。
             ValueError: unit・timeUnitに対応していない単位名の場合。
+            IndexError: キーの番号がキーの数の範囲から外れた場合。
+            RuntimeError: カーブが無効(削除済み)の場合。
         """
         ...
     def setValue(self, value: float, *, unit: Literal["deg", "degree", "degrees", "rad", "radian", "radians"] = ..., timeUnit: Literal["frame", "frames", "sec", "second", "seconds"] = ..., fast: bool = ..., check: bool = ...) -> None:
@@ -385,7 +397,7 @@ class Keyframes:
             unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"]): 出力が角度のときの単位。既定は ``"deg"``。
             timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): 出力が時間のときの単位。既定は ``"frame"``。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、すべてのカーブが書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -457,7 +469,7 @@ class Keyframes:
             None: 値を返さない。
 
         Raises:
-            TypeError: timeOffset・valueOffsetが数値でない(boolを含む)、またはunit・timeUnitが文字列でない場合。
+            TypeError: timeOffset・valueOffsetが数値でない(boolを含む)、またはunit・timeUnitが文字列・None以外の場合。
             ValueError: timeOffset・valueOffsetが有限でない場合、unit・timeUnitに対応していない単位名の場合、
                 または入力が動かさない隣のキーと同じか越える位置になる場合(何も変えない)。
             IndexError: キーの番号がキーの数の範囲から外れた場合。
@@ -496,6 +508,7 @@ class Keyframes:
 
         Raises:
             TypeError: addがboolでない場合。
+            IndexError: キーの番号がキーの数の範囲から外れた場合。
             RuntimeError: カーブが無効(削除済み)の場合。
         """
         ...

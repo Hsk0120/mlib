@@ -139,7 +139,7 @@ def _edited_row(current: Sequence[float], entered: Sequence[float] | float, colu
     ...
 
 def _require_single_row(value: object):
-    """each=Falseの値が、座標の並び(要素ごとの値)でないことを確かめる。
+    """perComponent=Falseの値が、座標の並び(要素ごとの値)でないことを確かめる。
 
     点の数が成分の数と同じ並びでも、成分の数の例外(ValueError)にせず、同じTypeErrorにそろえる。
 
@@ -585,6 +585,8 @@ class Components:
 
         Raises:
             TypeError: シェイプまたはコンポーネントの種類が異なる要素を含む場合。
+            IndexError: 番号が現在の要素数の範囲外の場合。
+            RuntimeError: シェイプが無効な場合。
         """
         ...
     def __iadd__(self, other: Components | Iterable[Component]) -> Components:
@@ -595,6 +597,9 @@ class Components:
 
         Returns:
             Components: 自身。
+
+        Raises:
+            TypeError: シェイプまたはコンポーネントの種類が異なる要素を含む場合。
         """
         ...
     def __contains__(self, value: Component) -> bool:
@@ -636,10 +641,12 @@ class Components:
             reverse (bool): Trueなら大きい順にする。既定はFalse。
 
         Returns:
-            None: 値を返さない。新しい集まりは作らない。派生クラスでは自身のクラスになる。
+            None: 値を返さない。新しい集まりは作らない。
 
         Raises:
             TypeError: keyが呼び出せない、またはreverseがbool以外の場合。
+            IndexError: keyを指定し、番号が現在の要素数の範囲外の場合。
+            RuntimeError: keyを指定し、シェイプが無効な場合。
         """
         ...
     def append(self, value: Component) -> None:
@@ -716,8 +723,9 @@ class Components:
             Component: 取り除いたコンポーネント。
 
         Raises:
-            TypeError: indexが整数でない場合。
-            IndexError: 要素が無い場合、または位置が範囲の外の場合。
+            TypeError: indexが整数でない場合、またはシェイプの型が合わない場合。
+            IndexError: 要素が無い場合、位置が範囲の外の場合、またはMayaでの番号が今の範囲の外にある場合。
+            RuntimeError: シェイプが無効な場合。
         """
         ...
     def index(self, value: Component, start: int = ..., stop: int | None = ...) -> int:

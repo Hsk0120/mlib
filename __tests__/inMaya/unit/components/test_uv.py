@@ -211,7 +211,7 @@ class UVTest(_Case):
             uv.setPosition((0.0, 0.0), relative=1)
 
     def test_collection_setters(self):
-        """UVs.setPositionは1つの値を全要素へ、each=Trueは要素ごとの値を保持順に書き、空の集まりは何もせずUndoに残さず、無いaxisはValueError。"""
+        """UVs.setPositionは1つの値を全要素へ、perComponent=Trueは要素ごとの値を保持順に書き、空の集まりは何もせずUndoに残さず、無いaxisはValueError。"""
         shape = self.cube()
         name = shape.getName(full=True)
         uvs = shape.getUVs([0, 5, 2])
@@ -303,7 +303,7 @@ class UVTest(_Case):
                 (ValueError, lambda: uvs.setPosition([1, 2, 3], axis="u", perComponent=True)),
                 (TypeError, lambda: uvs.setPosition("ab", axis="v")),
                 (TypeError, lambda: uvs.setPosition("ab", axis="v", perComponent=True)),
-                # each と値の形の食い違いは TypeError(1組・数値1つを each=True、並びを each=False)。
+                # perComponent と値の形の食い違いは TypeError(1組・数値1つを perComponent=True、並びを perComponent=False)。
                 (TypeError, lambda: uvs.setPosition((0.5, 0.5), perComponent=True)),
                 (TypeError, lambda: uvs.setPosition([(0.1, 0.2), (0.3, 0.4)])),
                 (TypeError, lambda: uvs.setPosition(0.5, axis="u", perComponent=True)),

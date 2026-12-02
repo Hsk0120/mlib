@@ -9,7 +9,7 @@ class OrientConstraint(_InterpCacheConstraint):
     補間のキャッシュ(``createCache``・``deleteCache``)を持つ。
 
     Examples:
-        >>> constraint = mlib.getNode("head_jnt").addConstraint("head_CTRL", type="orient", maintainOffset=True)
+        >>> constraint = mlib.getNode("group1").addConstraint(["locator1", "pCube1"], type="orient", maintainOffset=True)
         >>> constraint.createCache(1, 120)
         >>> constraint.deleteCache()
     """

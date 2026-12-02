@@ -352,7 +352,8 @@ class Node(Object):
     DAGパスも1つ持つ。
 
     - 返すオブジェクトのクラスは、ノードの型(nodeType)で決まる。登録されたクラスがあればそれを、
-      無ければ最も近い登録済みの祖先の型のクラスを、それも無ければNodeを使う。
+      無ければその型の名前で自動で作ったクラス(最も近い登録済みの祖先の型のクラスの派生)を使う。
+      Mayaが認識しない型だけはNodeを使う。
     - Nodeを渡しても、新しいオブジェクトを返す。Mayaのノードは複製しない。
     - 名前・MDagPath・既存のオブジェクトを渡すと、そのDAGパスを持つ。MObject・MPlugを渡すと、最初のパスを使う。
     - 持っているパスのインスタンスが消えても、別のパスへは切り替えない。パスを使う操作はRuntimeErrorになる。
@@ -629,6 +630,7 @@ class Node(Object):
             RuntimeError: ノードが無効な場合。
 
         Examples:
+            >>> node = mlib.getNode("multiplyDivide1")
             >>> node.setNodeDgTimingEnabled()          # 計測を始める
             >>> node.setNodeDgTimingEnabled(False)     # 計測を止める
         """
@@ -704,6 +706,9 @@ class Node(Object):
 
         Returns:
             list[str]: ``MNodeClass.classification`` を1つだけ入れたリスト。分類が無ければ ``[""]``。
+
+        Raises:
+            RuntimeError: ノードが破棄されている(削除後にUndoの記録から消えた)場合。
         """
         ...
     def isClassified(self, classification: str) -> bool:
@@ -736,7 +741,7 @@ class Node(Object):
             nodeType (str): 調べるMayaのノードの型の名前。
 
         Returns:
-            bool: 継承の並びにnodeTypeが含まれていればTrue。
+            bool: 継承の並びにnodeTypeが含まれていればTrue。ノードが無効(削除済み)ならFalse。
 
         Raises:
             TypeError: nodeTypeが文字列以外の場合。
@@ -886,6 +891,9 @@ class Node(Object):
 
         Returns:
             Namespace: ノードが入っているネームスペース。
+
+        Raises:
+            RuntimeError: ノードが削除済み・無効な場合。
         """
         ...
     def setNamespace(self, namespace: str | Namespace, *, fast: bool = ...) -> None:
@@ -934,7 +942,7 @@ class Node(Object):
             None: 値を返さない。
 
         Raises:
-            TypeError: skipConnected・removeInfluence・transferToParent・repairがboolでない場合。
+            TypeError: skipConnected・removeInfluence・transferToParent・repair・fastがboolでない場合。
             RuntimeError: 対象が無効な場合、ロック・リファレンス・削除できないノードを含む場合、
                 またはMayaが削除を拒否した場合。
         """
@@ -942,7 +950,7 @@ class Node(Object):
     def rename(self, name: str, *, ignoreShape: bool = ..., fast: bool = ...) -> None:
         """ノード名を変更する。
 
-        名前が重なったときの連番など、Mayaが直した後の名前は、戻り値の ``getName(short=True)`` で取得する。
+        名前が重なったときの連番など、Mayaが直した後の名前は、変更後に ``getName(short=True)`` で取得する。
 
         Args:
             name (str): 新しいノード名。DAGパスの区切りの ``|`` は含められない
@@ -1173,7 +1181,7 @@ class Node(Object):
 
         Returns:
             Nodes: ``cmds.listHistory`` と同じ順(深さ優先)。自身は含まず、同じものは1回だけ含む。
-                見つからなければ空リスト。Shapeを持つTransformでは、``listHistory`` と同じく、
+                見つからなければ空のNodes。Shapeを持つTransformでは、``listHistory`` と同じく、
                 中間オブジェクトでない直下のShapeのヒストリを返す。DAGノードは最初のDAGパスで返す。
 
         Raises:
@@ -1224,7 +1232,8 @@ class Node(Object):
 
         Raises:
             AttributeError: 指定したアトリビュートが存在しない場合。
-            TypeError: 名前・Plug以外を指定した場合、または明示したアトリビュートが既定値へ戻せない型の場合。
+            TypeError: 名前・Plug以外を指定した場合、fast・checkがbool以外の場合、
+                または明示したアトリビュートが既定値へ戻せない型の場合。
             ValueError: 別のノードのPlugを指定した場合。
             RuntimeError: 明示したアトリビュートが、ロックや接続などで書き込めない場合。
         """
@@ -1286,8 +1295,8 @@ class Node(Object):
             **listAttrFlags: ``userDefined=False`` のときに ``cmds.listAttr`` へ渡すフラグ。
 
         Returns:
-            Plugs: 新しいリスト。userDefinedでは追加した順、それ以外はlistAttrの順。
-                解決できないパスは省き、見つからなければ空リスト。
+            Plugs: 新しい集まり。userDefinedでは追加した順、それ以外はlistAttrの順。
+                解決できないパスは省き、見つからなければ空のPlugs。
                 名前が必要なら ``[plug.getAttributeName() for plug in ...]`` を使う。
 
         Raises:
@@ -1451,11 +1460,12 @@ class Node(Object):
         Raises:
             TypeError: ロング名と短縮名を同時に指定した場合、fast・skipExisting・getPlug・channelBoxがbool以外の場合、
                 type・subTypeが文字列・None以外の場合、childNames・childShortNames・childSuffixesが文字列の並び・None以外の場合、
-                unitが文字列・None以外の場合、単位のある型の既定値・範囲が数値でも単位付きの値でもない場合、
+                unit・timeUnitが文字列・None以外の場合、単位のある型の既定値・範囲が数値でも単位付きの値でもない場合、
+                マルチアトリビュートそのものへ既定値を指定した場合、
                 またはskipExisting=Trueで、既存のアトリビュートの型やマルチアトリビュートかどうかが指定と違う場合。
             ValueError: 名前を省いた場合、型の接頭辞が不正な場合、解決した結果attributeTypeとdataTypeを
-                両方指定することになった場合、query/edit=Trueの場合、unitが対応していない単位の名前の場合、
-                min・max・softMin・softMaxの数値が有限でない場合、
+                両方指定することになった場合、query/edit=Trueの場合、unit・timeUnitが対応していない単位の名前の場合、
+                min・max・softMin・softMaxの数値が有限でない場合、子の名前・値・numberOfChildrenの数が型と合わない場合、
                 またはenumのdefaultValueのフィールド名がenumNameに無い場合。
             AttributeError: proxyの名前のアトリビュートが見つからない場合(``MissingAttributeError``)。
             RuntimeError: proxyのPlugのノードが削除されている場合、またはMayaが追加を拒否した場合
@@ -1876,6 +1886,7 @@ class Node(Object):
 
         Raises:
             TypeError: 対応しない入力型の場合。
+            ValueError: アトリビュートが ``deleteAttr`` で削除済みのPlug・MPlugの場合(``DeletedAttributeError``)。
             RuntimeError: 名前を解決できない、または無効な参照の場合。
         """
         ...
@@ -1932,9 +1943,14 @@ class Node(Object):
 
         Returns:
             tuple: 数値のコンパウンドアトリビュートの一致情報・子数・作成後に設定する既定値。
+
+        Raises:
+            TypeError: 単位のある型の既定値・範囲が数値でも単位付きの値でもない場合。
+            ValueError: 型の接頭辞が不正な場合、attributeTypeとdataTypeを両方指定することになった場合、
+                numberOfChildrenが型の子の数と合わない場合、またはenumのdefaultValueのフィールド名がenumNameに無い場合。
         """
         ...
-    def _create_extra_attr_definition(self, name: str, flags: dict, numeric: object, count: int, deferred: object, child_names: Sequence[str] | None, child_short_names: Sequence[str] | None, child_suffixes: Sequence[str] | None, sub_type: str | None, *, fast: bool = ..., time_unit: str = ...):
+    def _create_extra_attr_definition(self, name: str, flags: dict, numeric: object, count: int, deferred: object, child_names: Sequence[str] | None, child_short_names: Sequence[str] | None, child_suffixes: Sequence[str] | None, sub_type: str | None, *, fast: bool = ..., time_unit: str = ...) -> tuple | None:
         """親と子の定義を従来の順序で追加する。
 
         通常は子を公開addAttrへ順に委譲する。fastは未登録の親子定義を一括構築して追加する。
@@ -1951,6 +1967,10 @@ class Node(Object):
             sub_type (str | None): 子の型。
             fast (bool): Trueなら定義をOpenMayaで追加する。
             time_unit (str): 時間の子の数値の単位(``"frame"`` / ``"sec"``)。子のaddAttrへ渡す。
+
+        Returns:
+            tuple | None: fastでは、作成後に書き込むtypedの既定値の計画(書き込む関数・値・持ち主)。
+                無いときと通常の経路ではNone。
         """
         ...
     def _listed_attributes(self, include_children: bool = ..., keyable: bool = ..., scalar: bool = ...) -> list[om2.MObject]:
@@ -2020,7 +2040,7 @@ class Nodes(_ListMethods, Generic[_NodeT]):
                 名前を1つだけ渡してもよい。既定はNone。
 
         Raises:
-            TypeError: 解決したノードがitem_classの派生でない場合。
+            TypeError: 解決したノードがitem_classの派生でない場合、または名前とNodeを混ぜて渡した場合。
             ValueError: 入力を解決するときに、不正なものが見つかった場合。
             RuntimeError: 名前を解決できない場合、または無効なノードの場合。
         """
@@ -2140,6 +2160,7 @@ class Nodes(_ListMethods, Generic[_NodeT]):
         Raises:
             AttributeError: :meth:`Node.resetAttrs` と同じ。
             TypeError: :meth:`Node.resetAttrs` と同じ。
+            ValueError: :meth:`Node.resetAttrs` と同じ。
             RuntimeError: 無効なノードを含む場合、またはアトリビュートを書き込めない場合。
         """
         ...
@@ -2213,7 +2234,7 @@ class Nodes(_ListMethods, Generic[_NodeT]):
         """
         ...
     def setParent(self, parent: object | None = ..., *, relative: bool = ..., add: bool = ..., fast: bool = ..., check: bool = ...) -> None:
-        """各Transformへ、順に :meth:`~mlib.nodes.transform.Transform.setParent` を呼ぶ。
+        """各Transform・Shapeへ、順に :meth:`~mlib.nodes.transform.Transform.setParent` (Shapeでは ``Shape.setParent``)を呼ぶ。
 
         Args:
             parent (object | None): 親。Noneならワールド。既定はNone。
@@ -2226,7 +2247,7 @@ class Nodes(_ListMethods, Generic[_NodeT]):
             None: 値を返さない。各要素は、親を変えた後のパスを指す。
 
         Raises:
-            TypeError: Transform以外を含む場合、relative・add・fast・checkがboolでない場合、
+            TypeError: setParentを持たないノード(Transform・Shape以外)を含む場合、relative・add・fast・checkがboolでない場合、
                 またはparentがノードとして扱えない値の場合。
             ValueError: :meth:`~mlib.nodes.transform.Transform.setParent` と同じ。
             RuntimeError: 無効なノードを含む場合、parentがどれかの要素自身かその子孫の場合、
@@ -2665,7 +2686,7 @@ class Nodes(_ListMethods, Generic[_NodeT]):
     def getParent(self, step: int = ..., *, all: bool = ..., instances: bool = ..., indirect: bool = ...) -> list[Transform | Nodes[Transform] | None]:
         """各要素の :meth:`~mlib.nodes.dagNode.DagNode.getParent` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
-    def getChildren(self, *, shapes: bool = ..., intermediates: bool = ..., allDescendents: bool = ..., sortBy: Literal["depthFirst", "breadthFirst"] = ..., leaves: bool = ..., includeSelf: bool = ..., underWorld: bool = ..., type: str | Iterable[str] | None = ...) -> list[Nodes[DagNode]]:
+    def getChildren(self, *, shapes: bool = ..., intermediates: bool = ..., allDescendents: bool = ..., sortBy: Literal["depthFirst", "breadthFirst"] = ..., leaves: bool = ..., includeSelf: bool = ..., underWorld: bool = ..., type: str | list[str] | tuple[str, ...] | None = ...) -> list[Nodes[DagNode]]:
         """各要素の :meth:`~mlib.nodes.dagNode.DagNode.getChildren` を同じ引数で保持順に呼び、戻り値を保持順のリストで返す。"""
         ...
     def getShape(self, *, index: int = ..., intermediates: bool = ..., all: bool = ...) -> list[DagNode | Nodes[DagNode] | None]:

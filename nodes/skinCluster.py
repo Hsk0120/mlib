@@ -94,9 +94,9 @@ class SkinCluster(GeometryFilter):
     - weights[]へ書き込むときに使う論理番号。
 
     Examples:
-        >>> skin = mlib.getNode("body_geo").getSkinClusters()[0]
+        >>> skin = mlib.getNode("pCylinder1").getSkinClusters()[0]
         >>> skin.getInfluences()
-        >>> skin.getWeights("spine1_jnt", components="body_geo.vtx[0:10]")
+        >>> skin.getWeights("joint1", components="pCylinder1.vtx[0:10]")
         >>> skin.pruneWeights(0.01)
     """
 
@@ -193,6 +193,7 @@ class SkinCluster(GeometryFilter):
             bool: このskinClusterが形状を変形していればTrue。DAGノードでないものもFalse。
 
         Raises:
+            TypeError: geometryがノードとして扱えない型の場合。
             RuntimeError: その名前のノードが無い場合、またはMayaの検索が失敗した場合。
         """
         return self.getUuid() in self._geometry_skin_uuids(Node(geometry))
@@ -231,7 +232,8 @@ class SkinCluster(GeometryFilter):
         Raises:
             TypeError: 引数の型が違う、転送先がskinClusterでも形状でもない、またはUV転送の対象がMeshでない場合。
             ValueError: 対応方式・空間・UVセットの指定が不正、UVが未割り当て、転送先が自身、または形状を複数のskinClusterが変形している場合。
-            RuntimeError: 転送先の名前のノードが無い、Maya 2023で転送先weightList内にロックがある、またはMayaがバインドや転送を拒否した場合。
+            RuntimeError: 転送先の名前のノードが無い、転送先にSkin Toolsのレイヤーがある、Maya 2023で転送先weightList内にロックがある、
+                またはMayaがバインドや転送を拒否した場合。
 
         Note:
             指定を省略したときは、closestPointとname/closestJointで対応付け、転送後に正規化する。
@@ -354,7 +356,7 @@ class SkinCluster(GeometryFilter):
         )
 
     def pruneWeights(self, threshold, *, normalize=True, fast=False, check=False):
-        """先頭のMeshの各頂点で、しきい値より小さなウェイトを0にする。
+        """先頭の形状の各頂点/CVで、しきい値より小さなウェイトを0にする。
 
         Skin Toolsのレイヤーがある場合はRuntimeErrorにする。レイヤーをベイクまたは削除してから実行する。
         ``cmds.skinPercent(skin, mesh, pruneWeights=threshold)`` と同じように動く。
@@ -381,9 +383,10 @@ class SkinCluster(GeometryFilter):
 
         Raises:
             TypeError: thresholdが数値でない場合、またはnormalize・fast・checkがboolでない場合。
-            ValueError: thresholdが負・有限でない場合、または0にする頂点に、負の値・有限でない値・
+            ValueError: thresholdが負・有限でない場合、または正規化する頂点に、負の値・有限でない値・
                 合計が1を超えるロックした値がある場合。
-            RuntimeError: ウェイトがロックされている・入力が接続されている場合、またはMayaが書き込みを拒否した場合。
+            RuntimeError: Skin Toolsのレイヤーがある場合、ウェイトがロックされている・入力が接続されている場合、
+                またはMayaが書き込みを拒否した場合。
         """
         self._raise_if_layers()
         _require_bool(check, "check")
@@ -425,7 +428,7 @@ class SkinCluster(GeometryFilter):
                     self._set_weight_values_cmds(values, len(columns), edited_vertices, logical, check)
 
     def limitInfluences(self, count, *, vertices=None, fast=False, check=False):
-        """先頭のMeshの各頂点で、ウェイトを持つインフルエンスの数をcount以下にする。
+        """先頭の形状の各頂点/CVで、ウェイトを持つインフルエンスの数をcount以下にする。
 
         Skin Toolsのレイヤーがある場合はRuntimeErrorにする。レイヤーをベイクまたは削除してから実行する。
 
@@ -451,7 +454,8 @@ class SkinCluster(GeometryFilter):
             ValueError: countが1未満の場合、verticesが別の形状・重複の場合、または変える頂点に負の値・有限でない値・
                 合計が1を超えるロックした値がある場合。
             IndexError: verticesの番号が範囲外の場合。
-            RuntimeError: ウェイトがロックされている・入力が接続されている場合、またはMayaが書き込みを拒否した場合。
+            RuntimeError: Skin Toolsのレイヤーがある場合、verticesの名前のノードが無い場合、
+                ウェイトがロックされている・入力が接続されている場合、またはMayaが書き込みを拒否した場合。
         """
         self._raise_if_layers()
         _require_bool(check, "check")
@@ -476,7 +480,7 @@ class SkinCluster(GeometryFilter):
             self._rewrite_rows(vertices, limit, fast, check)
 
     def roundWeights(self, ndigits=3, *, vertices=None, fast=False, check=False):
-        """先頭のMeshの各頂点のウェイトを、小数ndigits桁に丸める。
+        """先頭の形状の各頂点/CVのウェイトを、小数ndigits桁に丸める。
 
         Skin Toolsのレイヤーがある場合はRuntimeErrorにする。レイヤーをベイクまたは削除してから実行する。
 
@@ -501,7 +505,8 @@ class SkinCluster(GeometryFilter):
             TypeError: ndigitsが整数でない場合、fast・checkがboolでない場合、またはverticesが頂点でない場合。
             ValueError: ndigitsが1未満の場合、verticesが別の形状・重複の場合、または有限でない値がある場合。
             IndexError: verticesの番号が範囲外の場合。
-            RuntimeError: ウェイトがロックされている・入力が接続されている場合、またはMayaが書き込みを拒否した場合。
+            RuntimeError: Skin Toolsのレイヤーがある場合、verticesの名前のノードが無い場合、
+                ウェイトがロックされている・入力が接続されている場合、またはMayaが書き込みを拒否した場合。
         """
         self._raise_if_layers()
         _require_bool(check, "check")
@@ -536,7 +541,7 @@ class SkinCluster(GeometryFilter):
                 しきい値で切り捨てることはしない。すべてのジオメトリについてMFnSkinClusterで判定する。既定はNone。
 
         Returns:
-            Nodes: influenceObjects()のDAGパスから作った新しいオブジェクト。
+            Nodes: influenceObjects()のDAGパスから作った新しいオブジェクト。すべてJointならJoints。
                 登録されている型に応じて、Joint以外も返す。リストの中の位置は、weights[]の論理番号と同じとは限らない。
                 ノードを複製することはない。
 
@@ -641,7 +646,8 @@ class SkinCluster(GeometryFilter):
                 頂点の入力の型が正しくない場合、またはgeometryIndexがintでない場合。
             ValueError: thresholdが範囲外、iterationsが1未満の場合、または頂点が重複している・別の形状のものである場合。
             IndexError: 頂点の番号が範囲外の場合、またはgeometryIndexの番号の形状が無い場合。
-            RuntimeError: ノードが無効な場合、skinClusterがロックされているかリファレンスの場合、
+            RuntimeError: Skin Toolsのレイヤーがある場合、ノードが無効な場合、頂点の名前のノードが無い場合、
+                skinClusterがロックされているかリファレンスの場合、
                 ``weightList`` かその要素がロックされている場合(Mayaはこれらのロックを見ずに書くため、書く前に確かめる。)、
                 またはMayaが編集を拒否した場合。
             NotImplementedError: 出力がMeshでない場合。
@@ -701,9 +707,10 @@ class SkinCluster(GeometryFilter):
             None: 値を返さない。
 
         Raises:
-            TypeError: weightが数値でない場合、またはlockWeightsがboolでない場合。
+            TypeError: weightが数値でない場合、lockWeightsがboolでない場合、またはjointsの型が正しくない場合。
             ValueError: Joint以外を指定した場合、またはweightが0以上1以下の有限な値でない場合。編集する前に、すべての対象を確かめる。
-            RuntimeError: 対象が無効な場合、またはMayaが追加を拒否した場合。
+            RuntimeError: 対象が無効な場合、jointsの名前のノードが無い場合、weightが0より大きくSkin Toolsのレイヤーがある場合、
+                またはMayaが追加を拒否した場合。
 
         Note:
             weightが0のときは、すでにあるウェイトの配り直しや正規化はしない。すでにあるロックの設定も変えない。
@@ -774,7 +781,7 @@ class SkinCluster(GeometryFilter):
                 :meth:`removeInvalidWeights` と同じく取り除いてから処理する。直すときに正規化はしない。既定はFalse。
 
         Returns:
-            Nodes: 登録を外したノード。influencesを渡したときは渡した順、unused=Trueではインフルエンスの順に並ぶ。
+            Nodes: 登録を外したノード(すべてJointならJoints)。influencesを渡したときは渡した順、unused=Trueではインフルエンスの順に並ぶ。
                 unused=Trueで対象が無ければ空の集まり。
 
         Raises:
@@ -789,10 +796,13 @@ class SkinCluster(GeometryFilter):
                 (Mayaはこれらのロックを見ずに書くため、書く前に確かめる)。
 
         Examples:
-            >>> skin.removeInfluences("hand_JNT")                           # 1つ外して、親のインフルエンスへウェイトを移す
-            >>> skin.removeInfluences(influences, transferToParent=False)       # Maya標準の配り直しで外す
-            >>> skin.removeInfluences("root_JNT", requireAncestor=False)    # 祖先が無ければMaya標準の配り直しに任せる
-            >>> removed = skin.removeInfluences(unused=True)                # 使っていないものをすべて外す
+            >>> skin = mlib.getNode("skinCluster1")
+            >>> skin.removeInfluences("joint3")  # 1つ外して、親のインフルエンスへウェイトを移す
+            >>> skin.addInfluences("joint3")
+            >>> skin.removeInfluences(["joint3"], transferToParent=False)  # Maya標準の配り直しで外す
+            >>> skin.addInfluences("joint3")
+            >>> skin.removeInfluences("joint1", requireAncestor=False)  # 祖先が無ければMaya標準の配り直しに任せる
+            >>> removed = skin.removeInfluences(unused=True)  # 使っていないものをすべて外す
         """
         _require_bool(unused, "unused")
         if unused:
@@ -956,6 +966,7 @@ class SkinCluster(GeometryFilter):
 
         Raises:
             TypeError: fast・checkがboolでない場合。
+            ValueError: インフルエンスが1つも無い場合。
             RuntimeError: レイヤーがある・インフルエンスがロックされている・正しくない要素が接続されている場合、
                 check=Trueでウェイトがロックされている・接続されている場合、または編集が失敗した場合。
 
@@ -1136,7 +1147,7 @@ class SkinCluster(GeometryFilter):
                 別形状・重複は拒否し、空なら空の結果を返す。既定はNone。
             component (Component | int | str | None): 辞書の形で取得する、対象の形状の頂点/CV1つ。番号・周期CVの規則はcomponentsと同じ。既定はNone。
             nonzero (bool): componentを指定したときに、Trueなら値が0でないインフルエンスだけを返す。既定はFalse。
-            rows (bool): Trueなら点ごとの行。既定はFalseは1列のMDoubleArray。
+            rows (bool): Trueなら点ごとの行、Falseなら1列のMDoubleArrayで返す。既定はFalse。
             geometryIndex (int | None): 対象の形状の番号(``input``・``outputGeometry`` の論理番号。
                 ``getGeometryIndices(geometry)`` で求める)。Noneなら先頭の形状。既定はNone。
 
@@ -1153,6 +1164,7 @@ class SkinCluster(GeometryFilter):
                 またはcomponentなしでnonzeroを指定した場合。
             ValueError: インフルエンスが空・未登録・重複、点が重複・別形状の場合、またはcomponentが1つでない場合。
             IndexError: 点の番号が範囲外の場合、またはgeometryIndexの番号の形状が無い場合。
+            RuntimeError: 頂点/CVの名前のノードが無い場合。
         """
         if component is not None:
             if influences is not None or components is not None or rows is not False:
@@ -1212,7 +1224,7 @@ class SkinCluster(GeometryFilter):
         未指定のロック列は保持する。指定値が残りの合計を超える場合、または配分先が無い場合は、
         指定列を残りの合計へ比例縮小・拡大し、未指定の非ロック列を0にする。
         normalize=Falseは生値を書き、normalizeWeights・maintainMaxInfluencesによる再配分は行わない。
-        lockInfluenceWeightsを理由とした指定列の拒否や、レイヤーの検出はしない。
+        lockInfluenceWeightsを理由とした指定列の拒否はしない。
 
         ``component=`` を渡すと、その頂点/CV1つに、インフルエンスからウェイトへの辞書で設定する
         (``skin.setWeights({"a_JNT": 0.7, "b_JNT": 0.3}, component=5, normalize=True)``。
@@ -1252,7 +1264,8 @@ class SkinCluster(GeometryFilter):
             ValueError: 数・指定形式・有限性が不正、インフルエンスが空・未登録・重複、
                 点が重複・別形状、正規化できない場合、またはcomponentが1つでない場合。
             IndexError: 点の番号が範囲外の場合、またはgeometryIndexの番号の形状が無い場合。
-            RuntimeError: Plugが編集できない、またはMayaが書き込みを拒否した場合。
+            RuntimeError: Skin Toolsのレイヤーがある場合、頂点/CVの名前のノードが無い場合、Plugが編集できない場合、
+                またはMayaが書き込みを拒否した場合。
         """
         self._raise_if_layers()
         _require_bool(check, "check")
@@ -1321,7 +1334,7 @@ class SkinCluster(GeometryFilter):
             TypeError: 頂点の入力の型が正しくない場合。
             ValueError: 頂点が重複している・別の形状のものである場合。
             IndexError: 頂点の番号が範囲外の場合。
-            RuntimeError: ノードが無効(削除済み)な場合。
+            RuntimeError: ノードが無効(削除済み)な場合、または頂点/CVの名前のノードが無い場合。
         """
         self._require_valid("値の取得")
         vertex_indices = self._requested_point_indices(components)
@@ -1358,8 +1371,9 @@ class SkinCluster(GeometryFilter):
             ValueError: 値の数が頂点の数と違う場合、値が0〜1の有限の数でない場合、
                 または頂点が重複している・別の形状のものである場合。
             IndexError: 頂点の番号が範囲外の場合。
-            RuntimeError: ノードが無効な場合、blendWeightsがロックされている・入力が接続されている場合
-                (check=Trueなら書く前に確かめる)、またはMayaが設定を拒否した場合。
+            RuntimeError: Skin Toolsのレイヤーがある場合、ノードが無効な場合、頂点/CVの名前のノードが無い場合、
+                blendWeightsがロックされている・入力が接続されている場合(check=Trueなら書く前に確かめる)、
+                またはMayaが設定を拒否した場合。
         """
         self._raise_if_layers()
         _require_bool(check, "check")
@@ -1506,7 +1520,7 @@ class SkinCluster(GeometryFilter):
             replace (Iterable[tuple[str, str]] | None): 順に当てる文字列の置き換え。既定はNone。
             namespaceMap (dict[str, str] | None): 名前空間の対応。既定はNone。
             method (Literal["index", "position"]): 頂点の対応付けの方法。既定は ``"index"``。
-            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。``MFnSkinCluster.setWeights`` を使う。
+            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。Meshでは ``MFnSkinCluster.setWeights`` を使い、NURBSではPlugへ直接書く。
             check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、ウェイト(``weightList`` の要素)とDQブレンドウェイトへ書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
@@ -1686,8 +1700,10 @@ class SkinCluster(GeometryFilter):
 
         Skin Toolsのレイヤーがある場合はRuntimeErrorにする。レイヤーをベイクまたは削除してから実行する。
         頂点の番号はint()で変換し、重複を除いて小さい順に処理する。
-        頂点ごとに読み取り・計算・書き込みを行い、すべての頂点を書き込めるかは先に確かめない。
+        すべての頂点を読み取って計算してから書き込む。Mayaが要素の書き込みを拒否するかは先に確かめない。
         0のインフルエンスは0のまま。linearでも合計1へ正規化する。
+        ロックした(lockInfluenceWeights)インフルエンスの列は書き換えない。計算でその列の値が変わる頂点がある
+        (ロックした列がウェイトの移す元か移す先になる)ときは、何も書かずにRuntimeErrorにする。
         処理の大半が頂点ごとの読み取りと計算で、OpenMayaで書いても速くならないため、fast引数は持たない。
 
         Args:
@@ -1703,7 +1719,7 @@ class SkinCluster(GeometryFilter):
             ValueError: 曲線の名前が正しくない場合、別の形状の頂点の場合、頂点の番号を変換できない場合、
                 ウェイトの合計が0以下の場合、またはイージングの計算ができない場合。
             IndexError: 頂点の番号が今の範囲の外の場合。
-            RuntimeError: Mayaが読み取りや書き込みを拒否した場合。
+            RuntimeError: ロックしたインフルエンスの値が変わる頂点がある場合、またはMayaが読み取りや書き込みを拒否した場合。
             NotImplementedError: 出力がMeshでない場合。
         """
         self._raise_if_layers()
@@ -1743,7 +1759,10 @@ class SkinCluster(GeometryFilter):
             influence_paths = self._skin_fn.influenceObjects()
             all_indices = om2.MIntArray(range(len(influence_paths)))
             logical_indices = [self._skin_fn.indexForInfluenceObject(path) for path in influence_paths]
+            locked = [self._influence_locked(path) for path in influence_paths]
             name = self._full_name()
+            # すべての頂点を計算して確かめてから書く(ロックの拒否で途中まで書き換えないため)。
+            planned = []
             for vertex in vertex_indices:
                 component_fn = om2.MFnSingleIndexedComponent()
                 component = component_fn.create(om2.MFn.kMeshVertComponent)
@@ -1758,8 +1777,15 @@ class SkinCluster(GeometryFilter):
                 if eased_total <= 0.0:
                     raise ValueError(f"頂点{vertex}でウェイトの合計が0になりました")
                 final = [value / eased_total for value in eased]
-                for logical_index, value in zip(logical_indices, final):
-                    set_attr(f"{name}.weightList[{vertex}].weights[{logical_index}]", value)
+                for path, is_locked, before, after in zip(influence_paths, locked, row, final):
+                    # 値が変わるロックした列は、ウェイトの移す元か移す先になる。保存の誤差ほどの差は変わらないとみなす。
+                    if is_locked and not math.isclose(before, after, rel_tol=0.0, abs_tol=1e-9):
+                        raise RuntimeError(f"ロックしたインフルエンスのウェイトは移せません: {path.fullPathName()}")
+                planned.append((vertex, final))
+            for vertex, final in planned:
+                for logical_index, is_locked, value in zip(logical_indices, locked, final):
+                    if not is_locked:
+                        set_attr(f"{name}.weightList[{vertex}].weights[{logical_index}]", value)
 
     def transferWeights(self, sourceTargetPairs, *, vertices=None, add=False, fast=False, check=False):
         """sourceとtargetの組ごとに、sourceのウェイトをtargetへ移す。
@@ -1772,7 +1798,7 @@ class SkinCluster(GeometryFilter):
         - 通常は、skinPercentとnormalizeWeightsの設定に従う。選択はpreservedSelectionで戻そうとする。
         - fastでは、ジオメトリが1つであることを確かめ、interactiveの正規化と同じ結果にする。
 
-        ``vertices`` か ``add=True`` を指定したときは、先頭のMeshの頂点のウェイトを読んで組ごとに移し、
+        ``vertices`` か ``add=True`` を指定したときは、先頭の形状の頂点/CVのウェイトを読んで組ごとに移し、
         値が変わった頂点・列だけを書き込む(:meth:`pruneWeights` と同じ書き込み方。正規化はしない)。
         このときは、sourceかtargetがロック(lockInfluenceWeights)されていればRuntimeErrorにする。
 
@@ -1793,10 +1819,12 @@ class SkinCluster(GeometryFilter):
         Raises:
             TypeError: 組を順に取り出せない場合、対応していない参照の型の場合、add・fast・checkがboolでない場合、
                 またはverticesが頂点でない場合。
-            ValueError: 組が2つの要素でない場合、未登録のインフルエンスの場合、またはverticesが別の形状・重複の場合。
+            ValueError: 組が2つの要素でない(文字列を含む)場合、未登録のインフルエンスの場合、verticesが別の形状・重複の場合、
+                またはfastの経路でウェイトに負の値・有限でない値がある場合。
             IndexError: verticesの番号が範囲外の場合。
             RuntimeError: レイヤー・ロックなどのために編集できない場合、またはMayaの処理が失敗した場合。
-                ``vertices`` か ``add=True`` を指定して、sourceかtargetがロックされている場合も含む。
+                ``vertices`` か ``add=True`` を指定して、sourceかtargetがロックされている場合、
+                fastの経路(verticesもadd=Trueも指定しないとき)で、ロックしたインフルエンスが1つでもある場合も含む。
                 通常の経路では、skinClusterがロックされているかリファレンスの場合と、``weightList`` かその要素が
                 ロックされている場合は、移す前に確かめて例外にする(skinPercentはロックされた要素を黙って飛ばすため)。
             NotImplementedError: fastで、ジオメトリが1つでない場合。
@@ -1805,7 +1833,6 @@ class SkinCluster(GeometryFilter):
         _require_bool(check, "check")
         with _edit_context("mlibSkinClusterTransferWeights", fast):
             _require_bool(add, "add")
-            self._raise_if_layers()
             vertex_indices = self._requested_point_indices(vertices)
 
             pairs = []
@@ -1974,7 +2001,7 @@ class SkinCluster(GeometryFilter):
                 値が並んだときは物理的な順番で前にあるものを優先する。インフルエンスの登録は削除しない。
                 Falseなら、すでにある値は変えない。既定はFalse。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、設定の2つのPlug(prune=Trueではすべてのウェイトも)へ書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、設定のPlug(maxInfluencesと、maintainを指定したときはmaintainMaxInfluences。prune=Trueではすべてのウェイトも)へ書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。通常の書き込みは、Undoが有効なら同じチャンクに記録する。
@@ -1982,7 +2009,8 @@ class SkinCluster(GeometryFilter):
         Raises:
             TypeError: countが整数でない場合、maintainがbool・None以外の場合、またはprune・fast・checkがboolでない場合。
             ValueError: countが範囲外の場合、またはprune=Trueでウェイトを正規化できない場合。
-            RuntimeError: check=Trueで設定かウェイトがロックされている・入力が接続されている場合、pruneで編集できない場合、
+            RuntimeError: Skin Toolsのレイヤーがある場合、check=Trueで設定かウェイトがロックされている・入力が接続されている場合、
+                pruneで編集できない(ロックしたインフルエンスがある)場合、
                 またはMayaの設定が失敗した場合。
 
         Note:
@@ -2010,7 +2038,7 @@ class SkinCluster(GeometryFilter):
             settings[0].set(count, fast=fast)
             if maintain is not None:
                 settings[1].set(maintain, fast=fast)
-            if computed:
+            if computed is not None:
                 self.setWeights(*computed, fast=fast, check=check)
 
     def getMode(self, *, kind="skinning"):
@@ -2064,6 +2092,13 @@ class SkinCluster(GeometryFilter):
 
         Returns:
             Nodes: 登録を外したノード。インフルエンスの順に並ぶ。
+
+        Raises:
+            TypeError: repairがboolでない場合。
+            ValueError: すべてのインフルエンスを外すことになる場合。
+            RuntimeError: ノードが無効な場合、skinClusterがロックされているかリファレンスの場合、
+                外すインフルエンスの ``matrix``・``bindPreMatrix``・``lockWeights``・``influenceColor`` の要素がロックされている場合、
+                repair=Trueでウェイトを直せない場合、またはMayaの編集が失敗した場合。
         """
         with undoChunk("mlibSkinClusterRemoveUnusedInfluences"):
             _require_bool(repair, "repair")
@@ -2119,8 +2154,10 @@ class SkinCluster(GeometryFilter):
                 influenceごとのシーンのノード(見つからなければNone)、missingを記録した報告。
 
         Raises:
+            TypeError: dataが辞書でない場合。
             ValueError: データの形が不正、``method="index"`` で頂点数が違う、位置が無い、または
                 保存したinfluenceが1つもシーンに無い場合。
+            RuntimeError: 保存したデータにレイヤーが無く、このskinClusterにSkin Toolsのレイヤーがある場合。
         """
         # 循環参照の回避: mlib.jsonはnodesを読み込むため、使う時点で読み込む。
         from ..json.validationReport import ValidationReport
@@ -2322,7 +2359,7 @@ class SkinCluster(GeometryFilter):
             paths (om2.MDagPathArray): influenceObjects()。レイヤーの論理番号を保存の位置へ変換する。
 
         Returns:
-            list[dict] | None: レイヤーごとの辞書。ngSkinTools2を使えない、またはレイヤーが無ければNone。
+            list[dict] | None: レイヤーごとの辞書。形状がMeshでない、ngSkinTools2を使えない、またはレイヤーが無ければNone。
         """
         if not self._geometry_path.hasFn(om2.MFn.kMesh):
             return None
@@ -2487,7 +2524,7 @@ class SkinCluster(GeometryFilter):
             data (dict): 確かめる辞書。
 
         Returns:
-            dict: ``vertexCount``・``influences`` (NodeRefのlist)・``influenceLocks``・
+            dict: ``vertexCount``・``pointIndices`` (無ければNone)・``influences`` (NodeRefのlist)・``influenceLocks``・
                 ``weights`` (indicesとvaluesの組)・``blendWeights``・``positions``・``settings``・
                 ``ngSkinLayers`` を持つ辞書。
 
@@ -2734,10 +2771,13 @@ class SkinCluster(GeometryFilter):
         """ノードの名前からMayaのUUIDを取得する。
 
         Args:
-            node (str): UUIDを調べるノードの名前。
+            node (str | Node): UUIDを調べるノードの名前、またはNode。
 
         Returns:
             str | None: ノードのUUID。ノードが無ければNone。
+
+        Raises:
+            TypeError: nodeがノードとして扱えない型の場合。
         """
         # 存在しない名前でNode()がエラー通知を出さないよう、先に存在だけを確かめる。
         if isinstance(node, str) and not cmds.objExists(node):
@@ -2828,6 +2868,7 @@ class SkinCluster(GeometryFilter):
         Raises:
             TypeError: geometry_indexがintでない場合。
             IndexError: その番号の形状が無い場合。
+            RuntimeError: ノードが無効な場合。
         """
         self._require_valid("形状の指定")
         fn = oma2.MFnGeometryFilter(self.mnode())
@@ -2929,6 +2970,12 @@ class SkinCluster(GeometryFilter):
 
         Returns:
             list[int]: 指定順の通し番号。重複なし。
+
+        Raises:
+            TypeError: CVでない入力(bool・float・別の種類のコンポーネントなど)の場合。
+            ValueError: 対象の形状以外のCVの場合、または同じCVが重複している場合。
+            IndexError: CVの番号が範囲外の場合。
+            RuntimeError: 名前のノードが無い場合。
         """
         # componentsはnodesを読み込むため、循環importを避けて使用時に読み込む。
         from ..components.component import Component, Components
@@ -3019,7 +3066,7 @@ class SkinCluster(GeometryFilter):
         # componentsはnodesを読み込むため、循環importを避けて使う時点で読み込む。
         from ..components.component import Component, Components
 
-        hint = "頂点はvertices=で渡すか、頂点1つの辞書の形ならvertex=で渡します"
+        hint = "頂点はcomponents=で渡すか、頂点1つの辞書の形ならcomponent=で渡します"
         items = influences if isinstance(influences, (list, tuple, set)) else (influences,)
         for item in items:
             if isinstance(item, (Component, Components)):
@@ -3042,19 +3089,22 @@ class SkinCluster(GeometryFilter):
         return physical_indices
 
     def _requested_point_indices(self, vertices):
-        """頂点の指定を、先頭のMeshの頂点番号のリストへ変える。シーンは変えない。
+        """頂点の指定を、対象の形状(既定は先頭の形状)の頂点番号のリストへ変える。シーンは変えない。
+
+        NURBSでは :meth:`_cv_indices` でCVの通し番号へ変える。
 
         Args:
             vertices (Vertex | Vertices | int | str | Iterable | None): 頂点のオブジェクト・番号・名前
-                (``"mesh.vtx[0:3]"`` のような範囲も指定できる)、またはそれらを順に取り出せるもの。
+                (``"mesh.vtx[0:3]"`` のような範囲も指定できる)、またはそれらを順に取り出せるもの。NURBSではCVの指定。
 
         Returns:
             list[int] | None: 指定した順の頂点番号。Noneを渡したときはNone(すべての頂点)。
 
         Raises:
             TypeError: 頂点ではない入力(bool・float・エッジなど)の場合。
-            ValueError: 先頭のMesh以外の頂点の場合、または同じ頂点が重複している場合。
+            ValueError: 対象の形状以外の頂点の場合、または同じ頂点が重複している場合。
             IndexError: 頂点の番号が範囲外の場合。
+            RuntimeError: 名前のノードが無い場合。
         """
         if vertices is None:
             return None
@@ -3139,18 +3189,19 @@ class SkinCluster(GeometryFilter):
         return indices
 
     def _single_point_index(self, vertex):
-        """1頂点の指定を頂点番号へ変換する。
+        """1頂点/CVの指定を通し番号へ変換する。
 
         Args:
-            vertex (Vertex | int | str): 先頭Meshの1頂点。
+            vertex (Component | int | str): 対象の形状(既定は先頭の形状)の1頂点/CV。
 
         Returns:
-            int: 頂点番号。
+            int: 頂点番号(NURBSではCVの通し番号)。
 
         Raises:
-            TypeError: Noneや頂点以外の型の場合。
-            ValueError: 1頂点でない、または先頭Mesh以外の頂点の場合。
-            IndexError: 頂点番号が範囲外の場合。
+            TypeError: Noneや頂点/CV以外の型の場合。
+            ValueError: 1つでない、または対象の形状以外の頂点/CVの場合。
+            IndexError: 番号が範囲外の場合。
+            RuntimeError: 名前のノードが無い場合。
         """
         if vertex is None:
             raise TypeError("頂点を指定してください(Noneは指定できません)")
@@ -3289,8 +3340,8 @@ class SkinCluster(GeometryFilter):
             SkinCluster: 転送先。形状にskinClusterが無ければ、自身のインフルエンスでバインドしたもの。
 
         Raises:
-            TypeError: skinClusterでも形状でもない場合。
-            ValueError: 形状を複数のskinClusterが変形している場合。
+            TypeError: skinClusterでも形状でもない場合、またはuv_setを指定して対象がMeshでない場合。
+            ValueError: 形状を複数のskinClusterが変形している場合、またはuv_setのUVセットが無い・未割り当てのフェースがある場合。
             RuntimeError: その名前のノードが無い場合、またはMayaがバインドを拒否した場合。
         """
         node = target if isinstance(target, Node) else Node(target)
@@ -3426,7 +3477,8 @@ class SkinCluster(GeometryFilter):
             tuple: float値リスト、指定列数K、対象頂点番号の列、指定順の物理番号リスト。
 
         Raises:
-            ValueError: 件数不一致。K個をbroadcastなしで複数頂点へ渡した場合は、broadcast=True・vertices=の
+            TypeError: weightsが文字列の場合、または数値に変換できない型の値がある場合。
+            ValueError: 件数不一致、または値が有限でない場合。K個をbroadcastなしで複数頂点へ渡した場合は、broadcast=True・components=の
                 指定を促す。
         """
         physical_indices = self._require_influences(joints)
@@ -3443,7 +3495,7 @@ class SkinCluster(GeometryFilter):
         elif len(values) != count * width:
             if len(values) == width:
                 raise ValueError(
-                    f"{count}個の頂点 × {width}個のインフルエンスに対して、ウェイトが{width}個渡されました。すべての頂点へ適用するにはbroadcast=True、頂点を選ぶにはvertices=を指定してください"
+                    f"{count}個の頂点 × {width}個のインフルエンスに対して、ウェイトが{width}個渡されました。すべての頂点へ適用するにはbroadcast=True、頂点を選ぶにはcomponents=を指定してください"
                 )
             raise ValueError(f"ウェイトの数は「頂点数 × インフルエンス数」({count} x {width} = {count * width})で指定してください: {len(values)}個")
         if not all(math.isfinite(value) for value in values):
@@ -3451,11 +3503,12 @@ class SkinCluster(GeometryFilter):
         return values, width, vertex_indices, physical_indices
 
     def _set_weight_values_fast(self, values, width, vertex_indices, logical_indices, check=False):
-        """全対象ウェイトPlugを検査し、頂点・指定列の順にOpenMayaで生値を書き込む。
+        """対象のウェイトPlugを検査し、頂点・指定列の順にOpenMayaで生値を書き込む。
 
-        writable/check_rangeを全件に適用してから書き込む。書き込みは
-        ``MFnSkinCluster.setWeights(normalize=False)`` の1回で行い、指定していない列は変えない。
+        check=Trueなら書き込めるかを、weightsに範囲の定義があれば範囲を、全件について確かめてから書き込む。
+        Meshでは、書き込みは ``MFnSkinCluster.setWeights(normalize=False)`` の1回で行い、指定していない列は変えない。
         normalizeWeightsが1(interactive)のときは、書く間だけ0にして元へ戻す(liwは変えない)。
+        normalizeWeightsが1でロック・入力の接続があって変えられないときは、MPlugへ1値ずつ書き込む。
         値が0の要素はMayaが削除する(読み取る値は0のまま)。メッシュ以外の形状・同じ頂点や列の重複・登録の無い列は、
         MPlugへ1値ずつ書き込む。
         事前検査後のAPI書込み失敗は自動で戻さず、Undo設定を変更しない。
@@ -3469,6 +3522,9 @@ class SkinCluster(GeometryFilter):
 
         Returns:
             None: 値を返さない。
+
+        Raises:
+            RuntimeError: check=Trueで書き込めない要素がある場合、範囲外の値がある場合、またはMayaが書き込みを拒否した場合。
         """
         weights_plug = self._dependency_fn().findPlug("weightList", False)
         # 全要素が同じweightsアトリビュートなので、書込み可否と範囲の定義を読むfunction setは
@@ -3698,7 +3754,7 @@ class SkinCluster(GeometryFilter):
         return result
 
     def _rewrite_rows(self, vertices, change, fast, check):
-        """先頭のMeshの頂点の行をchangeで変え、値が変わった頂点・列だけを書き込む。
+        """先頭の形状の頂点/CVの行をchangeで変え、値が変わった頂点・列だけを書き込む。
 
         Args:
             vertices: 対象の頂点の指定(:meth:`_requested_point_indices` と同じ)。Noneならすべての頂点。
@@ -3769,7 +3825,8 @@ class SkinCluster(GeometryFilter):
             None: 値を返さない。
 
         Raises:
-            RuntimeError: sourceかtargetがロックされている場合。
+            RuntimeError: sourceかtargetがロックされている場合、skinClusterがロックされているかリファレンスの場合、
+                check=Trueで ``weightList`` がロックされている場合、または書き込めない要素がある場合。
         """
         if not pairs:
             return
@@ -3811,6 +3868,7 @@ class SkinCluster(GeometryFilter):
             None: 値を返さない。
 
         Raises:
+            ValueError: ウェイトに負の値・有限でない値がある場合。
             RuntimeError: レイヤーがある・インフルエンスがロックされている場合、またはcheck=Trueでウェイトがロックされているか接続されている場合。
             NotImplementedError: ジオメトリが1つでない場合。
         """
@@ -3868,9 +3926,17 @@ class SkinCluster(GeometryFilter):
         """削除可否と祖先移送先を変更前に確認する。
 
         Args:
-            joint: 処理対象のジョイント。
-            transfer_to_parent: 削除前にウェイトを親インフルエンスへ移すか。
-            repair: 不正ウェイトの除去を許可するか。検証中は変更しない。
+            joint (Node | str): 処理対象のインフルエンス。
+            transfer_to_parent (bool): 削除前にウェイトを親インフルエンスへ移すか。
+            repair (bool): 不正ウェイトの除去を許可するか。検証中は変更しない。
+
+        Returns:
+            tuple[Node, str | None]: 対象のノードと、ウェイトの移送先のインフルエンスの名前(移さないときはNone)。
+
+        Raises:
+            TypeError: transfer_to_parent・repairがboolでない場合。
+            ValueError: 対象がこのskinClusterのインフルエンスでない場合、またはインフルエンスが1つしか無い場合。
+            RuntimeError: repair=Trueで、ウェイトを直せない(ロックや接続がある)場合。
         """
         _require_bool(transfer_to_parent, "transferToParent")
         _require_bool(repair, "repair")
@@ -3892,13 +3958,18 @@ class SkinCluster(GeometryFilter):
         """複数のinfluenceの解除を変更前に検査し、深いものから順の解除計画を返す。シーンは変更しない。
 
         Args:
-            nodes (list[Node]): 解除するinfluence。
+            nodes (list[Node | str]): 解除するinfluence。
             transfer_to_parent (bool): 祖先influenceへウェイトを移すか。
             repair (bool): 不正ウェイトの修復を許可するか。検証中は変更しない。
 
         Returns:
             tuple[list[tuple[Node, str | None]], tuple[list[int], list[float]] | None]: 深い順の、解除する
                 influenceと移送先のinfluence名の列と、検査で読んだ列と値(未読ならNone)。
+
+        Raises:
+            TypeError: transfer_to_parent・repairがboolでない場合。
+            ValueError: 未登録のinfluenceの場合、インフルエンスが1つしか無い場合、または移送する列に負の値・有限でない値がある場合。
+            RuntimeError: 移送で書き込む要素がロック・入力接続されている場合、またはrepair=Trueでウェイトを直せない場合。
         """
         plans = [self._influence_removal_target(node, transfer_to_parent, repair=repair) for node in nodes]
         pairs = [plan for plan in plans if plan[1] is not None]
@@ -4104,13 +4175,17 @@ class SkinCluster(GeometryFilter):
         return columns, values
 
     def _editable_weights(self, *, check=True):
-        """先頭のmeshのすべてのインフルエンスの値を取得する。ロック(check=Trueのとき)・接続・レイヤーがあれば拒否する。
+        """先頭の形状のすべてのインフルエンスの値を取得する。ロックしたインフルエンス・レイヤー・ウェイトのロックと接続(check=Trueのとき)があれば拒否する。
 
         Args:
             check (bool): Falseなら ``weightList`` とその要素のロック・入力の接続を確かめない。
 
         Returns:
             tuple[list[str], list[float]]: 物理順のインフルエンス名と、頂点の順×インフルエンスの順で1列に並べた値。
+
+        Raises:
+            ValueError: インフルエンスが無い場合、または負の値・有限でない値がある場合。
+            RuntimeError: ロックしたインフルエンス・レイヤーがある場合、またはcheck=Trueでウェイトがロック・入力接続されている場合。
         """
         names, _ = self._editable_weight_list(check=check)
         weights = list(self.getWeights(names))
@@ -4151,6 +4226,11 @@ class SkinCluster(GeometryFilter):
         Returns:
             tuple[list[str], om2.MPlug]: 物理順のinfluence名と、シーン内weightListへの参照。
                 Plugはコピーした値ではない。ロックの一時解除や設定変更は行わない。
+
+        Raises:
+            ValueError: インフルエンスが無い場合。
+            RuntimeError: ロックしたインフルエンス・レイヤー(check_layers=Trueのとき)がある場合、
+                またはcheck=Trueでウェイトがロック・入力接続されている場合。
         """
         if check_layers:
             self._raise_if_layers()
@@ -4191,7 +4271,8 @@ class SkinCluster(GeometryFilter):
                 登録済みinfluenceの論理番号。存在しない要素は作成しない。
 
         Raises:
-            RuntimeError: ウェイトが編集不可、または除去対象に出力接続がある場合。
+            ValueError: インフルエンスが無い場合。
+            RuntimeError: ウェイトが編集不可(ロックしたインフルエンス・レイヤー・ロック・入力接続)、または除去対象に接続がある場合。
         """
         _, weight_list = self._editable_weight_list(check_layers=check_layers, check=check)
         registered = {self._skin_fn.indexForInfluenceObject(path) for path in self._skin_fn.influenceObjects()}
@@ -4225,6 +4306,11 @@ class SkinCluster(GeometryFilter):
 
         Returns:
             tuple[list[str], list[float]]: 物理的な順番のインフルエンスの名前と、頂点の順×インフルエンスの順で1列に並べた値。
+
+        Raises:
+            TypeError: ndigitsが整数・None以外の場合。
+            ValueError: ndigitsが範囲外の場合、インフルエンスが無い場合、負の値・有限でない値がある場合、または合計が0の頂点がある場合。
+            RuntimeError: ロックしたインフルエンス・レイヤーがある場合、またはcheck=Trueでウェイトがロック・入力接続されている場合。
         """
         if ndigits is not None:
             if type(ndigits) is not int:

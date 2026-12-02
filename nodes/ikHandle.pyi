@@ -25,10 +25,10 @@ class IkHandle(Transform):
 
     Examples:
         >>> import mlib
-        >>> handle = mlib.getNode("arm_ikHandle")
+        >>> handle = mlib.createIkHandle("joint1", "joint3", solver="ikRPsolver")
         >>> handle.getJoints(includeTip=True)
+        >>> handle.addConstraint("locator1", type="poleVector")
         >>> handle.setSolver("ikSCsolver")
-        >>> handle.addConstraint("arm_pole_ctrl", type="poleVector")
     """
     def getEffector(self) -> Node | None:
         """IKハンドルのエフェクターを取得する。
@@ -93,6 +93,7 @@ class IkHandle(Transform):
                 - startJointかendEffectorが接続されていない。
                 - ikEffectorが開始ジョイントの子孫でない。
 
+                ただしincludeTip=Trueでは、この場合も末端のジョイントが見つかればそれだけを含む。
                 tipOnly=Trueなら、末端のジョイント。接続が見つからない場合は ``None``。
 
         Raises:

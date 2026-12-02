@@ -26,8 +26,8 @@ class DagContainer(Transform):
 
     Examples:
         >>> container = mlib.createContainer(dag=True, name="arm_CON")
-        >>> container.addMembers(mlib.getNode("arm_ctrl"))
-        >>> container.publishAndBind("armIk", mlib.getPlug("arm_ctrl.ikFk"))
+        >>> container.addMembers(mlib.getNode("locator1"))
+        >>> container.publishAndBind("armVisibility", mlib.getPlug("locator1.visibility"))
         >>> container.getMembers()
     """
     def getExternalConnections(self) -> Plugs:
@@ -132,7 +132,7 @@ class DagContainer(Transform):
         - 成功すると、このオブジェクトは無効になる。
 
         Returns:
-            None: メンバーノードを返す操作ではない。
+            None: 値を返さない。
         """
         ...
     def publishName(self, name: str) -> str:

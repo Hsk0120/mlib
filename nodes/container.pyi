@@ -134,7 +134,7 @@ class Container(Node):
         - 成功すると、このオブジェクトは無効になる。
 
         Returns:
-            None: メンバーノードを返す操作ではない。
+            None: 値を返さない。
         """
         ...
     def publishName(self, name: str) -> str:

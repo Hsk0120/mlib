@@ -88,8 +88,9 @@ class Face(Component):
 
         Raises:
             TypeError: colorSetが文字列・None以外の場合。
-            ValueError: 指定したカラーセットが無い場合。
-            RuntimeError: フェースが無効な場合。
+            ValueError: colorSetが空の文字列の場合、または指定したカラーセットが無い場合。
+            IndexError: 番号が今の範囲の外にある場合。
+            RuntimeError: Shapeが無効な場合。
         """
         self._require_valid()
         fn = self.shape._geometry_fn()
@@ -494,7 +495,8 @@ class Faces(Components):
             TypeError: divisionsがintでない場合、keepFacesTogetherがboolでない場合、
                 またはcurveがNURBSカーブでない場合。
             ValueError: フェースが空の場合、またはdivisionsが1未満の場合。
-            RuntimeError: シェイプが無効な場合、またはMayaが押し出しを拒否した場合。
+            IndexError: トポロジーを変えたことで、持っている番号が範囲の外になった場合。
+            RuntimeError: シェイプが無効な場合、curveの名前のノードが見つからない場合、またはMayaが押し出しを拒否した場合。
         """
         # 循環参照の回避: nodesがcomponentsを参照するため、使う時点で読み込む。
         from ..nodes.node import Node

@@ -459,8 +459,8 @@ class Namespace:
                 自身が持っている名前は、削除する前のまま。
 
         Raises:
-            TypeError: deleteContentsがboolでない場合。
-            ValueError: ルートを削除しようとした場合、またはdestinationが正しくない場合。
+            TypeError: deleteContentsがboolでない場合、または ``deleteContents=False`` でdestinationが文字列でもNamespaceでもない場合。
+            ValueError: ルートを削除しようとした場合、または ``deleteContents=False`` でdestinationが空文字列の場合。
             RuntimeError: 自身か移動先が存在しない場合、またはMayaの操作が失敗した場合。
         """
         _require_bool(deleteContents, "deleteContents")
@@ -499,10 +499,9 @@ class Namespace:
                 parent_namespace = cls(cls.getCurrent().name.rstrip(":") + parent_namespace.name)
             namespace = cls(parent_namespace.name.rstrip(":") + namespace.name)
         parent_namespace = namespace.getParent()
+        # ルート(親がNone)は常に存在するので、ここで返る。
         if namespace.exists():
             return namespace
-        if parent_namespace is None:
-            raise ValueError("ルートの名前空間は作成できません")
         if not parent_namespace.exists():
             cls._create(parent_namespace, ":")
         leaf_name = namespace.name.rsplit(":", 1)[-1]

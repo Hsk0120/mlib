@@ -175,7 +175,7 @@ class UV(Component):
 
         Raises:
             TypeError: relative・fast・checkがboolでない場合、axisが文字列でもNoneでもない場合、または座標の型が合わない場合
-                (axisを指定して数値1つでない場合、axisを指定せずに2成分でない場合を含む)。
+                (axisを指定して数値1つでない場合、axisを指定せずに並びでない値や文字列を渡した場合を含む)。
             ValueError: 座標が有限な数値でない場合、成分が2つでない場合、またはaxisが ``"u"``・``"v"`` のどちらでもない場合。
             IndexError: 番号が、現在のUVセットの範囲の外にある場合。
             RuntimeError: Meshが無効かロックされている場合、check=TrueでUVのアトリビュートがロック・入力の接続などで

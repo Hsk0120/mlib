@@ -624,7 +624,7 @@ def legalizeName(name):
         TypeError: nameがstrでない場合。
 
     Examples:
-        >>> legalizeName("rig:2nd joint")
+        >>> mlib.util.legalizeName("rig:2nd joint")
         'rig:_2nd_joint'
     """
     if not isinstance(name, str):
@@ -695,7 +695,7 @@ def mirrorArguments(axis, pivot):
             2つ目は中心座標のtuple。
 
     Raises:
-        TypeError: axisが文字列でもintでもない場合。
+        TypeError: axisが文字列でもintでもない場合(boolを含む)。
         ValueError: axisが対応していない値の場合、または中心が有限な3成分でない場合。
     """
     flip = _mirror_axis(axis)
@@ -716,6 +716,9 @@ class _PointGrid:
 
     Args:
         points (Sequence[Sequence[float]]): 3成分の点の並び。空でないこと。
+
+    Raises:
+        ValueError: pointsが空の場合。
     """
 
     def __init__(self, points):

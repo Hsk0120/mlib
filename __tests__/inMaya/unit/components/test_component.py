@@ -112,5 +112,19 @@ class ComponentCollectionOperatorSpecTest(_ComponentCase):
             a.sort(reverse=1)
 
 
+class ComponentSingleRowMessageTest(_ComponentCase):
+    """全要素に同じ座標を使う形へ、座標の並びを渡したときの文言。"""
+
+    def test_message_names_perComponent(self):
+        """座標の並びをperComponent=Falseで渡すとTypeErrorで、文言は今の引数名perComponentを案内する。"""
+        vertices = Vertices(self.mesh, [0, 1])
+        before = [vertex.getPosition() for vertex in vertices]
+        with self.assertRaisesRegex(TypeError, "perComponent=True") as context:
+            vertices.setPosition([(0, 0, 0), (1, 1, 1)])
+        self.assertNotIn("each", str(context.exception))
+        for vertex, point in zip(vertices, before):
+            self.assertPoint(vertex.getPosition(), point)
+
+
 if __name__ == "__main__":
     unittest.main(argv=[sys.argv[0]])

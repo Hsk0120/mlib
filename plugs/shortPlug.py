@@ -8,7 +8,7 @@ class ShortPlug(Plug):
 
     Examples:
         >>> import mlib
-        >>> plug = mlib.getNode("ctrl").addAttr("level", type="short", getPlug=True)
+        >>> plug = mlib.getNode("pCube1").addAttr("level", type="short", getPlug=True)
         >>> plug.set(3)
         >>> plug.get()
     """

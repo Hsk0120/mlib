@@ -11,8 +11,8 @@ class PoleVectorConstraint(PointConstraint):
 
     Examples:
         >>> import mlib
-        >>> handle = mlib.getNode("arm_ikHandle")
-        >>> constraint = handle.addConstraint("arm_pole", type="poleVector")
+        >>> handle = mlib.createIkHandle("joint1", "joint3")
+        >>> constraint = handle.addConstraint("locator1", type="poleVector")
         >>> constraint.getTargets()
         >>> constraint.setWeight(0.5)
     """

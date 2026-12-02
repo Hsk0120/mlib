@@ -15,7 +15,7 @@ class ScriptJobs:
     オブジェクトが破棄されても、監視は自動では解除されない。
 
     Examples:
-        >>> import mlib
+        >>> import mlib  # doctest: +SKIP
         >>> jobs = mlib.ScriptJobs()
         >>> jobs.add("selection", event="SelectionChanged", callback=lambda: print("changed"))
         >>> jobs.stop()

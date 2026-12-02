@@ -36,7 +36,7 @@ def delete(targets, *, fast=False):
         None: 値を返さない。
 
     Raises:
-        TypeError: 要素が対応していない型の場合、またはfastがboolでない場合。
+        TypeError: 要素が対応していない型の場合、名前(str)とNodeが混ざっている場合、またはfastがboolでない場合。
             要素にPlug(MultiPlugを含む)・om2.MPlug、またはアトリビュートを指す文字列(``"node.tx"`` など)が
             含まれる場合もTypeErrorにし、何も削除しない(maya.cmds.deleteはアトリビュートを削除せず、
             エラーを表示するだけのため)。
@@ -56,7 +56,7 @@ def delete(targets, *, fast=False):
 
         deleteを上書きした派生クラスのノードが含まれる場合だけは、これまでどおり各ノードの
         deleteを順に呼ぶ(親の削除ですでに消えた対象は飛ばす)。Jointはこれに含めない。
-        :meth:`Joint.delete <mlib.targets.joint.Joint.delete>` のインフルエンスの解除は行わず、Maya標準で削除する。
+        :meth:`Joint.delete <mlib.nodes.joint.Joint.delete>` のインフルエンスの解除は行わず、Maya標準で削除する。
 
         コンポーネントは、ノードを調べたあと、ノードより先に、別の1回の ``cmds.delete`` で削除する。
 

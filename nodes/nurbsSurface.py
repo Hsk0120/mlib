@@ -171,14 +171,14 @@ class NurbsSurface(_ControlPointShape):
 
         Args:
             knotValue (float): 削除する内側のノットのパラメーター値。
-            direction (str): "u"または"v"。既定"u"。
+            direction (Literal["u", "v"]): "u"または"v"。既定"u"。
             all (bool): Trueなら同じ値のノットをすべて、Falseなら1つ削除する。既定はFalse。
 
         Returns:
             None: 値を返さない。
 
         Raises:
-            TypeError: allがbool以外の場合。
+            TypeError: allがbool以外の場合、またはknotValueが数値(boolを除く)でない場合。
             ValueError: 方向が不正、値が非有限、内側のノットでない場合。
             RuntimeError: 曲面が無効、ロックされている、またはMayaが編集を拒否した場合。
             NotImplementedError: 指定方向が閉じている、またはsetKnotsの未対応条件に当たる場合。
@@ -639,6 +639,8 @@ class NurbsSurface(_ControlPointShape):
 
         Raises:
             ValueError: 点の数がCVの数と合わない場合、またはワールド空間でトランスフォームのマトリクスが特異な場合。
+            RuntimeError: シェイプがロックされている場合(fast)、またはcheck=TrueでCVのアトリビュートに書き込めない場合。
+            NotImplementedError: fastで、createへの入力(コンストラクションヒストリ)がある場合。
         """
         fn = self._geometry_fn()
         count_v = fn.numCVsInV

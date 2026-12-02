@@ -219,10 +219,12 @@ class TargetWeightsTest(_BlendCase):
         self.assertEqual(self.bs.getTargetWeights(0), normal)
 
     def test_invalid_weights(self):
-        """setTargetWeightsは数の合わない並び・無限大でValueError、範囲外の頂点でIndexError、数値でない値でTypeError。"""
-        for weights, error in (([1.0] * 3, ValueError), ({20: 1.0}, IndexError), ({0: "a"}, TypeError), ({0: float("inf")}, ValueError), ("abc", TypeError)):
+        """setTargetWeightsは数の合わない並び・check=Trueでの無限大でValueError、範囲外の頂点でIndexError、数値でない値でTypeError。"""
+        for weights, error in (([1.0] * 3, ValueError), ({20: 1.0}, IndexError), ({0: "a"}, TypeError), ("abc", TypeError)):
             with self.subTest(weights=weights), self.assertRaises(error):
                 self.bs.setTargetWeights(0, weights)
+        with self.assertRaises(ValueError):
+            self.bs.setTargetWeights(0, {0: float("inf")}, check=True)
 
 
 class InBetweenTest(_BlendCase):

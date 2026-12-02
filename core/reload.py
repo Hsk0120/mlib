@@ -27,6 +27,9 @@ def reload_package(package_name):
 
     Returns:
         tuple[module]: 読み直したモジュール。処理した順に並ぶ。
+
+    Raises:
+        KeyError: package_nameのパッケージが読み込まれていない場合。
     """
     # 新しいファイルが見つかるように、importの仕組みへ知らせる。各モジュールが持つ
     # キャッシュはreloadのときにそれぞれ作り直すので、ここではキャッシュの一覧を持たない。

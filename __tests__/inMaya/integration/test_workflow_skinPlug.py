@@ -49,8 +49,8 @@ class SkinPlugWorkflowTest(unittest.TestCase):
                 self.skin.redistributeWeights(vertices)
         self.assertEqual(list(self.skin.getWeights([self.first, self.second])), before)
 
-    def test_legacy_conversion_and_partial_update_are_preserved(self):
-        """既存int変換と、途中のゼロ合計失敗前に完了した更新を維持する。"""
+    def test_legacy_conversion_and_failed_update_writes_nothing(self):
+        """既存int変換を保ち、途中の頂点の合計が0で失敗したときは、前の頂点も書かない。"""
         self.skin.redistributeWeights(["0", 1.9])
         self.skin.setWeights([self.first, self.second], [0.25, 0.75], broadcast=True)
         cmds.setAttr(self.skin.getName(full=True) + ".weightList[1].weights[0]", 0)
@@ -58,10 +58,6 @@ class SkinPlugWorkflowTest(unittest.TestCase):
         before = list(self.skin.getWeights([self.first, self.second]))
         with self.assertRaises(ValueError):
             self.skin.redistributeWeights(self.base.getShape().getVertices([0, 1]))
-        after = list(self.skin.getWeights([self.first, self.second]))
-        self.assertNotEqual(after[:2], before[:2])
-        self.assertEqual(after[2:], before[2:])
-        cmds.undo()
         self.assertEqual(list(self.skin.getWeights([self.first, self.second])), before)
 
     @staticmethod

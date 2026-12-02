@@ -318,8 +318,8 @@ class Namespace:
                 自身が持っている名前は、削除する前のまま。
 
         Raises:
-            TypeError: deleteContentsがboolでない場合。
-            ValueError: ルートを削除しようとした場合、またはdestinationが正しくない場合。
+            TypeError: deleteContentsがboolでない場合、または ``deleteContents=False`` でdestinationが文字列でもNamespaceでもない場合。
+            ValueError: ルートを削除しようとした場合、または ``deleteContents=False`` でdestinationが空文字列の場合。
             RuntimeError: 自身か移動先が存在しない場合、またはMayaの操作が失敗した場合。
         """
         ...

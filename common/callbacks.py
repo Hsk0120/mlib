@@ -110,8 +110,8 @@ class Callbacks:
 
     Examples:
         >>> callbacks = mlib.Callbacks()
-        >>> callbacks.addSceneCallback("afterOpen", refresh)
-        >>> callbacks.addTimeChangeCallback(onTimeChanged)
+        >>> callbacks.addSceneCallback("afterOpen", lambda: None)
+        >>> callbacks.addTimeChangeCallback(lambda time: None)
         >>> callbacks.remove()
     """
 

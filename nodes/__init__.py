@@ -308,8 +308,8 @@ def __getattr__(name):
         type: 登録クラス、またはMayaの継承に沿って自動で作ったクラス。
 
     Raises:
-        AttributeError: 先頭が大文字でない場合、またはMayaが認識しない型名の場合
-            (プラグインが読み込まれていない場合を含む)。
+        AttributeError: 先頭が大文字でない場合、登録表が無いかクラスの自動作成が無効な場合、
+            またはMayaが認識しない型名の場合(プラグインが読み込まれていない場合を含む)。
     """
     registry = Node._registry
     if not name or not name[0].isupper() or registry is None or not registry._generate_classes:

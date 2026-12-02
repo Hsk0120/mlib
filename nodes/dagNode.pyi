@@ -11,7 +11,7 @@ from ..decorator import _edit_context, _pick_alias, _require_bool, undoChunk, un
 from ..maths import Vector
 from ..util import _UNSET, _color_value, _world_space
 from .node import Node, Nodes
-from typing import Iterable, Literal, Sequence
+from typing import Literal, Sequence
 from mlib.components.component import Components
 from mlib.nodes.dagPose import DagPose
 from mlib.nodes.objectSet import ObjectSet
@@ -24,17 +24,17 @@ _DEFAULT_COLOR_PALETTE: tuple
 _DISPLAY_TYPES: tuple
 _DRAW_COLOR_MODES: dict
 
-def _type_filter(value: str | Iterable[str] | None) -> tuple[str, ...]:
+def _type_filter(value: str | list[str] | tuple[str, ...] | None) -> tuple[str, ...]:
     """getChildren(type=)の指定を、型名のtupleにそろえる。
 
     Args:
-        value (str | Iterable[str] | None): ノード型名、その並び、またはNone。
+        value (str | list[str] | tuple[str, ...] | None): ノード型名、そのlistかtuple、またはNone。
 
     Returns:
         tuple[str, ...]: 型名。Noneなら空。
 
     Raises:
-        TypeError: 文字列・文字列の並び・Noneのどれでもない場合。
+        TypeError: 文字列・文字列のlistかtuple・Noneのどれでもない場合。
         ValueError: 空文字列を含む場合。
     """
     ...
@@ -112,7 +112,7 @@ class DagNode(Node):
 
     Examples:
         >>> import mlib
-        >>> group = mlib.getNode("arm_grp")
+        >>> group = mlib.getNode("group1")
         >>> group.getChildren(allDescendents=True, type="joint")
         >>> group.getParent()
         >>> group.setDisplayType("reference")
@@ -154,9 +154,9 @@ class DagNode(Node):
             asInfluence (bool): Trueなら、このノードをインフルエンスに持つSkinClusterを返す。既定はFalse。
 
         Returns:
-            SkinClusters: 見つかったSkinCluster。同じものは1回だけ含む。見つからなければ空リスト。
+            SkinClusters: 見つかったSkinCluster。同じものは1回だけ含む。見つからなければ空の集まり。
                 ``asInfluence=False`` ではShapeの順に、Shapeごとに近いものから並ぶ。
-                ``asInfluence=True`` では接続の順に並び、無効なノードでは空リスト。
+                ``asInfluence=True`` では接続の順に並び、無効なノードでは空の集まり。
 
         Raises:
             TypeError: asInfluenceがboolでない場合。
@@ -240,10 +240,12 @@ class DagNode(Node):
 
         Raises:
             TypeError: otherがDAGノードでない、または対応していない型の場合。
-            RuntimeError: 自身またはotherのノード、または保持するDAGパスが無効な場合。
+            RuntimeError: 自身またはotherのノード、または保持するDAGパスが無効な場合、
+                またはotherの名前に当たるノードが無いか、複数ある場合。
 
         Examples:
-            >>> hand.getCommonAncestor(foot)    # 腰など、両方を含む最も近い親
+            >>> joint3 = mlib.getNode("joint3")
+            >>> joint3.getCommonAncestor("joint2")    # joint2がjoint3の祖先なので、joint2が返る
         """
         ...
     def getSiblings(self) -> Nodes[DagNode]:
@@ -277,7 +279,7 @@ class DagNode(Node):
             RuntimeError: ノードが無効な場合、または並びの中にこのオブジェクトのパスが見つからない場合。
 
         Examples:
-            >>> node.getOutlinerOrder()    # 親の最初の子なら 0
+            >>> mlib.getNode("joint2").getOutlinerOrder()    # 親(joint1)の最初の子なので0
         """
         ...
     def reorder(self, *, index: int | None = ..., front: bool = ..., f: bool = ..., back: bool = ..., b: bool = ..., relative: int | None = ..., r: int = ...) -> None:
@@ -310,6 +312,7 @@ class DagNode(Node):
             RuntimeError: ノードが無効な場合、またはMayaが拒否した場合(ロックされたノードなど)。
 
         Examples:
+            >>> node = mlib.getNode("group1")
             >>> node.reorder(front=True)     # 先頭へ
             >>> node.reorder(back=True)      # 最後へ
             >>> node.reorder(relative=-1)    # 1つ前へ
@@ -373,7 +376,7 @@ class DagNode(Node):
             RuntimeError: ノードが無効な場合、または保持するDAGパスが無効な場合。
 
         Examples:
-            >>> corners = node.getBoundingBox(ws=True, corners=True)
+            >>> corners = mlib.getNode("pCube1").getBoundingBox(ws=True, corners=True)
         """
         ...
     def isIntermediateObject(self) -> bool:
@@ -469,10 +472,10 @@ class DagNode(Node):
         Raises:
             TypeError: all・instances・indirectがboolでない場合、allかinstancesとstepを同時に指定した場合、
                 allとinstancesを同時に指定した場合、またはinstances=Falseでindirect=Trueを指定した場合。
-            RuntimeError: stepが正で、保持するDAGパスが無効な場合。
+            RuntimeError: 保持するDAGパスが無効な場合(all・instancesを指定せず、stepが0以下のときを除く)。
         """
         ...
-    def getChildren(self, *, shapes: bool = ..., intermediates: bool = ..., allDescendents: bool = ..., sortBy: Literal["depthFirst", "breadthFirst"] = ..., leaves: bool = ..., includeSelf: bool = ..., underWorld: bool = ..., type: str | Iterable[str] | None = ...) -> Nodes[DagNode]:
+    def getChildren(self, *, shapes: bool = ..., intermediates: bool = ..., allDescendents: bool = ..., sortBy: Literal["depthFirst", "breadthFirst"] = ..., leaves: bool = ..., includeSelf: bool = ..., underWorld: bool = ..., type: str | list[str] | tuple[str, ...] | None = ...) -> Nodes[DagNode]:
         """子、または子孫を取得する。
 
         このオブジェクトが持つDAGパスから下へたどる。結果のパスは、たどった道筋のまま作り、
@@ -490,7 +493,7 @@ class DagNode(Node):
             includeSelf (bool): Trueなら自身も対象にする。shapes・leavesの条件に合えば、
                 自身(同じオブジェクト)を結果へ入れる。既定はFalse。
             underWorld (bool): Trueなら、Shapeの下のアンダーワールドも調べる。既定はFalse。
-            type (str | Iterable[str] | None): 結果をMayaのノード型で絞る。``cmds.listRelatives(type=)`` と同じく、
+            type (str | list[str] | tuple[str, ...] | None): 結果をMayaのノード型で絞る。``cmds.listRelatives(type=)`` と同じく、
                 指定した型から派生した型も含む(:meth:`~mlib.nodes.node.Node.isType` で判定する)。
                 絞るのは結果だけで、たどる範囲は変わらない。``allDescendents=True`` では、型の違う子の下も調べる。
                 Shapeの型(``"mesh"`` など)を指定した場合は、shapes=FalseでもShapeを含めて調べる。
@@ -498,11 +501,11 @@ class DagNode(Node):
 
         Returns:
             Nodes[DagNode]: たどった順のオブジェクト。該当するものがない場合と、
-                ノードそのものが無効な場合は空リスト。
+                ノードそのものが無効な場合は空の集まり。
 
         Raises:
             TypeError: shapes・intermediates・allDescendents・leaves・includeSelf・underWorldがboolでない場合、
-                またはtypeが文字列・文字列の並び・Noneのどれでもない場合。
+                またはtypeが文字列・文字列のlistかtuple・Noneのどれでもない場合。
             ValueError: sortByが不正な場合、leavesとshapesを同時に指定した場合、
                 またはtypeに空文字列を指定した場合。
             RuntimeError: ノードは有効だが、保持するDAGパスが無効な場合。
@@ -605,6 +608,7 @@ class DagNode(Node):
         Raises:
             TypeError: kindがstrでない場合。
             ValueError: kindが対応していない名前の場合。
+            RuntimeError: ノード、または保持するDAGパスが無効な場合。
         """
         ...
     def getColor(self, *, outliner: bool = ..., toShape: bool = ...) -> int | tuple[float, float, float] | None:
@@ -646,8 +650,9 @@ class DagNode(Node):
         すべてへ設定する(Shapeが無ければ自身)。
 
         通常は ``cmds.setAttr`` で書き込み、1回のUndoにまとめる。途中で失敗したら元に戻す。
-        ``fast=True`` なら、対象のアトリビュートすべてに書き込めるかを先に調べてからOpenMayaで書き込み、
-        Undoには記録しない。
+        ``fast=True`` ならOpenMayaで順に書き込み、Undoには記録しない。途中で失敗しても、先に書いた値は戻さない。
+        ``fast=True, check=True`` なら、対象のアトリビュートすべてに書き込めるかを先に調べてから書き込む
+        (``check`` が効くのはfastのときだけ)。
 
         Args:
             color (int | Sequence[float] | None): 表示色。カラー番号(0〜31。0は既定色)、
@@ -675,6 +680,9 @@ class DagNode(Node):
 
         Returns:
             bool: 自身のvisibilityアトリビュートの値。
+
+        Raises:
+            RuntimeError: ノードが無効な場合。
         """
         ...
     def setVisibility(self, state: bool = ..., *, fast: bool = ..., check: bool = ...) -> None:
@@ -691,7 +699,7 @@ class DagNode(Node):
             None: 値を返さない。
 
         Raises:
-            TypeError: state・fastがbool以外の場合。
+            TypeError: state・fast・checkがbool以外の場合。
             RuntimeError: ノードが無効な場合、またはvisibilityがロックや入力接続のために書き込めない場合。
 
         Note:
@@ -725,8 +733,9 @@ class DagNode(Node):
         Transformへの設定は子の階層全体に効く。
 
         通常は ``cmds.setAttr`` で書き込み、1回のUndoにまとめる。途中で失敗したら元に戻す。
-        ``fast=True`` なら、対象のアトリビュートすべてに書き込めるかを先に調べてからOpenMayaで書き込み、
-        Undoには記録しない。
+        ``fast=True`` ならOpenMayaで順に書き込み、Undoには記録しない。途中で失敗しても、先に書いた値は戻さない。
+        ``fast=True, check=True`` なら、対象のアトリビュートすべてに書き込めるかを先に調べてから書き込む
+        (``check`` が効くのはfastのときだけ)。
 
         Args:
             displayType (Literal["normal", "template", "reference"]): 表示の種類。

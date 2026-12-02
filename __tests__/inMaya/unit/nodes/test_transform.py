@@ -774,5 +774,36 @@ class RotateOrderTest(_Case):
                 self.assertEqual(node.getRotateOrder(), "xyz")
 
 
+class TransformGetShapeTest(NamespaceCase):
+    """Transform.getShapeは、基底のDagNode.getShapeと同じく削除済みのノードをRuntimeErrorにする。"""
+
+    PREFIX = "mlibTransformGetShape_"
+
+    def test_deleted_node_raises(self):
+        """削除済みのTransform・Jointでは、all=True・Falseのどちらでも基底と同じRuntimeErrorになる。"""
+        for node_type in ("transform", "joint"):
+            node = mlib.createNode(node_type, name=self.name(node_type), skipSelect=True)
+            cmds.delete(node.getName(full=True))
+            for flags in ({}, {"all": True}):
+                with self.subTest(node_type=node_type, flags=flags):
+                    with self.assertRaises(RuntimeError):
+                        node.getShape(**flags)
+                    with self.assertRaises(RuntimeError):
+                        mlib.DagNode.getShape(node, **flags)
+
+    def test_no_shape_returns_none_or_empty(self):
+        """有効でシェイプが無いだけなら、Noneとall=Trueの空の集まりを返す。"""
+        node = mlib.createNode("transform", name=self.name("empty"), skipSelect=True)
+        self.assertIsNone(node.getShape())
+        self.assertEqual(node.getShape(all=True), [])
+
+    def test_deleted_node_scale_geometry_raises(self):
+        """削除済みのTransformのscaleGeometryは、何もせずに終わらずRuntimeErrorになる。"""
+        node = mlib.createNode("transform", name=self.name("deleted"), skipSelect=True)
+        cmds.delete(node.getName(full=True))
+        with self.assertRaises(RuntimeError):
+            node.scaleGeometry(2.0)
+
+
 if __name__ == "__main__":
     unittest.main(argv=[sys.argv[0]])

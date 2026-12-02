@@ -6,6 +6,9 @@ from ..core.registry import _real_node_types
 from ..decorator import _merge_flags, _require_bool
 from ..util import _UNSET
 
+# ノードでない値を返すMayaのフラグ。Trueなら、ノードの集まりでなく型名の一覧や(対象, 値)の組を返す。
+_VALUE_FLAGS = ("nodeTypes", "uuid", "showType", "showNamespace")
+
 
 def ls(
     *args,
@@ -191,7 +194,8 @@ def ls(
         mod (bool): modifiedの短縮名。modifiedと同時には指定できない。
         noIntermediate (bool): Trueなら、中間Shapeを除く。
         ni (bool): noIntermediateの短縮名。noIntermediateと同時には指定できない。
-        nodeTypes (bool): ノード型名の一覧を返すMayaのフラグ。シーンの対象を返さないため、mlibでは対応しない。
+        nodeTypes (bool): Trueなら、シーンの対象でなく、Mayaが知っているノード型名のlist[str]を返す
+            (``cmds.ls`` と同じ。位置引数とほかの検索のフラグはMayaが使わない)。uuid・showType・showNamespaceと同時には指定できない。
         nt (bool): nodeTypesの短縮名。nodeTypesと同時には指定できない。
         objectsOnly (bool): Trueなら、アトリビュートとコンポーネントを除き、ノードだけを検索する。
         o (bool): objectsOnlyの短縮名。objectsOnlyと同時には指定できない。
@@ -234,9 +238,11 @@ def ls(
         s (bool): shapesの短縮名。shapesと同時には指定できない。
         shortNames (bool): Trueなら、アトリビュート名を短い名前で受け取る。
         sn (bool): shortNamesの短縮名。shortNamesと同時には指定できない。
-        showNamespace (bool): Trueなら、名前空間を一緒に返す。シーンの対象の名前以外を返す使い方には対応しない。
+        showNamespace (bool): Trueなら、(対象, 名前空間)の組のlistを返す。名前空間はMayaが返すstr(ルートは ``":"``)。
+            nodeTypes・uuid・showTypeと同時には指定できない。
         sns (bool): showNamespaceの短縮名。showNamespaceと同時には指定できない。
-        showType (bool): 型名を一緒に返すMayaのフラグ。シーンの対象の名前以外を返す使い方には対応しない。
+        showType (bool): Trueなら、(対象, 型名)の組のlistを返す。型名はMayaが返すstr(ノードはノード型、
+            アトリビュートはアトリビュートの型、コンポーネントはその値の型)。nodeTypes・uuid・showNamespaceと同時には指定できない。
         st (bool): showTypeの短縮名。showTypeと同時には指定できない。
         tail (int): 末尾から取得する件数。型ごとの上限の扱いはMayaに従う。
         tl (int): tailの短縮名。tailと同時には指定できない。
@@ -255,7 +261,8 @@ def ls(
         ud (bool): undeletableの短縮名。undeletableと同時には指定できない。
         untemplated (bool): Trueなら、テンプレートでない対象を検索する。
         ut (bool): untemplatedの短縮名。untemplatedと同時には指定できない。
-        uuid (bool): UUIDの文字列を返すMayaのフラグ。シーンの対象を返さないため、mlibでは対応しない。
+        uuid (bool): Trueなら、(対象, UUID)の組のlistを返す。UUIDはstrで、アトリビュートはそのノード、
+            コンポーネントはそのシェイプのUUID。nodeTypes・showType・showNamespaceと同時には指定できない。
         uid (bool): uuidの短縮名。uuidと同時には指定できない。
         visible (bool): Trueなら、表示されている対象を検索する。
         v (bool): visibleの短縮名。visibleと同時には指定できない。
@@ -268,8 +275,11 @@ def ls(
         **kwargs (object): 今後Mayaに追加される、mlibが知らないフラグ。そのままMayaへ渡す。
 
     Returns:
-        Nodes | Joints | SkinClusters | Plugs | Vertices | Edges | Faces | UVs | CVs | Keyframes | list[Node | Plug | Component]:
+        Nodes | Joints | SkinClusters | Plugs | Vertices | Edges | Faces | UVs | CVs | SurfaceCVs | LatticePoints | VertexFaces | Keyframes | list[Node | Plug | Component] | list[str] | list[tuple[Node | Plug | Component, str]]:
             結果の種類に合った集まり。selectedKeyframes=Trueなら :class:`~mlib.common.keyframe.Keyframes`。
+            nodeTypes=Trueならノード型名のlist[str]。uuid・showType・showNamespaceのどれかがTrueなら、
+            Mayaの結果の順に(対象, 値)を並べたlist(下の集まりにはせず、重なりもまとめない。
+            範囲のコンポーネントは1つずつに展開し、それぞれに同じ値を組にする)。
 
             * ノードだけ: :class:`~mlib.nodes.node.Nodes`。typeまたはtypがjointなら
               :class:`~mlib.nodes.joint.Joints`、skinClusterなら :class:`~mlib.nodes.skinCluster.SkinClusters`
@@ -277,7 +287,7 @@ def ls(
             * アトリビュートだけ: :class:`~mlib.plugs.plug.Plugs`。
             * 同じシェイプの同じ種類のコンポーネントだけ: :class:`~mlib.components.vertex.Vertices`・
               :class:`~mlib.components.edge.Edges`・:class:`~mlib.components.face.Faces`・
-              :class:`~mlib.components.uv.UVs`・:class:`~mlib.components.cv.CVs`
+              :class:`~mlib.components.uv.UVs`・:class:`~mlib.components.cv.CVs`・``SurfaceCVs``・``LatticePoints``・``VertexFaces``
               (typeでコンポーネントの型を指定したときも同じ)。
             * ノードとアトリビュート、複数のシェイプ、複数の種類のコンポーネントなどが混ざる場合:
               Mayaの結果の順に並べたlist。
@@ -286,12 +296,15 @@ def ls(
 
     Raises:
         TypeError: 長い名前と短い名前を同時に指定した場合、位置引数に対応していない型が含まれる場合、
-            またはselectedKeyframes=Trueと、ほかの位置引数・フラグを同時に指定した場合。
-        ValueError: 位置引数に削除済みの対象が含まれる場合。
+            selectedKeyframesがboolでない場合、またはselectedKeyframes=Trueと、ほかの位置引数・フラグを同時に指定した場合、
+            nodeTypes・uuid・showType・showNamespaceがboolでない場合。
+        ValueError: 位置引数に削除済みの対象が含まれる場合、またはnodeTypes・uuid・showType・showNamespaceの
+            2つ以上をTrueにした場合。
         RuntimeError: 検索の結果から、ノードを取得できない場合。
 
     Note:
-        型名などを返すMayaのフラグには対応しない。
+        uuid・showType・showNamespaceの組は ``cmds.ls`` が名前と値を交互に返す形を組に直したもの。
+        uuidは名前を返さないMayaの結果を使わず、名前で検索してから対象のUUIDを読む。
         結果の名前はまとめてオブジェクトにするが、並び順はMayaが返した順のまま変えない。
         集まりで返す場合は、それぞれの集まりを作るときと同じ規則で、重なり(同じノード・同じDAGパス、
         同じアトリビュート、同じ番号)は先に出てきた方だけを残す。
@@ -383,6 +396,11 @@ def ls(
     for key in ("type", "exactType", "excludeType"):
         if key in kwargs:
             kwargs[key] = _real_node_types(kwargs[key])
+    # ノードでない値を返すフラグは、Mayaへ渡す前に取り出して結果の形を決める。
+    values = [key for key in _VALUE_FLAGS if key in kwargs and _require_bool(kwargs.pop(key), key)]
+    if len(values) > 1:
+        raise ValueError(f"{values[0]}と{values[1]}は同時に指定できません")
+    value_flag = values[0] if values else None
     # nodes・components・common.selectionはcmdsを参照するため、循環importを避けて関数内で読み込む。
     from ..common.selection import Selection
     from ..components import CV, UV, Edge, Face, Vertex
@@ -402,12 +420,21 @@ def ls(
             targets.append(arg)
         else:
             targets.extend(Object._input_names(arg))
+    if value_flag == "nodeTypes":
+        # Mayaは位置引数とほかの検索のフラグを使わず、型名の一覧だけを返す。
+        return list(cmds.ls(*targets, nodeTypes=True, **kwargs) or [])
+    if value_flag in ("showType", "showNamespace"):
+        kwargs[value_flag] = True
     # 空の列だけを渡した場合にmaya.cmds.ls()の全ノード検索へ変わらないようにする。
     names = (cmds.ls(*targets, **kwargs) or []) if targets or not args else []
+    shown = None
+    if value_flag in ("showType", "showNamespace"):
+        # Mayaは名前と値を交互に返す。
+        names, shown = names[0::2], names[1::2]
     node_type = kwargs.get("type")
-    if component is None and node_type == "joint":
+    if value_flag is None and component is None and node_type == "joint":
         return Joints(names)
-    if component is None and node_type == "skinCluster":
+    if value_flag is None and component is None and node_type == "skinCluster":
         return SkinClusters(names)
     # Mayaの検索・並び順を維持し、解決だけを既存のOpenMaya経路へ任せる。
     # ノード名とアトリビュート名は、名前ごとに選択リストを作らずまとめて解決する(_resolve_names)。
@@ -422,12 +449,16 @@ def ls(
         resolved_nodes = iter(_resolve_names([name for name in names if "." not in name]))
         resolved_plugs = iter(_resolve_names([name for name in names if "." in name], plugs=True))
     result = []
-    for name in names:
+    # 値を組にするときのために、各要素がどの名前から作られたか(namesの番号)を記録する。
+    owners = []
+    for position, name in enumerate(names):
+        count = len(result)
         if "." not in name:
             if component is None:
                 found = next(resolved_nodes)
                 # Node(name)と同じ解決・型選択を、生成の入口の再判定なしで行う。
                 result.append(Node._wrap_resolved(found[0], found[1]) if found is not None else Node._from_name(name))
+            owners.extend([position] * (len(result) - count))
             continue
         if component is None:
             # 1要素のアトリビュートだけに解決する名前は、下のSelection(name)と
@@ -435,15 +466,42 @@ def ls(
             found = next(resolved_plugs)
             if found is not None:
                 result.append(Plug(Node._wrap_resolved(found[0], found[1]), found[2]))
+                owners.append(position)
                 continue
         resolved = Selection(name).getItems()
         if resolved and isinstance(resolved[0], Component):
             result.extend(resolved)
         elif component is None:
             result.append(Plug._resolve_input(name))
+        owners.extend([position] * (len(result) - count))
+    if value_flag is not None:
+        pairs = [(item, shown[owner] if shown is not None else _uuid_of(item)) for item, owner in zip(result, owners)]
+        if component is not None:
+            pairs = [pair for pair in pairs if isinstance(pair[0], component_types[component])]
+        return pairs
     if component is not None:
         result = [item for item in result if isinstance(item, component_types[component])]
     return _collect(result)
+
+
+def _uuid_of(item):
+    """lsの結果の要素が属するノードのUUIDを返す。
+
+    Args:
+        item (Node | Plug | Component): lsの結果の要素。
+
+    Returns:
+        str: ノードのUUID。アトリビュートはそのノード、コンポーネントはそのシェイプのUUID。
+    """
+    # nodes・plugsはcmdsを参照するため、循環importを避けて関数内で読み込む。
+    from ..nodes.node import Node
+    from ..plugs.plug import Plug
+
+    if isinstance(item, Node):
+        return item.getUuid()
+    if isinstance(item, Plug):
+        return item.getNode().getUuid()
+    return item.shape.getUuid()
 
 
 def _collect(items):

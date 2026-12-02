@@ -160,8 +160,10 @@ class MultiPlug(Plug):
                 worldSpaceのアトリビュートでは、DAGのインスタンス番号の要素も含む。
 
         Raises:
-            TypeError: uiUnitsがboolでない場合、またはunit・timeUnitが文字列でもNoneでもない場合。
-            ValueError: unit・timeUnitが対応していない単位名の場合、またはuiUnits=Trueと同時に指定した場合。
+            TypeError: uiUnitsがboolでない場合、unit・timeUnitが文字列でもNoneでもない場合、
+                またはtimeが数値・om2.MTime・Noneのどれでもない場合。
+            ValueError: unit・timeUnitが対応していない単位名の場合、uiUnits=Trueと同時に指定した場合、
+                またはtimeが有限でない場合。
             RuntimeError: ノードまたはアトリビュートが無効な場合、または要素の値を取得できない場合。
             NotImplementedError: 指定時刻の取得に対応しない型(cmdsで読むgeneric・messageなど)の場合。
 
@@ -311,7 +313,7 @@ class MultiPlug(Plug):
              - 既存番号すべて(穴は再利用しない)
 
         Args:
-            startIndex (int): 探し始める番号。負の数なら、上に書いた既定の位置から探す。boolは受け付けない。
+            startIndex (int): 探し始める番号。負の数なら、上に書いた既定の位置から探す。boolは受け付けない。既定は-1。
             checkLocked (bool): Trueなら、ロックされた要素(とマルチアトリビュート全体のロック)を避ける。
                 unusedIndexOnlyでは無視する。既定はTrue。
             checkChildren (bool): Trueなら、コンパウンドアトリビュートの子と、そのマルチアトリビュートも調べる。
@@ -327,7 +329,7 @@ class MultiPlug(Plug):
             RuntimeError: ノードまたはアトリビュートが無効な場合。または ``unusedIndexOnly=False`` かつ
                 ``checkLocked=True`` で、マルチアトリビュート全体がロックされている場合。
         """
-        for name, flag in (("checkLocked", checkLocked), ("checkChildren", checkChildren), ("vacant", unusedIndexOnly)):
+        for name, flag in (("checkLocked", checkLocked), ("checkChildren", checkChildren), ("unusedIndexOnly", unusedIndexOnly)):
             _require_bool(flag, name)
         if isinstance(startIndex, bool) or not isinstance(startIndex, int):
             raise TypeError("startIndexは整数で指定してください")
@@ -461,9 +463,14 @@ class MultiPlug(Plug):
     def getSourceNodes(self):
         """各要素へつながっている接続元のノードを、論理番号の順に取得する。
 
+        unitConversion系のノードは飛ばさず、そのノードを返す。要素の子(コンパウンドアトリビュートの子)の接続は調べない。
+
         Returns:
             dict[int, Node]: 論理番号をキーにした接続元のノード。接続のある要素だけを含み、
                 接続の無い番号は詰めずに抜けたままにする。
+
+        Raises:
+            RuntimeError: ノードまたはアトリビュートが無効な場合。
         """
         result = {}
         for element in self.getElement():
@@ -485,7 +492,7 @@ class MultiPlug(Plug):
             int: 追加した論理番号。途中の空いた番号は使わない。
 
         Raises:
-            TypeError: messageのマルチアトリビュートでない場合、またはfastがboolでない場合。
+            TypeError: messageのマルチアトリビュートでない場合、nodeが使えない型の場合、またはfastがboolでない場合。
             IndexError: 論理番号が上限に達した場合。
             RuntimeError: ノードまたはアトリビュートが無効な場合、nodeが無い場合、または接続に失敗した場合。
         """
@@ -667,6 +674,11 @@ class MultiPlug(Plug):
 
         Returns:
             Plug: 型に合ったPlug。作ると危険な内部データ型の要素で、まだ無いものは拒否する。
+
+        Raises:
+            TypeError: indexがboolまたは整数以外の場合。
+            IndexError: indexが0〜2147483647の範囲外の場合。
+            RuntimeError: ノードまたはアトリビュートが無効な場合、または内部データ型のまだ無い要素の場合。
         """
         self._require_valid()
         index = self._validated_logical_index(index)

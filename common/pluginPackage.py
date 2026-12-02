@@ -37,7 +37,7 @@ class PluginPackage:
     Examples:
         >>> import mlib
         >>> package = mlib.PluginPackage("Bifrost", plugins=["bifrostGraph"], module="Bifrost", minimumVersion="2.7")
-        >>> if package.tryLoad(dialog=False) == mlib.LOADED:
+        >>> if package.tryLoad(dialog=False) == mlib.common.LOADED:
         ...     print(package.getVersion(loaded=True))
     """
 
@@ -59,7 +59,7 @@ class PluginPackage:
             TypeError: 名前やプラグイン名が文字列でない場合、pluginsを順に取り出せない場合、
                 minimumMayaを整数に変換できない型の場合、またはinstallHintが文字列でもNoneでもない場合。
             ValueError: 名前やプラグイン名が空文字列の場合、最小の版が正しくない場合、
-                またはpluginsもmoduleも指定していない場合。
+                minimumMayaが整数として読めない文字列の場合、またはpluginsもmoduleも指定していない場合。
         """
         if not isinstance(name, str):
             raise TypeError("nameはstrで指定してください")

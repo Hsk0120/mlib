@@ -516,6 +516,30 @@ class KeyframeErrorsTest(_KeyCase):
             keys.setTangent(check=True, outTangentType="step")
         self.assertEqual(cmds.keyTangent(name, query=True, outTangentType=True), before)
 
+    def test_set_value_check_rejects_locked_curve_without_fast(self):
+        """check=True なら fast=False でも、キーを格納するアトリビュートがロックされたカーブを書く前に RuntimeError にする。"""
+        rotate = self.node.getPlug("ry").getAnimCurve()
+        name = self.curve.getName(full=True)
+        before = self.values()
+        cmds.setAttr(name + ".keyTimeValue", lock=True)
+        for fast in (False, True):
+            with self.subTest(fast=fast):
+                with self.assertRaises(RuntimeError):
+                    self.curve.getKeyframes(0).setValue(7.0, fast=fast, check=True)
+                self.assertEqual(self.values(), before)
+        # Keyframesは、途中のカーブで止まって一部だけ変わらないよう、書く前に全部のカーブを確かめる。
+        cmds.setAttr(name + ".keyTimeValue", lock=False)
+        cmds.setAttr(rotate.getName(full=True) + ".keyTimeValue", lock=True)
+        keys = Keyframes([self.curve.getKeyframes(0), rotate.getKeyframes(0)])
+        for fast in (False, True):
+            with self.subTest(fast=fast, plural=True):
+                with self.assertRaises(RuntimeError):
+                    keys.setValue(7.0, fast=fast, check=True)
+                self.assertEqual(self.values(), before)
+        cmds.setAttr(rotate.getName(full=True) + ".keyTimeValue", lock=False)
+        self.curve.getKeyframes(0).setValue(7.0, check=True)
+        self.assertEqual(self.values()[0], 7.0)
+
     def test_keyframes_select_add_and_errors(self):
         """add=True は今の選択に加え、add がboolでなければ TypeError、削除したカーブは RuntimeError。"""
         name = self.curve.getName(full=True)

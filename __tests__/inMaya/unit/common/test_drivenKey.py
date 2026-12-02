@@ -323,6 +323,41 @@ class DrivenKeySpecTest(unittest.TestCase):
                 self.assertFalse(second.exists())
                 cmds.setAttr(self.driver + ".rx", 0.0)
 
+    def test_set_key_check_without_fast(self):
+        """check=Trueなら通常の経路でも、書き込めない駆動先・カーブを何も変えずにRuntimeErrorにする(fastと同じ)。"""
+        types = ["animCurve", "blendWeighted"]
+        driven = self.driven + ".tx"
+        key = DrivenKey(self.driver + ".tx", driven)
+        cmds.setAttr(driven, lock=True)
+        before = set(cmds.ls(type=types) or [])
+        for fast in (False, True):
+            with self.subTest(case="lockedDriven", fast=fast):
+                with self.assertRaises(RuntimeError):
+                    key.setKey(0.0, 0.0, fast=fast, check=True)
+                self.assertEqual(set(cmds.ls(type=types) or []), before)
+        cmds.setAttr(driven, lock=False)
+        key.setKey(0.0, 0.0)
+        key.setKey(10.0, 1.0)
+        curve = key.getCurves()[0].getName(full=True)
+        values = cmds.keyframe(curve, query=True, valueChange=True)
+        cmds.setAttr(curve + ".keyTimeValue", lock=True)
+        for fast in (False, True):
+            with self.subTest(case="lockedCurve", fast=fast):
+                with self.assertRaises(RuntimeError):
+                    key.setKey(10.0, 5.0, fast=fast, check=True)
+                self.assertEqual(cmds.keyframe(curve, query=True, valueChange=True), values)
+        cmds.setAttr(curve + ".keyTimeValue", lock=False)
+        # 2つ目のドライバーでは、駆動先の接続は今あるものなので、ロックだけを確かめる。
+        second = DrivenKey(self.driver + ".ty", driven)
+        cmds.setAttr(driven, lock=True)
+        before = set(cmds.ls(type=types) or [])
+        with self.assertRaises(RuntimeError):
+            second.setKey(0.0, 0.0, check=True)
+        self.assertEqual(set(cmds.ls(type=types) or []), before)
+        cmds.setAttr(driven, lock=False)
+        second.setKey(0.0, 0.0, check=True)
+        self.assertTrue(second.exists())
+
     def test_multi_and_compound_plugs_are_refused(self):
         """要素の型が数値でも、マルチアトリビュート全体(コンパウンドでない)とコンパウンドアトリビュートはValueError。"""
         average = cmds.createNode("plusMinusAverage", name=self.ns + ":average")

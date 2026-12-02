@@ -29,6 +29,9 @@ def reload_package(package_name: str) -> tuple[ModuleType]:
 
     Returns:
         tuple[module]: 読み直したモジュール。処理した順に並ぶ。
+
+    Raises:
+        KeyError: package_nameのパッケージが読み込まれていない場合。
     """
     ...
 

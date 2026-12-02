@@ -6,14 +6,14 @@ from .node import Node
 class BlendMatrix(Node):
     """``inputMatrix`` へ ``target[i].targetMatrix`` を ``weight`` で順に混ぜたマトリクスを出力する。
 
-    専用のメソッドは持たない。入力・出力・演算の種類などは、アトリビュート(Plug)で読み書きする
-    (``node.getPlug("input1").set(...)``・``plug.connect(...)``・``node.getPlug("output").get()``。
-    enumは ``Plug.getEnumNames(current=True)`` と、Mayaのフィールド名を渡す ``Plug.set("Divide")`` で名前でも扱える)。
+    専用のメソッドは持たない。入力・出力・ウェイトなどは、アトリビュート(Plug)で読み書きする
+    (``node.getPlug("envelope").set(...)``・``plug.connect(...)``・``node.getPlug("outputMatrix").get()``)。
 
     Examples:
         >>> import mlib
         >>> blend = mlib.createNode("blendMatrix", name="arm_ikFk_blendMatrix")
-        >>> blend.getPlug("inputMatrix").connect("arm_fk_jnt.worldMatrix[0]")
-        >>> blend.getPlug("target[0].targetMatrix").connect("arm_ik_jnt.worldMatrix[0]")
-        >>> blend.getPlug("target[0].weight").connect("settings_ctrl.ikBlend")
+        >>> blend.getPlug("inputMatrix").connect("joint2.worldMatrix[0]")
+        >>> blend.getPlug("target[0].targetMatrix").connect("locator1.worldMatrix[0]")
+        >>> blend.getPlug("target[0].weight").set(0.5)
+        >>> blend.getPlug("outputMatrix").get()
     """

@@ -46,6 +46,8 @@ def createBlendShape(base: str | Node, targets: str | Node | Iterable[str | Node
 
     Examples:
         >>> import mlib
-        >>> blend = mlib.createBlendShape(body, [smile, frown], name="face_blendShape")
+        >>> smile = cmds.duplicate("pSphere1", name="smile")[0]
+        >>> frown = cmds.duplicate("pSphere1", name="frown")[0]
+        >>> blend = mlib.createBlendShape("pSphere1", [smile, frown], name="face_blendShape")
     """
     ...

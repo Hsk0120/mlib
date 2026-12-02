@@ -48,7 +48,7 @@ class CurveFit:
             list[list[float]]: CVの座標。pointsと同じ空間・同じ単位。
 
         Raises:
-            TypeError: pointsが点の並びでない場合。
+            TypeError: pointsが点の並びでない場合、点が長さを持つ並びでない場合、または成分が数値でない場合。
             ValueError: countが4〜32のintでない場合(intでないものも含む)、点が2つより少ないか
                 有限な3次元の点でない場合、または折れ線の長さが0の場合。
 

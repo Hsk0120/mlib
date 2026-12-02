@@ -128,6 +128,44 @@ class ListMethodsTest(NamespaceCase):
         plugs.clear()
         self.assertEqual(len(plugs), 0)
 
+    def test_unresolvable_values_are_not_members(self):
+        """要素へ解決できない値は、inがFalse、remove・indexがlistと同じValueError、countが0で、中身は変わらない。"""
+        tx = self.a.getPlug("tx")
+        name = self.a.getName(full=True)
+        plugs = mlib.Plugs([tx])
+        nodes = mlib.Nodes([self.a])
+        cases = (
+            (plugs, name + ".noSuchAttr_mlibListMethods"),  # MissingAttributeError になる名前。
+            (plugs, "noSuchNode_mlibListMethods.tx"),
+            (plugs, name + ".vtx[0]"),  # アトリビュートを指さない名前(TypeError)。
+            (plugs, ""),  # 空の名前(ValueError)。
+            (plugs, 1.5),
+            (plugs, self.a),
+            (nodes, "noSuchNode_mlibListMethods"),  # RuntimeError になる名前。
+            (nodes, ""),
+            (nodes, None),
+        )
+        for target, value in cases:
+            with self.subTest(target=type(target).__name__, value=value):
+                before = list(target)
+                self.assertNotIn(value, target)
+                self.assertFalse(value in target)
+                self.assertEqual(target.count(value), 0)
+                with self.assertRaises(ValueError):
+                    target.remove(value)
+                with self.assertRaises(ValueError):
+                    target.index(value)
+                self.assertEqual(list(target), before)
+        # 解決できる値は、これまでどおり見つかる。範囲の外にだけある要素のindexもValueError。
+        plugs.append(self.a.getPlug("ty"))
+        self.assertIn(name + ".tx", plugs)
+        self.assertEqual(plugs.index(name + ".ty"), 1)
+        self.assertEqual(plugs.count(name + ".ty"), 1)
+        with self.assertRaises(ValueError):
+            plugs.index(tx, 1)
+        with self.assertRaises(ValueError):
+            nodes.index(self.a, 1)
+
     def test_components(self):
         """Verticesのlistの操作は番号の並びを更新し、別のメッシュの頂点や別の種類のコンポーネントはTypeErrorで、メッシュもUndoも変えない。"""
         mesh = mlib.createPoly("cube", name=self.name("cube#"))

@@ -297,7 +297,8 @@ def _convert_units(plug: om2.MPlug, value: object, to_ui: bool = ...) -> Any:
         object: 変換した値。マトリクスや、doubleArrayなどのデータ型の成分は単位を変換しない。
 
     Raises:
-        RuntimeError: 単位アトリビュートへ数値でない値(文字列・Noneなど)を指定した場合。
+        TypeError: 単位アトリビュートへ数値でない値(文字列・Noneなど)を指定した場合、
+            またはコンパウンドアトリビュートへ並びでない値を指定した場合。
     """
     ...
 
@@ -468,6 +469,7 @@ def _convert_unit_numbers(plug: om2.MPlug, value: object, unit_type: int, conver
     次のものは換算せず、そのまま返す。
 
     - 指定した種類でない子。
+    - マルチアトリビュート全体への値。
     - 自分で単位を持つ値(EulerRotate・Quaternion・MAngle・MTime・マトリクスなど)。
     - 数値でない値。
     - 成分の数が子の数と違う入力(正しいかは書き込む側で確かめる)。

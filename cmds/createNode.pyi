@@ -333,8 +333,8 @@ def createNode(type: str, *, name: str = ..., n: str = ..., parent: object = ...
             asShaderなどを2つ以上Trueにした場合、またはDAGでない型にparentを指定した場合。
         ValueError: typeが空文字列か文字列でない場合、nameに ``|`` を含む場合、parentが空文字列の場合、
             または削除済みの対象を指定した場合。
-        RuntimeError: Mayaが知らないノード型名の場合(unknownノードは残さない。この版に無い型は
-            「not available in this Maya version」と示す)、parentが見つからない場合、
+        RuntimeError: Mayaが知らないノード型名の場合(unknownノードは残さない。この版に無い型は、
+            Maya標準に加わった版が分かっていればその版を示す)、parentが見つからない場合、
             fast=Trueでロックされた親かリファレンスされた親を指定した場合、またはMayaが作成を拒否した場合。
         NotImplementedError: fast=Trueで、対応していないフラグを指定した場合、またはasShaderなどを指定した場合。
 

@@ -94,10 +94,11 @@ class Object(metaclass=_ObjectType):
         対象が無効なときの扱いも、それぞれの型の ``str()`` と同じ。
 
         Returns:
-            str: Mayaのコマンドへ渡せる対象の名前。
+            str: Mayaのコマンドへ渡せる対象の名前。NodeとPlugは、削除されていれば空文字列。
 
         Raises:
-            RuntimeError: 対象が無効で、それぞれの型の文字列への変換が止める場合。
+            IndexError: Componentの番号が、今の要素数の範囲の外にある場合。
+            RuntimeError: Componentのシェイプが無効な場合。
         """
         ...
     @staticmethod
@@ -154,7 +155,7 @@ class Object(metaclass=_ObjectType):
             str: maya.cmdsへ渡せる名前。
 
         Raises:
-            TypeError: 対応しない型の場合。
+            TypeError: 対応しない型の場合、またはMObjectが依存ノード以外を指す場合。
             ValueError: 空文字列、または無効な対象の場合。
         """
         ...

@@ -33,11 +33,11 @@ def bakeResults(nodes, *, attributes=_UNSET, at=_UNSET, time=_UNSET, t=_UNSET, s
 
     Args:
         nodes (Node | str | Sequence[Node | str]): 焼き込むノード、またはその並び。
-        attributes (str | Sequence[str] | None): 焼き込むアトリビュート名。例えば ``"translateX"``・``"tx"`` や、
+        attributes (str | Sequence[str] | None): 焼き込むアトリビュート名(並びはlistかtuple)。例えば ``"translateX"``・``"tx"`` や、
             コンパウンドアトリビュートの ``"translate"`` も指定できる。
             NoneならMayaの既定(キー設定可能なもの)。既定はNone。
         at (str | Sequence[str] | None): attributesの短縮名(Mayaの ``attribute``)。attributesと同時には指定できない。
-        time (tuple[float, float] | None): 焼き込む範囲(開始, 終了)。現在のUI時間単位のフレームで、両端を含む。
+        time (tuple[float, float] | None): 焼き込む範囲(開始, 終了)のtupleかlist。現在のUI時間単位のフレームで、両端を含む。
             Noneなら再生範囲。既定はNone。
         t (tuple[float, float] | None): timeの短縮名。timeと同時には指定できない。
         sampleBy (float): キーを作る間隔(フレーム)。正の数。既定は1。
@@ -50,19 +50,21 @@ def bakeResults(nodes, *, attributes=_UNSET, at=_UNSET, time=_UNSET, t=_UNSET, s
     Returns:
         Nodes[AnimCurve]: 焼き込んだアトリビュートを動かすアニメーションカーブ(新しく作ったものと書き換えたもの)。
             対象はnodesのアトリビュートで、``shape`` が有効なら直下のShapeのアトリビュートも含む。
-            ``hierarchy`` で増えた子孫のカーブは含まない。焼き込むものが無ければ空リスト。
+            ``hierarchy`` で増えた子孫のカーブは含まない。焼き込むものが無ければ空のNodes。
 
     Raises:
         TypeError: 長い名前と短縮名を同時に指定した場合、``**kwargs`` で受け付けないフラグを渡した場合、
-            attributesが文字列・文字列の並び・Noneのどれでもない場合、またはtimeかsampleByが数値でない場合。
-        ValueError: nodesが空の場合、timeが2つの有限な数値でない場合、timeの開始が終了より後の場合、
-            またはsampleByが正の有限な数でない場合。
+            nodesの要素が対応していない型の場合、attributesが文字列・文字列のlistかtuple・Noneのどれでもない場合、
+            timeがlistかtupleでない場合、またはtimeかsampleByが数値でない場合。
+        ValueError: nodesが空の場合、nodesの要素が空文字列か削除済みの場合、attributesが空の並びか空の名前を含む場合、
+            timeが2つの有限な数値でない場合、timeの開始が終了より後の場合、またはsampleByが正の有限な数でない場合。
         RuntimeError: 名前からノードが見つからない場合、またはMayaが焼き込みを拒否した場合。
 
     Examples:
         >>> import mlib
-        >>> curves = mlib.bakeResults(["arm_CTRL", "leg_CTRL"], time=(1, 120), simulation=True)
-        >>> curves = mlib.bakeResults("arm_CTRL", at=["tx", "ty"], t=(1, 24), sb=2)  # cmds.bakeResults と同じ短縮名
+        >>> constraint = cmds.pointConstraint("locator1", "group1")
+        >>> curves = mlib.bakeResults(["group1"], time=(1, 10), simulation=True)
+        >>> curves = mlib.bakeResults("pCube1", at=["tx", "ty"], t=(1, 24), sb=2)  # cmds.bakeResults と同じ短縮名
     """
     # nodes・commonはcmdsを参照するため、循環importを避けて関数内で読み込む。
     from ..common.sceneTime import Time

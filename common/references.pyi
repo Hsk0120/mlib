@@ -43,6 +43,7 @@ def createReference(path: str | os.PathLike, *, namespace: str | None = ...) -> 
 
     Args:
         path (str | os.PathLike): リファレンスするファイル。``~`` はユーザーのホームに展開する。
+            ``pathlib.Path`` 以外の ``os.PathLike`` は受け付けない。
         namespace (str | None): リファレンスの中身を入れる名前空間。NoneならMayaの既定を使う。
 
     Returns:

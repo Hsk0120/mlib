@@ -104,7 +104,7 @@ class GetWeightsTest(_SkinCase):
                     call([other])
                 vertex = Vertex(Node(self.mesh).getShape(), 0)
                 for components in (vertex, [vertex], Vertices(Node(self.mesh).getShape(), [0, 1])):
-                    with self.assertRaisesRegex(TypeError, "vertices=.*vertex="):
+                    with self.assertRaisesRegex(TypeError, "components=.*component="):
                         call(components)
                 with self.assertRaisesRegex(TypeError, "コンポーネントかアトリビュートの名前"):
                     call(self.vtx(0))
@@ -138,12 +138,12 @@ class SetWeightsTest(_SkinCase):
     """setWeights の vertices=・broadcast=・normalize=。"""
 
     def test_broadcast_is_required_for_one_row(self):
-        """K 個だけを複数頂点へ渡すと broadcast=True か vertices= を促す ValueError で、何も書かない。"""
+        """K 個だけを複数頂点へ渡すと broadcast=True か components= を促す ValueError で、何も書かない。"""
         before = self.rows()
         with self.assertRaises(ValueError) as context:
             self.skin.setWeights(self.joints, [0.2, 0.3, 0.5])
         self.assertIn("broadcast=True", str(context.exception))
-        self.assertIn("vertices=", str(context.exception))
+        self.assertIn("components=", str(context.exception))
         with self.assertRaisesRegex(ValueError, "broadcast=Trueにはウェイトをちょうど3個"):
             self.skin.setWeights(self.joints, [0.2, 0.3, 0.5] * self.count, broadcast=True)
         with self.assertRaisesRegex(ValueError, "頂点数 × インフルエンス数"):

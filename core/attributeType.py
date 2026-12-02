@@ -512,7 +512,8 @@ def _convert_units(plug, value, to_ui=True):
         object: 変換した値。マトリクスや、doubleArrayなどのデータ型の成分は単位を変換しない。
 
     Raises:
-        RuntimeError: 単位アトリビュートへ数値でない値(文字列・Noneなど)を指定した場合。
+        TypeError: 単位アトリビュートへ数値でない値(文字列・Noneなど)を指定した場合、
+            またはコンパウンドアトリビュートへ並びでない値を指定した場合。
     """
     if plug.isCompound:
         return tuple(_convert_units(plug.child(i), item, to_ui) for i, item in enumerate(value))
@@ -532,7 +533,7 @@ def _convert_units(plug, value, to_ui=True):
     if isinstance(value, unit_class):
         # 単位オブジェクトは元単位を保持するため、数値用の元単位を付け直さない。
         return value.asUnits(unit_class.uiUnit() if to_ui else internal_unit)
-    # 文字列・None等はcmds.setAttrの数値アトリビュートと同じくRuntimeErrorにする。
+    # 文字列・None等は、cmds.setAttrの数値アトリビュートと同じく受け付けず、TypeErrorにする。
     _require_number(plug, value)
     if to_ui:
         source_unit, target_unit = internal_unit, unit_class.uiUnit()
@@ -756,6 +757,7 @@ def _convert_unit_numbers(plug, value, unit_type, convert):
     次のものは換算せず、そのまま返す。
 
     - 指定した種類でない子。
+    - マルチアトリビュート全体への値。
     - 自分で単位を持つ値(EulerRotate・Quaternion・MAngle・MTime・マトリクスなど)。
     - 数値でない値。
     - 成分の数が子の数と違う入力(正しいかは書き込む側で確かめる)。

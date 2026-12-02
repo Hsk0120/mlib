@@ -207,7 +207,7 @@ def _edited_row(current, entered, column, relative):
 
 
 def _require_single_row(value):
-    """each=Falseの値が、座標の並び(要素ごとの値)でないことを確かめる。
+    """perComponent=Falseの値が、座標の並び(要素ごとの値)でないことを確かめる。
 
     点の数が成分の数と同じ並びでも、成分の数の例外(ValueError)にせず、同じTypeErrorにそろえる。
 
@@ -218,7 +218,7 @@ def _require_single_row(value):
         TypeError: 座標の並びの場合。
     """
     if isinstance(value, (list, tuple)) and any(isinstance(item, (list, tuple, om2.MPoint, om2.MVector)) for item in value):
-        raise TypeError("座標の並びはeach=Trueで指定してください(each=Falseは、全要素に同じ座標を使います)")
+        raise TypeError("座標の並びはperComponent=Trueで指定してください(perComponent=Falseは、全要素に同じ座標を使います)")
 
 
 class Component(Object):
@@ -911,6 +911,8 @@ class Components:
 
         Raises:
             TypeError: シェイプまたはコンポーネントの種類が異なる要素を含む場合。
+            IndexError: 番号が現在の要素数の範囲外の場合。
+            RuntimeError: シェイプが無効な場合。
         """
         if not isinstance(other, (list, tuple)):
             return NotImplemented
@@ -924,6 +926,9 @@ class Components:
 
         Returns:
             Components: 自身。
+
+        Raises:
+            TypeError: シェイプまたはコンポーネントの種類が異なる要素を含む場合。
         """
         self.extend(other)
         return self
@@ -974,10 +979,12 @@ class Components:
             reverse (bool): Trueなら大きい順にする。既定はFalse。
 
         Returns:
-            None: 値を返さない。新しい集まりは作らない。派生クラスでは自身のクラスになる。
+            None: 値を返さない。新しい集まりは作らない。
 
         Raises:
             TypeError: keyが呼び出せない、またはreverseがbool以外の場合。
+            IndexError: keyを指定し、番号が現在の要素数の範囲外の場合。
+            RuntimeError: keyを指定し、シェイプが無効な場合。
         """
         _require_bool(reverse, "reverse")
         if key is not None and not callable(key):
@@ -1074,8 +1081,9 @@ class Components:
             Component: 取り除いたコンポーネント。
 
         Raises:
-            TypeError: indexが整数でない場合。
-            IndexError: 要素が無い場合、または位置が範囲の外の場合。
+            TypeError: indexが整数でない場合、またはシェイプの型が合わない場合。
+            IndexError: 要素が無い場合、位置が範囲の外の場合、またはMayaでの番号が今の範囲の外にある場合。
+            RuntimeError: シェイプが無効な場合。
         """
         if isinstance(index, bool) or not isinstance(index, int):
             raise TypeError(f"indexはintで指定してください: {index}")

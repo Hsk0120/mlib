@@ -10,7 +10,7 @@ def convertDistance(value: float, *, fromUnit: str | None = ..., toUnit: str | N
     """距離の単位を変換する。
 
     シーンの単位の設定は変えない。現在のUIの単位との変換は、片方の単位をNoneにする
-    (cmからUIの単位へは ``convertDistance(cm, "cm")``、UIの単位からcmへは ``convertDistance(value, toUnit="cm")``)。
+    (cmからUIの単位へは ``convertDistance(cm, fromUnit="cm")``、UIの単位からcmへは ``convertDistance(value, toUnit="cm")``)。
 
     Args:
         value (float): 変換する距離。
@@ -31,8 +31,8 @@ def convertAngle(value: float, *, fromUnit: str | None = ..., toUnit: str | None
     """角度の単位を変換する。
 
     シーンの単位の設定は変えない。現在のUIの単位との変換は、片方の単位をNoneにする
-    (度からUIの単位へは ``convertAngle(degrees, "deg")``、UIの単位から度へは ``convertAngle(value, toUnit="deg")``)。
-    距離・時間と同じく、どちらの単位も既定はNone(現在のUI角度単位)。度からラジアンへは ``convertAngle(value, "deg", "rad")``。
+    (度からUIの単位へは ``convertAngle(degrees, fromUnit="deg")``、UIの単位から度へは ``convertAngle(value, toUnit="deg")``)。
+    距離・時間と同じく、どちらの単位も既定はNone(現在のUI角度単位)。度からラジアンへは ``convertAngle(value, fromUnit="deg", toUnit="rad")``。
 
     Args:
         value (float): 変換する角度。
@@ -53,7 +53,7 @@ def convertTime(value: float, *, fromUnit: str | None = ..., toUnit: str | None 
     """時間の単位を変換する。
 
     シーンの単位の設定は変えない。現在の時間単位での1フレームの秒数は ``convertTime(1.0, toUnit="sec")``、
-    fpsは ``convertTime(1.0, "sec")``。
+    fpsは ``convertTime(1.0, fromUnit="sec")``。
 
     Args:
         value (float): 変換する時間。
@@ -86,11 +86,11 @@ def _distance_unit(unit: str | None) -> int:
     """
     ...
 
-def _angle_constant(unit: str) -> int:
+def _angle_constant(unit: str | None) -> int:
     """角度の単位名をMAngleの単位定数へ解決する。
 
     Args:
-        unit (str): ``"deg"`` / ``"rad"`` と ``"degree"`` 等の別名。
+        unit (str | None): ``"deg"`` / ``"rad"`` と ``"degree"`` 等の別名。Noneなら度。
 
     Returns:
         int: MAngleの単位定数。

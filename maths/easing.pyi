@@ -18,7 +18,7 @@ Examples:
     >>> from mlib.maths import easing
     >>> easing.ease(0.25)
     0.0625
-    >>> easing.ease(0.5, "sine")
+    >>> easing.ease(0.5, curve="sine")
     0.5
     >>> "exponential" in easing.CURVES
     True
@@ -151,11 +151,12 @@ def ease(t: float, *, curve: str = ...) -> float:
         ValueError: curveが対応していない名前の場合。またはtがNaNの場合。
 
     Examples:
-        >>> ease(0.25, "quadratic")
+        >>> from mlib.maths.easing import ease
+        >>> ease(0.25, curve="quadratic")
         0.125
-        >>> ease(-3.0, "quintic")
+        >>> ease(-3.0, curve="quintic")
         0.0
-        >>> ease(0.5, "circular")
+        >>> ease(0.5, curve="circular")
         0.5
     """
     ...

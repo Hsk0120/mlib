@@ -66,7 +66,7 @@ class AimConstraint(Constraint):
             None: 値を返さない。
 
         Raises:
-            TypeError: fast・checkがbool以外の場合。
+            TypeError: fast・checkがbool以外の場合、unitが文字列でない場合、またはvalueが順に取り出せない場合。
             ValueError: 値またはunitが不正な場合。
             RuntimeError: ノードがリファレンスされているかロックされている場合、またはアトリビュートがロックされているか入力が接続されている場合。
         """
@@ -101,7 +101,7 @@ class AimConstraint(Constraint):
             None: 値を返さない。
 
         Raises:
-            TypeError: fastがbool以外の場合。
+            TypeError: fastがbool以外の場合、unitが文字列でない場合、またはvalueが順に取り出せない場合。
             ValueError: 値またはunitが不正な場合。
             RuntimeError: ノードがリファレンスされているかロックされている場合、またはアトリビュートがロックされているか入力が接続されている場合。
         """

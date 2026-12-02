@@ -239,7 +239,7 @@ class Quaternion(om2.MQuaternion):
 
         Returns:
             bool | types.NotImplementedType: MQuaternion系ならom2と同じ比較の結果。
-            その他のom2の型はFalse。それ以外の型はNotImplemented(相手の比較に委ね、
+            Noneとその他のom2の型はFalse。それ以外の型はNotImplemented(相手の比較に委ね、
             どちらも判断しなければFalseになる)。
         """
         ...
@@ -251,7 +251,7 @@ class Quaternion(om2.MQuaternion):
 
         Returns:
             bool | types.NotImplementedType: MQuaternion系ならom2と同じ比較の結果。
-            その他のom2の型はTrue。それ以外の型はNotImplemented。
+            Noneとその他のom2の型はTrue。それ以外の型はNotImplemented。
         """
         ...
     def __mul__(self, other: object) -> Quaternion | types.NotImplementedType:
@@ -640,7 +640,7 @@ class Quaternion(om2.MQuaternion):
 
         Raises:
             TypeError: axisが文字列・int以外の場合。
-            ValueError: axisが不正な場合。
+            ValueError: axisが不正な場合、または自身が0のクォータニオンの場合。
         """
         ...
     def asUnitMatrix(self) -> Matrix:

@@ -3,6 +3,7 @@
 - リグ構築の補助APIの約束を固定する。
 """
 
+import copy
 import unittest
 
 import maya.cmds as cmds
@@ -152,6 +153,104 @@ class BlendShapeTargetTest(_SpecCase):
         cmds.delete(self.full)
         with self.assertRaises(RuntimeError):
             self.bs.getTargetNames()
+
+
+class CheckBeforeWriteTest(_SpecCase):
+    """check=True の書き込み前の検査と、setTargetsData の書く前のデータの検査。"""
+
+    def setUp(self):
+        super().setUp()
+        self.base = cmds.polyPlane(name=self.name("base"), width=4, height=2, subdivisionsX=4, subdivisionsY=2, constructionHistory=False)[0]
+        self.smile = cmds.duplicate(self.base, name=self.name("smile"))[0]
+        for index in (3, 4, 8, 9):
+            cmds.xform(f"{self.smile}.vtx[{index}]", translation=(0.0, 1.0, 0.0), relative=True, objectSpace=True)
+        self.bs = mlib.getNode(cmds.blendShape(self.smile, self.base, name=self.name("bs"))[0])
+        self.full = self.bs.getName(full=True)
+        self.item = f"{self.full}.inputTarget[0].inputTargetGroup[0].inputTargetItem[6000]"
+
+    def deltas(self):
+        return {vertex: tuple(round(v, 6) for v in delta) for vertex, delta in self.bs.getTargetDeltas(0).items()}
+
+    def test_target_weights_check_before_any_write(self):
+        """ターゲットの頂点マスクは、通常の経路でもcheck=Trueなら書き始める前にロックを見つけ、どの頂点も書かない。"""
+        group = f"{self.full}.inputTarget[0].inputTargetGroup[0].targetWeights"
+        cmds.setAttr(f"{group}[5]", 1.0)
+        cmds.setAttr(f"{group}[5]", lock=True)
+        before = self.bs.getTargetWeights(0)
+        for fast in (False, True):
+            with self.subTest(fast=fast):
+                with self.assertRaises(RuntimeError):
+                    self.bs.setTargetWeights(0, {0: 0.1, 1: 0.2, 5: 0.3}, fast=fast, check=True)
+                self.assertEqual(self.bs.getTargetWeights(0), before)
+
+    def test_target_weights_finite_only_with_check(self):
+        """ターゲットの頂点マスクの有限な値の検査は、ベースと同じくcheck=Trueのときだけ行う。"""
+        before = self.bs.getTargetWeights(0)
+        with self.assertRaises(ValueError):
+            self.bs.setTargetWeights(0, {0: float("nan")}, check=True)
+        self.assertEqual(self.bs.getTargetWeights(0), before)
+        # check=Falseでは有限か確かめずにMayaへ渡す(ValueErrorにしない)。
+        self.bs.setTargetWeights(0, {0: float("inf")})
+
+    def test_deltas_check_before_disconnect_and_write(self):
+        """setTargetDeltas・resetTargetVerticesは、check=Trueなら接続を切る・書く前にロックを見つけ、何も変えない。"""
+        cmds.setAttr(f"{self.item}.inputComponentsTarget", lock=True)
+        source = cmds.listConnections(f"{self.item}.inputGeomTarget", source=True, destination=False, plugs=True)
+        self.assertTrue(source)
+        before = self.deltas()
+        calls = (
+            ("setTargetDeltas", lambda fast: self.bs.setTargetDeltas(0, {0: (1.0, 0.0, 0.0)}, disconnect=True, fast=fast, check=True)),
+            ("resetTargetVertices", lambda fast: self.bs.resetTargetVertices(0, [3], disconnect=True, fast=fast, check=True)),
+            ("tolerance", lambda fast: self.bs.resetTargetVertices(0, tolerance=10.0, disconnect=True, fast=fast, check=True)),
+        )
+        for label, call in calls:
+            for fast in (False, True):
+                with self.subTest(label=label, fast=fast):
+                    with self.assertRaises(RuntimeError):
+                        call(fast)
+                    self.assertEqual(cmds.listConnections(f"{self.item}.inputGeomTarget", source=True, destination=False, plugs=True), source)
+                    self.assertEqual(self.deltas(), before)
+
+    def test_targets_data_missing_keys(self):
+        """ターゲットの必要なキーが無いデータは、KeyErrorでなくValueErrorで、何も変えない。"""
+        cmds.delete(self.smile)
+        data = self.bs.getTargetsData()
+        before = self.bs.getTargetsData()
+        for key in ("name", "index", "weight", "driver", "inBetweens", "bases"):
+            with self.subTest(key=key):
+                broken = copy.deepcopy(data)
+                del broken["targets"][0][key]
+                with self.assertRaisesRegex(ValueError, f"'{key}'がありません"):
+                    self.bs.setTargetsData(broken)
+                self.assertEqual(self.bs.getTargetsData(), before)
+
+    def test_targets_data_malformed_folders(self):
+        """フォルダーの木の形の不正は、ターゲットを書く前にValueErrorにし、何も変えない。"""
+        cmds.delete(self.smile)
+        data = self.bs.getTargetsData()
+        data["targets"][0]["weight"] = 0.5
+        before = self.bs.getTargetsData()
+        for label, folders in (
+            ("entry not dict", [1]),
+            ("target index", [{"target": "0"}]),
+            ("folder name", [{"folder": 3}]),
+            ("folder missing name", [{"weight": 1.0}]),
+            ("weight", [{"folder": "mouth", "weight": "a"}]),
+            ("weight nan", [{"folder": "mouth", "weight": float("nan")}]),
+            ("visibility", [{"folder": "mouth", "visibility": 1}]),
+            ("children", [{"folder": "mouth", "children": {}}]),
+            ("nested", [{"folder": "mouth", "children": [{"target": -1}]}]),
+        ):
+            with self.subTest(label=label):
+                broken = copy.deepcopy(data)
+                broken["folders"] = folders
+                with self.assertRaises(ValueError):
+                    self.bs.setTargetsData(broken)
+                self.assertEqual(self.bs.getTargetsData(), before)
+        # 正しい木は書ける。
+        data["folders"] = [{"folder": "mouth", "weight": 1.0, "visibility": True, "children": [{"target": 0}]}]
+        self.bs.setTargetsData(data)
+        self.assertEqual(self.bs.getTargetsData()["folders"], data["folders"])
 
 
 if __name__ == "__main__":

@@ -8,7 +8,7 @@ class StringPlug(Plug):
 
     Examples:
         >>> import mlib
-        >>> plug = mlib.getPlug("file1.fileTextureName")
+        >>> plug = mlib.createNode("file").getPlug("fileTextureName")
         >>> plug.set("D:/textures/wood.png")
         >>> plug.get()
     """

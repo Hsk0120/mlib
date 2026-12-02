@@ -19,5 +19,5 @@ class StandardSurface(ShadingDependNode if TYPE_CHECKING else _SurfaceBase):
         >>> shader = mlib.createNode("standardSurface", name="skin_mtl")
         >>> shader.getPlug("baseColor").set((0.8, 0.6, 0.5))
         >>> shader.getPlug("specularRoughness").set(0.4)
-        >>> mlib.createShadingEngine(shader).assign("body_geo")
+        >>> mlib.createShadingEngine(shader).assign("pCube1")
     """

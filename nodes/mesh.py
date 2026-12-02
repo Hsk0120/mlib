@@ -99,10 +99,11 @@ class Mesh(_ControlPointShape):
 
         Raises:
             TypeError: 入力の型やfast・worldSpace・methodが不正な場合、またはworldSpaceとwsを同時に指定した場合。
-            ValueError: methodが ``"uv"``・``"position"`` のどちらでもない場合、対応があいまいか足りない場合、トポロジーや面の向きが合わない場合、
+            ValueError: methodが ``"uv"``・``"position"`` のどちらでもない場合、toleranceが0以上の有限な数値でない場合(数値以外の型を含む)、
+                対応があいまいか足りない場合、トポロジーや面の向きが合わない場合、
                 または作り直すときに、入出力のヒストリ・インスタンス・リファレンス・カラーセット・クリースなどがある場合。
             RuntimeError: 作り直すときにロックされている場合、または通常の処理でUndoが無効な場合。
-            NotImplementedError: 通常の処理で、頂点のtweakがあるメッシュの法線を並べ替える場合。
+            NotImplementedError: 通常の処理(fast=False)で、頂点のtweak(``pnts``)に0でない値がある場合。
         """
         worldSpace = _pick_alias(worldSpace, ws, "worldSpace", "ws", default=False)
         _require_bool(fast, "fast")
@@ -950,6 +951,7 @@ class Mesh(_ControlPointShape):
             TypeError: 点や向きの型・成分が不正な場合、maxDistanceが数値・None以外の場合、worldSpaceがbool以外の場合、
                 またはworldSpaceとwsを同時に指定した場合。
             ValueError: 有限でない成分がある場合、directionの長さが0の場合、またはmaxDistanceが正の有限な数値でない場合。
+            RuntimeError: 形状のデータを持たない空のシェイプ(``mlib.createNode("mesh")`` の直後など)の場合。
 
         Note:
             Mayaの交差の判定は単精度(float)で計算するので、交点と距離には1e-5くらいの誤差がある。
@@ -1486,6 +1488,11 @@ class Mesh(_ControlPointShape):
 
         Returns:
             VertexFaces: 指定順の面頂点。重複はComponentsの規則どおり除く。
+
+        Raises:
+            TypeError: 番号の型が不正な場合。
+            ValueError: 別のメッシュのコンポーネントの場合。
+            IndexError: 番号が範囲外の場合。
         """
         if isinstance(values, (VertexFace, VertexFaces)):
             if values.shape != self:
@@ -1505,6 +1512,10 @@ class Mesh(_ControlPointShape):
 
         Returns:
             None: 値を返さない。
+
+        Raises:
+            RuntimeError: メッシュがロックされているか、リファレンスの場合。
+            NotImplementedError: fast=Trueで、``inMesh`` に入力の接続(ヒストリ)がある場合。
         """
         dependency = self._dependency_fn()
         if dependency.isLocked:
@@ -1557,6 +1568,12 @@ class Mesh(_ControlPointShape):
 
         Returns:
             list[Vector]: 指定順の正規化した方向。
+
+        Raises:
+            TypeError: 空間・UVセット・番号の型が不正な場合。
+            ValueError: UVセットが無い場合、または別のメッシュのコンポーネントの場合。
+            IndexError: 番号が範囲外の場合。
+            RuntimeError: 面のUVが未割当・縮退しているか、方向が有限な長さ0でないベクトルにならない場合。
         """
         space = om2.MSpace.kWorld if _world_space(world_space) else om2.MSpace.kObject
         name = self._resolve_uv_set(uv_set)
@@ -1584,6 +1601,11 @@ class Mesh(_ControlPointShape):
 
         Returns:
             tuple[list[tuple[float, float]], list[int], list[int]]: 確認済みの値。
+
+        Raises:
+            TypeError: UV座標の並び・成分、またはUV数・UV番号がintでない場合(boolを含む)。
+            ValueError: UV座標の成分が2つでないか有限でない場合、UV数の長さがフェース数と違う場合、
+                UV数が0とその面の頂点数のどちらでもない場合、UV番号の数がUV数の合計と違う場合、またはUV番号が範囲外の場合。
         """
         values = [_finite_vector(value, 2, "uv") for value in uvs]
         uv_counts = list(uv_counts)

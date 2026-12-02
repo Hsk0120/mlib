@@ -78,6 +78,7 @@ class AnimCurve(Node):
 
     Examples:
         >>> import mlib
+        >>> cmds.setKeyframe("pCube1", attribute="rotateY", time=1, value=0)
         >>> curve = mlib.getNode("pCube1_rotateY")
         >>> curve.addKey(10, 90.0, inTangentType="linear", outTangentType="linear")
         >>> curve.evaluate(5)
@@ -239,7 +240,8 @@ class AnimCurve(Node):
         通常は、値をUIの単位へ換算してsetKeyframeを呼ぶ。fastの場合は次のように書き込む。
 
         - すでにあるキーは、値 → 入力側の接線の型 → 出力側の接線の型の順に書き換える。
-        - 新しいキーは、両側の接線の型を指定して追加する。出力が時間のカーブでは、追加した後で値を設定する。
+        - 新しいキーは、両側の接線の型を指定して追加する。接線の型を省いた側はMayaの設定の既定の型を使うが、
+          fastで使えない型(fixed・入力側のstep/stepnext)はautoにする。出力が時間のカーブでは、追加した後で値を設定する。
         - 途中で失敗しても、それまでの変更は自動では戻さない。
 
         Args:
@@ -339,7 +341,7 @@ class AnimCurve(Node):
             keys (Iterable[dict[str, Any]]): 追加するキー。入力・値の単位はaddKeyと同じ。
             unit (Literal["deg", "degree", "degrees", "rad", "radian", "radians"]): キーの角度値と接線角度の単位。deg(既定)またはrad。
             timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): 時間入力・時間出力の単位。frame(既定)またはsec。
-            replaceExisting (bool): Trueなら同じ入力の既存キーを更新する。既定はFalseは拒否する。
+            replaceExisting (bool): Trueなら同じ入力の既存キーを更新する。Falseなら同じ入力のキーがあるとValueErrorにする。既定はFalse。
             weightedTangents (bool | None): カーブ全体のウェイト付き接線。Noneは変更しない。既定はNone。
             check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、カーブへ書き込めるか。
 
@@ -448,7 +450,8 @@ class AnimCurve(Node):
             None: 値を返さない。
 
         Raises:
-            TypeError: 要素が2つか4つの並びでない場合、数値へ変換できない型の場合、またはカーブの型が違う場合。
+            TypeError: 要素が2つか4つの並びでない場合、数値へ変換できない型の場合、カーブの型が違う場合、
+                またはunit・timeUnitが文字列・None以外の場合。
             ValueError: 有限でない値の場合、知らない接線の型かfixedの場合(角度・ウェイトは :meth:`Keyframe.setTangent <mlib.common.keyframe.Keyframe.setTangent>` で書く)、
                 unit・timeUnitに対応していない単位名の場合、または自分自身のカーブを渡した場合。
             RuntimeError: ノードが無効(削除済み)の場合。
@@ -546,8 +549,10 @@ class AnimCurve(Node):
 
         Raises:
             TypeError: indexとtimeを両方指定した場合、unit・timeUnitが文字列・None以外の場合、または数値へ変換できない型の場合。
-            ValueError: inputScaleが0の場合、有限でない値の場合、またはunit・timeUnitに対応していない単位名の場合。
+            ValueError: inputScaleが0の場合、有限でない値の場合、timeの範囲の開始が終了より大きい場合、
+                またはunit・timeUnitに対応していない単位名の場合。
             IndexError: indexが範囲外の場合。
+            RuntimeError: ノードが無効(削除済み)の場合。
         """
         if index is not None and time is not None:
             raise TypeError("indexとtimeは同時に指定できません")
@@ -1025,10 +1030,13 @@ class AnimCurve(Node):
             unit (str): 角度出力(A型)の値の単位。
             timeUnit (str): 時間出力の値の単位。
             fast (bool): TrueならUndoなしのOpenMaya更新。
-            check (bool): Trueなら、書き込む前に、書き込めるかを確かめる。
+            check (bool): Trueなら、書き込む前に、キーを格納するアトリビュートへ書き込めるかを確かめる(fastでも通常でも)。
 
         Returns:
             AnimCurve: 自身。
+
+        Raises:
+            RuntimeError: check=Trueで、キーを格納するアトリビュートがロック・入力の接続などで書き込めない場合。
         """
         with _edit_context("mlibAnimCurveSetKeyValue", fast):
             angle_unit = self._output_angle_unit(unit)
@@ -1037,9 +1045,9 @@ class AnimCurve(Node):
             ranges = self._key_ranges(indices, None, timeUnit)
             if not ranges:
                 return self
+            if check:
+                self._require_curve_writable()
             if fast:
-                if check:
-                    self._require_curve_writable()
                 fn = self._curve_fn()
                 for start, end in ranges:
                     for key in range(start, end + 1):
@@ -1155,6 +1163,7 @@ class AnimCurve(Node):
         Raises:
             TypeError: unitが文字列・None以外の場合。
             ValueError: unitが未対応の単位名の場合。
+            RuntimeError: ノードが無効(削除済み)の場合。
         """
         angle_unit = _angle_unit(unit)
         # 削除済みのカーブでは、他のメソッドと同じ文言のRuntimeErrorにする。
@@ -1173,6 +1182,7 @@ class AnimCurve(Node):
         Raises:
             TypeError: time_unitが文字列・None以外の場合。
             ValueError: time_unitが未対応の単位名の場合。
+            RuntimeError: ノードが無効(削除済み)の場合。
         """
         time_unit = _time_unit(time_unit)
         return time_unit if self.isTimeInput() else "sec"
@@ -1189,6 +1199,7 @@ class AnimCurve(Node):
         Raises:
             TypeError: time_unitが文字列・None以外の場合。
             ValueError: time_unitが未対応の単位名の場合。
+            RuntimeError: ノードが無効(削除済み)の場合。
         """
         time_unit = _time_unit(time_unit)
         self._require_valid("アトリビュートの取得")
@@ -1225,6 +1236,13 @@ class AnimCurve(Node):
             name (str): Maya標準の接線型名。
             incoming (bool): 入力接線として解釈するか。
             key (bool): addKeyでキーを作成・更新するか。
+
+        Returns:
+            int: ``oma2.MFnAnimCurve`` の接線の型の定数。incomingなら、stepはautoの定数になる。
+
+        Raises:
+            ValueError: nameが文字列でない場合か知らない接線の型の場合、またはkeyでfixedを指定した場合。
+            NotImplementedError: incomingでstepnextを指定した場合。
         """
         if not isinstance(name, str) or name.lower() not in _TANGENT_TYPES:
             raise ValueError(f"対応していないタンジェントタイプです: {name}")

@@ -1,4 +1,4 @@
-"""コードの書き方の検査と自動修正(L120〜L126)を確かめる。"""
+"""コードの書き方の検査と自動修正(L120〜L127)を確かめる。"""
 
 import ast
 import collections
@@ -156,6 +156,86 @@ class ReportTest(unittest.TestCase):
         """
         self.assertEqual(codes(text), ["L125", "L126"])
         self.assertEqual(codes(text, extra="_UNUSED"), ["L126"])
+
+
+class MessageArgumentTest(unittest.TestCase):
+    """例外の文言が案内する引数名(L127)。"""
+
+    def test_names_missing_from_the_signatures(self):
+        """自身の署名にも公開の呼び出し元の署名にも無い名前= を報告し、ある名前・呼び出しの例・**kwargs は報告しない。"""
+        text = """
+            def _require_rows(value):
+                if value:
+                    raise TypeError("座標の並びはeach=Trueで指定してください(perComponent=Falseは同じ座標)")
+
+
+            def _require_influences(influences):
+                hint = "頂点はvertices=で渡します"
+                if not influences:
+                    raise TypeError(f"インフルエンスを指定してください。{hint}")
+                raise ValueError(f"{influences}はgetName(short=True)の名前で渡してください")
+
+
+            def _require_flags(flags):
+                raise ValueError("weightedTangents=Trueで切り替えます")
+
+
+            def _inner(value):
+                return _require_rows(value)
+
+
+            class Points:
+                def setPosition(self, value, *, perComponent=False):
+                    _inner(value)
+
+                def setWeights(self, influences, *, components=None):
+                    _require_influences(influences)
+
+                def setTangent(self, **kwargs):
+                    _require_flags(kwargs)
+
+                def getNext(self, *, unusedIndexOnly=False):
+                    raise TypeError("vacant=Trueは使えません。unusedIndexOnly=Trueで指定してください")
+        """
+        found = sorted(code_rules.check(source(text), index_for(text)))
+        self.assertEqual([code for _line, code, _message in found], ["L127", "L127", "L127"])
+        messages = " ".join(message for _line, _code, message in found)
+        # 非公開の補助は、非公開の呼び出し元を越えて公開の setPosition の引数(perComponent)と比べる。
+        self.assertIn("_require_rows: 例外の文言の each=", messages)
+        # 文言を入れたローカル変数も調べる。
+        self.assertIn("_require_influences: 例外の文言の vertices=", messages)
+        # 公開のメソッドは自身の署名と比べる。
+        self.assertIn("getNext: 例外の文言の vacant=", messages)
+        self.assertNotIn("short=", messages)
+        self.assertNotIn("weightedTangents=", messages)
+        self.assertNotIn("perComponent=", messages)
+        self.assertNotIn("unusedIndexOnly=", messages)
+
+    def test_callers_from_the_whole_package(self):
+        """呼び出し元は mlib 全体から集めた表(index.callers)で探す。"""
+        helper = source(
+            """
+            def _require_rows(value):
+                raise TypeError("座標の並びはperComponent=Trueで指定してください")
+            """,
+            name="components/component.py",
+        )
+        caller = source(
+            """
+            from .component import _require_rows
+
+
+            def setPosition(value, *, perComponent=False):
+                _require_rows(value)
+            """,
+            name="components/pointComponent.py",
+        )
+        index = docstring_rules.PackageIndex([helper, caller], [])
+        index.words = collections.Counter()
+        index.callers = code_rules.collect_callers([helper, caller])
+        self.assertEqual(code_rules.message_argument_problems(helper, index), [])
+        index.callers = code_rules.collect_callers([helper])
+        self.assertEqual([code for _line, code, _message in code_rules.message_argument_problems(helper, index)], ["L127"])
 
 
 if __name__ == "__main__":

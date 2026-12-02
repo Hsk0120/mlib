@@ -231,7 +231,7 @@ class ConvertedInputTest(_Case):
                 self.assertSequenceAlmostEqual(CV(shape, 9).getPosition(), (5.0, 6.0, 7.0), places=6)
 
     def test_uvs_set_u_keeps_v(self):
-        """UVsのsetPosition(axis="u", each=True)はuだけを書き、vを変えない。"""
+        """UVsのsetPosition(axis="u", perComponent=True)はuだけを書き、vを変えない。"""
         cube = cmds.polyCube(name=self.name("cube"), constructionHistory=False)[0]
         uvs = mlib.getNode(cube).getShape().getUVs([2, 3])
         before = [tuple(row) for row in uvs.getPosition()]

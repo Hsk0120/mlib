@@ -36,6 +36,7 @@ class EnumPlug(Plug):
 
         Raises:
             ValueError: フィールド名に一致するフィールドが無い場合。
+            RuntimeError: ノードかアトリビュートが削除されている場合。
         """
         if isinstance(value, str):
             value = self.getEnumNames(name=value)

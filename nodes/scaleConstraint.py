@@ -7,6 +7,6 @@ class ScaleConstraint(Constraint):
     """スケールをコンストレイントするscaleConstraintを扱うクラス。
 
     Examples:
-        >>> constraint = mlib.getNode("prop_GRP").addConstraint("hand_CTRL", type="scale")
+        >>> constraint = mlib.getNode("group1").addConstraint("locator1", type="scale")
         >>> constraint.getWeights()
     """

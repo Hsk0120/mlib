@@ -1031,7 +1031,7 @@ METHODS = (
         _insert_setup,
         args=(_lazy_name("mul1", "'<挟むノードの名前>'"), "input1", "output"),
         values={"node": (Lazy(lambda case: mlib.getNode(case.name("mul1")), "<挟むノード>"),)},
-        invalid={"inputAttribute": (1.5, "", "noSuchAttr"), "outputAttribute": (1.5, "", "noSuchAttr")},
+        invalid={"inputAttribute": (1.5, "", "noSuchAttr"), "outputAttribute": (1.5, "", "noSuchAttr"), "unlock": (1, "yes")},
         expect=_expect_insert,
     ),
 )

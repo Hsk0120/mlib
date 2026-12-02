@@ -13,7 +13,7 @@ pathlib への置換は ruff(``ruff.toml``・``_tools/format_mlib.bat``)が担�
 - 例外の文言とUndoチャンク名・fastの受け取り(L060〜L064)
 - docstringの見出し・Raisesの並び・固定文・用語・定数の説明、Args:と引数名の一致、docstringが無い・TODOが残る(L070〜L077)
 - docstringのReturns・Yields・Raises・property・1行目・型・参照・例・クラスの使用例(L078・L079・L082・L111〜L119。``check_mlib_docstrings.py``)
-- コードの書き方: __repr__・True/Falseの位置渡し・キーワード引数の順・isinstanceの並び・入力の検査・未使用の名前・TODOのコメント(L120〜L126。``check_mlib_code.py``)
+- コードの書き方: __repr__・True/Falseの位置渡し・キーワード引数の順・isinstanceの並び・入力の検査・未使用の名前・TODOのコメント・例外の文言の引数名(L120〜L127。``check_mlib_code.py``)
 - Python 3.7(Maya 2022)で動く書き方と、propertyのgetter(L080・L081)
 - docstring・コメントの文章の書き方、cmdsの長いフラグ名、例外の文言の最後の値・boolと既定値の説明の言い方・文字列の連結、モジュール直下の関数の並び(L100〜L110。``check_mlib_text.py``)
 - 上書きと同じ名前のメソッド(L090・L094〜L096。mlib全体を対象にしたときだけ): 上書きは基底と同じ引数
@@ -2046,6 +2046,7 @@ def build_context(root=PACKAGE_ROOT):
             continue
         words.update(re.findall(r"\w+", path.read_text(encoding="utf-8", errors="replace")))
     index.words = words
+    index.callers = code_rules.collect_callers(sources)
     return Context(index, docstring_rules.Inheritance(classes))
 
 

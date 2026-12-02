@@ -129,7 +129,7 @@ def validate_extra_attribute(node, name, flags, count, deferred, children, *, va
 
     Raises:
         TypeError: マルチアトリビュートへ直接、既定値を設定しようとした場合、
-            または数値・単位付きの型(子を含む)へ数値でない既定値を渡した場合。
+            数値・単位付きの型(子を含む)へ数値でない既定値を渡した場合、または文字列型へ文字列でない既定値を渡した場合。
         ValueError: 名前が空文字列の場合、または文字列でない場合。
         RuntimeError: 同じ名前のアトリビュートがある場合、または書き込めない定義へ既定値を渡した場合。
     """
@@ -187,7 +187,7 @@ def create_extra_attribute(node, name, flags, numeric, count, *, deferred, child
         flags (dict): 親のフラグ。
         numeric (Match | None): 数値のコンパウンドアトリビュートの型名に一致した結果。
         count (int): 子の数。
-        deferred (object): 子の既定値。
+        deferred (object): 既定値。子があれば子へ割り振り、無ければ親へ書き込む計画を作る。
         child_names (Sequence[str] | None): 子のロング名。
         child_short_names (Sequence[str] | None): 子のショート名。
         child_suffixes (Sequence[str] | None): 子の名前の末尾に付ける文字。
@@ -197,10 +197,12 @@ def create_extra_attribute(node, name, flags, numeric, count, *, deferred, child
         tuple | None: typedの既定値を書き込む計画。確かめてあり、データを持つオブジェクトも含む。無ければNone。
 
     Raises:
-        TypeError: マルチアトリビュートそのものへ既定値を指定した場合、または文字列型へ文字列でない値を渡した場合。
-        ValueError: 子の名前・既定値・範囲の数が、子の数と違う場合。
-        RuntimeError: 書き込めないアトリビュートへ既定値を指定した場合。
-        NotImplementedError: 既定値をfastで構築できない型の場合。
+        TypeError: マルチアトリビュートそのものへ既定値を指定した場合、文字列型へ文字列でない値を渡した場合、
+            または数値・単位付きの型へ数値でない既定値を渡した場合。
+        ValueError: 子の名前・既定値・範囲の数が、子の数と違う場合、またはlongNameとshortNameのどちらも無い場合。
+        RuntimeError: 書き込めないアトリビュートへ既定値を指定した場合、ノードがロックされているかリファレンスの場合、
+            または同じ名前のアトリビュートがある場合。
+        NotImplementedError: fastで扱えないフラグや型の場合、または既定値をfastで構築できない型の場合。
     """
     flags = dict(flags)
     children = []

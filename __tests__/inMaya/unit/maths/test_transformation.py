@@ -130,6 +130,21 @@ class ValueTest(unittest.TestCase):
         with self.assertRaises(TypeError):
             Transformation().isEquivalent(Matrix())
 
+    def test_inverse_scale_rejects_zero(self):
+        """inverseScaleへ0(-0.0を含む)の成分を代入するとValueErrorになり、前の値とmatrixは変わらない。"""
+        value = Transformation(inverseScale=(2.0, 2.0, 2.0))
+        expected = list(value.matrix)
+        for bad in ((0.0, 1.0, 1.0), (1, 0, 1), (1.0, 1.0, -0.0)):
+            with self.subTest(inverseScale=bad):
+                with self.assertRaises(ValueError):
+                    value.inverseScale = bad
+                self.assertEqual(tuple(value.inverseScale), (2.0, 2.0, 2.0))
+                self.assertEqual(list(value.matrix), expected)
+        with self.assertRaises(ValueError):
+            Transformation(inverseScale=(0, 1, 1))
+        value.inverseScale = (-1.0, 1e-9, 3.0)
+        self.assertEqual(tuple(value.inverseScale), (-1.0, 1e-9, 3.0))
+
 
 class MayaParityTest(NamespaceCase):
     """合成したマトリクスが、Maya のノードのローカルのマトリクスと一致する。"""

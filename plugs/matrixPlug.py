@@ -86,6 +86,6 @@ class MatrixPlug(Plug):
         if check:
             self._require_writable()
         if fast:
-            set_plug(self._mplug, matrix, _writable_checked=True)
+            set_plug(self._mplug, matrix, _skip_writable_check=True)
         else:
             set_attr(self._full_name(), *tuple(matrix), type="matrix", fast=False)

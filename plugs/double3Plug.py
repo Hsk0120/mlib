@@ -56,8 +56,10 @@ class Double3Plug(CompoundPlug):
                 uiUnits=Trueの場合と、rotateでunitを指定した場合は、数値のtupleを返す。
 
         Raises:
-            TypeError: uiUnitsがboolでない場合、またはunit・timeUnitが文字列でもNoneでもない場合。
-            ValueError: unit・timeUnitが対応していない単位名の場合、またはuiUnits=Trueと同時に指定した場合。
+            TypeError: uiUnitsがboolでない場合、unit・timeUnitが文字列でもNoneでもない場合、
+                またはtimeが数値(boolを除く)でもom2.MTimeでもない場合。
+            ValueError: unit・timeUnitが対応していない単位名の場合、uiUnits=Trueと同時に指定した場合、
+                またはtimeが有限でない場合。
             RuntimeError: ノードまたはアトリビュートが無効な場合。
             NotImplementedError: 指定時刻の取得に対応しない型(cmdsで読むgeneric・messageなど)の場合。
 
@@ -87,8 +89,9 @@ class Double3Plug(CompoundPlug):
     def set(self, value, *, unit=None, timeUnit=None, uiUnits=False, fast=False, check=False, safe=False):
         """このアトリビュートの3成分だけを書き込む。
 
-        マトリクスを通して姿勢を変えることはしない。3成分の値と、書き込めるかどうかを確かめてから
-        CompoundPlug.setへ渡す。safeで子ごとに再試行したときは、成功した子の変更は残る。
+        マトリクスを通して姿勢を変えることはしない。3成分の値を確かめてから書き込む。書き込めるかどうかは、
+        check=Trueなら書き込む前に確かめ、それ以外は通常の書き込みをMayaが拒否したときに確かめる。
+        safeで子ごとに再試行したときは、成功した子の変更は残る。
         通常はUndoが有効なら記録し、fastでは記録しない。
 
         Args:
@@ -111,7 +114,8 @@ class Double3Plug(CompoundPlug):
 
         Raises:
             TypeError: safe・fast・checkがboolでない場合、またはマルチアトリビュート全体に設定しようとした場合。
-                safe=Trueでも例外にする。safe=Falseなら、値の型が不正な場合にも送出する。
+                safe=Trueでも例外にする。safe=Falseなら、値の型が不正な場合、uiUnitsがboolでない場合、
+                unit・timeUnitが文字列でもNoneでもない場合にも送出する。
             ValueError: unit・timeUnitが対応していない場合、またはuiUnits=Trueと同時に指定した場合
                 (safe=Trueでは1を返す)。safe=Falseなら、成分の数が違う場合や有限でない値の場合にも送出する。
             RuntimeError: safe=Falseで、アトリビュートが無効な場合、ロックや入力の接続がある場合、
@@ -137,8 +141,9 @@ class Double3Plug(CompoundPlug):
         return value_type
 
     def _set_value(self, value, *, uiUnits=False, fast=False, check=False):
-        """3成分の値と、書き込めるかどうかを確かめてから書き込む。
+        """3成分の値を確かめてから書き込む。
 
+        書き込めるかどうかは、check=Trueなら書き込む前に、それ以外は通常の書き込みをMayaが拒否したときに確かめる。
         全体の流れは :meth:`Plug.set` が受け持つ。
 
         Args:
@@ -176,7 +181,7 @@ class Double3Plug(CompoundPlug):
             # 上で確かめ済みで、それ以外はMayaの拒否に任せる。set_plugでは型・範囲だけを検査する。
             if len(values) != self._mplug.numChildren():
                 raise ValueError("コンパウンドアトリビュートの値の数が子の数と合っていません")
-            set_plug(self._mplug, values, _writable_checked=True)
+            set_plug(self._mplug, values, _skip_writable_check=True)
         elif fast:
             super()._set_value(values, fast=fast, check=check)
         else:
@@ -221,7 +226,7 @@ class Double3Plug(CompoundPlug):
             tuple: 内部単位の数値3成分。
 
         Raises:
-            TypeError: OpenMayaの数学値をUI数値として指定した場合。
+            TypeError: OpenMayaの数学値をUI数値として指定した場合、または数値でない成分を含む場合。
         """
         if isinstance(value, (om2.MEulerRotation, om2.MQuaternion, om2.MVector)):
             raise TypeError("uiUnits=Trueには、数学の値型ではなく数値の成分を指定してください")

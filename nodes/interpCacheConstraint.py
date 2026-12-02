@@ -23,13 +23,14 @@ class _InterpCacheConstraint(Constraint):
         Args:
             startTime (float): 開始時刻。timeUnitの単位。
             endTime (float): 終了時刻。開始以上。
-            timeUnit (str): frame(現在のUI時間単位、既定)またはsec。
+            timeUnit (Literal["frame", "frames", "sec", "second", "seconds"]): 時刻の単位。``"frame"`` は現在のUI時間単位のフレーム、
+                ``"sec"`` は秒。既定は ``"frame"``。
 
         Returns:
             None: 値を返さない。
 
         Raises:
-            TypeError: 時刻が数値以外の場合。
+            TypeError: 時刻が数値以外の場合、またはtimeUnitが文字列・None以外の場合。
             ValueError: 時刻が有限でない、範囲が逆、またはtimeUnitが未対応の場合。
             RuntimeError: ノードが無効、キャッシュが不要な単一ターゲット、またはMayaが更新を拒否した場合。
         """

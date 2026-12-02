@@ -178,7 +178,7 @@ class _ObjectType(type):
 
         Args:
             *args: Objectでは、対象を1つ指定する。派生クラスでは、インスタンスを作るときに渡す位置引数。
-            **kwargs: 入力を見分けるとき、または派生クラスのインスタンスを作るときに渡すキーワード引数。
+            **kwargs: 派生クラスのインスタンスを作るときに渡すキーワード引数。Objectでは受け付けない(TypeError)。
 
         Returns:
             Object: 見分けた対象のオブジェクト、または作った派生クラスのインスタンス。
@@ -207,10 +207,11 @@ class Object(metaclass=_ObjectType):
         対象が無効なときの扱いも、それぞれの型の ``str()`` と同じ。
 
         Returns:
-            str: Mayaのコマンドへ渡せる対象の名前。
+            str: Mayaのコマンドへ渡せる対象の名前。NodeとPlugは、削除されていれば空文字列。
 
         Raises:
-            RuntimeError: 対象が無効で、それぞれの型の文字列への変換が止める場合。
+            IndexError: Componentの番号が、今の要素数の範囲の外にある場合。
+            RuntimeError: Componentのシェイプが無効な場合。
         """
         return str(self)
 
@@ -302,7 +303,7 @@ class Object(metaclass=_ObjectType):
             str: maya.cmdsへ渡せる名前。
 
         Raises:
-            TypeError: 対応しない型の場合。
+            TypeError: 対応しない型の場合、またはMObjectが依存ノード以外を指す場合。
             ValueError: 空文字列、または無効な対象の場合。
         """
         # 循環参照の回避: nodesはcoreを参照するため、使う時点で読み込む。

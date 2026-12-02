@@ -230,6 +230,40 @@ class InsertInputTest(_Case):
                     plug.insertInput(*args)
                 self.assertEqual(cmds.listConnections(b + ".ty", source=True, destination=False, plugs=True), [cmds.ls(a)[0] + ".translateX"])
 
+    def test_insert_locked_unlock(self):
+        """接続先がロックされていれば既定はRuntimeErrorで何も変えず、unlock=Trueなら挟んでロックを戻し、Undo 1回で戻る。"""
+        a, b = self.make("transform", "a#"), self.make("transform", "b#")
+        mdl = self.make("multDoubleLinear", "mdl#")
+        cmds.connectAttr(a + ".tx", b + ".ty")
+        cmds.setAttr(b + ".ty", lock=True)
+        cmds.setAttr(mdl + ".input1", lock=True)
+        plug = mlib.getPlug(b + ".ty")
+
+        def before():
+            self.assertEqual(cmds.listConnections(b + ".ty", source=True, destination=False, plugs=True), [cmds.ls(a)[0] + ".translateX"])
+            self.assertFalse(cmds.listConnections(mdl + ".input1", source=True, destination=False))
+            self.assertTrue(cmds.getAttr(b + ".ty", lock=True))
+            self.assertTrue(cmds.getAttr(mdl + ".input1", lock=True))
+
+        with self.assertRaises(RuntimeError):
+            plug.insertInput(mdl, "input1", "output")
+        before()
+        with self.assertRaises(TypeError):
+            plug.insertInput(mdl, "input1", "output", unlock=1)
+        with self.assertRaises(TypeError):
+            plug.insertInput(mdl, "input1", "output", True)
+        before()
+        self.flushUndo()
+        self.assertIsNone(plug.insertInput(mdl, "input1", "output", unlock=True))
+
+        def after():
+            self.assertEqual(cmds.listConnections(b + ".ty", source=True, destination=False, plugs=True), [cmds.ls(mdl)[0] + ".output"])
+            self.assertEqual(cmds.listConnections(mdl + ".input1", source=True, destination=False, plugs=True), [cmds.ls(a)[0] + ".translateX"])
+            self.assertTrue(cmds.getAttr(b + ".ty", lock=True))
+            self.assertTrue(cmds.getAttr(mdl + ".input1", lock=True))
+
+        self.assertUndoesInOneStep(before, after)
+
 
 class LayeredPlugTest(_Case):
     """Plug.getLayeredPlug。"""

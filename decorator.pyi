@@ -119,14 +119,14 @@ def _edit_context(name: str, fast: bool, *, transaction: bool = ..., single: boo
 
     Args:
         name (str): 通常の経路のUndoチャンク名(``mlib<Class><Method>``)。
-        fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
+        fast (bool): TrueならUndoなしのOpenMaya更新(チャンクを開かない)。省略できない。
         single (bool): Trueなら、通常の経路でもチャンクを開かない。Mayaのコマンドを1回だけ呼ぶメソッドで使う
-            (1回のコマンドは、チャンクが無くても1回のUndoで戻る。複数のコマンドになる場所は、その場所で開く)。
+            (1回のコマンドは、チャンクが無くても1回のUndoで戻る。複数のコマンドになる場所は、その場所で開く)。既定はFalse。
         transaction (bool): Trueなら、通常の経路で ``undoTransaction`` を使う
             (Undoが無効なときに止める必要がある、作成の処理で使う)。Falseなら ``undoChunk`` を使う。既定はFalse。
 
     Returns:
-        contextlib.AbstractContextManager: fastならnullcontext、通常ならundoChunkかundoTransaction。
+        contextlib.AbstractContextManager: fastかsingleがTrueならnullcontext、それ以外ならundoChunkかundoTransaction。
 
     Raises:
         TypeError: fastがboolでない場合。
@@ -305,8 +305,8 @@ def preservedSkinShape(joints: Iterable[Joint | str]) -> GeneratorContextManager
 
     ジョイントにつながっているskinClusterを、ブロックの中だけmoveJointsModeにする。
     終わるときは、recacheBindMatricesで今の姿勢をバインドマトリクスへ書き込み、
-    取得できた元のモードへ戻す。Mayaの照会(``skinCluster -query -moveJointsMode``)は値を返さないため、
-    元のモードは :meth:`SkinCluster.setMoveJointsMode <mlib.nodes.skinCluster.SkinCluster.setMoveJointsMode>`
+    取得できた元のモードへ戻す。元のモードは、Mayaの照会(``skinCluster -query -moveJointsMode``)が値を返せばそれを使う。
+    値を返さない環境(mayapyなど)では、:meth:`SkinCluster.setMoveJointsMode <mlib.nodes.skinCluster.SkinCluster.setMoveJointsMode>`
     とこのコンテキストが覚えた状態から決める(cmdsで直接切り替えた状態は分からず、Falseとみなす)。
 
     - 階層の自由な変更や、インフルエンスの削除をしたときの結果は保証しない。

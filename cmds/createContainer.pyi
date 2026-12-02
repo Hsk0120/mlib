@@ -48,7 +48,7 @@ def createContainer(members: Node | str | Iterable[Node | str] | None = ..., *, 
 
     Examples:
         >>> import mlib
-        >>> owner = mlib.createContainer([node], name="arm_graph")
-        >>> rig = mlib.createContainer([group], name="arm_rig", dag=True)
+        >>> owner = mlib.createContainer(["multiplyDivide1"], name="arm_graph")
+        >>> rig = mlib.createContainer(["group1"], name="arm_rig", dag=True)
     """
     ...

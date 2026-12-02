@@ -11,7 +11,7 @@ class Scale(Vector):
     Examples:
         >>> import mlib
         >>> scale = mlib.getNode("pCube1").getScale()
-        >>> mlib.getNode("pCube2").setScale(scale * 2.0)
+        >>> mlib.getNode("pSphere1").setScale(scale * 2.0)
         >>> mlib.Scale(1.0, 2.0, 1.0).length()
     """
 

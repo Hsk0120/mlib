@@ -999,7 +999,7 @@ class PointComponentsTest(_CaseShapeEditing):
     """頂点・CVの集まりの書込み。"""
 
     def test_set_positions_and_set_position(self):
-        """複数形のsetPositionはeach=Trueで要素ごとの位置、省くと全要素に同じ位置を書き、getPositionの結果をそのまま渡せる。"""
+        """複数形のsetPositionはperComponent=Trueで要素ごとの位置、省くと全要素に同じ位置を書き、getPositionの結果をそのまま渡せる。"""
         shape = self.cube()
         name = shape.getName(full=True)
         vertices = shape.getVertices([5, 1, 3])
@@ -1016,7 +1016,7 @@ class PointComponentsTest(_CaseShapeEditing):
         vertices.setPosition(vertices.getPosition(), perComponent=True)  # getPositionの結果をそのまま渡せる
 
     def test_set_position_axis_accepts_a_scalar_or_values(self):
-        """axisを指定した複数形のsetPositionは、数値1つを全要素へ、each=Trueの並びを要素ごとに書く。"""
+        """axisを指定した複数形のsetPositionは、数値1つを全要素へ、perComponent=Trueの並びを要素ごとに書く。"""
         shape = self.curve()
         name = shape.getName(full=True)
         cvs = shape.getCVs([0, 2])
@@ -1124,7 +1124,7 @@ class PointComponentsTest(_CaseShapeEditing):
                 (TypeError, lambda: vertices.setPosition("ab", axis="x", perComponent=True)),
                 (TypeError, lambda: vertices.setPosition([1, None], axis="y", perComponent=True)),
                 (ValueError, lambda: vertices.setPosition([1, float("nan")], axis="y", perComponent=True)),
-                # each と値の形の食い違いは TypeError(1点・数値1つを each=True、並びを each=False)。
+                # perComponent と値の形の食い違いは TypeError(1点・数値1つを perComponent=True、並びを perComponent=False)。
                 (TypeError, lambda: vertices.setPosition((1, 2, 3), perComponent=True)),
                 (TypeError, lambda: vertices.setPosition([(1, 2, 3), (4, 5, 6), (7, 8, 9)])),
                 (TypeError, lambda: vertices.setPosition([(1, 2, 3), (4, 5, 6), (7, 8, 9)], relative=True)),

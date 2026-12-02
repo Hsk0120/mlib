@@ -78,8 +78,8 @@ def duplicate(node: object, *, fullPath: bool = ..., f: bool = ..., inputConnect
         >>> import mlib
         >>> node = mlib.createNode("transform", name="example")
         >>> copied = mlib.duplicate(node, name="exampleCopy")
-        >>> # 複製したjointチェーンの全ノードへ接尾辞を付ける(L_hip_FK|L_knee_FK|...)。
-        >>> fk = mlib.duplicate("L_hip", suffix="_FK")
+        >>> # 複製したjointチェーンの全ノードへ接尾辞を付ける(joint1_FK|joint2_FK|joint3_FK)。
+        >>> fk = mlib.duplicate("joint1", suffix="_FK")
     """
     ...
 

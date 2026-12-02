@@ -19,7 +19,7 @@ class ScriptJob:
     mlibが独自のUndoチャンクを足すことはない。
 
     Examples:
-        >>> import mlib
+        >>> import mlib  # doctest: +SKIP
         >>> job = mlib.ScriptJob(event="SelectionChanged", callback=lambda: print("changed"), killWithScene=True)
         >>> job.exists()
         >>> job.stop()

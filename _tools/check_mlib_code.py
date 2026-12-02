@@ -1,4 +1,4 @@
-"""コードの書き方を調べ、直せるものを直す(L120〜L126)。
+"""コードの書き方を調べ、直せるものを直す(L120〜L127)。
 
 ``check_mlib_layout.py`` が読み込んで使う部品で、単独では実行しない
 (``check_mlib_layout.py --check`` が検査し、``--format`` が直してから検査する)。
@@ -11,6 +11,7 @@
 - L124 数値・bool の入力の検査は補助関数(``util._require_number``・``util._finite``・``decorator._require_bool``)で書く(検査だけ)
 - L125 使われていない非公開の関数・クラス・定数(mlib・テスト・ツールのどこにも名前が無い。検査だけ)
 - L126 本体の ``TODO``・``FIXME``・``XXX``・``HACK`` のコメント(検査だけ)
+- L127 例外の文言が案内する ``名前=`` が、その関数の引数にも(非公開の補助なら)公開の呼び出し元の引数にも無い(検査だけ)
 
 L121・L122 は、呼ぶ先を名前で決めるので、``self.x(...)``・``cls.x(...)``・``super().x(...)``・モジュール直下の関数の
 ``x(...)``・mlib のモジュールの ``module.x(...)`` だけを見る(OpenMaya の同じ名前のメソッドを書き換えないため)。
@@ -280,6 +281,166 @@ def comment_problems(src):
     ]
 
 
+# ---------------------------------------------------------------- L127 例外の文言の引数名
+
+
+#: 例外の文言の中の ``名前=`` の形。日本語の直後にも書くので、前の文字は ASCII の英数字と ``.`` だけを除く。
+MESSAGE_ARGUMENT = re.compile(r"(?<![A-Za-z0-9_.])([A-Za-z_][A-Za-z0-9_]*)=(?!=)")
+#: 文言の中の呼び出しの例(``getName(short=True)``)。中の ``名前=`` はその呼ぶ先の引数なので、調べる前に除く。
+MESSAGE_CALL = re.compile(r"[A-Za-z_][A-Za-z0-9_.]*\([^()]*\)")
+#: 公開の呼び出し元をたどる深さ(非公開の補助が何段か重なっていても、公開の入口まで届く数)。
+CALLER_DEPTH = 6
+#: 引数名の集まりで、``**kwargs`` を受けることを表す印(Mayaのフラグをそのまま受ける入口は、どの名前も案内できる)。
+ANY_KEYWORD = "**"
+
+
+def _is_public(name):
+    """公開の名前か。
+
+    ``__init__`` のような特殊メソッドは、利用者が呼ぶ入口として公開に数える。公開の名前は lowerCamelCase なので、
+    ``core`` の ``create_node`` のような snake_case の名前は内部の補助に数える。
+    """
+    if name.startswith("__") and name.endswith("__"):
+        return True
+    return "_" not in name
+
+
+def _call_name(call):
+    """呼び出しの名前(``f(...)``・``x.f(...)`` の ``f``)。決まらなければNone。"""
+    if isinstance(call.func, ast.Name):
+        return call.func.id
+    if isinstance(call.func, ast.Attribute):
+        return call.func.attr
+    return None
+
+
+def _own_nodes(function):
+    """関数の本体のノード(入れ子の def・class の中は除く)。"""
+    stack = list(function.body)
+    while stack:
+        node = stack.pop()
+        yield node
+        if isinstance(node, (*FUNCTIONS, ast.ClassDef, ast.Lambda)):
+            continue
+        stack.extend(ast.iter_child_nodes(node))
+
+
+def _signature_names(function):
+    """def の引数名。``**kwargs`` を受けるときは :data:`ANY_KEYWORD` も入れる。"""
+    arguments = function.args
+    names = {arg.arg for arg in arguments.posonlyargs + arguments.args + arguments.kwonlyargs}
+    if arguments.kwarg is not None:
+        names.add(ANY_KEYWORD)
+    return names
+
+
+def collect_callers(sources):
+    """mlib 全体で、関数の名前からその名前を呼ぶ def の一覧を作る(L127 で公開の呼び出し元をたどるのに使う)。
+
+    呼ぶ先は名前だけで決める(同じ名前のメソッドはどれも呼び出し元に数える)。
+
+    Args:
+        sources (Iterable[Source]): mlib のソース。
+
+    Returns:
+        dict[str, list[tuple[str, set[str]]]]: 呼ばれる名前 → (呼び出し元の名前, その引数名) の並び。
+    """
+    callers = {}
+    for src in sources:
+        for function in ast.walk(src.tree):
+            if not isinstance(function, FUNCTIONS):
+                continue
+            entry = (function.name, _signature_names(function))
+            called = {_call_name(node) for node in _own_nodes(function) if isinstance(node, ast.Call)}
+            for name in called - {None, function.name}:
+                callers.setdefault(name, []).append(entry)
+    return callers
+
+
+def _message_texts(function):
+    """関数の中の raise の引数に書いた文字列(f-string の地の文と、文字列を入れたローカル変数の中身)。"""
+    assigned = {}
+    for node in _own_nodes(function):
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            assigned.setdefault(node.targets[0].id, []).append(node.value)
+
+    def texts(value, depth=0):
+        if isinstance(value, ast.Constant) and isinstance(value.value, str):
+            yield value.value
+        elif isinstance(value, ast.JoinedStr):
+            for part in value.values:
+                if isinstance(part, ast.Constant) and isinstance(part.value, str):
+                    yield part.value
+                elif isinstance(part, ast.FormattedValue) and isinstance(part.value, ast.Name) and depth < 2:
+                    for other in assigned.get(part.value.id, []):
+                        yield from texts(other, depth + 1)
+        elif isinstance(value, ast.BinOp):
+            yield from texts(value.left, depth)
+            yield from texts(value.right, depth)
+
+    for node in _own_nodes(function):
+        if isinstance(node, ast.Raise) and isinstance(node.exc, ast.Call):
+            for arg in node.exc.args:
+                for text in texts(arg):
+                    yield node.lineno, text
+
+
+def _caller_names(name, callers):
+    """名前の関数を呼ぶ、公開の呼び出し元の引数名を集める(非公開の呼び出し元はさらに上へたどる)。"""
+    found = set()
+    seen = {name}
+    current = [name]
+    for _depth in range(CALLER_DEPTH):
+        following = []
+        for callee in current:
+            for caller, arguments in callers.get(callee, []):
+                if _is_public(caller):
+                    found |= arguments
+                elif caller not in seen:
+                    seen.add(caller)
+                    following.append(caller)
+        if not following:
+            break
+        current = following
+    return found
+
+
+def message_argument_problems(src, index):
+    """例外の文言が案内する ``名前=`` が、その関数の署名にも公開の呼び出し元の署名にも無いものを探す(検査だけ)。
+
+    - 公開の関数・メソッドは、自身の署名だけと比べる。
+    - 非公開の補助は、公開の呼び出し元の署名とも比べる。呼び出し元は名前で決め、非公開の呼び出し元はさらに上の
+      公開の呼び出し元までたどる(:func:`collect_callers`)。
+    - 同じ関数の同じ名前は1回だけ報告する。
+    - 関数か公開の呼び出し元が ``**kwargs`` を受けるときは、Mayaのフラグを案内していることがあるので報告しない。
+    - 文言の中の呼び出しの例(``getName(short=True)``)の引数は、ほかのメソッドの引数なので調べない。
+    """
+    found = []
+    callers = getattr(index, "callers", None)
+    if callers is None:
+        callers = collect_callers([src])
+    for function in ast.walk(src.tree):
+        if not isinstance(function, FUNCTIONS):
+            continue
+        own = _signature_names(function)
+        if ANY_KEYWORD in own:
+            continue
+        known = None
+        reported = set()
+        for lineno, text in _message_texts(function):
+            for name in MESSAGE_ARGUMENT.findall(MESSAGE_CALL.sub("", text)):
+                if name in own or name in reported:
+                    continue
+                if known is None:
+                    # 公開の関数の文言は、その関数の引数を案内する。非公開の補助だけ、呼び出し元の引数も見る。
+                    known = set() if _is_public(function.name) else _caller_names(function.name, callers)
+                if name in known or ANY_KEYWORD in known:
+                    continue
+                reported.add(name)
+                found.append((lineno, "L127", f"{function.name}: 例外の文言の {name}= は、この関数にも公開の呼び出し元にも無い引数名"))
+    return found
+
+
 # ---------------------------------------------------------------- 入口
 
 
@@ -300,6 +461,7 @@ def analyze(src, index=None):
     found += input_check_problems(src)
     found += unused_problems(src, index)
     found += comment_problems(src)
+    found += message_argument_problems(src, index)
     return found, edits.apply()
 
 

@@ -151,7 +151,7 @@ class EulerRotate(om2.MEulerRotation):
             TypeError: 引数の数や型が正しくない場合、同じ引数を2回指定した場合、
                 またはunitが文字列でもNoneでもない場合。
             ValueError: 対応していない回転順序・単位の場合、成分が数値でない場合、
-                またはMEulerRotationを渡して度を指定した場合。
+                valuesの成分の数が3でない場合、またはMEulerRotationを渡して度を指定した場合。
         """
         unit = "rad"
         if "unit" in kwargs:
@@ -553,8 +553,9 @@ class EulerRotate(om2.MEulerRotation):
             EulerRotate: 呼び出したクラスの新しい回転(ラジアン)。``asMatrix()`` の基準軸の行がdirectionの向きになる。
 
         Raises:
-            TypeError: directionが3つの数値でない場合。
-            ValueError: directionが0のベクトルか有限な値でない場合、または対応していない回転順序の場合。
+            TypeError: directionが数値の並びでない場合、または成分に数値でないもの(boolを含む)がある場合。
+            ValueError: directionの成分の数が3でない場合、0のベクトルか有限な値でない場合、
+                または対応していない回転順序の場合。
         """
         index = orderIndex(order)
         if isinstance(direction, (om2.MVector, om2.MPoint, om2.MFloatVector, om2.MFloatPoint)):

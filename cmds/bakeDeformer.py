@@ -45,7 +45,9 @@ def bakeDeformer(sourceMesh, sourceSkeleton, *, destinationMesh=None, destinatio
 
     Examples:
         >>> import mlib
-        >>> skin = mlib.bakeDeformer("body_geo", "root_JNT", destinationMesh="body_game_geo", maxInfluences=4)
+        >>> target = cmds.duplicate("pCylinder1", name="pCylinder1_bake")[0]
+        >>> mush = cmds.deltaMush("pCylinder1")
+        >>> skin = mlib.bakeDeformer("pCylinder1", "joint1", destinationMesh=target, maxInfluences=4)
     """
     # nodesはcmdsを参照するため、循環importを避けて関数内で読み込む。
     from ..nodes.node import Node

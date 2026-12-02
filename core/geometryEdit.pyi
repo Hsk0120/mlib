@@ -29,9 +29,9 @@ def geometry(shape: Mesh | NurbsCurve, indices: Iterable[int], edit: bool = ...,
     edit=Trueで調べる内容は次のとおり。
 
     - inMesh・createへの入力と、Shapeノードのロック。
-    - 指定した点のpnts・controlPointsとその子について、上の階層を含むロックと入力接続、
+    - check=Trueのときだけ、指定した点のpnts・controlPointsとその子について、上の階層を含むロックと入力接続、
       それぞれのアトリビュートへ書き込めるかどうか。
-    - 周期カーブでは、指定した独立CVに重なる末尾の重複CVも調べる。
+      周期カーブでは、指定した独立CVに重なる末尾の重複CVも調べる。
     - indicesが空のUV更新では、点のPlugごとの検査はしない。
 
     Args:
@@ -45,7 +45,8 @@ def geometry(shape: Mesh | NurbsCurve, indices: Iterable[int], edit: bool = ...,
             のnamedtuple。tupleとして展開できる。関数セットを取得するだけでは座標を書き換えない。
 
     Raises:
-        RuntimeError: 直接書き込むときにロック・入力接続・書き込み禁止がある場合、またはShapeを参照できない場合。
+        RuntimeError: edit=TrueでShapeノードがロックされている場合、edit=Trueかつcheck=Trueで
+            点にロック・入力接続・書き込み禁止がある場合、またはShapeを参照できない場合。
         NotImplementedError: edit=Trueで、inMesh・createへの入力がある場合。
     """
     ...
@@ -149,9 +150,12 @@ def set_positions(shape: Shape, indices: Sequence[int], values: Sequence[Sequenc
         None: 値を返さない。
 
     Raises:
+        ValueError: ワールド空間で、変換マトリクスが特異な(逆マトリクスを持たない)場合
+            (通常の経路ではNurbsCurveのときだけ)。
         RuntimeError: Mayaが書き込みを拒否した場合。すでに済んだ変更は元に戻さない。
-            check=Trueで、書き込めない点がある場合(何も書かない)。
-        NotImplementedError: fastで、対応していない形状の場合。
+            check=Trueで、書き込めない点がある場合(何も書かない)。通常の経路では、checkに関係なく
+            点のpnts・controlPointsがロックされている場合(何も書かない)。fastでは、Shapeノードがロックされている場合。
+        NotImplementedError: fastで、入力ヒストリ(inMesh・createへの入力)のある形状の場合。
     """
     ...
 
@@ -270,7 +274,7 @@ def _set_positions_fast(shape: Shape, indices: Sequence[int], values: Sequence[S
 
     Raises:
         ValueError: ワールド空間で、変換マトリクスが特異な(逆マトリクスを持たない)場合。
-        RuntimeError: ロック・入力接続・書き込み禁止がある場合。
+        RuntimeError: Shapeノードがロックされている場合、またはcheck=Trueで点にロック・入力接続・書き込み禁止がある場合。
         NotImplementedError: 入力ヒストリのある形状の場合。
     """
     ...

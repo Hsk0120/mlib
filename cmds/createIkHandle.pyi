@@ -65,10 +65,11 @@ def createIkHandle(startJoint: str | Node = ..., endJoint: str | Node = ..., *, 
 
     Examples:
         >>> import mlib
-        >>> handle = mlib.createIkHandle(shoulder, wrist, solver="ikRPsolver", name="arm_ikh")
+        >>> handle = mlib.createIkHandle("joint1", "joint3", solver="ikRPsolver", name="arm_ikh")
         >>> effector = handle.getEffector()
         >>> # cmds.ikHandle と同じ短縮名でも指定できる。
-        >>> handle = mlib.createIkHandle(sj=shoulder, ee=wrist, sol="ikSCsolver", n="arm_sc_ikh")
+        >>> chain = mlib.createJointChain([(5, 0, 0), (5, 2, 1), (5, 4, 0)])
+        >>> handle = mlib.createIkHandle(sj=chain[0], ee=chain[2], sol="ikSCsolver", n="arm_sc_ikh")
     """
     ...
 

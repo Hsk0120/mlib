@@ -230,9 +230,10 @@ class ArgumentSpecTest(_MultiSpecCase):
             with self.subTest(start=repr(start)):
                 with self.assertRaises(TypeError):
                     self.values.getNextAvailableElement(start)
-        for flag in ("checkLocked", "checkChildren", "vacant"):
+        for flag in ("checkLocked", "checkChildren", "unusedIndexOnly"):
             with self.subTest(flag=flag):
-                with self.assertRaises(TypeError):
+                # 文言は渡した引数の名前を案内する。
+                with self.assertRaisesRegex(TypeError, f"^{flag}は"):
                     self.values.getNextAvailableElement(**{flag: 1})
         with self.assertRaises(TypeError):
             self.values.getNextAvailableElement(0, True, True, True)

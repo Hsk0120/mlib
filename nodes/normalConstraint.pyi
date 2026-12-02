@@ -10,7 +10,7 @@ class NormalConstraint(Constraint):
 
     Examples:
         >>> import mlib
-        >>> constraint = mlib.getNode("button_grp").addConstraint("body_geo", type="normal", aimVector=(0, 1, 0))
+        >>> constraint = mlib.getNode("locator1").addConstraint("pSphere1", type="normal", aimVector=(0, 1, 0))
         >>> constraint.getTargets()
-        >>> constraint.setWeight(0.5, "body_geo")
+        >>> constraint.setWeight(0.5, "pSphere1")
     """

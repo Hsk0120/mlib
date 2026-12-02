@@ -10,7 +10,7 @@ class Cluster(GeometryFilter):
     """Mayaのclusterデフォーマを扱うクラス。
 
     Examples:
-        >>> cluster = mlib.createDeformer("cluster", "body_geo.vtx[0:20]", name="chest_cluster")
+        >>> cluster = mlib.createDeformer("cluster", "pCube1.vtx[0:3]", name="chest_cluster")
         >>> handle = cluster.getWeightedNode()
     """
     def getWeightedNode(self) -> Node | None:

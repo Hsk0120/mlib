@@ -27,7 +27,7 @@ class ValidationReport:
     ``errors`` があるときは、適用する側が何も変えずに例外にする。
 
     Examples:
-        >>> skin = mlib.getNode("skinCluster1")
+        >>> skin = mlib.getNode("skinCluster1")  # doctest: +SKIP
         >>> report = skin.importWeights("body_weights.json", method="position")
         >>> report.missing
         >>> report.warn("SkinCluster.importWeights")

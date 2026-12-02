@@ -440,7 +440,7 @@ def legalizeName(name: str) -> str:
         TypeError: nameがstrでない場合。
 
     Examples:
-        >>> legalizeName("rig:2nd joint")
+        >>> mlib.util.legalizeName("rig:2nd joint")
         'rig:_2nd_joint'
     """
     ...
@@ -482,7 +482,7 @@ def mirrorArguments(axis: Literal["x", "y", "z", "X", "Y", "Z", "YZ", "ZY", "XZ"
             2つ目は中心座標のtuple。
 
     Raises:
-        TypeError: axisが文字列でもintでもない場合。
+        TypeError: axisが文字列でもintでもない場合(boolを含む)。
         ValueError: axisが対応していない値の場合、または中心が有限な3成分でない場合。
     """
     ...
@@ -496,6 +496,9 @@ class _PointGrid:
 
     Args:
         points (Sequence[Sequence[float]]): 3成分の点の並び。空でないこと。
+
+    Raises:
+        ValueError: pointsが空の場合。
     """
     def __init__(self, points) -> None: ...
     def nearest(self, point: Sequence[float], *, max_distance: float | None = ...) -> tuple[int | None, float]:

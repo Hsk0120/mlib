@@ -34,6 +34,10 @@ class Vertex(PointComponent):
 
         Returns:
             Faces: 面。番号の小さい順に並び、重なりは無い。
+
+        Raises:
+            IndexError: 番号が今の範囲の外にある場合。
+            RuntimeError: Shapeが無効な場合。
         """
         ...
     def getEdges(self) -> Edges:
@@ -158,7 +162,7 @@ class Vertex(PointComponent):
             None: 値を返さない。
 
         Raises:
-            TypeError: fastがboolでない場合、colorSetが文字列でもNoneでもない場合、または色の型が合わない場合。
+            TypeError: fast・checkがboolでない場合、colorSetが文字列でもNoneでもない場合、または色の型が合わない場合。
             ValueError: 成分の数が3でも4でもないか有限でない場合、またはカラーセットが無い場合。
             IndexError: 番号が今の範囲の外にある場合。
             RuntimeError: Shapeが無効な場合、またはロックなどでMayaが書き込みを受け付けなかった場合。

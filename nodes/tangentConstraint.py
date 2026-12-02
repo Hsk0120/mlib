@@ -8,7 +8,7 @@ class TangentConstraint(Constraint):
 
     Examples:
         >>> import mlib
-        >>> constraint = mlib.getNode("ctrl").addConstraint("curve1", type="tangent", aimVector=(1, 0, 0))
+        >>> constraint = mlib.getNode("locator1").addConstraint("curve1", type="tangent", aimVector=(1, 0, 0))
         >>> constraint.getTargets()
         >>> constraint.getWeights()
     """

@@ -423,6 +423,37 @@ class SkinClusterRedistributeWeightsTest(unittest.TestCase):
                 self.assertEqual(weights[2], 0.0)
                 self.assertAlmostEqual(weights[0] + weights[1], 1.0, places=9)
 
+    def test_redistribute_weights_keeps_locked_zero_column(self):
+        """redistributeWeightsはロックしたウェイト0のインフルエンスを書き換えず、ほかの列だけを再分配する。"""
+        grandchild = cmds.createNode("joint", name="mlibSkinRedistributeGrandchild", parent=self.child)
+        cmds.setAttr(grandchild + ".translateY", 1.0)
+        self.skin.addInfluences(grandchild)
+        influences = [self.root, self.child, grandchild]
+        self.skin.setWeights(influences, [0.75, 0.25, 0.0], broadcast=True)
+        cmds.setAttr(grandchild + ".lockInfluenceWeights", True)
+
+        self.skin.redistributeWeights([0], curve="cubic")
+
+        weights = list(self.skin.getWeights(influences))
+        self.assertEqual(weights[2], 0.0)
+        self.assertGreater(weights[0], 0.75)
+        self.assertAlmostEqual(weights[0] + weights[1], 1.0, places=9)
+
+    def test_redistribute_weights_rejects_locked_source_or_target(self):
+        """redistributeWeightsは、値が変わるロックしたインフルエンスがあるとRuntimeErrorにし、どの頂点も書き換えない。"""
+        self.skin.setWeights([self.root, self.child], [0.75, 0.25], broadcast=True)
+        before = list(self.skin.getWeights([self.root, self.child]))
+        # 移す先(大きい側)と移す元(小さい側)のどちらのロックも拒否する。
+        for locked in (self.root, self.child):
+            with self.subTest(locked=locked):
+                cmds.setAttr(locked + ".lockInfluenceWeights", True)
+                try:
+                    with self.assertRaisesRegex(RuntimeError, "ロックしたインフルエンスのウェイトは移せません"):
+                        self.skin.redistributeWeights([0, 1, 2], curve="cubic")
+                finally:
+                    cmds.setAttr(locked + ".lockInfluenceWeights", False)
+                self.assertEqual(list(self.skin.getWeights([self.root, self.child])), before)
+
 
 class _Case(NamespaceCase):
     """形状を作る補助。"""

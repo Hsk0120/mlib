@@ -34,7 +34,8 @@ class LatticePoint(PointComponent):
 
     Examples:
         >>> import mlib
-        >>> point = mlib.LatticePoint(mlib.getNode("ffd1LatticeShape"), 0)
+        >>> ffd, lattice, base = cmds.lattice("pCube1", divisions=(2, 2, 2))
+        >>> point = mlib.LatticePoint(mlib.getNode(lattice).getShape(), 0)
         >>> point.getMultiIndex()
         >>> point.setPosition((0.0, 0.5, 0.0), worldSpace=False, relative=True)
     """
@@ -91,7 +92,8 @@ class LatticePoints(PointComponents):
 
     Examples:
         >>> import mlib
-        >>> points = mlib.LatticePoints(mlib.getNode("ffd1LatticeShape"), [0, (1, 1, 1)])
+        >>> ffd, lattice, base = cmds.lattice("pCube1", divisions=(2, 2, 2))
+        >>> points = mlib.LatticePoints(mlib.getNode(lattice).getShape(), [0, (1, 1, 1)])
         >>> positions = points.getPosition(worldSpace=True)
         >>> points.setPosition((0.0, 0.5, 0.0), worldSpace=True, relative=True)
     """

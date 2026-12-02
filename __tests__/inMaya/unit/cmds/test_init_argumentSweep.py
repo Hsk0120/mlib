@@ -230,12 +230,38 @@ def _expect_ls(case, call):
     kwargs = call.kwargs
     if any(name in kwargs for name in LS_OWN_FLAGS):
         return
+    flags = {LS_VALUE_FLAGS[name] for name, value in kwargs.items() if name in LS_VALUE_FLAGS and value is True}
+    if flags:
+        _expect_ls_values(case, call, flags.pop())
+        return
+    kwargs = {name: value for name, value in kwargs.items() if name not in LS_VALUE_FLAGS}
     try:
         expected = cmds.ls(*call.target.positional, **kwargs) or []
     except (RuntimeError, TypeError):
         return
     actual = [str(item) for item in call.result]
     case.assertEqual(sorted(cmds.ls(actual, long=True) or []), sorted(cmds.ls(expected, long=True) or []))
+
+
+def _expect_ls_values(case, call, flag):
+    """ノードでない値を返すフラグの結果を確かめる(nodeTypes は型名の一覧、ほかは(対象, 値)の組)。"""
+    plain = {name: value for name, value in call.kwargs.items() if name not in LS_VALUE_FLAGS}
+    if flag == "nodeTypes":
+        case.assertEqual(call.result, cmds.ls(*call.target.positional, nodeTypes=True, **plain))
+        return
+    case.assertIsInstance(call.result, list)
+    try:
+        expected = cmds.ls(*call.target.positional, **plain) or []
+    except (RuntimeError, TypeError):
+        return
+    items = [str(item) for item, _ in call.result]
+    case.assertEqual(sorted(set(cmds.ls(items, long=True) or [])), sorted(set(cmds.ls(expected, long=True) or [])))
+    for item, value in call.result:
+        name = str(item)
+        if flag == "uuid":
+            case.assertEqual(value, cmds.ls(name.split(".")[0], uuid=True)[0])
+        else:
+            case.assertEqual(value, cmds.ls(name, **{flag: True})[1])
 
 
 def _expect_get_node(case, call):
@@ -421,7 +447,18 @@ def _ik_curve(kwargs):
 #: createNode の、作る種類を選ぶフラグ(fast では使えない)。
 AS_FLAGS = ("asShader", "asTexture", "asUtility", "asLight", "asPostProcess", "asRendering")
 #: mlib 独自・cmds.ls と結果の形が違うフラグ(突き合わせない)。
-LS_OWN_FLAGS = ("selectedKeyframes", "nodeTypes", "nt", "showType", "st", "showNamespace", "sns", "uuid", "uid", "ufeObjects", "ufe", "query", "q", "edit", "e")
+LS_OWN_FLAGS = ("selectedKeyframes", "ufeObjects", "ufe", "query", "q", "edit", "e")
+#: ノードでない値を返すフラグ(長い名前と短縮名から、Maya へ渡す長い名前)。型名の一覧か(対象, 値)の組で突き合わせる。
+LS_VALUE_FLAGS = {
+    "nodeTypes": "nodeTypes",
+    "nt": "nodeTypes",
+    "uuid": "uuid",
+    "uid": "uuid",
+    "showType": "showType",
+    "st": "showType",
+    "showNamespace": "showNamespace",
+    "sns": "showNamespace",
+}
 
 
 def _frozen(result):

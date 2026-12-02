@@ -218,7 +218,7 @@ class PointComponent(Component):
         >>> vertex.setPosition(1.0, axis="y", relative=True)
     """
     def getPosition(self, worldSpace: bool = ..., *, ws: bool = ...) -> Vector:
-        """頂点またはカーブのCVの、今のXYZ座標をcmで取得する。
+        """この点(頂点・CV・ラティスの点など)の、今のXYZ座標をcmで取得する。
 
         Shapeと番号を確かめてから、OpenMayaへ問い合わせる。UIの距離単位には直さない。
 
@@ -244,10 +244,11 @@ class PointComponent(Component):
         - ``axis`` を指定すると、その成分だけを書き込む。ほかの成分は、指定した空間での今の値のまま変えない。
         - ``relative=True`` なら、指定した空間での今の位置にvalueを足す(``axis`` と一緒に使うと、その成分だけに足す)。
         - ふだんは ``cmds.xform`` で書き込み、1回のUndoで戻せるようにまとめる。
-        - ``fast=True`` なら ``MFnMesh.setPoint`` / ``MFnNurbsCurve.setCVPosition`` で1点だけを書き込み、Undoには記録しない。
+        - ``fast=True`` なら ``MFnMesh.setPoint`` / ``MFnNurbsCurve.setCVPosition`` で1点だけを書き込み、Undoには記録しない
+          (NURBS曲面のCVとラティスの点は ``MFnNurbsSurface.setCVPositions`` / ``MItGeometry.setAllPositions`` で全点を書き直す)。
         - CVのウェイト(w)は変えない。周期カーブの末尾で重なっているCVは、先頭側の同じCVと同じ位置になる。
 
-        たくさんの点を設定するときは、:meth:`PointComponents.setPosition` の ``each=True`` で1回にまとめる。
+        たくさんの点を設定するときは、:meth:`PointComponents.setPosition` の ``perComponent=True`` で1回にまとめる。
         1成分だけを読むときは ``getPosition().x`` のように書く。
 
         Args:
@@ -282,7 +283,7 @@ class PointComponents(Components):
     頂点/CVの番号を持ち、持っている順にXYZ座標をまとめて取得・編集する。
 
     - 座標は覚えておかず、getPositionで今の値を取得する。距離の単位はcm。
-    - setPositionは、既定では全要素を同じ座標にする。``each=True`` で要素ごとに別の座標、``relative=True`` で今の位置からの移動、
+    - setPositionは、既定では全要素を同じ座標にする。``perComponent=True`` で要素ごとに別の座標、``relative=True`` で今の位置からの移動、
       ``axis`` で1成分だけの書き込みになる。
     - 書き込みは、入力をすべて確かめてから行う。ふだんは ``cmds.xform`` を点ごとに呼び、
       1回のUndoで戻せるようにまとめる。Mayaが途中で書き込みを受け付けなかった場合は、先に書いた点を元に戻す。
@@ -339,7 +340,9 @@ class PointComponents(Components):
         値の数、有限な値か、番号が今の範囲の中にあるかを先にすべて確かめる。問題があればシーンを変えない。
 
         - ふだんは ``cmds.xform`` を点ごとに呼び(目安は1点あたり約0.2ms)、1回のUndoで戻せるようにまとめる。
-        - ``fast=True`` なら、``MFnMesh.setPoints`` / ``MFnNurbsCurve.setCVPositions`` で全点を1回で書き込み、Undoには記録しない。
+        - ``fast=True`` なら、``MFnMesh.setPoints`` / ``MFnNurbsCurve.setCVPositions`` で全点を1回で書き込み、Undoには記録しない
+          (MeshとNurbsCurveで1点だけのときは ``setPoint`` / ``setCVPosition``、NURBS曲面のCVとラティスの点は
+          ``MFnNurbsSurface.setCVPositions`` / ``MItGeometry.setAllPositions``)。
         - CVのウェイト(w)は変えない。
 
         Args:

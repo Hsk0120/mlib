@@ -122,7 +122,8 @@ class VertexFace(Component):
             TypeError: fast・check・locked・空間指定・法線の型が不正な場合、normalとlockedをどちらも指定しない場合、
                 normalとlocked=Falseを同時に指定した場合、またはnormalを渡さずにworldSpace(ws)・checkを指定した場合。
             ValueError: 法線の成分の数が3でない・成分が不正・長さ0の場合、またはワールド変換が特異な場合。
-            RuntimeError: メッシュがロックされているか、Mayaが編集を拒否した場合。
+            IndexError: 番号が今の範囲の外にある場合。
+            RuntimeError: Shapeが無効な場合、メッシュがロックされているかリファレンスの場合、またはMayaが編集を拒否した場合。
             NotImplementedError: fastで入力ヒストリのあるメッシュを編集する場合。
         """
         ...
@@ -143,7 +144,8 @@ class VertexFace(Component):
         Raises:
             TypeError: binormalがboolでない場合、空間指定・uvSetの型が不正な場合、またはworldSpaceとwsを同時に指定した場合。
             ValueError: 指定した名前のUVセットが無い場合。
-            RuntimeError: UVが未割当・縮退しているか、接線(従法線)を求められない場合。
+            IndexError: 番号が今の範囲の外にある場合。
+            RuntimeError: Shapeが無効な場合、UVが未割当・縮退しているか、接線(従法線)を求められない場合。
         """
         ...
     def getColor(self, *, colorSet: str | None = ...) -> tuple[float, float, float, float] | None:
@@ -177,9 +179,11 @@ class VertexFace(Component):
             None: 値を返さない。
 
         Raises:
-            TypeError: fastがbool以外の場合、または色・セットの型が不正な場合。
+            TypeError: fast・checkがbool以外の場合、または色・セットの型が不正な場合。
             ValueError: 色の成分が不正、またはセットが無い場合。
-            RuntimeError: メッシュがロックされているか、Mayaが編集を拒否した場合。
+            IndexError: 番号が今の範囲の外にある場合。
+            RuntimeError: Shapeが無効な場合、メッシュがロックされているかリファレンスの場合、check=Trueでカラーセットの値が書き込めない場合、
+                またはMayaが編集を拒否した場合。
             NotImplementedError: fastで入力ヒストリのあるメッシュを編集する場合。
         """
         ...
@@ -199,7 +203,8 @@ class VertexFace(Component):
         Raises:
             TypeError: fastがbool以外の場合、またはcolorSetの型が不正な場合。
             ValueError: 指定したカラーセットが無い場合。
-            RuntimeError: メッシュが編集不可か、通常経路で未対応のヒストリがある場合。
+            IndexError: 番号が今の範囲の外にある場合。
+            RuntimeError: メッシュが編集不可(ロック・リファレンス)か、通常経路で未対応のヒストリがある場合。
             NotImplementedError: fastで入力ヒストリのあるメッシュを編集する場合。
         """
         ...

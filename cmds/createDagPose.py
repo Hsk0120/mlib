@@ -39,7 +39,7 @@ def createDagPose(members, *, name=_UNSET, n=_UNSET, bindPose=_UNSET, bp=_UNSET,
 
     Examples:
         >>> import mlib
-        >>> pose = mlib.createDagPose(root, name="rest_pose")
+        >>> pose = mlib.createDagPose("joint1", name="rest_pose")
         >>> pose.restore()
     """
     name = _pick_alias(name, n, "name", "n", default=None)

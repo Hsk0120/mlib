@@ -211,8 +211,9 @@ def progressBar(iterable: Iterable, *, label: str = ..., total: int | None = ...
 
     - Escキーで中止できる。中止すると、次の要素を返す前に :class:`ProgressCancelled`
       (``KeyboardInterrupt`` の派生)を送出し、バーを閉じる。それまでに行った変更は戻さない。
-    - 次の場合は、これまでどおりテキスト1行に表示する: バッチ・mayapy・Mayaの外、``stream`` を指定したとき、
-      または別のprogressBar()がバーを使っている(入れ子のループの)とき。
+    - ``gui`` を省略(None)した場合、次のときはこれまでどおりテキスト1行に表示する: バッチ・mayapy・Mayaの外、
+      ``stream`` を指定したとき、または別のprogressBar()がバーを使っている(入れ子のループの)とき。
+      ``gui=True`` なら ``stream`` を指定してもバーを使い、バーが使えなければRuntimeErrorにする。
 
     引数の確認とlen()は、呼び出したときに行う。要素の取り出しと表示は、ループで回したときに行う。
 
@@ -251,9 +252,9 @@ def progressBar(iterable: Iterable, *, label: str = ..., total: int | None = ...
     Examples:
         >>> import io
         >>> buffer = io.StringIO()
-        >>> list(progressBar("ab", label="demo", width=4, stream=buffer))
+        >>> list(mlib.common.progressBar("ab", label="demo", width=4, stream=buffer))
         ['a', 'b']
-        >>> buffer.getvalue().split("\\r")[-1]
-        'demo |====| 100% 2/2\\n'
+        >>> buffer.getvalue().split("\r")[-1]
+        'demo |====| 100% 2/2\n'
     """
     ...

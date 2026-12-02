@@ -346,7 +346,7 @@ class Vector(om2.MVector):
 
         Returns:
             bool | types.NotImplementedType: MVector系と3個の数値のtuple/listは成分比較の結果。
-            その他のom2の型はFalse。それ以外の型はNotImplemented(相手の比較に委ね、
+            その他のom2の型とNoneはFalse。それ以外の型はNotImplemented(相手の比較に委ね、
             どちらも判断しなければFalseになる)。
         """
         ...
@@ -358,7 +358,7 @@ class Vector(om2.MVector):
 
         Returns:
             bool | types.NotImplementedType: MVector系と3個の数値のtuple/listは成分比較の結果。
-            その他のom2の型はTrue。それ以外の型はNotImplemented。
+            その他のom2の型とNoneはTrue。それ以外の型はNotImplemented。
         """
         ...
     def __add__(self, other: object) -> Vector | types.NotImplementedType:
@@ -536,6 +536,9 @@ class Vector(om2.MVector):
 
         Returns:
             Vector: 同型の新しい値。
+
+        Raises:
+            TypeError: ndigitsがint・None以外(boolを含む)の場合。
         """
         ...
     @classmethod

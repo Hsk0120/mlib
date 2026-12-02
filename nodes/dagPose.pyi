@@ -86,8 +86,8 @@ class DagPose(Node):
 
         Raises:
             TypeError: memberに対応しない型を指定した場合。
-            ValueError: memberのノードが無い場合、またはこのポーズのメンバーでない場合。
-            RuntimeError: 無効なノードの場合。
+            ValueError: memberがこのポーズのメンバーでない場合。
+            RuntimeError: 無効なノードの場合、またはmemberの名前のノードが見つからない場合。
         """
         ...
     def getMembers(self) -> Nodes:
@@ -120,7 +120,7 @@ class DagPose(Node):
         Raises:
             TypeError: worldSpaceがbool以外の場合、memberが使えない型の場合、またはworldSpaceとwsを同時に指定した場合。
             ValueError: このポーズのメンバーでない場合。
-            RuntimeError: 無効なdagPoseの場合。
+            RuntimeError: 無効なdagPoseの場合、またはmemberの名前のノードが見つからない場合。
         """
         ...
     def getNotAtPose(self) -> Nodes:
@@ -253,9 +253,10 @@ class DagPose(Node):
         Raises:
             TypeError: currentPose・deleteSourcesがbool以外の場合、またはsourcesが使えない型の場合。
             ValueError: 何も指定しなかった場合(このポーズ自身だけを指定した場合を含む)、dagPose以外を含む場合、
-                保存した情報が食い違う場合、または通常のポーズとバインドポーズが混ざっている場合。
-            RuntimeError: ロック・リファレンス・インスタンス・不正な保存情報がある場合、
-                またはMayaでの変更が失敗した場合。
+                保存した情報が食い違う場合、通常のポーズとバインドポーズが混ざっている場合、
+                またはどのポーズにもメンバーが無い場合。
+            RuntimeError: sourcesの名前のノードが見つからない場合、ロック・リファレンス・インスタンス・不正な保存情報がある場合、
+                deleteSources=Trueで元のポーズに上記以外の接続がある場合、またはMayaでの変更が失敗した場合。
         """
         ...
     def _member_sources(self) -> list[tuple[int, om2.MPlug]]:
@@ -273,6 +274,11 @@ class DagPose(Node):
 
         Returns:
             tuple: 対象名、対象を先頭とするポーズ辞書、対象自身を除いた統合元のlist。
+
+        Raises:
+            TypeError: sourcesが使えない型の場合。
+            ValueError: sourcesが空の場合、または削除済みのノードかdagPose以外を含む場合。
+            RuntimeError: このポーズが無効な場合、またはsourcesの名前のノードが見つからない場合。
         """
         ...
     def _merge_collect_rows(self, poses: dict, current_pose: bool, delete_sources: bool) -> tuple:
@@ -285,6 +291,11 @@ class DagPose(Node):
 
         Returns:
             tuple: 統合する保存行、対象の既存保存行、再接続するskinCluster辞書。
+
+        Raises:
+            ValueError: 通常のポーズとバインドポーズが混ざっている場合、current_poseがFalseで保存した情報が
+                食い違う場合、またはどのポーズにもメンバーが無い場合。
+            RuntimeError: 不正な保存情報がある場合、またはdelete_sourcesがTrueで統合元を削除できない場合。
         """
         ...
     def _merge_check_targets(self, skins: dict):
@@ -292,6 +303,10 @@ class DagPose(Node):
 
         Args:
             skins (dict): 再接続するskinCluster辞書。
+
+        Raises:
+            RuntimeError: 対象かskinClusterがロック・リファレンスのノードの場合、
+                または保存先かbindPoseのアトリビュートがロックされている場合。
         """
         ...
     def _merge_allocate_indices(self, rows: dict, target_rows: dict) -> dict:
@@ -337,6 +352,10 @@ class DagPose(Node):
 
         Returns:
             tuple: setAttrの引数に変換できる値の並び。
+
+        Raises:
+            ValueError: 有限でない数値を含む場合。
+            RuntimeError: matrix型の1つのsetAttrで表せないデータの場合。
         """
         ...
     def _merge_snapshot(self) -> dict:
@@ -345,6 +364,11 @@ class DagPose(Node):
         Returns:
             dict: メンバーの完全パスから保存行(index・parent・externalParent・
                 worldMatrix・xformMatrix・global)への対応。
+
+        Raises:
+            ValueError: 保存したマトリクスに有限でない数値がある場合。
+            RuntimeError: Transform以外・インスタンス・重複したメンバーがある場合、保存した親が無いか
+                対応しない場合、または保存した情報が駆動されている場合。
         """
         ...
     @staticmethod
@@ -360,7 +384,11 @@ class DagPose(Node):
         """
         ...
     def _merge_check_delete(self):
-        """統合元の削除で失われる外部接続とロックを事前に検査する。"""
+        """統合元の削除で失われる外部接続とロックを事前に検査する。
+
+        Raises:
+            RuntimeError: ロック・リファレンスのノードの場合、またはメンバー・親の情報・bindPose以外の接続がある場合。
+        """
         ...
     @staticmethod
     def _transform_names(members: object) -> list[str]:
@@ -375,6 +403,7 @@ class DagPose(Node):
         Raises:
             TypeError: 対応しない型の場合。
             ValueError: 空入力、または有効なTransform以外を含む場合。
+            RuntimeError: 名前のノードが見つからない場合。
         """
         ...
     def _pose_name(self):

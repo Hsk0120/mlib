@@ -698,12 +698,17 @@ def getFoo(self, worldSpace=_UNSET, *, ws=_UNSET):
   - `TypeError("xはTで指定してください")` と `Args:` の型を揃える(L113)。
   - Examples の `>>>` は、mlib にあるメソッドと署名にあるキーワードだけを使う(L114)。`:meth:` などの参照先は mlib にあること(L115)。
   - 公開クラスの docstring には `Examples:` と `>>>` の使用例を書く(例外クラスは除く。L119)。
+  - 使用例は Maya のテスト `__tests__/inMaya/integration/test_workflow_docExamples.py` が実行する。例ごとに作り直すシーンのノード
+    (`pCube1`・`pSphere1`・`pCylinder1`(`joint1`〜`joint3` に `skinCluster1`)・`curve1`・`nurbsCircle1`・`nurbsPlane1`・`locator1`・`group1`・
+    `multiplyDivide1`・`plusMinusAverage1`)を前提に書く。シーンに無いもの(ファイル・GUI など)が要る例は、最初の `>>>` の行の末尾に `# doctest: +SKIP` を書く。
+  - docstring は実装に合わせる(2026-12-02 に全 def を見直した)。実装の方が誤りらしいときも、直すまでは docstring を今の動きに合わせて書く。
 - コードの書き方(2026-12-02。`_tools/check_mlib_code.py`):
   - `__repr__` のクラス名は `type(self).__name__` で書く(L120。直書きを直す)。
   - mlib の関数・メソッドへ True・False を位置で渡さない(`_edit_context("x", fast=False)`。L121)。`worldSpace`(`ws`)・`state` は位置でよい。
   - 呼び出しのキーワード引数は、呼ぶ先の署名の順に並べる(L122)。`isinstance` の型は組み込みの型を決まった順に先へ並べる(`(int, float)`・`(list, tuple)`。L123)。
   - 数値・bool の入力の検査は補助関数で書く(L124): `util._require_number`(実数。bool は除く)・`util._finite`(有限な実数を float に)・`decorator._require_bool`。
   - 使われていない非公開の関数・クラス・定数を残さない(L125)。本体に `TODO`・`FIXME` のコメントを残さない(L126)。
+  - 例外の文言で案内する `名前=` は、その関数の引数か、非公開の補助なら公開の呼び出し元の引数にする(L127。検査だけ。`**kwargs` を受ける入口と、文言の中の `getName(short=True)` のような呼び出しの例は対象外)。
 - `fast`/`safe`/`get` 等で返却・副作用が変わる場合は条件ごとに書く。fast を持たない書き込みは「fast引数は持たない」と理由を書く。
 - 固定文:
   - `fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。`

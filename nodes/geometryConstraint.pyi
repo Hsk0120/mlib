@@ -10,6 +10,6 @@ class GeometryConstraint(Constraint):
 
     Examples:
         >>> import mlib
-        >>> constraint = mlib.getNode("locator1").addConstraint(mlib.getNode("pPlane1"), type="geometry")
+        >>> constraint = mlib.getNode("locator1").addConstraint(mlib.getNode("nurbsPlane1"), type="geometry")
         >>> constraint.getTargets()
     """

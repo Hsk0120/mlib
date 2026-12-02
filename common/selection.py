@@ -175,7 +175,7 @@ class Selection:
                 fullNameが同じ対象は、最初の1つだけを持つ。
 
         Raises:
-            TypeError: 対応していない型の場合、またはMesh/NurbsCurve以外のコンポーネントの場合。
+            TypeError: 対応していない型の場合、またはmlibが扱えない種類のコンポーネントの場合。
             RuntimeError: 名前からノードなどを見つけられない場合。
 
         Note:
@@ -285,7 +285,7 @@ class Selection:
         Returns:
             Plugs: 選んでいるアトリビュート。区分の順(オブジェクト→シェイプ→入力→出力)に並び、
                 完全名が同じものは最初の1つだけを残す。表示しているノードに無いアトリビュートは除く。
-                バッチやmayapyの場合、Channel Boxが無いGUIの場合、何も選んでいない場合は空リスト。
+                バッチやmayapyの場合、Channel Boxが無いGUIの場合、何も選んでいない場合は空の集まり。
         """
         if Environment.isBatch():
             return Plugs._from_plugs([])

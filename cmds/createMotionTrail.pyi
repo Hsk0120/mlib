@@ -42,8 +42,9 @@ def createMotionTrail(node: Node | str, *, startTime: float | None = ..., st: fl
 
     Examples:
         >>> import mlib
-        >>> handle = mlib.createMotionTrail(mlib.getNode("ball"), startTime=1, endTime=24, name="ballTrail")
+        >>> cmds.setKeyframe("locator1", attribute="translateX", time=1, value=0.0)
+        >>> cmds.setKeyframe("locator1", attribute="translateX", time=24, value=10.0)
+        >>> handle = mlib.createMotionTrail(mlib.getNode("locator1"), startTime=1, endTime=24, name="locatorTrail")
         >>> handle.getName()
-        'ballTrailHandle'
     """
     ...

@@ -1643,7 +1643,7 @@ Transform でなく、その Shape の色を扱う。
 - 受け方: キーワード専用
 - 既定値: ``False``
 - 型: ``bool``
-- 使う所(4): :meth:`Plug.connect <mlib.plugs.plug.Plug.connect>`、:meth:`Plug.delete <mlib.plugs.plug.Plug.delete>`、:meth:`Plug.disconnect <mlib.plugs.plug.Plug.disconnect>`、:meth:`Plug.setIfChanged <mlib.plugs.plug.Plug.setIfChanged>`
+- 使う所(5): :meth:`Plug.connect <mlib.plugs.plug.Plug.connect>`、:meth:`Plug.delete <mlib.plugs.plug.Plug.delete>`、:meth:`Plug.disconnect <mlib.plugs.plug.Plug.disconnect>`、:meth:`Plug.insertInput <mlib.plugs.plug.Plug.insertInput>`、:meth:`Plug.setIfChanged <mlib.plugs.plug.Plug.setIfChanged>`
 
 .. _argument-unused:
 

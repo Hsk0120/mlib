@@ -85,8 +85,8 @@ def resolve_parent(parent: Node | str | None) -> Node | None:
         Node | None: 親のオブジェクト。
 
     Raises:
-        TypeError: 親がTransformでない場合。
-        RuntimeError: 親が無効な場合。
+        TypeError: 親が対応していない型の場合、またはTransformでない場合。
+        RuntimeError: 親の名前に一致するノードが無い(または複数ある)場合、または親が無効な場合。
     """
     ...
 

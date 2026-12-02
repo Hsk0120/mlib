@@ -10,9 +10,15 @@ class _ListMethods:
     - 同じ要素は1つしか持たない。すでにある要素を追加しても、何も変わらない。
 
     派生クラスは :meth:`_resolve_item` を実装する。
+    ``in``・:meth:`remove`・:meth:`index`・:meth:`count` は、要素へ解決できない値(無いノードやアトリビュートの名前、
+    型の合わない値)を、持っていない値として扱う(listと同じく ``in`` はFalse、``remove``・``index`` はValueError、``count`` は0)。
     """
 
     _items: list
+
+    #: 要素へ解決できない値として扱う例外。:meth:`_resolve_item` が「無い・解決できない・型が合わない」ときに送出する型だけを並べ、
+    #: それ以外の例外は捕まえない。派生クラスは、解決で送出する型に合わせて足す。
+    _UNRESOLVED_ERRORS = (TypeError, ValueError, RuntimeError)
 
     def __contains__(self, value):
         """要素として持っているかを返す。
@@ -21,13 +27,9 @@ class _ListMethods:
             value (object): 調べる値。そのクラスの要素か、要素として解決できる名前など。
 
         Returns:
-            bool: 持っていればTrue。解決できない値・型の合わない値はFalse。
+            bool: 持っていればTrue。要素へ解決できない値(無いノードやアトリビュートの名前、型の合わない値)はFalse。
         """
-        try:
-            item = self._resolve_item(value)
-        except (TypeError, ValueError, RuntimeError):
-            return False
-        return item in self._items
+        return self._find_item(value) is not None
 
     def __setitem__(self, index, value):
         """番号の位置の要素を置き換える。
@@ -39,7 +41,9 @@ class _ListMethods:
         Raises:
             IndexError: 番号が範囲の外の場合。
             TypeError: 要素の型が合わない場合。
-            ValueError: 置き換えた結果、同じ要素が2つになる場合。
+            ValueError: 置き換えた結果、同じ要素が2つになる場合、要素として解決できない値(空の名前など)の場合、
+                またはsliceの拡張スライスで要素の数が合わない場合。
+            AttributeError: Plugsで、名前に当たるアトリビュートが見つからない場合(``MissingAttributeError``)。
             RuntimeError: 解決できない値か、無効な要素の場合。
         """
         items = list(self._items)
@@ -85,6 +89,8 @@ class _ListMethods:
 
         Raises:
             TypeError: 要素の型が合わない場合。
+            ValueError: 空の名前や、アトリビュートが削除されたPlugなど、要素として解決できない値の場合。
+            AttributeError: Plugsで、名前に当たるアトリビュートが見つからない場合(``MissingAttributeError``)。
             RuntimeError: 解決できない値か、無効な要素の場合。
         """
         item = self._resolve_new_items([value])[0]
@@ -104,6 +110,8 @@ class _ListMethods:
 
         Raises:
             TypeError: 要素の型が合わない場合。
+            ValueError: 空の名前や、アトリビュートが削除されたPlugなど、要素として解決できない値の場合。
+            AttributeError: Plugsで、名前に当たるアトリビュートが見つからない場合(``MissingAttributeError``)。
             RuntimeError: 解決できない値か、無効な要素の場合。
         """
         items = self._resolve_new_items(list(getattr(values, "_items", values)))
@@ -123,6 +131,8 @@ class _ListMethods:
 
         Raises:
             TypeError: 要素の型が合わない場合。
+            ValueError: 空の名前や、アトリビュートが削除されたPlugなど、要素として解決できない値の場合。
+            AttributeError: Plugsで、名前に当たるアトリビュートが見つからない場合(``MissingAttributeError``)。
             RuntimeError: 解決できない値か、無効な要素の場合。
         """
         item = self._resolve_new_items([value])[0]
@@ -139,11 +149,12 @@ class _ListMethods:
             None: 値を返さない。
 
         Raises:
-            ValueError: その要素を持っていない場合。
+            ValueError: その要素を持っていない場合(要素へ解決できない値の場合を含む)。
         """
-        if value not in self:
+        item = self._find_item(value)
+        if item is None:
             raise ValueError(f"{type(self).__name__}に無い要素は取り除けません: {value}")
-        self._items.remove(self._resolve_item(value))
+        self._items.remove(item)
 
     def pop(self, index=-1):
         """番号の位置の要素を取り除いて返す。シーンのノードやアトリビュートは削除しない。
@@ -171,11 +182,15 @@ class _ListMethods:
             int: 要素の位置。
 
         Raises:
-            ValueError: その範囲に要素が無い場合。
+            ValueError: その範囲に要素が無い場合(要素へ解決できない値の場合を含む)。
         """
-        if value not in self:
-            raise ValueError(f"{type(self).__name__}に無い要素です: {value}")
-        return self._items.index(self._resolve_item(value), start, len(self._items) if stop is None else stop)
+        item = self._find_item(value)
+        if item is not None:
+            try:
+                return self._items.index(item, start, len(self._items) if stop is None else stop)
+            except ValueError:
+                pass  # 範囲の外にだけある場合も、下の文言のValueErrorにする。
+        raise ValueError(f"{type(self).__name__}に無い要素です: {value}")
 
     def count(self, value):
         """要素を持っている数を返す。同じ要素は1つしか持たないので、0か1になる。
@@ -184,9 +199,9 @@ class _ListMethods:
             value (object): 数える要素。
 
         Returns:
-            int: 持っていれば1、無ければ0。
+            int: 持っていれば1、無ければ0(要素へ解決できない値も0)。
         """
-        return 1 if value in self else 0
+        return 0 if self._find_item(value) is None else 1
 
     def clear(self):
         """要素をすべて取り除く。シーンのノードやアトリビュートは削除しない。
@@ -216,6 +231,21 @@ class _ListMethods:
             list[object]: このクラスの要素の並び。
         """
         return [self._resolve_item(value) for value in values]
+
+    def _find_item(self, value):
+        """値を要素へ解決し、持っていればその要素を返す。
+
+        Args:
+            value (object): 探す値。
+
+        Returns:
+            object | None: 持っている要素。要素へ解決できない値(:attr:`_UNRESOLVED_ERRORS` になる値)か、持っていなければNone。
+        """
+        try:
+            item = self._resolve_item(value)
+        except self._UNRESOLVED_ERRORS:
+            return None
+        return item if item in self._items else None
 
     def _resolve_item(self, value):
         """追加する値を、このクラスの要素へ解決して確かめる。

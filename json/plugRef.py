@@ -11,14 +11,15 @@ class PlugRef:
 
     持ち主のノードの :class:`NodeRef` と、アトリビュートのパスで記録する。
     アトリビュートのパスはロング名で書く。マルチアトリビュートの要素は ``weight[3]``、
-    コンパウンドアトリビュートの子は ``translate.translateX`` のように書く。エイリアスは使わない。
-    名前の対応づけは、ノードの部分にだけ当てる。
+    コンパウンドアトリビュートの子は ``translateX`` のように子の名前で書く(:meth:`capture` は
+    ``MPlug.partialName`` を使うため、親の名前を含めない。親がマルチアトリビュートの要素なら、その要素は含む)。
+    エイリアスは使わない。名前の対応づけは、ノードの部分にだけ当てる。
 
     Examples:
         >>> from mlib.json import NameMapping, PlugRef
-        >>> ref = PlugRef.capture("chrA:arm_L_jnt.rotateX")
-        >>> ref.attribute
-        >>> ref.resolve(NameMapping(namespaceMap={"chrA": "chrB"}))
+        >>> ref = PlugRef.capture("joint2.rotateX")
+        >>> attribute = ref.attribute
+        >>> plug = ref.resolve(NameMapping(nameMap={"joint2": "joint3"}))
     """
 
     __hash__ = None  # type: ignore[assignment]

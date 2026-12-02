@@ -100,7 +100,7 @@ def require_range(plug: om2.MPlug, value: float, _fn: om2.MFnNumericAttribute | 
     """
     ...
 
-def set_plug(plug: om2.MPlug, value: object, _writable_checked: bool = ...) -> None:
+def set_plug(plug: om2.MPlug, value: object, _skip_writable_check: bool = ...) -> None:
     """MPlugへ値を書き込む。Undoには記録しない。
 
     書き込む前に、すべての成分を調べる。順番は次のとおり。
@@ -117,8 +117,9 @@ def set_plug(plug: om2.MPlug, value: object, _writable_checked: bool = ...) -> N
     Args:
         plug (om2.MPlug): 書き込み先。
         value (object): 角度はrad、距離はcm、時間は秒の値。
-        _writable_checked (bool): 内部用。呼び出し元が直前に、自身とすべての子へ
-            :func:`require_writable` を済ませているならTrue。その検査だけを繰り返さない。
+        _skip_writable_check (bool): 内部用。Trueなら、書き込めるかどうかを前もって調べない。
+            呼び出し元がすでに確かめたとき、または確かめずにMayaの拒否に任せるときに使う。
+            Mayaが書き込みを拒否したときは、そのときだけ理由を調べて例外の文言にする。型・値・範囲の検査は省かない。
 
     Returns:
         None: 値を返さない。
@@ -147,7 +148,11 @@ def set_attr(name: str, *values, fast: bool = ..., **kwargs) -> Any:
 
     Raises:
         TypeError: fastがboolでない場合、またはfastで入力の型が合わない場合。
-        NotImplementedError: fastで、``type`` と状態のフラグ以外のフラグを指定した場合。
+        ValueError: fastで、コンパウンドアトリビュートの値の成分の数が子の数と違う場合。
+        RuntimeError: fastで、名前のアトリビュートが無い場合、書き込めない場合、またはハード範囲の外の場合
+            (通常の経路では、``cmds.setAttr`` の例外をそのまま送出する)。
+        NotImplementedError: fastで、``type`` 以外のフラグを指定した場合(値なしで状態のフラグ
+            (lock・keyable・channelBox)だけを指定した場合を除く)、またはfastで扱えない型の場合。
     """
     ...
 
@@ -184,7 +189,7 @@ def _ancestor_plugs(mplug: om2.MPlug) -> Iterator[om2.MPlug]:
     """
     ...
 
-def _prepared_writes(plug: om2.MPlug, value: object, _writable_checked: bool = ...) -> list[tuple]:
+def _prepared_writes(plug: om2.MPlug, value: object, _skip_writable_check: bool = ...) -> list[tuple]:
     """書き込む内容の一覧を作る。
 
     書き込む前に、すべての成分の型と制限を調べる。そのうえで、OpenMayaで直接書き込む内容を並べる。
@@ -192,8 +197,8 @@ def _prepared_writes(plug: om2.MPlug, value: object, _writable_checked: bool = .
     Args:
         plug (om2.MPlug): 書き込み先。
         value (object): 内部単位(cm・rad・秒)の値。
-        _writable_checked (bool): Trueなら、書き込めるかどうかを調べ直さない。
-            呼び出し元が同じ更新の直前に、自身とすべての子へ :func:`require_writable` を済ませているときに使う。
+        _skip_writable_check (bool): Trueなら、書き込めるかどうかを前もって調べない。
+            呼び出し元がすでに確かめたとき、または確かめずにMayaの拒否に任せるときに使う。
             型・値・範囲の検査は省かない。
 
     Returns:

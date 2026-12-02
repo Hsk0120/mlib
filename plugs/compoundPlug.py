@@ -126,8 +126,10 @@ class CompoundPlug(Plug):
             tuple: 子の数と同じ長さの新しいtuple。値の型と単位は各子のgetのとおり。
 
         Raises:
-            TypeError: uiUnitsがboolでない場合、またはunit・timeUnitが文字列でもNoneでもない場合。
-            ValueError: unit・timeUnitが対応していない単位名の場合、またはuiUnits=Trueと同時に指定した場合。
+            TypeError: uiUnitsがboolでない場合、unit・timeUnitが文字列でもNoneでもない場合、
+                またはtimeが数値・om2.MTimeでない場合(boolを含む)。
+            ValueError: unit・timeUnitが対応していない単位名の場合、uiUnits=Trueと同時に指定した場合、
+                またはtimeが有限でない場合。
             RuntimeError: ノードまたはアトリビュートが無効な場合、または子の値を取得できない場合。
             NotImplementedError: 指定時刻の取得に対応しない型(cmdsで読むgeneric・messageなど)の場合。
 
@@ -186,11 +188,13 @@ class CompoundPlug(Plug):
         ]
 
     def _set_value(self, value, *, uiUnits=False, fast=False, check=False):
-        """子の数と同じ数の値を書き込む。先に、すべての子が書き込めるか確かめる。
+        """子の数と同じ数の値を書き込む。通常の経路とcheck=Trueでは、先にすべての子が書き込めるか確かめる。
 
-        全体の流れは :meth:`Plug.set` が受け持つ。書き込めない子が1つでもあれば、何も書かずに例外にする。
-        ただし子の値の型の誤りは、その子を書く時点で見つかる。そのため、前の子の変更が残ることがある
-        (1回のUndoで戻せる)。
+        全体の流れは :meth:`Plug.set` が受け持つ。通常の経路とcheck=Trueでは、書き込めない子が1つでもあれば、
+        何も書かずに例外にする。ただし子の値の型の誤りは、その子を書く時点で見つかる。そのため、前の子の変更が
+        残ることがある(通常の経路では1回のUndoで戻せる)。
+        fast=Trueでcheck=Falseのときは書き込めるかを前もって確かめず、OpenMayaで子を定義順に書く。
+        書き込めない子で例外になったときは、それより前の子の変更が残り、Undoでは戻せない。
 
         Args:
             value (Iterable[object]): 子の数と同じ数の値。
@@ -206,6 +210,7 @@ class CompoundPlug(Plug):
             TypeError: 値の型が不正な場合。
             ValueError: 値の数が子の数と合わない場合。
             RuntimeError: アトリビュートが無効な場合、または書き込みに失敗した場合。
+            NotImplementedError: fast=Trueで、OpenMayaでの書き込みに対応していない型の子がある場合。
         """
         self._require_valid()
         _require_bool(uiUnits, "uiUnits")
@@ -218,7 +223,7 @@ class CompoundPlug(Plug):
         if fast:
             if uiUnits:
                 values = _convert_units(self._mplug, values, to_ui=False)
-            set_plug(self._mplug, values, _writable_checked=True)
+            set_plug(self._mplug, values, _skip_writable_check=True)
         elif self.getType() in {"float2", "float3", "long2", "long3", "short2", "short3"}:
             Plug._set_value(self, values, uiUnits=uiUnits, fast=fast)
         else:

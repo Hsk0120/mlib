@@ -32,6 +32,8 @@ _VECTOR_IADD = _MVector.__iadd__
 #: om2の列ベクトルとしての積 ``m * v`` (``_VECTOR_RMUL(v, m)``)。
 _VECTOR_RMUL = _MVector.__rmul__
 _NUMBER = (int, float)
+#: そのままom2へ書き込める要素の型(boolや派生クラスは含めず、floatへ変換して確かめる)。
+_PLAIN_NUMBERS = frozenset((int, float))
 #: 添字の型の判定用(組み込み名より速く引けるモジュールの名前)。
 _INT = int
 #: ``m[行, 列]`` の(行, 列)(それぞれ -4〜3)から平坦な添字(0〜15)への表。
@@ -113,6 +115,36 @@ def _xyz(value, name="value"):
     except ValueError:
         raise ValueError(f"{name}は3つの成分で指定してください: {value}") from None
     return x, y, z
+
+
+def _xyz_numbers(value, name):
+    """3成分の数値を、書き込む前に確かめて(x, y, z)のtupleとして取り出す。
+
+    要素がすべてfloatかintならそのまま返し(よく通る経路を遅くしないため)、それ以外はfloatへ変換する。
+    文字列の要素は、om2へ書き込むときと同じく受け付けない。
+
+    Args:
+        value (om2.MVector | om2.MPoint | Iterable[float]): 取り出し元。MPointのwは無視する。
+        name (str): 例外メッセージに使う引数名。
+
+    Returns:
+        tuple[float, float, float]: (x, y, z)。要素はfloatかint。
+
+    Raises:
+        TypeError: 反復できない値・文字列の場合、または要素が数値でない場合。
+        ValueError: 反復可能オブジェクトの要素数が3でない場合。
+    """
+    if value.__class__ is tuple and len(value) == 3:
+        x, y, z = value
+    else:
+        x, y, z = _xyz(value, name)
+    plain = _PLAIN_NUMBERS
+    if x.__class__ in plain and y.__class__ in plain and z.__class__ in plain:
+        return x, y, z
+    try:
+        return _number(x), _number(y), _number(z)
+    except (TypeError, ValueError):
+        raise TypeError(f"{name}の要素は数値で指定してください: {value}") from None
 
 
 def _matrix_operand(value, name="other"):
@@ -263,6 +295,7 @@ def _rotate_matrix(rotate):
         om2.MMatrix: 回転マトリクス。
 
     Raises:
+        TypeError: 反復できない値の場合、または成分が数値でない場合。
         ValueError: ゼロクォータニオン、または3成分として解釈できない場合。
     """
     if isinstance(rotate, _MQuaternion):
@@ -317,6 +350,8 @@ def _compose_into(target, translate, rotation, scale, shear):
 def _components(translate, rotate, scale, shear):
     """合成用の引数を検証し、_compose_intoへ渡す形へ変換する。
 
+    要素が数値かどうかもここで確かめるので、_compose_intoの書き込みは途中で失敗しない。
+
     Args:
         translate (Iterable[float] | None): 平行移動。
         rotate (Iterable[float] | om2.MEulerRotation | om2.MQuaternion | None): 回転。
@@ -327,13 +362,14 @@ def _components(translate, rotate, scale, shear):
         tuple: (translate, rotation_matrix, scale, shear)。未指定はNoneのまま。
 
     Raises:
+        TypeError: 反復できない値・文字列の場合、または成分の要素が数値でない場合。
         ValueError: 3成分として解釈できない値、またはゼロクォータニオンの場合。
     """
     return (
-        None if translate is None else _xyz(translate),
+        None if translate is None else _xyz_numbers(translate, "translate"),
         None if rotate is None else _rotate_matrix(rotate),
-        None if scale is None else _xyz(scale),
-        None if shear is None else _xyz(shear),
+        None if scale is None else _xyz_numbers(scale, "scale"),
+        None if shear is None else _xyz_numbers(shear, "shear"),
     )
 
 
@@ -399,10 +435,10 @@ class Matrix(om2.MMatrix):
 
     Examples:
         >>> import mlib
-        >>> matrix = mlib.getNode("arm_L_ctrl").getMatrix(worldSpace=True)
+        >>> matrix = mlib.getNode("joint2").getMatrix(worldSpace=True)
         >>> offset = mlib.Matrix.compose((0.0, 5.0, 0.0))
         >>> result = offset * matrix
-        >>> mlib.getNode("arm_R_ctrl").setMatrix(result.mirror("x"), worldSpace=True)
+        >>> mlib.getNode("locator1").setMatrix(result.mirror("x"), worldSpace=True)
     """
 
     __slots__ = ()
@@ -428,7 +464,7 @@ class Matrix(om2.MMatrix):
     def __init__(self, values=None, *, translate=None, rotate=None, scale=None, shear=None):
         """マトリクス、または平行移動・回転・スケール・シアーの成分から値を設定する。
 
-        入力をすべて確かめてから書き込む。そのため、例外になったときは値が変わらない。
+        入力の形(並びか、要素の数)と、要素が数値かどうかを確かめてから書き込む。そのため、例外になったときは値が変わらない。
 
         Args:
             values (om2.MMatrix | om2.MFloatMatrix | Iterable[float] | Iterable[Iterable[float]] | None):
@@ -447,7 +483,7 @@ class Matrix(om2.MMatrix):
             None: 値を返さない。
 
         Raises:
-            TypeError: 成分(translate・rotate・scale・shear)が並びでない場合。
+            TypeError: 成分(translate・rotate・scale・shear)が並びでない場合、または成分の要素が数値でない場合。
             ValueError: マトリクス入力が16要素として解釈できない場合、成分が3要素でない場合、
                 または回転クォータニオンがゼロの場合。
         """
@@ -611,7 +647,7 @@ class Matrix(om2.MMatrix):
 
         Returns:
             bool | types.NotImplementedType: MMatrix系ならom2と同じ比較の結果。
-            その他のom2の型はFalse。それ以外の型はNotImplemented(相手の比較に委ね、
+            Noneとその他のom2の型はFalse。それ以外の型はNotImplemented(相手の比較に委ね、
             どちらも判断しなければFalseになる)。
         """
         if isinstance(other, _MMatrix):
@@ -626,7 +662,7 @@ class Matrix(om2.MMatrix):
 
         Returns:
             bool | types.NotImplementedType: MMatrix系ならom2と同じ比較の結果。
-            その他のom2の型はTrue。それ以外の型はNotImplemented。
+            Noneとその他のom2の型はTrue。それ以外の型はNotImplemented。
         """
         if isinstance(other, _MMatrix):
             return _MMatrix.__ne__(self, other)
@@ -1518,7 +1554,7 @@ class Matrix(om2.MMatrix):
     def _recompose(self, rotate=None, scale=None, shear=None):
         """分解値の一部を置き換えて、自身の値を組み立て直す。
 
-        入力の形と分解を先に検査する。要素代入で失敗した場合、先行変更は自動では戻さない。
+        入力の形・要素の型と分解を先に検査するので、例外になったときは値が変わらない。
 
         Args:
             rotate (Iterable[float] | om2.MEulerRotation | om2.MQuaternion | None): 新しい回転。Noneは現在の値。
@@ -1529,6 +1565,7 @@ class Matrix(om2.MMatrix):
             None: 値を返さない。
 
         Raises:
+            TypeError: 入力が並びでない場合、または入力の要素が数値でない場合。
             ValueError: 現在のマトリクスを分解できない場合、または入力が不正な場合。
         """
         tm = self._checked_transformation()

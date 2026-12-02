@@ -40,7 +40,7 @@ def createDagPose(members: Node | str | Iterable[Node | str], *, name: str | Non
 
     Examples:
         >>> import mlib
-        >>> pose = mlib.createDagPose(root, name="rest_pose")
+        >>> pose = mlib.createDagPose("joint1", name="rest_pose")
         >>> pose.restore()
     """
     ...

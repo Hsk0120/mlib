@@ -8,6 +8,7 @@ import maya.api.OpenMaya as om2
 import maya.cmds as cmds
 
 from ..core import geometryEdit
+from ..core.fastWrite import require_writable
 from ..decorator import _edit_context, _pick_alias, _require_bool
 from ..util import _UNSET, _world_space
 from .dagNode import DagNode
@@ -108,16 +109,20 @@ class Shape(DagNode):
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。Trueで使えるのは、ヒストリの無いメッシュとカーブだけ。
                 Falseなら、Maya標準のコマンドで書き込み、Undoが有効なら1回にまとめる。
             check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+                NURBSサーフェスでは、対象のCV(controlPoints。周期方向で一緒に動く重複CVを含む)を確かめる。
+                Falseなら、NURBSサーフェスの点のロックは確かめず、cmds.xformがロックした点を警告だけで飛ばす。
 
         Returns:
             None: 値を返さない。
 
         Raises:
-            TypeError: fast・checkや番号の型が正しくない場合、またはworldSpaceとwsを同時に指定した場合。
-            ValueError: 倍率・中心・空間の指定が正しくない場合、ワールドへの変換がほぼ特異(逆に戻せない)な場合、
+            TypeError: fast・check・worldSpaceや番号の型が正しくない場合、またはworldSpaceとwsを同時に指定した場合。
+            ValueError: 倍率・中心の指定が正しくない場合、ワールドへの変換がほぼ特異(逆に戻せない)な場合、
                 またはメッシュ・NURBS以外のShapeの場合。
             IndexError: 番号が範囲外の場合。
-            RuntimeError: Mayaが編集を拒否した場合。
+            RuntimeError: fastでないメッシュ・カーブで対象の点がロックされている場合(checkに関係なく確かめる)、
+                fastでShapeノードがロックされている場合、check=Trueで点へ書き込めない場合(NURBSサーフェスでは何も書かない)、
+                またはMayaが編集を拒否した場合。
             NotImplementedError: fastで、サーフェスやヒストリのある形状を指定した場合。
         """
         worldSpace = _pick_alias(worldSpace, ws, "worldSpace", "ws", default=False)
@@ -213,6 +218,9 @@ class Shape(DagNode):
             for u, v in components:
                 point = surface.cvPosition(u, v, space)
                 positions.append([om2.MDistance(point[i]).asUnits(ui_unit) for i in range(3)])
+            if check:
+                # cmds.xformはロックした点を警告だけで飛ばすので、確かめる指定のときは書く前に確かめる。
+                self._require_surface_points_writable(surface, components)
             name = f"{self._full_name()}.{token}"
             for (u, v), position in zip(components, positions):
                 values = [center[i] + (position[i] - center[i]) * factors[i] for i in range(3)]
@@ -244,6 +252,39 @@ class Shape(DagNode):
         for node in (self, self.getParent(), target):
             if node is not None:
                 require_editable(node.mnode())
+
+    def _require_surface_points_writable(self, surface, components):
+        """NURBSサーフェスの指定したCV(controlPoints)とその子へ書き込めるかを確かめる。シーンは変えない。
+
+        上の階層を含むロック・入力の接続・書き込めないアトリビュートを調べる。
+        周期方向では、指定した独立CVと同じ位置に書かれる末尾の重複CVも調べる。
+
+        Args:
+            surface (om2.MFnNurbsSurface): このシェイプのfunction set。
+            components (Iterable[tuple[int, int]]): 確かめてある独立CVの(U, V)の番号。
+
+        Returns:
+            None: 値を返さない。
+
+        Raises:
+            RuntimeError: ロック・入力の接続・書き込み禁止がある場合。
+        """
+        points = self._dependency_fn().findPlug("controlPoints", False)
+        count_v = surface.numCVsInV
+        rows = []
+        for count, degree, form in ((surface.numCVsInU, surface.degreeInU, surface.formInU), (count_v, surface.degreeInV, surface.formInV)):
+            independent = count - degree if form == om2.MFnNurbsSurface.kPeriodic else count
+            rows.append((independent, degree if form == om2.MFnNurbsSurface.kPeriodic else 0))
+        for u, v in components:
+            # 周期方向では、先頭の独立CVに重なる末尾の重複CVもcmds.xformが一緒に書く。
+            us = [u] + ([u + rows[0][0]] if u < rows[0][1] else [])
+            vs = [v] + ([v + rows[1][0]] if v < rows[1][1] else [])
+            for row in us:
+                for column in vs:
+                    point = points.elementByLogicalIndex(row * count_v + column)
+                    require_writable(point)
+                    for child in range(point.numChildren()):
+                        require_writable(point.child(child))
 
     def _set_parent_fast(self, target):
         """編集できるかを先に確かめてから、MDagModifierでシェイプの親を変える。

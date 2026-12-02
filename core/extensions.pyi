@@ -52,12 +52,18 @@ def getDiagnostics() -> dict[str, dict]:
     """
     ...
 
-def _prepare_reload():
+def _prepare_reload() -> None:
     """mlib本体を読み込み直す前に、拡張をまとめて解除する。
 
     拡張として宣言しているものと、読み込みに失敗したものを解除する。外部のSDKやMayaプラグインは対象外。
     利用側が持っているPythonのオブジェクトは、利用側で取得し直す。
     初期化の途中で呼ばれた場合は、モジュールを1つも削除せずに例外にする。
+
+    Returns:
+        None: 値を返さない。
+
+    Raises:
+        RuntimeError: 拡張の初期化中に呼ばれた場合。
     """
     ...
 
@@ -138,7 +144,7 @@ def _load_candidate(name: str, locations: set[str]) -> dict | None:
         dict | None: 読み飛ばす場合の状態。使える拡張ならNone。
 
     Raises:
-        TypeError: 使えるかの判定(is_available)がboolを返さない場合。
+        TypeError: 使えるかの判定(is_available)が呼び出せない場合、またはboolを返さない場合。
         ValueError: 同じ名前の拡張が複数の場所にある場合。
         RuntimeError: 拡張の初期化中に、また呼ばれた場合。
     """
@@ -178,6 +184,13 @@ def _apply_entries(entries: list[tuple[NodeRegistry, dict[str, type]]]) -> None:
     """
     ...
 
-def _initialize():
-    """mlib標準の登録が終わった後に、拡張を見つけて、拡張ごとに確かめて登録する。"""
+def _initialize() -> None:
+    """mlib標準の登録が終わった後に、拡張を見つけて、拡張ごとに確かめて登録する。
+
+    初期化中にまた呼ばれた場合は何もしない。1つの拡張で起きた例外は、その拡張の状態(``"error"``)と警告にして、
+    ほかの拡張の登録を続ける。
+
+    Returns:
+        None: 値を返さない。
+    """
     ...

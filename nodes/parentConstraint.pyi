@@ -11,7 +11,7 @@ class ParentConstraint(_InterpCacheConstraint):
     補間のキャッシュ(``createCache``・``deleteCache``)を持つ。
 
     Examples:
-        >>> node = mlib.getNode("hand_grp")
-        >>> constraint = node.addConstraint("hand_ctrl", type="parent", maintainOffset=True)
+        >>> node = mlib.getNode("group1")
+        >>> constraint = node.addConstraint("locator1", type="parent", maintainOffset=True)
         >>> constraint.getTargets()
     """

@@ -38,8 +38,8 @@ def createContainer(members=None, *, name=_UNSET, n=_UNSET, dag=False):
 
     Examples:
         >>> import mlib
-        >>> owner = mlib.createContainer([node], name="arm_graph")
-        >>> rig = mlib.createContainer([group], name="arm_rig", dag=True)
+        >>> owner = mlib.createContainer(["multiplyDivide1"], name="arm_graph")
+        >>> rig = mlib.createContainer(["group1"], name="arm_rig", dag=True)
     """
     _require_bool(dag, "dag")
     name = require_name(_pick_alias(name, n, "name", "n", default=None)) or ("dagContainer" if dag else "container")

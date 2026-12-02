@@ -69,12 +69,12 @@ def bindSkin(influences: Node | str | Iterable[Node | str] | None, geometry: str
 
     Examples:
         >>> import mlib
-        >>> skin = mlib.bindSkin([hip, knee, ankle], "leg_geo", maximumInfluences=3)
-        >>> skin = mlib.bindSkin(None, "leg_geo", weightsFile="leg_weights.json", namespaceMap={"chrA": "chrB"})
-
-        >>> skin.exportWeights("body_weights.json")
+        >>> skin = mlib.bindSkin(["joint1", "joint2", "joint3"], "pCube1", maximumInfluences=3)  # doctest: +SKIP
+        >>> skin.exportWeights("pCube1_weights.json")
         >>> cmds.delete(skin)
-        >>> skin = mlib.bindSkin(None, "body_geo", weightsFile="body_weights.json")
+        >>> skin = mlib.bindSkin(None, "pCube1", weightsFile="pCube1_weights.json")
+
+        >>> skin = mlib.bindSkin(None, "pSphere1", weightsFile="pCube1_weights.json", method="position")
     """
     ...
 

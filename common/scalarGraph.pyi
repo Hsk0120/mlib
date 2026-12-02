@@ -55,7 +55,7 @@ class ScalarGraph:
 
     Examples:
         >>> graph = mlib.ScalarGraph(createNode=mlib.createNode)
-        >>> total = graph.sum("armLength", "upperArm_jnt.translateX", "lowerArm_jnt.translateX")
+        >>> total = graph.sum("armLength", "joint2.translateY", "joint3.translateY")
         >>> ratio = graph.multiply("armStretch", total, 10.0, operation=2)
     """
     container: Optional[Container]
@@ -148,7 +148,7 @@ class ScalarGraph:
 
         Args:
             name (str): 通常の処理で使うUndoチャンク名。
-            fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
+            fast (bool): TrueならUndoなしのOpenMaya更新。省略できない。
 
         Returns:
             contextlib.AbstractContextManager: 通常はundoTransaction、fastならnullcontext。

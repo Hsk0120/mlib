@@ -96,7 +96,7 @@ class NameMapping:
             nameMap (dict[str, str] | None): 名前空間を除いた名前の対応表(``{"arm_L_jnt": "leftArm_jnt"}``)。既定はNone。
             replacements (Iterable[tuple[str, str]] | None): 順に当てる文字列の置き換え(``[("_L_", "_R_")]``)。既定はNone。
             namespaceMap (dict[str, str] | None): 名前空間の対応(``{"chrA": "chrB"}``)。
-                先頭の ``":"`` は無視する。入れ子の名前空間では、一致する最も長い親を入れ替える。既定はNone。
+                キーと値の先頭と末尾の ``":"`` は無視する。入れ子の名前空間では、一致する最も長い親を入れ替える。既定はNone。
 
         Raises:
             TypeError: どれかの引数の型が正しくない場合(replacementsが組の並びでない場合を含む)。

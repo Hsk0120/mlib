@@ -39,11 +39,12 @@ def createGroup(nodes=None, *, name=_UNSET, n=_UNSET, parent=None, world=_UNSET,
 
     Examples:
         >>> import mlib
-        >>> offset = mlib.createGroup(["arm_CTRL"], name="arm_CTRL_offset")
+        >>> offset = mlib.createGroup(["locator1"], name="locator1_offset")
         >>> empty = mlib.createGroup(name="rig_GRP")
         >>> # cmds.group と同じ短縮名でも指定できる。
-        >>> world_group = mlib.createGroup(["hand_JNT"], n="hand_GRP", w=True)
+        >>> world_group = mlib.createGroup(["pSphere1"], n="sphere_GRP", w=True)
 
+        >>> ctrl = mlib.getNode("pCube1")
         >>> offset = mlib.createGroup(ctrl, name=ctrl.getName() + "_offset")
         >>> offset.getChildren()[0] == ctrl
         True

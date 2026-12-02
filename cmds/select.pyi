@@ -57,7 +57,8 @@ def select(targets: object = ..., *, add: bool = ..., addFirst: bool = ..., af: 
         None: 値を返さない。
 
     Raises:
-        TypeError: 長い名前と短い名前を同時に指定した場合、またはtargetsの要素が対応していない型の場合。
+        TypeError: 長い名前と短い名前を同時に指定した場合、targetsの要素が対応していない型の場合、
+            またはtargetsに名前(str)とNodeが混ざっている場合。
         ValueError: targetsの要素に空文字列、または削除済みの対象が含まれる場合。
         RuntimeError: Mayaが選択を拒否した場合。
 

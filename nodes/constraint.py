@@ -20,9 +20,9 @@ class Constraint(Transform):
     そのため、fastを指定しても、全体がOpenMayaだけで動くわけではない。
 
     Examples:
-        >>> constraint = mlib.getNode("hand_CTRL").addConstraint(["arm_IK_jnt", "arm_FK_jnt"], type="parent")
-        >>> constraint.getTargets()
-        >>> constraint.setWeight(0.0, "arm_FK_jnt")
+        >>> constraint = mlib.getNode("group1").addConstraint(["locator1", "pCube1"], type="parent")
+        >>> targets = constraint.getTargets()
+        >>> constraint.setWeight(0.0, "pCube1")
     """
 
     def getTargets(self):
@@ -113,10 +113,12 @@ class Constraint(Transform):
             None: 値を返さない。
 
         Raises:
-            TypeError: fastがbool以外の場合。
+            TypeError: fastがbool以外の場合、ターゲットが1つ以上あり、checkがbool以外かweightが数値でない場合、
+                またはtargetsがノードとして解釈できない型の場合。
             ValueError: 指定したターゲットがこのコンストレイントに登録されていない場合。
                 ``check=True`` で、weightが有限でない場合。
-            RuntimeError: ``check=True`` で、ウェイトのアトリビュートがロックや入力の接続などで書き込めない場合。
+            RuntimeError: 名前のノードが見つからない場合、またはウェイトのアトリビュートがロックや入力の接続などで
+                書き込めない場合(``check=True`` なら書き込む前に確かめる)。
         """
         with _edit_context("mlibConstraintSetWeight", fast):
             weight_plugs = self.getWeightPlugs()

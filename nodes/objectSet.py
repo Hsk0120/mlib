@@ -18,9 +18,9 @@ class ObjectSet(Node):
     取得にはMFnSet、編集にはcmds.setsを使う。
 
     Examples:
-        >>> objectSet = mlib.getNode("controls_SET")
-        >>> objectSet.addMembers(mlib.getNode("arm_ctrl"))
-        >>> objectSet.isMember("arm_ctrl")
+        >>> objectSet = mlib.createNode("objectSet", name="controls_SET")
+        >>> objectSet.addMembers(mlib.getNode("pCube1"))
+        >>> objectSet.isMember("pCube1")
         >>> objectSet.getMembers()
     """
 
@@ -224,7 +224,7 @@ class ObjectSet(Node):
         Raises:
             TypeError: otherがobjectSetでない場合、またはmodeがstrでない場合。
             ValueError: modeが対応していない名前の場合。
-            RuntimeError: どちらかのノードが無効(削除済み)の場合。
+            RuntimeError: どちらかのノードが無効(削除済み)の場合、またはotherの名前のノードが無い場合。
         """
         if not isinstance(mode, str):
             raise TypeError(f"modeはstrで指定してください: {type(mode).__name__}")
@@ -255,7 +255,7 @@ class ObjectSet(Node):
 
         Raises:
             TypeError: otherがobjectSetでない場合。
-            RuntimeError: どちらかのノードが無効(削除済み)の場合。
+            RuntimeError: どちらかのノードが無効(削除済み)の場合、またはotherの名前のノードが無い場合。
         """
         members = self._member_list()
         members.merge(self._other_member_list(other), om2.MSelectionList.kRemoveFromList)

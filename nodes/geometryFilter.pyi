@@ -32,7 +32,7 @@ class GeometryFilter(Node):
 
     Examples:
         >>> import mlib
-        >>> deformer = mlib.getNode("cluster1")
+        >>> deformer = mlib.createDeformer("cluster", "pCube1")
         >>> weights = deformer.getDeformerWeights()
         >>> deformer.setDeformerWeights([0.5] * len(weights))
     """
@@ -225,7 +225,7 @@ class GeometryFilter(Node):
             TypeError: pathがstr・os.PathLikeでない場合、fast・checkがbool以外の場合、ファイルの値が数値でない場合、
                 またはデフォーマーのウェイトを持たない型の場合。
             ValueError: ファイルの形式や版が違う場合、形状の番号がこのデフォーマーに無い場合、
-                または頂点数が違う場合。
+                頂点数が違う場合、またはファイルの値に有限でない値がある場合。
             RuntimeError: アトリビュートがロックされているか入力が接続されている場合、
                 またはMayaが書き込みを拒否した場合。
             OSError: ファイルの読み込みに失敗した場合。
@@ -248,7 +248,7 @@ class GeometryFilter(Node):
             GeometryFilter: 写す先のデフォーマー。
 
         Raises:
-            TypeError: fast・checkがbool以外の場合、targetがデフォーマーでない場合、sourceGeometryIndexがintでない場合、
+            TypeError: fast・checkがbool以外の場合、targetがデフォーマーでない場合、sourceGeometryIndex・targetGeometryIndexがintでない場合、
                 またはどちらかがデフォーマーのウェイトを持たない型(skinClusterなど)の場合。
             ValueError: 頂点数が違う場合。
             IndexError: 指定した番号の形状が無い場合、または形状が1つも無い場合。
@@ -261,6 +261,9 @@ class GeometryFilter(Node):
 
         Returns:
             oma2.MFnGeometryFilter: このノードのfunction set。
+
+        Raises:
+            RuntimeError: ノードが無効な(削除された)場合。
         """
         ...
     @staticmethod
@@ -270,6 +273,10 @@ class GeometryFilter(Node):
         Args:
             fn (oma2.MFnGeometryFilter): 有効なデフォーマー。
             geometry_index (int): 出力の論理番号。
+
+        Raises:
+            TypeError: geometry_indexがintでない場合(boolを含む)。
+            IndexError: その論理番号の出力が無い場合。
         """
         ...
     @classmethod

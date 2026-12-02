@@ -32,6 +32,7 @@ _MAX_INDEX: int
 _TARGETS_FORMAT: str
 _TARGETS_VERSION: int
 _TARGETS_MODES: tuple
+_TARGET_KEYS: tuple
 _ATTRIBUTE_NAME: Any
 
 def _weight_item(weight: float) -> int:
@@ -88,8 +89,9 @@ def _mesh_shape(value: str | Node) -> Node:
         Node: メッシュ。
 
     Raises:
-        TypeError: メッシュでない場合。
-        ValueError: transformに中間オブジェクトでないメッシュが1つでない場合。
+        TypeError: valueの型が不正な場合、またはメッシュでない場合。
+        ValueError: valueが空文字列か削除済みの場合、またはtransformに中間オブジェクトでないメッシュが1つでない場合。
+        RuntimeError: 名前のノードが無い場合。
     """
     ...
 
@@ -103,7 +105,8 @@ def _target_shape(value: str | Node) -> Node:
         Node: Transformなら直下の中間オブジェクトでない最初の形状、形状ならそのもの。
 
     Raises:
-        TypeError: 形状でも、形状を持つTransformでもない場合。
+        TypeError: valueの型が不正な場合、または形状でも、形状を持つTransformでもない場合。
+        ValueError: valueが空文字列か削除済みの場合。
         RuntimeError: 名前のノードが無い場合。
     """
     ...
@@ -233,7 +236,18 @@ def _validated_target(target: object, counts: dict[int, int], report: Validation
         dict | None: 検証済みのデータ。ベースの問題で使えなければNone。
 
     Raises:
-        ValueError: データの形が違う場合。
+        ValueError: データの形が違う場合(必要なキーが無い場合を含む)。
+    """
+    ...
+
+def _require_folders(entries: object):
+    """Shape Editorのフォルダーの木(:meth:`_Directories.toData` の形)を検証する。
+
+    Args:
+        entries (object): 最上位の子の並び。
+
+    Raises:
+        ValueError: 並びでない場合、または要素の形・値が不正な場合。
     """
     ...
 
@@ -264,9 +278,12 @@ class BlendShape(GeometryFilter):
 
     Examples:
         >>> import mlib
-        >>> blendShape = mlib.getNode("face_blendShape")
-        >>> weight = blendShape.addTarget("smile_L_geo", name="smile_L")
-        >>> blendShape.getTargetDeltas("smile_L")
+        >>> target = cmds.duplicate("pSphere1", name="smile_L_geo")[0]
+        >>> cmds.move(0.5, 0, 0, f"{target}.vtx[0]", relative=True)
+        >>> blendShape = mlib.createBlendShape("pSphere1", name="face_blendShape")
+        >>> weight = blendShape.addTarget(target, name="smile_L")
+        >>> deltas = blendShape.getTargetDeltas("smile_L")
+        >>> cmds.delete(target)
         >>> blendShape.mirrorTarget("smile_L", axis="x")
     """
     def __contains__(self, name: str) -> bool:
@@ -351,7 +368,7 @@ class BlendShape(GeometryFilter):
             TypeError: geometryの型が不正な場合。
             ValueError: geometryが無効な場合、変形できる形状(deformableShape)でもそれを持つTransformでもない場合、
                 またはすでにベースとして登録されている場合。
-            RuntimeError: ノードが無効な場合、blendShapeがロックされているかリファレンスの場合
+            RuntimeError: ノードが無効な場合、geometryの名前のノードが無い場合、blendShapeがロックされているかリファレンスの場合
                 (Mayaはロックを見ずに追加するため、追加する前に確かめる)、またはMayaが追加を拒否した場合。
         """
         ...
@@ -390,13 +407,14 @@ class BlendShape(GeometryFilter):
 
         Raises:
             TypeError: name・index・fullWeight・形状の型が不正な場合(形状の無いTransformを含む)、relativeがbool以外の場合、
-                in-betweenの形状がメッシュでない場合、inBetweenとname・indexを同時に指定した場合、
+                in-betweenの形状かベースがメッシュでない場合、inBetweenとname・indexを同時に指定した場合、
                 またはinBetweenを渡さずにrelative=Trueを指定した場合。
             ValueError: 名前・番号・ウェイトが不正(アトリビュートの名前に使えない文字・すでにあるアトリビュートと同じ名前を含む)、
                 ベースが未登録、同じベースの番号が使用中の場合。
-                in-betweenでは、ターゲットが無い場合、fullWeightが0か1・すでにある項目・範囲外・0.001刻みでない場合、
-                または頂点数がベースと違う場合。
-            RuntimeError: ノードが無効な場合、ベースが無い場合、またはMayaが追加を拒否した場合。
+                in-betweenでは、ターゲットが無い場合、ターゲットがそのベースのデータを持たない場合、
+                fullWeightが0か1・すでにある項目・範囲外・0.001刻みでない場合、
+                形状のTransformに中間オブジェクトでないメッシュが1つだけでない場合、または頂点数がベースと違う場合。
+            RuntimeError: ノードが無効な場合、ベースが無い場合、geometryの名前のノードが無い場合、またはMayaが追加を拒否した場合。
         """
         ...
     def removeTarget(self, target: str | int | Plug, *, inBetween: float | None = ...) -> None:
@@ -428,7 +446,8 @@ class BlendShape(GeometryFilter):
 
         Raises:
             TypeError: targetが使えない型(boolを含む)の場合、またはinBetweenが数値でない場合。
-            ValueError: ターゲットが無い場合、またはそのウェイトのin-betweenが無い場合。
+            ValueError: ターゲットが無い場合、inBetweenが有限でない・範囲外・0.001刻みでない場合、
+                またはそのウェイトのin-betweenが無い場合。
             RuntimeError: ノードが無効な場合、ウェイトがロックされている場合(ターゲットを取り除くとき)、
                 またはMayaが取り除くのを拒否した場合。
         """
@@ -436,7 +455,7 @@ class BlendShape(GeometryFilter):
     def getInBetweenWeights(self, target: str | int | Plug, *, base: str | Node | None = ...) -> list[float]:
         """ターゲットのin-betweenの項目のウェイトを取得する。
 
-        ``inputTargetItem`` の論理番号から `` (番号 - 5000) / 1000`` で求め、1.0は除く。
+        ``inputTargetItem`` の論理番号から ``(番号 - 5000) / 1000`` で求め、1.0は除く。
         今の ``weight`` の値は見ない。addTargetでfullWeightを1.0以外にした本体の項目も含む。
 
         Args:
@@ -450,6 +469,7 @@ class BlendShape(GeometryFilter):
             TypeError: target・baseが使えない型の場合。
             ValueError: ターゲットが無い場合、baseがこのblendShapeのベースでない場合、
                 またはターゲットがそのベースのデータを持たない場合。
+            RuntimeError: ノードが無効な場合。
         """
         ...
     def getTargetItemIndices(self, target: str | int | Plug, *, base: str | Node | None = ...) -> list[int]:
@@ -459,14 +479,14 @@ class BlendShape(GeometryFilter):
 
         Args:
             target (str | int | Plug): ターゲットの別名、ウェイトの論理番号、またはPlug。
-            base (str | Node | None): ベース形状。Noneは先頭のベース。既定はNone。
+            base (str | Node | None): ベース形状。Noneなら論理番号がいちばん小さいベースを使う。既定はNone。
 
         Returns:
             list[int]: 項目の論理番号の昇順。ターゲット本体も含む。
 
         Raises:
             TypeError: target・baseが使えない型(boolを含む)の場合。
-            ValueError: ターゲットまたはベースが存在しない場合。
+            ValueError: ターゲットまたはベースが存在しない場合、またはターゲットがそのベースのデータを持たない場合。
             RuntimeError: ノードが無効な場合。
         """
         ...
@@ -478,14 +498,14 @@ class BlendShape(GeometryFilter):
 
         Args:
             target (str | int | Plug): ターゲットの別名、ウェイトの論理番号、またはPlug。
-            base (str | Node | None): ベース形状。Noneは先頭のベース。既定はNone。
+            base (str | Node | None): ベース形状。Noneなら論理番号がいちばん小さいベースを使う。既定はNone。
 
         Returns:
             dict[int, Node | None]: 項目の論理番号から接続元ノードへの対応。
 
         Raises:
             TypeError: target・baseが使えない型(boolを含む)の場合。
-            ValueError: ターゲットまたはベースが存在しない場合。
+            ValueError: ターゲットまたはベースが存在しない場合、またはターゲットがそのベースのデータを持たない場合。
             RuntimeError: ノードが無効な場合。
         """
         ...
@@ -529,6 +549,8 @@ class BlendShape(GeometryFilter):
 
         通常は、番号が1ずつ続く頂点を範囲指定の1回の ``setAttr`` にまとめ、全体を1回のUndoにする。
         ベースのウェイトを複数回に分けて書く場合は、checkにかかわらず全対象のロックと接続を先に確かめる。
+        ``check=True`` なら、ベースでもターゲットでも、書き始める前にすべての対象へ書き込めるかを確かめる
+        (途中で拒否されて前の分だけが書かれることがない)。
 
         Args:
             target (str | int | Plug | None): ターゲット名・論理番号、またはこのノードの ``weight`` の要素のPlug。
@@ -536,16 +558,18 @@ class BlendShape(GeometryFilter):
             weights (Sequence[float] | dict[int, float]): 頂点数と同じ数の値、または頂点番号から値への辞書。
             base (str | Node | None): ベースの形状、またはそのTransform。Noneなら論理番号がいちばん小さいベースを使う。既定はNone。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。ベースのウェイトでは、有限な値かも確かめる。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、有限な値か、
+                書き始める前にすべての対象へ書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
 
         Raises:
             TypeError: target・base・値の型が不正な場合、fast・checkがbool以外の場合、またはベースがメッシュでない場合。
-            ValueError: ターゲットが無い場合、ベースが無い場合、並びの長さが頂点数と違う場合、または有限でない値がある場合。
+            ValueError: ターゲットが無い場合、ベースが無い場合、並びの長さが頂点数と違う場合、
+                またはcheck=Trueで有限でない値がある場合。
             IndexError: 頂点番号が範囲外の場合。
-            RuntimeError: ノードがロック・リファレンスの場合(ベースのウェイト)、アトリビュートがロックされているか
+            RuntimeError: ノードがロック・リファレンスの場合(ベースのウェイト)、check=Trueでアトリビュートがロックされているか
                 入力が接続されている場合、またはMayaが書き込みを拒否した場合。
         """
         ...
@@ -565,7 +589,8 @@ class BlendShape(GeometryFilter):
 
         Raises:
             TypeError: target・baseの型が不正な場合、またはfullWeightが数値でない場合。
-            ValueError: ターゲット、またはそのウェイトの項目が無い場合。
+            ValueError: ターゲット・ベース、またはそのウェイトの項目が無い場合。
+            RuntimeError: ノードが無効な場合。
         """
         ...
     def setTargetDeltas(self, target: str | int | Plug, deltas: dict[int, Sequence[float]], *, base: str | Node | None = ..., fullWeight: float = ..., disconnect: bool = ..., fast: bool = ..., check: bool = ...) -> None:
@@ -582,7 +607,8 @@ class BlendShape(GeometryFilter):
             fullWeight (float): 項目のウェイト。既定は1.0。addTargetで別のfullWeightを指定した本体にも、その値を指定する。
             disconnect (bool): Trueなら、ターゲット形状の接続を外してから書き込む。既定はFalse。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、接続を切る・書き始める前に、
+                デルタを書くアトリビュートへすべて書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -591,7 +617,8 @@ class BlendShape(GeometryFilter):
             TypeError: 引数の型が不正な場合、disconnect・fast・checkがbool以外の場合、またはベースがメッシュでない場合。
             ValueError: ターゲットや項目が無い場合、または変位が3つの有限な数値でない場合。
             IndexError: 頂点番号が範囲外の場合。
-            RuntimeError: ターゲット形状が接続されていてdisconnect=Falseの場合、またはMayaが書き込みを拒否した場合。
+            RuntimeError: ターゲット形状が接続されていてdisconnect=Falseの場合、check=Trueで書き込めないアトリビュートがある場合、
+                またはMayaが書き込みを拒否した場合。
         """
         ...
     def getTargetVertices(self, target: str | int | Plug, *, base: str | Node | None = ..., fullWeight: float = ..., tolerance: float = ...) -> Vertices:
@@ -633,7 +660,8 @@ class BlendShape(GeometryFilter):
             disconnect (bool): Trueなら、ターゲット形状の接続を外してから書き込む。既定はFalse。
             tolerance (float | None): この長さ(cm)以下の変位を取り除く。0以上の有限な数値。既定はNone。
             fast (bool): TrueならUndoなしのOpenMaya更新。既定はFalse。
-            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、書き込めるか(ロック・入力の接続が無いか)。
+            check (bool): Trueなら、この操作の追加の事前検査を行う。既定はFalse。確かめるのは、接続を切る・書き始める前に、
+                デルタを書くアトリビュートへすべて書き込めるか(ロック・入力の接続が無いか)。
 
         Returns:
             None: 値を返さない。
@@ -643,7 +671,8 @@ class BlendShape(GeometryFilter):
                 またはverticesの指定でベースがメッシュでない場合(toleranceの指定では、ベースはメッシュ以外のカーブなどでもよい)。
             ValueError: ターゲットや項目が無い場合、頂点が別の形状のものの場合、またはtoleranceが負の数か有限でない場合。
             IndexError: 頂点番号が範囲外の場合。
-            RuntimeError: ターゲット形状が接続されていてdisconnect=Falseの場合、またはMayaが書き込みを拒否した場合。
+            RuntimeError: ターゲット形状が接続されていてdisconnect=Falseの場合、check=Trueで書き込めないアトリビュートがある場合、
+                またはMayaが書き込みを拒否した場合。
         """
         ...
     def mirrorTarget(self, target: str | int | Plug, *, axis: str | int = ..., positiveToNegative: bool = ..., base: str | Node | None = ..., flip: bool = ..., symmetrySpace: str = ..., symmetryEdge: str | Edge | None = ...) -> None:
@@ -672,9 +701,13 @@ class BlendShape(GeometryFilter):
             None: 値を返さない。
 
         Raises:
-            TypeError: 引数の型が不正な場合、ベースがメッシュでない場合、またはflip=TrueとpositiveToNegativeを同時に指定した場合。
-            ValueError: ターゲットが無い場合、またはaxisが軸として使えない場合。
+            TypeError: 引数の型が不正な場合(symmetrySpaceが文字列でない、symmetryEdgeが単一のエッジでない場合を含む)、
+                ベースがメッシュでない場合、またはflip=TrueとpositiveToNegativeを同時に指定した場合。
+            ValueError: ターゲットが無い場合、axisが軸として使えない場合、symmetrySpaceがobject・topology以外の場合、
+                objectでsymmetryEdgeを指定した場合、topologyでsymmetryEdgeを省いた場合、
+                またはsymmetryEdgeがそのベースのエッジでない場合。
             RuntimeError: ターゲット形状が接続されている場合(先に複製するなどして、接続の無い形状にしておく)。
+            NotImplementedError: topologyで、ベースのShape名が階層なしでは一意でない場合。
         """
         ...
     def replaceTarget(self, target: str | int | Plug, geometry: str | Node, *, base: str | Node | None = ..., fullWeight: float = ...) -> None:
@@ -694,8 +727,9 @@ class BlendShape(GeometryFilter):
 
         Raises:
             TypeError: 引数の型が不正な場合、またはgeometryかベースがメッシュでない場合。
-            ValueError: ターゲットや項目が無い場合、または頂点数がベースと違う場合。
-            RuntimeError: Mayaが接続を拒否した場合。
+            ValueError: ターゲットや項目が無い場合、geometryのTransformに中間オブジェクトでないメッシュが1つだけでない場合、
+                または頂点数がベースと違う場合。
+            RuntimeError: geometryの名前のノードが無い場合、またはMayaが接続を拒否した場合。
         """
         ...
     def regenerateTarget(self, target: str | int | Plug, *, fullWeight: float = ...) -> Nodes[Mesh]:
@@ -721,7 +755,7 @@ class BlendShape(GeometryFilter):
         Raises:
             TypeError: target・fullWeightの型が不正、またはベースがメッシュでない場合。
             ValueError: ターゲットか指定項目が無い、またはfullWeightが不正な場合。
-            RuntimeError: ノードがロック・リファレンス、生成先にロックがある、またはMayaが生成を拒否した場合。
+            RuntimeError: ノードかベースの形状がロック・リファレンス、生成先にロックがある、またはMayaが生成を拒否した場合。
             NotImplementedError: fullWeightが0以下か1より大きい、本体1.0が無い、1を超える項目がある、ポストデフォーメーションターゲット、
                 または既存の接続元がメッシュでない場合。
         """
@@ -746,7 +780,7 @@ class BlendShape(GeometryFilter):
 
         Raises:
             TypeError: targetの型が不正な場合、stateがbool以外の場合、またはfullWeightが数値でない場合。
-            ValueError: 始めるときにtargetが無い場合、ターゲットや項目が無い場合、またはfullWeightが有限でない・0.001刻みでない場合。
+            ValueError: 始めるときにtargetが無い場合、ターゲットや項目が無い場合、またはfullWeightが有限でない・範囲外・0.001刻みでない場合。
         """
         ...
     def getTargetsData(self) -> dict:
@@ -762,7 +796,7 @@ class BlendShape(GeometryFilter):
         ターゲット形状が接続されていれば、今の形をベイクしたデルタとして記録する。
 
         Returns:
-            dict: ``bases``・``targets``・``folders`` を持つ新しい辞書。数学型は含まない。
+            dict: ``blendShape``・``bases``・``targets``・``folders`` を持つ新しい辞書。数学型は含まない。
 
         Raises:
             TypeError: ベースがメッシュでない場合。
@@ -773,6 +807,7 @@ class BlendShape(GeometryFilter):
         """:meth:`getTargetsData` の辞書からターゲットを元に戻す。
 
         ベースは論理番号で対応させる。頂点数が違えば、何も変えずにValueErrorにする。
+        データの形(ターゲットの必要なキー・フォルダーの木を含む)は、書き始める前にまとめて確かめる。
 
         - ``mode="replace"`` (既定): 同じ名前のターゲットの中身を置き換え、無いターゲットは追加する。
         - ``mode="empty"``: ターゲットが1つも無いblendShapeにだけ読み込む。
@@ -793,9 +828,11 @@ class BlendShape(GeometryFilter):
             ValidationReport: 見つからなかったドライバー(``missing``)と、書けずに飛ばしたもの(``skipped``)。
 
         Raises:
-            TypeError: dataが辞書でない場合、またはmodeが文字列でない場合。
-            ValueError: データの形が違う場合、modeが不正な場合、``mode="empty"`` なのにターゲットがある場合、
-                ベースが無いか頂点数が違う場合、またはターゲット名がすでにあるアトリビュートと重なる場合。
+            TypeError: dataが辞書でない場合、modeが文字列でない場合、nameMap・replace・namespaceMapの型が正しくない場合、
+                またはベースがメッシュでない場合。
+            ValueError: データの形が違う場合、modeが不正な場合、replaceの組が2つの要素でないか置き換え前の文字列が空の場合、
+                ``mode="empty"`` なのにターゲットがある場合、ベースが無いか頂点数が違う場合、
+                またはターゲット名がすでにあるアトリビュートと重なる場合。
             RuntimeError: ノードが無効な場合、またはMayaが書き込みを拒否した場合。
         """
         ...
@@ -812,6 +849,7 @@ class BlendShape(GeometryFilter):
 
         Raises:
             TypeError: pathがstr・os.PathLikeでない場合、またはベースがメッシュでない場合。
+            RuntimeError: ノードが無効な場合。
             OSError: 書き出しに失敗した場合。
         """
         ...
@@ -832,7 +870,9 @@ class BlendShape(GeometryFilter):
 
         Raises:
             TypeError: pathがstr・os.PathLikeでない場合、またはnameMap・replace・namespaceMap・modeの型が正しくない場合。
-            ValueError: 形式名や版が違う場合、または :meth:`setTargetsData` が拒否した場合。
+            ValueError: replaceの組が2つの要素でないか置き換え前の文字列が空の場合、JSONとして読めないか形式名や版が違う場合、
+                または :meth:`setTargetsData` が拒否した場合。
+            RuntimeError: ノードが無効な場合、またはMayaが書き込みを拒否した場合。
             OSError: 読み込みに失敗した場合。
         """
         ...
@@ -868,6 +908,9 @@ class BlendShape(GeometryFilter):
 
         Returns:
             str | None: エイリアス。
+
+        Raises:
+            RuntimeError: ノードが無効な場合。
         """
         ...
     def _target_indices(self) -> list[int]:
@@ -877,6 +920,9 @@ class BlendShape(GeometryFilter):
 
         Returns:
             list[int]: 論理番号。
+
+        Raises:
+            RuntimeError: ノードが無効な場合。
         """
         ...
     def _target_index(self, target: str | int | Plug) -> int:
@@ -891,6 +937,7 @@ class BlendShape(GeometryFilter):
         Raises:
             TypeError: 対応しない型(boolを含む)の場合。
             ValueError: ターゲットが無い場合、またはtargetがほかのノードや別のアトリビュートのPlugの場合。
+            RuntimeError: ノードが無効な場合。
         """
         ...
     def _editing_item(self) -> tuple[int, int] | None:
@@ -955,6 +1002,7 @@ class BlendShape(GeometryFilter):
             shape (Node): 比べるメッシュ。
 
         Raises:
+            TypeError: ベースがメッシュでない場合。
             ValueError: 頂点数が違う場合。
         """
         ...
@@ -969,7 +1017,9 @@ class BlendShape(GeometryFilter):
             tuple[int, int]: ベースとターゲットの論理番号。
 
         Raises:
-            ValueError: ターゲットがそのベースに項目を持たない場合。
+            TypeError: target・baseが対応しない型の場合。
+            ValueError: ターゲットやベースが無い場合、またはターゲットがそのベースに項目を持たない場合。
+            RuntimeError: ノードが無効な場合。
         """
         ...
     def _resolve_item(self, target: str | int | Plug, base: str | Node | None, weight: float) -> tuple[int, int, int]:
@@ -984,7 +1034,9 @@ class BlendShape(GeometryFilter):
             tuple[int, int, int]: ベース・ターゲット・項目の論理番号。
 
         Raises:
-            ValueError: その項目が無い場合。
+            TypeError: target・baseが対応しない型の場合、またはweightが数値でない場合。
+            ValueError: ターゲット・ベース・その項目が無い場合、またはweightが有限でない・範囲外・0.001刻みでない場合。
+            RuntimeError: ノードが無効な場合。
         """
         ...
     def _unused_index(self, reserved: Iterable[int] = ...) -> int:
@@ -1006,7 +1058,13 @@ class BlendShape(GeometryFilter):
             edge (str | Edge | None): topologyの基準エッジ。
 
         Returns:
-            tuple[int, str | None]: Mayaの空間番号と完全パスのエッジ名。
+            tuple[int, str | None]: Mayaの空間番号(objectは1、topologyは0)と、階層を除いたShape名のエッジ名(objectではNone)。
+
+        Raises:
+            TypeError: spaceが文字列でない場合、edgeが単一のエッジでない場合、またはベースがメッシュでない場合。
+            ValueError: spaceがobject・topology以外の場合、objectでedgeを指定した場合、topologyでedgeがNoneの場合、
+                またはedgeがそのベースのエッジでない場合。
+            NotImplementedError: ベースのShape名が階層なしでは一意でない場合。
         """
         ...
     def _mirror_axis_name(self, base_index: int, index: int, axis: str | int) -> str:
@@ -1105,17 +1163,29 @@ class BlendShape(GeometryFilter):
             RuntimeError: Mayaが返した頂点と変位の数が合わない場合。
         """
         ...
-    def _write_deltas(self, path: str, indices: list[int], offsets: list[Sequence[float]], *, fast: bool = ..., check: bool = ...):
+    def _require_deltas_writable(self, path: str):
+        """項目のデルタを書くアトリビュートへ、すべて書き込めるかを確かめる。シーンは変えない。
+
+        :meth:`_write_deltas` が書くもの(pointArray・componentListと、値があれば相対in-betweenの補助)を見る。
+
+        Args:
+            path (str): 項目のパス。
+
+        Raises:
+            RuntimeError: どれかがロックされているか、入力が接続されているか、書き込めない場合。
+        """
+        ...
+    def _write_deltas(self, path: str, indices: list[int], offsets: list[Sequence[float]], *, fast: bool = ...):
         """項目のデルタを書き、相対in-betweenの補助の値を消す(Mayaが再計算する)。
 
         通常は ``setAttr`` の2回(pointArray・componentList。連続する頂点は範囲にまとめる)で書く。
+        書き込めるかの確認は呼出し側が :meth:`_require_deltas_writable` で先に行う。
 
         Args:
             path (str): 項目のパス。
             indices (list[int]): 頂点番号(重複なし)。
             offsets (list[Sequence[float]]): 頂点番号と同じ数の変位。
             fast (bool): TrueならUndoなしのOpenMaya更新。
-            check (bool): Trueなら、書き込む前に、書き込めるかを確かめる。
         """
         ...
     def _release_input(self, path: str, disconnect: bool, *, fast: bool = ...):
@@ -1138,7 +1208,10 @@ class BlendShape(GeometryFilter):
             remove (set[int]): 取り除く頂点番号。
             disconnect (bool): 接続中のターゲット形状を切るか。
             fast (bool): TrueならUndoなしのOpenMaya更新。
-            check (bool): Trueなら、書き込む前に、書き込めるかを確かめる。
+            check (bool): Trueなら、接続を切る・書き始める前に、すべて書き込めるかを確かめる。
+
+        Raises:
+            RuntimeError: ターゲット形状が接続されていてdisconnect=Falseの場合、または書き込めない場合。
         """
         ...
     def _vertex_indices(self, vertices: int | Vertex | Vertices | Iterable[int | Vertex], base_index: int) -> list[int]:
@@ -1152,7 +1225,7 @@ class BlendShape(GeometryFilter):
             list[int]: 頂点番号。
 
         Raises:
-            TypeError: 対応しない型の場合。
+            TypeError: 対応しない型の場合、またはベースがメッシュでない場合。
             ValueError: 別の形状の頂点の場合。
             IndexError: 範囲外の番号の場合。
         """
@@ -1175,7 +1248,7 @@ class BlendShape(GeometryFilter):
             path (str): マルチアトリビュートのパス。
             values (dict[int, float]): 検証済みの頂点番号と値。
             fast (bool): TrueならUndoなしのOpenMaya更新。
-            check (bool): Trueなら、書き込む前に、書き込めるかを確かめる。
+            check (bool): Trueなら、書き始める前に、すべての要素へ書き込めるかを確かめる。
         """
         ...
     def _capture_target(self, index: int, driver: bool = ...) -> dict:
@@ -1202,8 +1275,8 @@ class BlendShape(GeometryFilter):
     def _create_target(self, index: int, bases: Iterable[int]):
         """空のターゲットを論理番号へ作る(Shape Editorの空のターゲットの追加と同じ手順)。
 
-        ベースを一時的に複製してターゲットとして追加し、複製を削除してからデルタを0にする。
-        ウェイト・エイリアス・Shape Editorの所属はMayaの既定のまま。
+        ベースを一時的に複製してターゲットとして追加し、複製を削除する。デルタは0にせず、複製から計算された値が残る
+        (呼出し側の :meth:`_write_target` が書き直す)。ウェイト・エイリアス・Shape Editorの所属はMayaの既定のまま。
 
         Args:
             index (int): 使われていない論理番号。
@@ -1242,6 +1315,11 @@ class BlendShape(GeometryFilter):
         Returns:
             list[tuple[dict, int, bool, Plug | None]]: ターゲットのデータ・書込み先の番号・
                 新しく作るか・ドライバーのPlug。
+
+        Raises:
+            TypeError: ベースがメッシュでない場合。
+            ValueError: データの形が違う場合(ターゲットの必要なキーが無い場合、フォルダーの木の形が違う場合を含む)、
+                またはデータのターゲット名が重複している場合。
         """
         ...
     def _apply_targets(self, data: dict, plan: list, report: ValidationReport):

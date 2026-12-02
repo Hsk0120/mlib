@@ -95,6 +95,10 @@ _tools\generate_mlib_stubs.bat --no-pause
 `--check`で作り直さずに最新かだけを確かめ、古ければ終了コード1になります。
 `--report`は注釈にできなかった型を一覧表示します。**2本のバッチはスタブを検査しません**。
 
+**docstringの使用例(`>>>` の行)は、Mayaのテストの `inMaya/integration/test_workflow_docExamples.py` が実行して確かめます。**
+例ごとに決まったシーンを作り直してから実行するので、例はそのシーンのノード(`pCube1`・`pSphere1`・`pCylinder1`(`joint1`〜`joint3` に `skinCluster1` でバインド)・`curve1`・`nurbsCircle1`・`nurbsPlane1`・`locator1`・`group1`・`multiplyDivide1`・`plusMinusAverage1`)を前提に書きます。
+シーンに無いもの(ファイル・ネットワーク・GUI)が要る例は、最初の `>>>` の行の末尾に `# doctest: +SKIP` を書くと実行しません。
+
 **docstringや文書を変えたら、Sphinxをビルドして検査します。**
 
 ```powershell

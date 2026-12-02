@@ -314,7 +314,7 @@ class Quaternion(om2.MQuaternion):
 
         Returns:
             bool | types.NotImplementedType: MQuaternion系ならom2と同じ比較の結果。
-            その他のom2の型はFalse。それ以外の型はNotImplemented(相手の比較に委ね、
+            Noneとその他のom2の型はFalse。それ以外の型はNotImplemented(相手の比較に委ね、
             どちらも判断しなければFalseになる)。
         """
         if isinstance(other, _MQuaternion):
@@ -329,7 +329,7 @@ class Quaternion(om2.MQuaternion):
 
         Returns:
             bool | types.NotImplementedType: MQuaternion系ならom2と同じ比較の結果。
-            その他のom2の型はTrue。それ以外の型はNotImplemented。
+            Noneとその他のom2の型はTrue。それ以外の型はNotImplemented。
         """
         if isinstance(other, _MQuaternion):
             return _MQuaternion.__ne__(self, other)
@@ -869,7 +869,7 @@ class Quaternion(om2.MQuaternion):
 
         Raises:
             TypeError: axisが文字列・int以外の場合。
-            ValueError: axisが不正な場合。
+            ValueError: axisが不正な場合、または自身が0のクォータニオンの場合。
         """
         matrix = self.asUnitMatrix().mirror(axis)
         return type(self)._wrap(matrix.quaternion)

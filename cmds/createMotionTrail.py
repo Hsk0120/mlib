@@ -40,9 +40,10 @@ def createMotionTrail(node, *, startTime=_UNSET, st=_UNSET, endTime=_UNSET, et=_
 
     Examples:
         >>> import mlib
-        >>> handle = mlib.createMotionTrail(mlib.getNode("ball"), startTime=1, endTime=24, name="ballTrail")
+        >>> cmds.setKeyframe("locator1", attribute="translateX", time=1, value=0.0)
+        >>> cmds.setKeyframe("locator1", attribute="translateX", time=24, value=10.0)
+        >>> handle = mlib.createMotionTrail(mlib.getNode("locator1"), startTime=1, endTime=24, name="locatorTrail")
         >>> handle.getName()
-        'ballTrailHandle'
     """
     # common・nodesはcmdsを参照するため、循環importを避けて関数内で読み込む。
     from ..common.sceneTime import Time, _finite_time

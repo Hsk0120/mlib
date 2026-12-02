@@ -29,7 +29,7 @@ class ShadingEngine(ObjectSet):
         engine.assign(mlib.getNode("pCube1"))  # 形状全体。フェースはFace/Facesや "pCube1.f[0:3]"
 
     Examples:
-        >>> engine = mlib.getNode("red_SG")
+        >>> engine = mlib.createShadingEngine(name="red_SG")
         >>> engine.setShader(mlib.createNode("lambert", name="red_MAT"))
         >>> engine.assign(mlib.getNode("pCube1"))
         >>> engine.getShader()
@@ -77,12 +77,12 @@ class ShadingEngine(ObjectSet):
             None: 値を返さない。
 
         Raises:
-            TypeError: fastがboolでない場合、またはshader・outputAttrの型が不正な場合。
-            ValueError: kindが対応していない値の場合、またはshaderが無効な(削除された)か名前に一致するものが無い場合。
+            TypeError: fastがboolでない場合、またはshaderの型が不正な場合。
+            ValueError: kindが対応していない値の場合、またはshaderにノードを渡してoutputAttrが文字列でない場合。
             MissingAttributeError: 出力のアトリビュート(outputAttrか、省いたときのoutColor・displacement)がシェーダーに無い場合
                 (AttributeErrorの派生)。
-            RuntimeError: 接続元と接続先が同じアトリビュートの場合(fastの指定に関係なく)、
-                またはMayaが接続を拒否した場合。
+            RuntimeError: shaderの名前に一致するノードが無いか複数ある場合、shaderのノードが削除されている場合、
+                接続元と接続先が同じアトリビュートの場合(fastの指定に関係なく)、またはMayaが接続を拒否した場合。
         """
         with _edit_context("mlibShadingEngineSetShader", fast):
             # plugsはnodesを参照するため、循環importを避けて呼出し時に取得する。

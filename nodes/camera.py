@@ -28,7 +28,7 @@ class Camera(Shape):
         >>> import mlib
         >>> camera = mlib.getNode("perspShape")
         >>> eye = camera.getPoint(worldSpace=True)
-        >>> camera.setPoint((0.0, 0.0, 0.0), worldSpace=True, kind="centerOfInterest")
+        >>> camera.setPoint((0.0, 0.0, 0.0), worldSpace=True, kind="centerOfInterest", fast=True)
         >>> camera.getFieldOfView()
     """
 
@@ -65,7 +65,7 @@ class Camera(Shape):
 
         Raises:
             TypeError: 引数の型が不正な場合(fast・checkがbool以外の場合を含む)。
-            ValueError: 座標・方向・画角・比率が不正な場合。
+            ValueError: 座標・方向・画角・比率が不正な場合、またはunitに使えない単位名を指定した場合。
             RuntimeError: ノードがロックされているかリファレンスの場合、check=Trueでアトリビュートがロック・入力の接続で書き込めない場合、
                 またはMayaが更新を拒否した場合。
             NotImplementedError: fast=False、または親が通常Transformでないかインスタンスの場合。
@@ -216,7 +216,7 @@ class Camera(Shape):
             None: 値を返さない。
 
         Raises:
-            TypeError: verticalがbool以外の場合。
+            TypeError: verticalがbool以外の場合、angleが数値でない場合(boolを含む)、またはunitが文字列・None以外の場合。
             ValueError: 画角が有限値でない、範囲外、または単位が不正の場合。
             RuntimeError: カメラが無効、またはMayaが更新を拒否した場合。
         """
@@ -400,8 +400,8 @@ class Camera(Shape):
             None: 値を返さない。
 
         Raises:
-            TypeError: kindが文字列でない場合、またはdirectionが3つの数値でない場合。
-            ValueError: kindが対応していない名前の場合、非有限値、ゼロベクトル、または視線と平行な場合。
+            TypeError: kindが文字列でない場合、またはdirectionが数値の並びでない場合。
+            ValueError: kindが対応していない名前の場合、directionの成分が3つでない場合、非有限値、ゼロベクトル、または視線と平行な場合。
             RuntimeError: カメラが無効、またはMayaが更新を拒否した場合。
             NotImplementedError: kind="view"の場合。
         """

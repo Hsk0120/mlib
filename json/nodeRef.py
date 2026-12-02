@@ -13,8 +13,9 @@ class NodeRef:
 
     Examples:
         >>> from mlib.json import NameMapping, NodeRef
-        >>> ref = NodeRef.capture("chrA:arm_L_jnt")
-        >>> ref.resolve(NameMapping(namespaceMap={"chrA": "chrB"}))
+        >>> ref = NodeRef.capture("joint2")
+        >>> node = ref.resolve()
+        >>> node = ref.resolve(NameMapping(nameMap={"joint2": "joint3"}))
     """
 
     __hash__ = None  # type: ignore[assignment]

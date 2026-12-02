@@ -21,7 +21,7 @@ class Reference(Node):
     リファレンスしているファイルの情報を調べたり、ロード・アンロードを切り替えたりする。
 
     Examples:
-        >>> import mlib
+        >>> import mlib  # doctest: +SKIP
         >>> reference = mlib.getNode("chairRN")
         >>> reference.getFilename()
         >>> reference.setLoaded(False)
