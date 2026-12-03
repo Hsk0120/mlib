@@ -4,7 +4,7 @@ import math
 
 import maya.api.OpenMaya as om2
 
-from ..core.attributeType import _plain_angle_unit, _plain_time_unit, typed_data
+from ..core.attributeType import _plain_angle_unit, _plain_time_unit, _set_attr_commands, typed_data
 from ..core.fastWrite import set_attr, set_plug
 from ..decorator import _require_bool
 from ..maths import Matrix, XformMatrix
@@ -32,46 +32,13 @@ def _xform_tokens(mplug):
     """
     plug = mplug
     for _ in range(_SOURCE_LIMIT):
-        for line in _set_attr_commands(plug, long_names=False):
+        for line in _set_attr_commands(plug):
             if '"xform"' in line:
                 return line.split('"xform"', 1)[1].strip().rstrip(";").split()
         if not plug.isDestination:
             break
         plug = plug.source()
     raise RuntimeError(f"xformのデータを読み取れません: {mplug.name()}")
-
-
-def _set_attr_commands(plug, long_names):
-    """Plugの値を、Mayaがファイルへ書くsetAttrの文字列で取得する。
-
-    リファレンスのノードの値は ``getSetAttrCmds`` が何も返さない(値はリファレンスのファイルにある)ので、
-    そのときは値を一時的なdagPoseのxformMatrixへ写して読む。一時的なノードはom2で作って消すので、
-    シーンにもUndoにも残らない。
-
-    Args:
-        plug (om2.MPlug): 読むPlug。
-        long_names (bool): Trueならアトリビュートをロング名で書く。
-
-    Returns:
-        list[str]: setAttrの文字列。入力の接続がある要素など、値を書かないときは空。
-    """
-    commands = plug.getSetAttrCmds(om2.MPlug.kAll, long_names)
-    if commands or plug.isDestination or not om2.MFnDependencyNode(plug.node()).isFromReferencedFile:
-        return commands
-    data = plug.asMObject()
-    if data.isNull() or not data.hasFn(om2.MFn.kMatrixData):
-        return commands
-    modifier = om2.MDGModifier()
-    temp = modifier.createNode("dagPose")
-    modifier.doIt()
-    try:
-        copy = om2.MFnDependencyNode(temp).findPlug("xformMatrix", False).elementByLogicalIndex(0)
-        copy.setMObject(data)
-        return copy.getSetAttrCmds(om2.MPlug.kAll, long_names)
-    finally:
-        modifier = om2.MDGModifier()
-        modifier.deleteNode(temp)
-        modifier.doIt()
 
 
 def _xform_arguments(value):
@@ -167,7 +134,8 @@ class MatrixPlug(Plug):
 
         Transformの移動・回転・スケールは操作しない。全体の流れは :meth:`Plug.set` が受け持つ。
 
-        - worldMatrixは計算で求まる出力なので、設定を拒否する。
+        - transformのworldMatrixのような、Mayaが書き込めないとする出力のアトリビュートは、設定を拒否する
+          (dagPoseのworldMatrixのように、保存されて書き込めるものは書ける)。
         - ロックの解除や入力の接続の切断はしない。
         - safe=Trueで失敗したときは、成分ごとに再試行せず1を返す。
         - XformMatrixはxformのデータとして ``cmds.setAttr`` の1回で書く(Undoのチャンクは開かない)。
@@ -185,7 +153,8 @@ class MatrixPlug(Plug):
             None: 値を返さない。
 
         Raises:
-            TypeError: worldMatrixに設定しようとした場合、またはuiUnitsや値の型が不正な場合。
+            TypeError: 書き込めない出力のアトリビュート(transformのworldMatrixなど)に設定しようとした場合、
+                またはuiUnitsや値の型が不正な場合。
             ValueError: 値をマトリクスへ変換できない場合、またはcheck=TrueでXformMatrixに有限でない値がある場合。
             RuntimeError: アトリビュートが無効な場合、またはMayaが書き込みを拒否した場合。
             NotImplementedError: fast=TrueでXformMatrixを渡した場合。
@@ -195,8 +164,8 @@ class MatrixPlug(Plug):
             raise NotImplementedError("XformMatrixの書き込みはfastに対応していません: xformのデータはcmds.setAttrで書きます")
         _require_bool(uiUnits, "uiUnits")
         self._require_valid()
-        if self.getAttributeName() in ("worldMatrix", "wm"):
-            raise TypeError("worldMatrixは計算される出力なので設定できません")
+        if not om2.MFnAttribute(self._attribute).writable:
+            raise TypeError(f"計算される出力のアトリビュートなので設定できません: {self._full_name()}")
         if is_xform:
             if check:
                 if not all(math.isfinite(item) for item in value._xform_values()[:-1]):

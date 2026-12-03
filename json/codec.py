@@ -7,13 +7,14 @@
 rotateAxis・ピボット・jointOrient・inverseScaleは書かず、読むときに既定値で補う。
 ``XformMatrix`` は、Mayaが保存するxformのデータと同じ並びの37個の値(内部単位。角度はラジアン、親のスケールは逆数、
 最後はsegmentScaleCompensateのbool)をそのまま書く。
+``NurbsCurveData`` は、``"value"`` を次数・形・次元・ノット・CV(cm)・ウェイト(有理でなければNone)の辞書にする。
 """
 
 import math
 
 import maya.api.OpenMaya as om2
 
-from ..maths import EulerRotate, Matrix, Quaternion, Scale, Shear, Transformation, Translate, Vector, XformMatrix
+from ..maths import EulerRotate, Matrix, NurbsCurveData, Quaternion, Scale, Shear, Transformation, Translate, Vector, XformMatrix
 from ..maths.eulerRotate import orderIndex
 
 #: 型名と、読み込むときに作るmlibのクラス。Vectorの派生クラスは、Vectorより先に判定する。
@@ -65,6 +66,8 @@ def _encode(value):
     if isinstance(value, XformMatrix):
         items = value._xform_values()
         return {"type": "XformMatrix", "value": [*(_finite(item) for item in items[:-1]), items[-1]]}
+    if isinstance(value, NurbsCurveData):
+        return {"type": "NurbsCurveData", "value": _encode_nurbs_curve(value)}
     if isinstance(value, om2.MEulerRotation):
         rotate = value if isinstance(value, EulerRotate) else EulerRotate(value.x, value.y, value.z, value.order)
         return {"type": "EulerRotate", "value": [_finite(item) for item in rotate.asDegrees()], "order": rotate.orderName}
@@ -143,6 +146,8 @@ def _is_math(value):
         return isinstance(value.get("value"), dict) and set(value) == {"type", "value"}
     if name == "XformMatrix":
         return isinstance(value.get("value"), list) and set(value) == {"type", "value"}
+    if name == "NurbsCurveData":
+        return isinstance(value.get("value"), dict) and set(value) == {"type", "value"}
     if name not in _TYPE_NAMES or not isinstance(value.get("value"), list):
         return False
     expected = {"type", "value", "order"} if name == "EulerRotate" else {"type", "value"}
@@ -156,7 +161,7 @@ def _decode_math(value):
         value (dict): :func:`_is_math` がTrueの辞書。
 
     Returns:
-        Vector | Translate | Scale | Shear | Quaternion | EulerRotate | Matrix | Transformation | XformMatrix: 新しい値。
+        Vector | Translate | Scale | Shear | Quaternion | EulerRotate | Matrix | Transformation | XformMatrix | NurbsCurveData: 新しい値。
 
     Raises:
         ValueError: 成分の数が型と合わない場合、または回転順が正しくない場合。
@@ -166,6 +171,8 @@ def _decode_math(value):
         return _decode_transformation(items)
     if name == "XformMatrix":
         return _decode_xform_matrix(items)
+    if name == "NurbsCurveData":
+        return _decode_nurbs_curve(items)
     sizes = {"Quaternion": 4, "Matrix": 16, "EulerRotate": 3}
     size = sizes.get(name, 3)
     if len(items) != size or not all(isinstance(item, (int, float)) and not isinstance(item, bool) for item in items):
@@ -225,6 +232,60 @@ def _decode_xform_matrix(items):
     if len(items) != 37 or not numbers_ok or not isinstance(items[-1], bool):
         raise ValueError(f"XformMatrixのJSONは36個の数値とboolで指定してください: {items}")
     return XformMatrix._from_xform(items)
+
+
+def _encode_nurbs_curve(value):
+    """NurbsCurveDataの成分を、JSONで書ける辞書にする。
+
+    Args:
+        value (NurbsCurveData): 書き出す値。
+
+    Returns:
+        dict: degree・form・dimension・knots・cvs・weights・componentTagsの辞書。weightsは有理でなければNone。
+
+    Raises:
+        ValueError: 成分がNaNか無限大の場合。
+    """
+    weights = value.weights
+    return {
+        "degree": value.degree,
+        "form": value.form,
+        "dimension": value.dimension,
+        "knots": [_finite(item) for item in value.knots],
+        "cvs": [[_finite(item) for item in point] for point in value.cvs],
+        "weights": None if weights is None else [_finite(item) for item in weights],
+        "componentTags": value.componentTags,
+    }
+
+
+def _decode_nurbs_curve(items):
+    """成分の辞書からNurbsCurveDataを作る。
+
+    Args:
+        items (dict): :func:`_encode_nurbs_curve` が書いた辞書。
+
+    Returns:
+        NurbsCurveData: 新しい値。
+
+    Raises:
+        ValueError: 成分の名前が足りないか多い場合、または成分の値が正しくない場合。
+    """
+    names = {"degree", "form", "dimension", "knots", "cvs", "weights", "componentTags"}
+    if set(items) != names:
+        raise ValueError(f"NurbsCurveDataのJSONは{sorted(names)}の辞書で指定してください: {sorted(items)}")
+    try:
+        data = NurbsCurveData(
+            degree=items["degree"],
+            form=items["form"],
+            cvs=items["cvs"],
+            knots=items["knots"],
+            dimension=items["dimension"],
+            componentTags=items["componentTags"],
+        )
+        data.weights = items["weights"]
+    except TypeError as error:
+        raise ValueError(f"NurbsCurveDataのJSONの値が正しくありません: {error}") from None
+    return data
 
 
 def _decode_transformation(items):

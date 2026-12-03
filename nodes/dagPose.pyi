@@ -7,11 +7,11 @@ import shlex
 import maya.api.OpenMaya as om2
 import maya.cmds as cmds
 from .. import logger
+from ..core.attributeType import _set_attr_commands
 from ..core.nodeEdit import require_editable
 from ..core.object import Object
 from ..decorator import _pick_alias, _require_bool, nativeUnits, undoChunk, undoTransaction
 from ..maths import Matrix
-from ..plugs.matrixPlug import _set_attr_commands
 from ..util import _UNSET, _world_space
 from .node import Node, Nodes
 from typing import Iterable, Literal

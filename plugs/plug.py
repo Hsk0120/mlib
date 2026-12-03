@@ -19,9 +19,11 @@ from ..core.attributeType import (
     _leaf_unit_kind,
     _plain_angle_unit,
     _plain_time_unit,
+    _reads_parent_with_cmds,
     _time_quantity,
     attributeType,
     is_internal_data_type,
+    typed_data,
     value_reader,
 )
 from ..core.fastWrite import _ancestor_plugs, require_supported_type, set_attr, set_plug
@@ -58,6 +60,25 @@ _SCALAR_ARRAY_TYPES = frozenset(("doubleArray", "floatArray", "Int32Array", "Int
 
 #: cmds.setAttrへ ``長さ, *値, type=...`` の形で渡す必要がある、並びのデータ型(stringArrayなど)。
 _LENGTH_PREFIXED_ARRAY_TYPES = frozenset(("stringArray", "vectorArray", "floatVectorArray", "pointArray", "matrixArray", "componentList"))
+
+#: ``cmds.getAttr`` で値を読める、typedアトリビュートのデータの種類。ほかの種類(mesh・nurbsSurfaceなどの形状のデータ、
+#: Maya内部のdataPolyComponent・attributeAlias・polyFacesなど)は、cmdsでも値を表示できない。
+_CMDS_READABLE_DATA = frozenset(
+    (
+        om2.MFnData.kString,
+        om2.MFnData.kComponentList,
+        om2.MFnData.kNumeric,
+        om2.MFnData.kMatrix,
+        om2.MFnData.kDoubleArray,
+        om2.MFnData.kFloatArray,
+        om2.MFnData.kIntArray,
+        om2.MFnData.kStringArray,
+        om2.MFnData.kPointArray,
+        om2.MFnData.kVectorArray,
+        om2.MFnData.kMatrixArray,
+        om2.MFnData.kAny,
+    )
+)
 
 #: ``MFnDependencyNode.attributeClass()`` が、ノードに無いアトリビュート(削除済みの動的アトリビュートなど)に返す値。
 _INVALID_ATTRIBUTE = om2.MFnDependencyNode.kInvalidAttr
@@ -2075,7 +2096,8 @@ class Plug(Object):
             ValueError: unit・timeUnitが対応していない単位名の場合、uiUnits=Trueと同時に指定した場合、
                 またはtimeが有限でない場合。
             RuntimeError: アトリビュートが無効な場合、または値を読み取れない場合。
-            NotImplementedError: 指定時刻の取得に対応しない型(cmdsで読むgeneric・messageなど)の場合。
+            NotImplementedError: 指定時刻の取得に対応しない型(cmdsで読むgeneric・messageなど)の場合、
+                またはmeshなどの形状のデータ・Maya内部のdataPolyComponentなど、値を読み取れないデータ型に値が入っている場合。
 
         Note:
             まだ作られていないマルチアトリビュートの要素(``multi[9]`` のように取得しただけの要素)を読むと、
@@ -3220,8 +3242,10 @@ class Plug(Object):
 
         - bool/int/float系の数値、角度・距離・時間の単位付き、enum、文字列と、対応している型付きの並びは、
           Maya API 2.0で直接読む。MELコマンドを往復しないので速い。角度はrad、距離はcm、時間は秒(内部単位)で返す。
-        - messageアトリビュートや、mesh・カーブなどの複雑なtyped dataアトリビュートのように、
-          対応する読み方が無いものは ``cmds.getAttr`` で読む。
+        - messageアトリビュート・componentListなど、om2で読む関数が無いものは ``cmds.getAttr`` で読む。
+          meshの頂点(vrts)の子は、子では0になるので、親の値を ``cmds.getAttr`` で読んでその成分を返す。
+        - cmdsでも値を表示できないtyped data(meshなどの形状のデータ、Maya内部のdataPolyComponent・attributeAliasなど)は、
+          値が入っていなければNone、入っていればNotImplementedError。
 
         Returns:
             object: アトリビュートの値。文字列・数値・並び・Noneなど、実際のアトリビュートの型による。
@@ -3233,6 +3257,7 @@ class Plug(Object):
                 Maya内部のデータ型(nurbsSurfaceの ``patchUVIds`` など)の、まだ無い
                 マルチアトリビュートの要素の場合も含む(値を読むとMayaが異常終了することがあるため。
                 :func:`mlib.core.attributeType.is_internal_data_type`)。
+            NotImplementedError: cmdsでも値を表示できないtyped dataに、値が入っている場合。
         """
         self._require_valid()
         reader = self._reader
@@ -3244,6 +3269,14 @@ class Plug(Object):
 
         if is_internal_data_type(self._mplug) and not _multi_element_exists(self._mplug):
             raise RuntimeError(f"内部データ型の、存在しないマルチアトリビュートの要素は読み取れません: {self._full_name()}")
+        if self._attribute.hasFn(om2.MFn.kTypedAttribute) and om2.MFnTypedAttribute(self._attribute).attrType() not in _CMDS_READABLE_DATA:
+            # cmds.getAttrでも値を表示できない型(Noneを返してエラーを表示する)。値が入っていなければNone。
+            try:
+                if typed_data(self._mplug).isNull():
+                    return None
+            except RuntimeError:
+                pass
+            raise NotImplementedError(f"このデータ型の値はPlugでは読み取れません({attributeType(self._mplug)}): {self._full_name()}")
         if attributeType(self._mplug) is None and om2.MFnAttribute(self._attribute).readable:
             # generic/kAnyの参照型は固定し、実際の値を読む時だけマトリクスを判定する。
             # 数値などMObjectを持たない値は、従来のcmds読取へ委譲する。
@@ -3256,6 +3289,11 @@ class Plug(Object):
                 from ..maths import Matrix
 
                 return Matrix._wrap(om2.MFnMatrixData(data).matrix())
+        if self._mplug.isChild and _reads_parent_with_cmds(self._attribute):
+            parent = self._mplug.parent()
+            index = next(i for i in range(parent.numChildren()) if parent.child(i).attribute() == self._attribute)
+            values = cmds.getAttr(f"{self.getNode()._full_name()}.{parent.partialName(includeNonMandatoryIndices=True, useLongNames=True)}")
+            return values[0][index]
         value = cmds.getAttr(self._full_name())
         if isinstance(value, list) and len(value) == 1 and isinstance(value[0], tuple):
             return tuple(value[0])

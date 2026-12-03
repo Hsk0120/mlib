@@ -8,11 +8,11 @@ import maya.api.OpenMaya as om2
 import maya.cmds as cmds
 
 from .. import logger
+from ..core.attributeType import _set_attr_commands
 from ..core.nodeEdit import require_editable
 from ..core.object import Object
 from ..decorator import _pick_alias, _require_bool, nativeUnits, undoChunk, undoTransaction
 from ..maths import Matrix
-from ..plugs.matrixPlug import _set_attr_commands
 from ..util import _UNSET, _world_space
 from .node import Node, Nodes
 
@@ -1005,7 +1005,7 @@ class DagPose(Node):
             ValueError: 有限でない数値を含む場合。
             RuntimeError: matrix型の1つのsetAttrで表せないデータの場合。
         """
-        commands = _set_attr_commands(plug, long_names=True)
+        commands = _set_attr_commands(plug, longNames=True)
         if len(commands) != 1:
             raise RuntimeError(f"対応していないマトリクスのデータです: {plug.name()}")
         tokens = shlex.split(commands[0].strip().rstrip(";"))

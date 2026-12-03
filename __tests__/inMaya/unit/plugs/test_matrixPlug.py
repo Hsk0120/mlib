@@ -52,6 +52,20 @@ class MatrixPlugXformTest(NamespaceCase):
         cmds.addAttr(node, longName="am", attributeType="matrix")
         return mlib.getNode(node)
 
+    def test_write_stored_world_matrix(self):
+        """dagPoseのworldMatrixは保存されて書き込めるので書け(Undo1回)、transformのworldMatrixはTypeError。"""
+        joint = self.make("joint", "j#")
+        pose = cmds.dagPose(joint, save=True, name=self.ns + ":pose")
+        plug = mlib.getPlug(f"{pose}.worldMatrix[0]")
+        value = plug.get()
+        value[12] = 5.0
+        self.assertIsNone(plug.set(value))
+        self.assertEqual(cmds.getAttr(f"{pose}.worldMatrix[0]")[12], 5.0)
+        cmds.undo()
+        self.assertEqual(cmds.getAttr(f"{pose}.worldMatrix[0]")[12], 0.0)
+        with self.assertRaises(TypeError):
+            mlib.getPlug(f"{joint}.worldMatrix[0]").set(mlib.Matrix())
+
     def test_get_xform_from_plain_matrix(self):
         """ふつうのマトリクスの値はxform=Trueで分解したXformMatrix(ピボット・jointOrientは0、inverseScaleは1、segmentScaleCompensateはTrue)。"""
         node = self.make("transform", "plain#")

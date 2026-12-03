@@ -462,5 +462,29 @@ class LockSpecTest(_ValueSpecCase):
                 self.assertIn(hint + "を使います", str(context.exception))
 
 
+class SpecialDataSpecTest(_ValueSpecCase):
+    """meshの頂点(vrts)の読み取りと、cmdsでも値を表示できないデータ型。"""
+
+    def mesh(self):
+        transform = cmds.polyCube(name=self.namespace + ":cube", constructionHistory=False)[0]
+        return cmds.listRelatives(transform, shapes=True, fullPath=True)[0]
+
+    def test_mesh_vertex_values(self):
+        """vrtsの要素とその子は、親の値(頂点の位置)を返す。controlPointsも頂点の位置。"""
+        shape = self.mesh()
+        self.assertEqual(mlib.getPlug(shape + ".vrts[3]").get(), cmds.getAttr(shape + ".vrts[3]")[0])
+        self.assertEqual(mlib.getPlug(shape + ".vrts[3].vrty").get(), cmds.getAttr(shape + ".vrts[3]")[0][1])
+        point = cmds.pointPosition(shape + ".vtx[3]", local=True)
+        for value, target in zip(mlib.getPlug(shape + ".cp[3]").get(), point):
+            self.assertAlmostEqual(value, target)
+
+    def test_unreadable_data(self):
+        """cmdsでも値を表示できないデータ型は、値があればNotImplementedError、値が無ければNone。"""
+        shape = self.mesh()
+        with self.assertRaises(NotImplementedError):
+            mlib.getPlug(shape + ".outMesh").get()
+        self.assertIsNone(self.add("emptyMesh", dataType="mesh").get())
+
+
 if __name__ == "__main__":
     unittest.main()

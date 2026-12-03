@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 import maya.api.OpenMaya as om2
 import maya.api.OpenMayaAnim as oma2
 import maya.cmds as cmds
-from ..core.attributeType import _convert_angles, _convert_times, _convert_units, _from_seconds, _leaf_unit_kind, _plain_angle_unit, _plain_time_unit, _time_quantity, attributeType, is_internal_data_type, value_reader
+from ..core.attributeType import _convert_angles, _convert_times, _convert_units, _from_seconds, _leaf_unit_kind, _plain_angle_unit, _plain_time_unit, _reads_parent_with_cmds, _time_quantity, attributeType, is_internal_data_type, typed_data, value_reader
 from ..core.fastWrite import _ancestor_plugs, require_supported_type, set_attr, set_plug
 from ..core.listMethods import _ListMethods
 from ..core.nodeEdit import require_editable
@@ -34,6 +34,7 @@ _PLUG_PATH_INDEX: Any
 MAX_LOGICAL_INDEX: int
 _SCALAR_ARRAY_TYPES: frozenset
 _LENGTH_PREFIXED_ARRAY_TYPES: frozenset
+_CMDS_READABLE_DATA: frozenset
 _INVALID_ATTRIBUTE: Any
 _NORMAL_ATTRIBUTE: Any
 _BOTH_UNIT_KINDS: frozenset
@@ -1418,7 +1419,8 @@ class Plug(Object):
             ValueError: unit・timeUnitが対応していない単位名の場合、uiUnits=Trueと同時に指定した場合、
                 またはtimeが有限でない場合。
             RuntimeError: アトリビュートが無効な場合、または値を読み取れない場合。
-            NotImplementedError: 指定時刻の取得に対応しない型(cmdsで読むgeneric・messageなど)の場合。
+            NotImplementedError: 指定時刻の取得に対応しない型(cmdsで読むgeneric・messageなど)の場合、
+                またはmeshなどの形状のデータ・Maya内部のdataPolyComponentなど、値を読み取れないデータ型に値が入っている場合。
 
         Note:
             まだ作られていないマルチアトリビュートの要素(``multi[9]`` のように取得しただけの要素)を読むと、
@@ -2033,8 +2035,10 @@ class Plug(Object):
 
         - bool/int/float系の数値、角度・距離・時間の単位付き、enum、文字列と、対応している型付きの並びは、
           Maya API 2.0で直接読む。MELコマンドを往復しないので速い。角度はrad、距離はcm、時間は秒(内部単位)で返す。
-        - messageアトリビュートや、mesh・カーブなどの複雑なtyped dataアトリビュートのように、
-          対応する読み方が無いものは ``cmds.getAttr`` で読む。
+        - messageアトリビュート・componentListなど、om2で読む関数が無いものは ``cmds.getAttr`` で読む。
+          meshの頂点(vrts)の子は、子では0になるので、親の値を ``cmds.getAttr`` で読んでその成分を返す。
+        - cmdsでも値を表示できないtyped data(meshなどの形状のデータ、Maya内部のdataPolyComponent・attributeAliasなど)は、
+          値が入っていなければNone、入っていればNotImplementedError。
 
         Returns:
             object: アトリビュートの値。文字列・数値・並び・Noneなど、実際のアトリビュートの型による。
@@ -2046,6 +2050,7 @@ class Plug(Object):
                 Maya内部のデータ型(nurbsSurfaceの ``patchUVIds`` など)の、まだ無い
                 マルチアトリビュートの要素の場合も含む(値を読むとMayaが異常終了することがあるため。
                 :func:`mlib.core.attributeType.is_internal_data_type`)。
+            NotImplementedError: cmdsでも値を表示できないtyped dataに、値が入っている場合。
         """
         ...
     @staticmethod

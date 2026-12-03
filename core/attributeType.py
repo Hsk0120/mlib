@@ -169,6 +169,14 @@ _UNIT_API_TYPES = {
 #: 自身の単位を持つため、数値の角度として換算しない値。
 _SELF_UNIT_VALUES = (om2.MEulerRotation, om2.MQuaternion, om2.MAngle, om2.MDistance, om2.MTime, om2.MMatrix, om2.MTransformationMatrix)
 
+#: 値を一時的に写して ``getSetAttrCmds`` で読むときの、データの種類ごとのノード型とアトリビュート。
+_COPY_TARGETS = ((om2.MFn.kMatrixData, "dagPose", "xformMatrix", True), (om2.MFn.kNurbsCurveData, "curveInfo", "inputCurve", False))
+
+#: 子を読むと0になるため、親の値を ``cmds.getAttr`` で読むmeshのアトリビュート(頂点の位置)。
+#: om2でもcmdsでも、子(``vrts[0].vrtx``)を読むと0になり、親(``vrts[0]``)を読むと頂点の位置になる(2026-12-03に確かめた)。
+#: 書き込みはMayaが無視する。controlPoints・normalsは子で読むのが正しい値なので対象外。
+_MESH_CMDS_ATTRIBUTES = ("vrts",)
+
 
 def attributeType(mplug):
     """プラグのアトリビュートの型名を、``cmds.getAttr(<プラグ名>, type=True)`` と同じ文字列で取得する。
@@ -417,10 +425,13 @@ def value_reader(attribute):
         callable | Literal[False]: MPlugを受け取って値を返す関数。対象は、bool/int/float系の数値アトリビュート、
             角度・距離・時間の単位アトリビュート、enum、文字列、
             doubleArray/Int32Array/stringArray/vectorArray/pointArray/matrixArray。
+            meshの頂点(vrts)の子は、子では値を読めない(0になる)ので ``_CMDS_READER`` を返す。
             それ以外は ``_CMDS_READER`` を返す。この場合、genericのマトリクスかの判定や、
             cmdsでの読み取りは呼び出し元が行う。
     """
     if attribute.hasFn(om2.MFn.kNumericAttribute):
+        if _reads_parent_with_cmds(attribute):
+            return _CMDS_READER
         return _NUMERIC_READERS.get(om2.MFnNumericAttribute(attribute).numericType(), _CMDS_READER)
     if attribute.hasFn(om2.MFn.kUnitAttribute):
         return _UNIT_READERS.get(om2.MFnUnitAttribute(attribute).unitType(), _CMDS_READER)
@@ -432,6 +443,67 @@ def value_reader(attribute):
             return om2.MPlug.asString
         return _ARRAY_READERS.get(kind, _CMDS_READER)
     return _CMDS_READER
+
+
+def _set_attr_commands(mplug, longNames=False):
+    """Plugの値を、Mayaがファイルへ書くsetAttrの文字列で取得する。
+
+    ``getSetAttrCmds`` が何も返さないとき(リファレンスのノードの値・計算で決まる出力・入力の接続がある要素)は、
+    matrix・nurbsCurveのデータなら、値を一時的なノード(dagPoseの ``xformMatrix``・curveInfoの ``inputCurve``)へ写して読む。
+    一時的なノードはom2で作って消すので、シーンにもUndoにも残らない。
+
+    Args:
+        mplug (om2.MPlug): 読むPlug。
+        longNames (bool): Trueならアトリビュートをロング名で書く。既定はFalse。
+
+    Returns:
+        list[str]: setAttrの文字列。値が無いとき(初期化されていないデータなど)は空。
+    """
+    commands = mplug.getSetAttrCmds(om2.MPlug.kAll, longNames)
+    if commands:
+        return commands
+    try:
+        data = typed_data(mplug)
+    except RuntimeError:
+        return commands
+    if data.isNull():
+        return commands
+    for kind, node_type, attribute, element in _COPY_TARGETS:
+        if not data.hasFn(kind):
+            continue
+        modifier = om2.MDGModifier()
+        temp = modifier.createNode(node_type)
+        modifier.doIt()
+        try:
+            copy = om2.MFnDependencyNode(temp).findPlug(attribute, False)
+            if element:
+                copy = copy.elementByLogicalIndex(0)
+            copy.setMObject(data)
+            return copy.getSetAttrCmds(om2.MPlug.kAll, longNames)
+        finally:
+            modifier = om2.MDGModifier()
+            modifier.deleteNode(temp)
+            modifier.doIt()
+    return commands
+
+
+def _reads_parent_with_cmds(attribute):
+    """子を読むと値を誤るため、親の値を ``cmds.getAttr`` で読むアトリビュートか調べる。
+
+    Args:
+        attribute (om2.MObject): アトリビュートのMObject。
+
+    Returns:
+        bool: meshのvrtsか、その子ならTrue。
+    """
+    mesh = om2.MNodeClass("mesh")
+    targets = [mesh.attribute(name) for name in _MESH_CMDS_ATTRIBUTES]
+    current = attribute
+    while not current.isNull():
+        if any(current == target for target in targets):
+            return True
+        current = om2.MFnAttribute(current).parent
+    return False
 
 
 def _add_attr_type_name(attribute):

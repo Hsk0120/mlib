@@ -71,6 +71,8 @@ _ADD_ATTR_DATA_TYPE: Any
 _ADD_ATTR_ATTRIBUTE_TYPE: Any
 _UNIT_API_TYPES: dict
 _SELF_UNIT_VALUES: tuple
+_COPY_TARGETS: tuple
+_MESH_CMDS_ATTRIBUTES: tuple
 
 def attributeType(mplug: om2.MPlug) -> str | None:
     """プラグのアトリビュートの型名を、``cmds.getAttr(<プラグ名>, type=True)`` と同じ文字列で取得する。
@@ -233,8 +235,36 @@ def value_reader(attribute: om2.MObject) -> Callable[..., Any] | Literal[False]:
         callable | Literal[False]: MPlugを受け取って値を返す関数。対象は、bool/int/float系の数値アトリビュート、
             角度・距離・時間の単位アトリビュート、enum、文字列、
             doubleArray/Int32Array/stringArray/vectorArray/pointArray/matrixArray。
+            meshの頂点(vrts)の子は、子では値を読めない(0になる)ので ``_CMDS_READER`` を返す。
             それ以外は ``_CMDS_READER`` を返す。この場合、genericのマトリクスかの判定や、
             cmdsでの読み取りは呼び出し元が行う。
+    """
+    ...
+
+def _set_attr_commands(mplug: om2.MPlug, longNames: bool = ...) -> list[str]:
+    """Plugの値を、Mayaがファイルへ書くsetAttrの文字列で取得する。
+
+    ``getSetAttrCmds`` が何も返さないとき(リファレンスのノードの値・計算で決まる出力・入力の接続がある要素)は、
+    matrix・nurbsCurveのデータなら、値を一時的なノード(dagPoseの ``xformMatrix``・curveInfoの ``inputCurve``)へ写して読む。
+    一時的なノードはom2で作って消すので、シーンにもUndoにも残らない。
+
+    Args:
+        mplug (om2.MPlug): 読むPlug。
+        longNames (bool): Trueならアトリビュートをロング名で書く。既定はFalse。
+
+    Returns:
+        list[str]: setAttrの文字列。値が無いとき(初期化されていないデータなど)は空。
+    """
+    ...
+
+def _reads_parent_with_cmds(attribute: om2.MObject) -> bool:
+    """子を読むと値を誤るため、親の値を ``cmds.getAttr`` で読むアトリビュートか調べる。
+
+    Args:
+        attribute (om2.MObject): アトリビュートのMObject。
+
+    Returns:
+        bool: meshのvrtsか、その子ならTrue。
     """
     ...
 

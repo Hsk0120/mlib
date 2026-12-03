@@ -103,6 +103,24 @@ class CodecTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "有限でない"):
             _encode(mlib.XformMatrix._from_xform([*([1.0] * 7), float("nan"), *([1.0] * 28), True]))
 
+    def test_nurbs_curve_data_round_trip(self):
+        """NurbsCurveDataは成分の辞書で書き、有理・2次元のカーブも同じ値に戻り、成分が足りない辞書はValueError。"""
+        values = (
+            mlib.NurbsCurveData(degree=1, cvs=[(0, 0, 0), (1, 0, 0), (1, 1, 0)]),
+            mlib.NurbsCurveData(degree=2, form="periodic", cvs=[(0, 0), (1, 0), (1, 1), (0, 0), (1, 0)], dimension=2, weights=[1, 0.5, 1, 1, 0.5]),
+        )
+        for value in values:
+            with self.subTest(value=value):
+                data = _encode({"curve": value})
+                self.assertEqual(data["curve"]["type"], "NurbsCurveData")
+                restored = _decode(std_json.loads(std_json.dumps(data)))["curve"]
+                self.assertIs(type(restored), mlib.NurbsCurveData)
+                self.assertEqual(restored, value)
+        with self.assertRaises(ValueError):
+            _decode({"type": "NurbsCurveData", "value": {"degree": 1}})
+        with self.assertRaises(ValueError):
+            _decode({"type": "NurbsCurveData", "value": {"degree": "a", "form": "open", "dimension": 3, "knots": [], "cvs": [], "weights": None}})
+
     def test_plain_dicts_with_type_key_stay_dicts(self):
         """typeキーを持つ普通のdictはそのまま返し、数学型の形で値が合わないものはValueErrorになる。"""
         data = {"node": {"name": "a", "path": None, "type": "joint"}, "x": {"type": "Vector", "value": [1, 2]}}

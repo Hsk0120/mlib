@@ -3,7 +3,7 @@
 
 import math
 import maya.api.OpenMaya as om2
-from ..core.attributeType import _plain_angle_unit, _plain_time_unit, typed_data
+from ..core.attributeType import _plain_angle_unit, _plain_time_unit, _set_attr_commands, typed_data
 from ..core.fastWrite import set_attr, set_plug
 from ..decorator import _require_bool
 from ..maths import Matrix, XformMatrix
@@ -28,22 +28,6 @@ def _xform_tokens(mplug: om2.MPlug) -> list[str]:
 
     Raises:
         RuntimeError: xformのデータの文字列を読み取れない場合。
-    """
-    ...
-
-def _set_attr_commands(plug: om2.MPlug, long_names: bool) -> list[str]:
-    """Plugの値を、Mayaがファイルへ書くsetAttrの文字列で取得する。
-
-    リファレンスのノードの値は ``getSetAttrCmds`` が何も返さない(値はリファレンスのファイルにある)ので、
-    そのときは値を一時的なdagPoseのxformMatrixへ写して読む。一時的なノードはom2で作って消すので、
-    シーンにもUndoにも残らない。
-
-    Args:
-        plug (om2.MPlug): 読むPlug。
-        long_names (bool): Trueならアトリビュートをロング名で書く。
-
-    Returns:
-        list[str]: setAttrの文字列。入力の接続がある要素など、値を書かないときは空。
     """
     ...
 
@@ -122,7 +106,8 @@ class MatrixPlug(Plug):
 
         Transformの移動・回転・スケールは操作しない。全体の流れは :meth:`Plug.set` が受け持つ。
 
-        - worldMatrixは計算で求まる出力なので、設定を拒否する。
+        - transformのworldMatrixのような、Mayaが書き込めないとする出力のアトリビュートは、設定を拒否する
+          (dagPoseのworldMatrixのように、保存されて書き込めるものは書ける)。
         - ロックの解除や入力の接続の切断はしない。
         - safe=Trueで失敗したときは、成分ごとに再試行せず1を返す。
         - XformMatrixはxformのデータとして ``cmds.setAttr`` の1回で書く(Undoのチャンクは開かない)。
@@ -140,7 +125,8 @@ class MatrixPlug(Plug):
             None: 値を返さない。
 
         Raises:
-            TypeError: worldMatrixに設定しようとした場合、またはuiUnitsや値の型が不正な場合。
+            TypeError: 書き込めない出力のアトリビュート(transformのworldMatrixなど)に設定しようとした場合、
+                またはuiUnitsや値の型が不正な場合。
             ValueError: 値をマトリクスへ変換できない場合、またはcheck=TrueでXformMatrixに有限でない値がある場合。
             RuntimeError: アトリビュートが無効な場合、またはMayaが書き込みを拒否した場合。
             NotImplementedError: fast=TrueでXformMatrixを渡した場合。

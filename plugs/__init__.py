@@ -22,6 +22,7 @@ from .floatPlug import FloatPlug
 from .longPlug import LongPlug
 from .matrixPlug import MatrixPlug
 from .messagePlug import MessagePlug
+from .nurbsCurvePlug import NurbsCurvePlug
 from .shortPlug import ShortPlug
 from .stringPlug import StringPlug
 from .timePlug import TimePlug
@@ -41,6 +42,7 @@ __all__ = [
     "MatrixPlug",
     "MessagePlug",
     "MultiPlug",
+    "NurbsCurvePlug",
     "Plug",
     "Plugs",
     "RampPlug",
@@ -61,6 +63,7 @@ _WRAPPER_CLASSES = {
     "long": LongPlug,
     "matrix": MatrixPlug,
     "message": MessagePlug,
+    "nurbsCurve": NurbsCurvePlug,
     "short": ShortPlug,
     "string": StringPlug,
     "time": TimePlug,
